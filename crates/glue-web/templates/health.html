@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}Health · {{ shell.role_name }} · Glue{% endblock %}
+{% block content %}
+  <div class="page-header">
+    <div>
+      <h1>Health</h1>
+      <p>Role health, module manifests and operation freshness.</p>
+    </div>
+  </div>
+  <section class="card stack">
+    <div class="row">
+      <span class="pill pill-ok">operational</span>
+      <span class="muted">Role <code>{{ shell.role_id }}</code></span>
+      <span class="muted">Version <code>{{ shell.version }}</code></span>
+    </div>
+    <p>{{ message }}</p>
+    <p class="muted">Machine-readable status: <a href="/api/status">/api/status</a> and <a href="/healthz">/healthz</a>.</p>
+  </section>
+{% endblock %}

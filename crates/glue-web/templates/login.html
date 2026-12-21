@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}Operator login · {{ shell.role_name }} · Glue{% endblock %}
+{% block content %}
+  <div class="page-header">
+    <div>
+      <h1>Operator login</h1>
+      <p class="muted">Read pages stay open. The operator credential is only needed for operator actions.</p>
+    </div>
+  </div>
+  {% if !shell.auth_enabled %}
+    <p class="notice notice-warn">Operator access is not configured.</p>
+  {% else %}
+    {% match error %}
+      {% when Some with (message) %}
+        <p class="notice notice-danger" role="alert">{{ message }}</p>
+      {% when None %}
+    {% endmatch %}
+    <form method="post" action="/login" class="card stack">
+      <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+      <input type="hidden" name="next" value="{{ next }}">
+      <div>
+        <label for="operator-token">Operator token</label>
+        <input id="operator-token" name="token" type="password" autocomplete="current-password" autofocus required>
+      </div>
+      <div>
+        <button type="submit">Log in</button>
+      </div>
+    </form>
+  {% endif %}
+{% endblock %}

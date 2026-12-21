@@ -13,3 +13,5 @@ path = "src/main.rs"
 
 [dependencies]
 glue-core = { workspace = true }
+glue-web = { workspace = true }
+tokio = { workspace = true }

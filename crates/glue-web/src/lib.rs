@@ -1,4 +1,33 @@
 #![forbid(unsafe_code)]
-//! HTTP adapters, shared UI and auth/session/CSRF primitives for Glue roles.
+//! HTTP adapters, shared Askama shell and operator auth/session/CSRF
+//! primitives for Glue roles.
 //!
-//! Domain crates never depend on this crate; `glue-cli` composes them.
+//! Domain crates never depend on this crate; `glue-cli` composes role routers
+//! with [`build_role_app`]. See [`auth`] for route-protection helpers and
+//! [`listener`] for binding and serving the public/internal listeners.
+
+pub mod assets;
+pub mod auth;
+mod cookies;
+pub mod error;
+pub mod listener;
+pub mod routes;
+pub mod security;
+pub mod state;
+pub mod templates;
+
+pub use auth::{
+    constant_time_eq, csrf_token, is_operator, require_csrf, require_operator_api,
+    require_operator_page, safe_next_path, session_for_request, verify_csrf,
+};
+pub use error::WebError;
+pub use listener::{
+    bind_config_listeners, bind_listener, serve_bound_listeners, serve_public_and_internal,
+    BoundAddr, BoundListener, BoundListeners,
+};
+pub use routes::{
+    build_role_app, health_manifest, internal_router, status_manifest, HealthResponse,
+    ManifestData, ManifestHealth, ManifestLinks, RoleApp, StatusManifest,
+};
+pub use state::{AppState, Session, SESSION_TTL_SECONDS};
+pub use templates::APP_VERSION;

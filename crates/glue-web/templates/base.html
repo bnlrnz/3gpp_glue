@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{{ shell.role_name }} · Glue{% endblock %}</title>
+  <link rel="stylesheet" href="/static/app.css">
+  <script src="/static/app.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="topbar">
+    <a class="brand" href="/">{{ shell.role_name }} · Glue</a>
+    <nav aria-label="Main">
+      {% for item in shell.nav %}
+        <a href="{{ item.href }}"{% if item.active %} aria-current="page"{% endif %}>{{ item.label }}</a>
+      {% endfor %}
+    </nav>
+    <div class="topbar-meta operator-nav">
+      {% if shell.operator %}
+        <span class="pill pill-ok">operator</span>
+        <form method="post" action="/logout" class="inline-form">
+          <input type="hidden" name="_csrf" value="{{ shell.csrf_token }}">
+          <button type="submit" class="btn btn-secondary btn-sm">Log out</button>
+        </form>
+      {% else %}
+        {% if shell.auth_enabled %}
+          <a href="{{ shell.login_href }}">Operator login</a>
+        {% else %}
+          <span class="muted">operator access off</span>
+        {% endif %}
+      {% endif %}
+    </div>
+  </header>
+  <main id="main" class="container">
+    {% block content %}{% endblock %}
+  </main>
+  <footer>
+    <span>3GPP Glue · {{ shell.role_name }} · {{ shell.version }}</span>
+  </footer>
+</body>
+</html>

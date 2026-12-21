@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Activity · {{ shell.role_name }} · Glue{% endblock %}
+{% block content %}
+  <div class="page-header">
+    <div>
+      <h1>Activity</h1>
+      <p>Unified operations and the change feed.</p>
+    </div>
+  </div>
+  <section class="card stack">
+    <p>{{ message }}</p>
+    <p class="muted">The aggregated operation feed and filters will appear here.</p>
+  </section>
+{% endblock %}
