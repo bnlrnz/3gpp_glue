@@ -182,9 +182,16 @@ let
             }
           );
           default = [ ];
-          # `peers` is not part of the Phase 0 Config::HubConfig schema yet;
-          # adding an unknown field here would be rejected by deny_unknown_fields.
           description = "Optional meeting windows shown on the Hub overview.";
+        };
+        peers = lib.mkOption {
+          type = lib.types.attrsOf lib.types.str;
+          default = { };
+          description = ''
+            Optional Hub event-aggregation peers: source name -> absolute
+            internal Unix socket path (for example
+            `specs = "/run/glue/specs/internal.sock"`).
+          '';
         };
         daily = {
           enable = lib.mkOption {
@@ -487,13 +494,17 @@ let
     // lib.optionalAttrs entry.hasAuth (authConfig roleCfg.auth)
     // (
       if entry.key == "hub" then
-        lib.optionalAttrs (cfg.hub.meetingWindows != [ ]) {
-          hub = {
-            meeting_windows = map (window: {
-              inherit (window) label start end;
-              end_day_inclusive = window.endDayInclusive;
-            }) cfg.hub.meetingWindows;
-          };
+        lib.optionalAttrs (cfg.hub.meetingWindows != [ ] || cfg.hub.peers != { }) {
+          hub =
+            lib.optionalAttrs (cfg.hub.meetingWindows != [ ]) {
+              meeting_windows = map (window: {
+                inherit (window) label start end;
+                end_day_inclusive = window.endDayInclusive;
+              }) cfg.hub.meetingWindows;
+            }
+            // lib.optionalAttrs (cfg.hub.peers != { }) {
+              peers = cfg.hub.peers;
+            };
         }
       else if entry.key == "specs" then
         {
@@ -648,6 +659,16 @@ let
     {
       assertion = !cfg.hub.daily.enable || cfg.hub.enable;
       message = "services.glue.hub.daily.enable requires services.glue.hub.enable.";
+    }
+    {
+      assertion = lib.all (
+        name:
+        name != ""
+        && lib.strings.toLower name != "hub"
+        && builtins.match "[A-Za-z0-9_-]+" name != null
+        && isSafeAbsolutePath cfg.hub.peers.${name}
+      ) (builtins.attrNames cfg.hub.peers);
+      message = "services.glue.hub.peers: names must be non-empty `[A-Za-z0-9_-]+` and not `hub`; paths must be absolute without `..`.";
     }
   ]
   ++ lib.concatMap pathAssertions enabledEntries;

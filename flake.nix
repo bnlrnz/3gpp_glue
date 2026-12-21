@@ -96,6 +96,9 @@
                         end = "2026-01-02";
                       }
                     ];
+                    peers = {
+                      specs = "/run/glue/specs/internal.sock";
+                    };
                   };
                   specs = {
                     enable = true;
@@ -195,6 +198,8 @@
                 grep -Eq '^secure_cookie = true$' "$out/hub.toml"
                 grep -Eq '^\[\[hub.meeting_windows\]\]$' "$out/hub.toml"
                 grep -Fq 'label = "SA3#123"' "$out/hub.toml"
+                grep -Eq '^\[hub.peers\]$' "$out/hub.toml"
+                grep -Eq '^specs = "/run/glue/specs/internal.sock"$' "$out/hub.toml"
                 grep -Eq 'GLUE_SPECS_OPERATOR_TOKEN' "$out/specs.toml"
                 grep -Eq '^public_listener = "127.0.0.1:18082"$' "$out/scas.toml"
                 grep -Eq 'GLUE_SA3_OPERATOR_TOKEN' "$out/sa3.toml"
