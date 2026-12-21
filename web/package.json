@@ -1,0 +1,17 @@
+{
+  "name": "glue-web",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Shared Glue UI shell assets: thin progressive-enhancement helpers and dark-theme CSS.",
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "build": "node scripts/build.mjs",
+    "test": "tsc -p tsconfig.test.json && node --test .test-build/tests/*.test.js"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.8",
+    "esbuild": "^0.28.2",
+    "typescript": "^7.1.2"
+  }
+}

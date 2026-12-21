@@ -6,3 +6,6 @@ node_modules/
 .glue-test/
 glue-test-state/
 *.test-state/
+
+# Frontend test build output (web/dist is committed for Rust embedding)
+web/.test-build/
