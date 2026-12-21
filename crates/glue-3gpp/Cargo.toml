@@ -8,5 +8,11 @@ publish.workspace = true
 workspace = true
 
 [dependencies]
+glue-core = { workspace = true }
 regex = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
 thiserror = { workspace = true }
+
+[dev-dependencies]
+tempfile = { workspace = true }
