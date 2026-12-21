@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}{{ heading }} · Glue{% endblock %}
+{% block content %}
+  <div class="page-header">
+    <div>
+      <h1>{{ heading }}</h1>
+      <p>{{ summary }}</p>
+    </div>
+  </div>
+  <section class="card stack">
+    <div class="row">
+      <span class="pill pill-ok">{{ status_label }}</span>
+      <span class="muted">Role <code>{{ shell.role_id }}</code></span>
+      <span class="muted">Version <code>{{ shell.version }}</code></span>
+    </div>
+    <p>{{ message }}</p>
+    <p class="muted">
+      Status manifests are available at <a href="/healthz">/healthz</a> and
+      <a href="/api/status">/api/status</a>.
+    </p>
+  </section>
+{% endblock %}

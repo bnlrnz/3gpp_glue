@@ -1,0 +1,269 @@
+//! Shared application state: loaded config, resolved operator credential and
+//! the in-memory operator session store.
+//!
+//! Session IDs and CSRF tokens are generated from the OS random source. The
+//! credential and session values are held behind a redacted `Debug`
+//! implementation so they cannot be accidentally logged.
+
+use std::collections::HashMap;
+use std::fmt;
+use std::sync::{Arc, Mutex, MutexGuard};
+use std::time::{Duration, Instant};
+
+use glue_core::config::{AuthConfig, Config, Role};
+
+use crate::auth::constant_time_eq;
+use crate::error::WebError;
+
+/// Lifetime of an operator/anonymous browser session (12 hours).
+pub const SESSION_TTL_SECONDS: u64 = 12 * 60 * 60;
+const SESSION_TTL: Duration = Duration::from_secs(SESSION_TTL_SECONDS);
+
+/// Resolved operator credential with a redacting `Debug` implementation.
+pub(crate) struct OperatorCredential(String);
+
+impl OperatorCredential {
+    fn new(value: String) -> Self {
+        Self(value)
+    }
+
+    pub(crate) fn verify(&self, candidate: &str) -> bool {
+        constant_time_eq(&self.0, candidate)
+    }
+}
+
+impl fmt::Debug for OperatorCredential {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter.write_str("OperatorCredential(<redacted>)")
+    }
+}
+
+/// A server-side operator/anonymous session.
+#[derive(Clone)]
+pub struct Session {
+    authenticated: bool,
+    csrf_token: String,
+    expires_at: Instant,
+}
+
+impl Session {
+    fn new(authenticated: bool) -> Self {
+        Self {
+            authenticated,
+            csrf_token: random_token(),
+            expires_at: Instant::now() + SESSION_TTL,
+        }
+    }
+
+    /// Whether this session has completed operator login.
+    pub fn authenticated(&self) -> bool {
+        self.authenticated
+    }
+
+    /// The CSRF token bound to this session.
+    pub fn csrf_token(&self) -> &str {
+        &self.csrf_token
+    }
+
+    fn is_expired(&self, now: Instant) -> bool {
+        now >= self.expires_at
+    }
+}
+
+impl fmt::Debug for Session {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter
+            .debug_struct("Session")
+            .field("authenticated", &self.authenticated)
+            .field("csrf_token", &"<redacted>")
+            .finish()
+    }
+}
+
+pub(crate) struct NewSession {
+    pub(crate) id: String,
+    pub(crate) session: Session,
+}
+
+pub(crate) struct Inner {
+    config: Config,
+    credential: Option<OperatorCredential>,
+    sessions: Mutex<HashMap<String, Session>>,
+}
+
+/// Cloneable shared state for all role routers.
+#[derive(Clone)]
+pub struct AppState {
+    inner: Arc<Inner>,
+}
+
+impl AppState {
+    /// Builds state from a validated role configuration, resolving the operator
+    /// credential when `[auth]` is present.
+    ///
+    /// Required roles fail closed when auth is missing, the secret reference
+    /// cannot be resolved, or the resolved value is empty.
+    pub fn from_config(config: Config) -> Result<Self, WebError> {
+        let credential = match &config.auth {
+            Some(auth) => {
+                let reference = auth.operator_credential.reference();
+                let value =
+                    auth.operator_credential
+                        .resolve()
+                        .map_err(|error| WebError::Credential {
+                            role: config.role.as_str().to_owned(),
+                            reference: reference.clone(),
+                            message: error.to_string(),
+                        })?;
+                if value.trim().is_empty() {
+                    return Err(WebError::Credential {
+                        role: config.role.as_str().to_owned(),
+                        reference,
+                        message: "resolved secret is empty".to_owned(),
+                    });
+                }
+                Some(OperatorCredential::new(value))
+            }
+            None => None,
+        };
+
+        if config.role.requires_operator_auth() && credential.is_none() {
+            return Err(WebError::MissingAuth(config.role.as_str().to_owned()));
+        }
+
+        Ok(Self {
+            inner: Arc::new(Inner {
+                config,
+                credential,
+                sessions: Mutex::new(HashMap::new()),
+            }),
+        })
+    }
+
+    /// The role configuration used to build this state.
+    pub fn config(&self) -> &Config {
+        &self.inner.config
+    }
+
+    /// The process role.
+    pub fn role(&self) -> Role {
+        self.inner.config.role
+    }
+
+    /// Operator auth configuration, when the role has it enabled.
+    pub fn auth_config(&self) -> Option<&AuthConfig> {
+        self.inner.config.auth.as_ref()
+    }
+
+    /// Whether a non-empty operator credential is loaded.
+    pub fn has_operator_credential(&self) -> bool {
+        self.inner.credential.is_some()
+    }
+
+    /// Constant-time check of a candidate operator token.
+    pub fn verify_operator_token(&self, candidate: &str) -> bool {
+        match &self.inner.credential {
+            Some(credential) => credential.verify(candidate),
+            None => false,
+        }
+    }
+
+    fn sessions(&self) -> MutexGuard<'_, HashMap<String, Session>> {
+        self.inner
+            .sessions
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+    }
+
+    fn prune_expired(sessions: &mut HashMap<String, Session>, now: Instant) {
+        sessions.retain(|_, session| !session.is_expired(now));
+    }
+
+    pub(crate) fn session_for_id(&self, id: &str) -> Option<(String, Session)> {
+        let mut sessions = self.sessions();
+        let now = Instant::now();
+        match sessions.get(id) {
+            Some(session) if !session.is_expired(now) => Some((id.to_owned(), session.clone())),
+            Some(_) => {
+                sessions.remove(id);
+                None
+            }
+            None => None,
+        }
+    }
+
+    pub(crate) fn session_for_headers(
+        &self,
+        headers: &axum::http::HeaderMap,
+    ) -> Option<(String, Session)> {
+        let auth = self.inner.config.auth.as_ref()?;
+        let id = crate::cookies::cookie_value(headers, &auth.cookie_name)?;
+        self.session_for_id(&id)
+    }
+
+    pub(crate) fn create_anonymous_session(&self) -> NewSession {
+        let mut sessions = self.sessions();
+        let now = Instant::now();
+        Self::prune_expired(&mut sessions, now);
+        let id = loop {
+            let candidate = random_token();
+            if !sessions.contains_key(&candidate) {
+                break candidate;
+            }
+        };
+        let session = Session::new(false);
+        sessions.insert(id.clone(), session.clone());
+        NewSession { id, session }
+    }
+
+    pub(crate) fn rotate_to_operator(&self, previous_id: Option<&str>) -> NewSession {
+        let mut sessions = self.sessions();
+        let now = Instant::now();
+        Self::prune_expired(&mut sessions, now);
+        if let Some(previous_id) = previous_id {
+            sessions.remove(previous_id);
+        }
+        let id = loop {
+            let candidate = random_token();
+            if !sessions.contains_key(&candidate) {
+                break candidate;
+            }
+        };
+        let session = Session::new(true);
+        sessions.insert(id.clone(), session.clone());
+        NewSession { id, session }
+    }
+
+    pub(crate) fn remove_session(&self, id: &str) {
+        self.sessions().remove(id);
+    }
+}
+
+/// Generates a 256-bit opaque token encoded as lowercase hex.
+pub(crate) fn random_token() -> String {
+    let mut bytes = [0_u8; 32];
+    getrandom::getrandom(&mut bytes).expect("operating system random source unavailable");
+    const HEX: &[u8; 16] = b"0123456789abcdef";
+    let mut output = String::with_capacity(bytes.len() * 2);
+    for byte in bytes {
+        output.push(HEX[usize::from(byte >> 4)] as char);
+        output.push(HEX[usize::from(byte & 0x0f)] as char);
+    }
+    output
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn operator_credential_debug_is_redacted() {
+        let secret = "super-secret-token-value";
+        let credential = OperatorCredential::new(secret.to_owned());
+        let rendered = format!("{credential:?}");
+        assert!(!rendered.contains(secret));
+        assert!(rendered.contains("redacted"));
+        assert!(credential.verify(secret));
+        assert!(!credential.verify("wrong-token"));
+    }
+}

@@ -1,9 +1,8 @@
 #![forbid(unsafe_code)]
-//! Minimal `glue` multi-role executable.
+//! `glue` multi-role executable.
 //!
-//! Phase 0 skeleton: parses the configuration flag and `serve --role <role>`,
-//! validates the config and checks role agreement. Listener startup and role
-//! composition are added by later tasks.
+//! Phase 0 serves each role's skeleton HTTP app on its configured public and
+//! internal listeners until interrupted.
 
 use std::path::PathBuf;
 use std::process::ExitCode;
@@ -11,6 +10,8 @@ use std::str::FromStr;
 
 use glue_core::config::{Config, Role};
 use glue_core::GlueError;
+use glue_web::listener::{bind_config_listeners, serve_bound_listeners};
+use glue_web::WebError;
 
 const USAGE: &str = "usage: glue -c <config> serve --role <role>
        glue serve --role <role> -c <config>";
@@ -32,8 +33,8 @@ fn main() -> ExitCode {
             eprintln!("error: {message}\n{USAGE}");
             ExitCode::from(2)
         }
-        Err(CliError::Runtime(error)) => {
-            eprintln!("error: {error}");
+        Err(CliError::Runtime(message)) => {
+            eprintln!("error: {message}");
             ExitCode::from(1)
         }
     }
@@ -43,12 +44,18 @@ fn main() -> ExitCode {
 enum CliError {
     Help,
     Usage(String),
-    Runtime(GlueError),
+    Runtime(String),
 }
 
 impl From<GlueError> for CliError {
     fn from(error: GlueError) -> Self {
-        CliError::Runtime(error)
+        CliError::Runtime(error.to_string())
+    }
+}
+
+impl From<WebError> for CliError {
+    fn from(error: WebError) -> Self {
+        CliError::Runtime(error.to_string())
     }
 }
 
@@ -56,16 +63,54 @@ fn run(args: impl IntoIterator<Item = String>) -> Result<(), CliError> {
     let parsed = parse_serve_args(args)?;
     let config = Config::load(&parsed.config).map_err(GlueError::from)?;
     if config.role != parsed.role {
-        return Err(CliError::Runtime(GlueError::InvalidInput(format!(
+        return Err(CliError::Runtime(format!(
             "requested role `{}` does not match config role `{}`",
             parsed.role, config.role
-        ))));
+        )));
     }
-    Err(CliError::Runtime(GlueError::not_implemented(format!(
-        "serving role `{}` (configuration `{}` is valid; listeners and role composition are not implemented yet)",
-        config.role,
-        parsed.config.display()
-    ))))
+    let runtime = tokio::runtime::Builder::new_multi_thread()
+        .enable_all()
+        .build()
+        .map_err(|error| CliError::Runtime(format!("failed to start async runtime: {error}")))?;
+    runtime.block_on(serve(config))
+}
+
+async fn serve(config: Config) -> Result<(), CliError> {
+    let role = config.role;
+    let app = glue_web::build_role_app(config)?;
+    let listeners = bind_config_listeners(app.state.config()).await?;
+    let public = listeners
+        .public_addr()
+        .map(|address| address.to_string())
+        .unwrap_or_else(|| "none".to_owned());
+    let internal = listeners.internal_addr().to_string();
+    eprintln!("glue role={role} listening public={public} internal={internal}");
+    serve_bound_listeners(listeners, app, shutdown_signal()).await?;
+    Ok(())
+}
+
+async fn shutdown_signal() {
+    #[cfg(unix)]
+    {
+        use tokio::signal::unix::{signal, SignalKind};
+
+        let mut terminate = signal(SignalKind::terminate()).ok();
+        tokio::select! {
+            _ = tokio::signal::ctrl_c() => {}
+            _ = async {
+                match terminate.as_mut() {
+                    Some(signal) => {
+                        signal.recv().await;
+                    }
+                    None => std::future::pending::<()>().await,
+                }
+            } => {}
+        }
+    }
+    #[cfg(not(unix))]
+    {
+        let _ = tokio::signal::ctrl_c().await;
+    }
 }
 
 fn parse_serve_args(args: impl IntoIterator<Item = String>) -> Result<ServeArgs, CliError> {
@@ -180,6 +225,21 @@ mod tests {
         };
         assert_eq!(before, expected);
         assert_eq!(after, expected);
+    }
+
+    #[test]
+    fn accepts_all_roles() {
+        for role in Role::ALL {
+            let parsed = parse_serve_args(args(&[
+                "serve",
+                "--role",
+                role.as_str(),
+                "-c",
+                "/etc/glue/role.toml",
+            ]))
+            .unwrap();
+            assert_eq!(parsed.role, role);
+        }
     }
 
     #[test]
