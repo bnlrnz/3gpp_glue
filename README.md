@@ -1,0 +1,19 @@
+# 3GPP Glue
+
+One Rust codebase replacing the separate 3GPP web tools, CLIs and background
+jobs with a shared architecture while keeping their standalone subdomains and
+local-first data.
+
+**Planning documents**
+
+- [SPEC.md](SPEC.md) — architecture, module ownership, storage, interfaces and
+  quality requirements
+- [PARITY.md](PARITY.md) — feature inventory from the old repositories,
+  intentional changes and acceptance coverage
+- [ROADMAP.md](ROADMAP.md) — phased delivery, spikes, cutover gates and risks
+
+Status: specification agreed, implementation not started.
+
+Scope: `3gpp_hub`, `3gpp_stats`, `3gpp_spec_butler`, `scas_browser`,
+`scas_doc_processor`, `sa3_document_manager`, `mirko`, plus the downloader
+previously in `3gpp_spec_downloader`. `scas_test_framework` stays separate.
