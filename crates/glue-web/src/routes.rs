@@ -749,7 +749,7 @@ fn sa3_routes() -> Router<AppState> {
 }
 
 fn supervisor_public_routes() -> Router<AppState> {
-    Router::new().route("/healthz", get(healthz))
+    health_routes()
 }
 
 fn build_public_router(state: &AppState) -> Option<Router> {
