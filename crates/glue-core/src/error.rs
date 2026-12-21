@@ -5,7 +5,10 @@ use std::path::PathBuf;
 use thiserror::Error;
 
 use crate::config::ConfigError;
+use crate::db::{DbError, MigrationError};
+use crate::fs::FsError;
 use crate::paths::PathError;
+use crate::sidecar::SidecarError;
 
 /// Top-level error type for operations that cross module boundaries.
 #[derive(Debug, Error)]
@@ -15,6 +18,18 @@ pub enum GlueError {
 
     #[error(transparent)]
     Path(#[from] PathError),
+
+    #[error(transparent)]
+    Db(#[from] DbError),
+
+    #[error(transparent)]
+    Migration(#[from] MigrationError),
+
+    #[error(transparent)]
+    Fs(#[from] FsError),
+
+    #[error(transparent)]
+    Sidecar(#[from] SidecarError),
 
     #[error("I/O error: {0}")]
     Io(#[from] std::io::Error),
