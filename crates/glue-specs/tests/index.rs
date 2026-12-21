@@ -162,7 +162,7 @@ fn doc_and_docx_fallback_suppression_and_duplicate_canonical() {
 
     let doc = map["33116-h00.doc"];
     let docx = map["33116-h00.docx"];
-    assert_eq!(doc.format, "doc");
+    assert_eq!(doc.format, "docx");
     assert!(doc.fallback);
     assert_eq!(docx.format, "docx");
     assert!(docx.fallback);
@@ -172,7 +172,7 @@ fn doc_and_docx_fallback_suppression_and_duplicate_canonical() {
     assert!(!docx.latest);
 
     let plain_doc = map["33511-h00.doc"];
-    assert_eq!(plain_doc.format, "doc");
+    assert_eq!(plain_doc.format, "docx");
     assert!(plain_doc.fallback);
     assert!(plain_doc.latest);
 

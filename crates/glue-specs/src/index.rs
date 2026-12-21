@@ -122,8 +122,9 @@ pub fn static_url(filename: &str) -> String {
 fn entry_format(filename: &str) -> String {
     match archive_format(filename) {
         Some(ArchiveFormat::Pdf) => "pdf".to_owned(),
-        Some(ArchiveFormat::Doc) => "doc".to_owned(),
-        Some(ArchiveFormat::Docx) => "docx".to_owned(),
+        // Legacy `_format_of` collapses both `.doc` and `.docx` to "docx"
+        // in the public JSON shape; preserve that compatibility.
+        Some(ArchiveFormat::Doc | ArchiveFormat::Docx) => "docx".to_owned(),
         None => {
             // Pure callers may pass a non-archive filename; mirror the legacy
             // suffix fallback (`suffix or "pdf"`).
