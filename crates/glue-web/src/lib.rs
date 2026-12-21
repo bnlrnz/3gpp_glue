@@ -10,6 +10,7 @@ pub mod assets;
 pub mod auth;
 mod cookies;
 pub mod error;
+pub mod hub;
 pub mod listener;
 pub mod routes;
 pub mod security;
@@ -21,13 +22,18 @@ pub use auth::{
     require_operator_page, safe_next_path, session_for_request, verify_csrf,
 };
 pub use error::WebError;
+pub use hub::{
+    AggregatedEvent, DummyOperationRequest, EventQuery, HubError, HubRuntime, PullSummary,
+    SourcePullSummary, HUB_MIGRATIONS, HUB_SOURCE,
+};
 pub use listener::{
     bind_config_listeners, bind_listener, serve_bound_listeners, serve_public_and_internal,
     BoundAddr, BoundListener, BoundListeners,
 };
 pub use routes::{
-    build_role_app, health_manifest, internal_router, status_manifest, HealthResponse,
-    ManifestData, ManifestHealth, ManifestLinks, RoleApp, StatusManifest,
+    build_role_app, health_manifest, internal_router, status_manifest, EventFeedResponse,
+    HealthResponse, InternalEventsResponse, ManifestData, ManifestHealth, ManifestLinks,
+    OperationsResponse, RoleApp, StatusManifest,
 };
 pub use state::{AppState, Session, SESSION_TTL_SECONDS};
 pub use templates::APP_VERSION;

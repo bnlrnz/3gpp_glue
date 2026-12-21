@@ -14,6 +14,7 @@ use glue_core::config::{AuthConfig, Config, Role};
 
 use crate::auth::constant_time_eq;
 use crate::error::WebError;
+use crate::hub::HubRuntime;
 
 /// Lifetime of an operator/anonymous browser session (12 hours).
 pub const SESSION_TTL_SECONDS: u64 = 12 * 60 * 60;
@@ -89,6 +90,7 @@ pub(crate) struct Inner {
     config: Config,
     credential: Option<OperatorCredential>,
     sessions: Mutex<HashMap<String, Session>>,
+    hub: Option<Arc<HubRuntime>>,
 }
 
 /// Cloneable shared state for all role routers.
@@ -131,13 +133,28 @@ impl AppState {
             return Err(WebError::MissingAuth(config.role.as_str().to_owned()));
         }
 
+        let hub = if config.role == Role::Hub {
+            Some(Arc::new(
+                HubRuntime::from_config(&config)
+                    .map_err(|error| WebError::HubRuntime(error.to_string()))?,
+            ))
+        } else {
+            None
+        };
+
         Ok(Self {
             inner: Arc::new(Inner {
                 config,
                 credential,
                 sessions: Mutex::new(HashMap::new()),
+                hub,
             }),
         })
+    }
+
+    /// Hub runtime, present only for the Hub role.
+    pub fn hub(&self) -> Option<&Arc<HubRuntime>> {
+        self.inner.hub.as_ref()
     }
 
     /// The role configuration used to build this state.

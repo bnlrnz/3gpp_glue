@@ -7,8 +7,85 @@
       <p>Unified operations and the change feed.</p>
     </div>
   </div>
-  <section class="card stack">
-    <p>{{ message }}</p>
-    <p class="muted">The aggregated operation feed and filters will appear here.</p>
+  {% if !pull_errors.is_empty() %}
+  <section class="notice notice-warn" role="status" aria-label="Event refresh warnings">
+    <p>Some event sources could not be refreshed; showing the last aggregated state.</p>
+    <ul>
+      {% for error in pull_errors %}
+        <li>{{ error }}</li>
+      {% endfor %}
+    </ul>
+  </section>
+  {% endif %}
+  <section class="card stack" aria-labelledby="operations-heading">
+    <h2 id="operations-heading">Operations</h2>
+    {% if operations.is_empty() %}
+      <p class="muted">No operations yet. Trigger an operation through the internal API to see it here.</p>
+    {% else %}
+      <table class="data-table">
+        <caption>Recent Hub operations, newest first</caption>
+        <thead>
+          <tr>
+            <th scope="col">ID</th>
+            <th scope="col">Status</th>
+            <th scope="col">Kind</th>
+            <th scope="col">Resource</th>
+            <th scope="col">Started</th>
+            <th scope="col">Finished</th>
+            <th scope="col">Elapsed</th>
+            <th scope="col">Result / error</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for op in operations %}
+          <tr>
+            <td>{{ op.id }}</td>
+            <td>{{ op.status }}</td>
+            <td><code>{{ op.kind }}</code></td>
+            <td>{{ op.resource }}</td>
+            <td><time datetime="{{ op.created_at }}" data-timestamp="{{ op.created_at }}">{{ op.created_at }}</time></td>
+            <td>{% if op.finished_at.is_empty() %}<span class="muted">-</span>{% else %}<time datetime="{{ op.finished_at }}" data-timestamp="{{ op.finished_at }}">{{ op.finished_at }}</time>{% endif %}</td>
+            <td>{{ op.elapsed }}</td>
+            <td>{{ op.detail }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    {% endif %}
+  </section>
+  <section class="card stack" aria-labelledby="changes-heading">
+    <h2 id="changes-heading">Changes</h2>
+    {% if events.is_empty() %}
+      <p class="muted">No events yet. Run an operation or refresh events to populate the feed.</p>
+    {% else %}
+      <table class="data-table">
+        <caption>Aggregated events across roles, newest first</caption>
+        <thead>
+          <tr>
+            <th scope="col">ID</th>
+            <th scope="col">Time</th>
+            <th scope="col">Source</th>
+            <th scope="col">Severity</th>
+            <th scope="col">Kind</th>
+            <th scope="col">Key</th>
+            <th scope="col">Operation</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for event in events %}
+          <tr>
+            <td>{{ event.id }}</td>
+            <td><time datetime="{{ event.created_at }}" data-timestamp="{{ event.created_at }}">{{ event.created_at }}</time></td>
+            <td>{{ event.source }}</td>
+            <td>{{ event.severity }}</td>
+            <td><code>{{ event.kind }}</code></td>
+            <td>{{ event.key }}</td>
+            <td>{{ event.operation_id }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      <p class="muted">Machine-readable feed: <a href="/api/v1/events">/api/v1/events</a> (SSE: <a href="/api/v1/events/stream">/api/v1/events/stream</a>).</p>
+    {% endif %}
   </section>
 {% endblock %}

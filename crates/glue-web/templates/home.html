@@ -19,4 +19,78 @@
       <a href="/api/status">/api/status</a>.
     </p>
   </section>
+  {% match hub %}
+    {% when Some with (overview) %}
+      {% if !overview.pull_errors.is_empty() %}
+      <section class="notice notice-warn" role="status" aria-label="Event refresh warnings">
+        <p>The last event pull reported source errors.</p>
+        <ul>
+          {% for error in overview.pull_errors %}
+            <li>{{ error }}</li>
+          {% endfor %}
+        </ul>
+      </section>
+      {% endif %}
+      <section class="card stack" aria-labelledby="recent-operations-heading">
+        <h2 id="recent-operations-heading">Recent operations</h2>
+        {% if overview.operations.is_empty() %}
+          <p class="muted">No operations yet.</p>
+        {% else %}
+          <table class="data-table">
+            <caption>Latest Hub operations</caption>
+            <thead>
+              <tr>
+                <th scope="col">Status</th>
+                <th scope="col">Kind</th>
+                <th scope="col">Resource</th>
+                <th scope="col">Elapsed</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for op in overview.operations %}
+              <tr>
+                <td>{{ op.status }}</td>
+                <td><code>{{ op.kind }}</code></td>
+                <td>{{ op.resource }}</td>
+                <td>{{ op.elapsed }}</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        {% endif %}
+        <p><a href="/activity">View all activity</a></p>
+      </section>
+      <section class="card stack" aria-labelledby="recent-changes-heading">
+        <h2 id="recent-changes-heading">Recent changes</h2>
+        {% if overview.events.is_empty() %}
+          <p class="muted">No events yet.</p>
+        {% else %}
+          <table class="data-table">
+            <caption>Latest aggregated events</caption>
+            <thead>
+              <tr>
+                <th scope="col">Source</th>
+                <th scope="col">Severity</th>
+                <th scope="col">Kind</th>
+                <th scope="col">Key</th>
+                <th scope="col">Time</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for event in overview.events %}
+              <tr>
+                <td>{{ event.source }}</td>
+                <td>{{ event.severity }}</td>
+                <td><code>{{ event.kind }}</code></td>
+                <td>{{ event.key }}</td>
+                <td><time datetime="{{ event.created_at }}" data-timestamp="{{ event.created_at }}">{{ event.created_at }}</time></td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        {% endif %}
+        <p><a href="/activity">View all activity</a></p>
+      </section>
+    {% when None %}
+  {% endmatch %}
 {% endblock %}

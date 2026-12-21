@@ -24,6 +24,9 @@ pub enum WebError {
         message: String,
     },
 
+    #[error("failed to initialize the Hub runtime: {0}")]
+    HubRuntime(String),
+
     #[error("failed to bind listener {spec}: {source}")]
     Bind {
         spec: String,

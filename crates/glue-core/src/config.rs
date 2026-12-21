@@ -5,6 +5,7 @@
 //! rejected during validation, and unknown TOML fields are rejected at parse
 //! time so typos cannot silently fall back to defaults.
 
+use std::collections::BTreeMap;
 use std::fmt;
 use std::net::{IpAddr, Ipv6Addr};
 use std::path::{Component, Path, PathBuf};
@@ -690,6 +691,13 @@ pub struct HubConfig {
     /// Optional meeting windows shown on the Hub overview. Empty by default.
     #[serde(default)]
     pub meeting_windows: Vec<MeetingWindow>,
+    /// Internal peer sockets to aggregate events from, keyed by source name.
+    ///
+    /// Peer names are role/source identifiers (ASCII letters, digits, `-` or
+    /// `_`; `hub` is reserved for the local Hub log). Values are absolute Unix
+    /// socket paths for each peer's internal listener.
+    #[serde(default)]
+    pub peers: BTreeMap<String, PathBuf>,
 }
 
 /// Specs role paths. Omitted fields use the role's canonical `state_dir`
@@ -889,6 +897,13 @@ impl Config {
                     issues.push(format!("hub.meeting_windows[{index}]"), message);
                 }
             }
+            for (name, path) in &hub.peers {
+                let field = format!("hub.peers.{name}");
+                if let Err(message) = validate_peer_name(name) {
+                    issues.push(field.clone(), message);
+                }
+                validate_absolute_path(&field, path, issues);
+            }
         }
         if let Some(specs) = &self.specs {
             validate_optional_path("specs.archive_dir", &specs.archive_dir, issues);
@@ -914,6 +929,22 @@ impl Config {
             validate_optional_path("meetings.registry_path", &meetings.registry_path, issues);
         }
     }
+}
+
+fn validate_peer_name(name: &str) -> Result<(), String> {
+    if name.trim().is_empty() {
+        return Err("peer name must not be empty".to_owned());
+    }
+    if name.eq_ignore_ascii_case("hub") {
+        return Err("peer name `hub` is reserved for the local Hub event log".to_owned());
+    }
+    if !name
+        .bytes()
+        .all(|byte| byte.is_ascii_alphanumeric() || byte == b'-' || byte == b'_')
+    {
+        return Err("peer name must contain only ASCII letters, digits, `-` or `_`".to_owned());
+    }
+    Ok(())
 }
 
 fn absolute_path_problem(path: &Path) -> Option<String> {
