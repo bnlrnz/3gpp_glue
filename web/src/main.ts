@@ -1,0 +1,44 @@
+// Shared Glue UI shell entry point.
+// Every behavior is an opt-in progressive enhancement driven by data attributes;
+// pages stay usable without this bundle.
+
+import {
+  formatLocalTimestamp,
+  initConfirmForms,
+  initLivePolling,
+  initSse,
+} from "./helpers.js";
+
+export * from "./helpers.js";
+
+/** Enhance `<time data-timestamp="...">` elements with deterministic local 24h text. */
+function initTimestamps(doc: Document = document): void {
+  const nodes = Array.from(doc.querySelectorAll<HTMLTimeElement>("time[data-timestamp]"));
+  for (const node of nodes) {
+    const raw = node.getAttribute("data-timestamp") ?? node.getAttribute("datetime") ?? "";
+    const formatted = formatLocalTimestamp(raw);
+    if (!formatted) continue;
+    node.textContent = formatted;
+    node.setAttribute("datetime", raw);
+  }
+}
+
+function boot(doc: Document = document): () => void {
+  initTimestamps(doc);
+  const stopConfirm = initConfirmForms(doc);
+  const stopPolling = initLivePolling(doc);
+  const stopSse = initSse(doc);
+  return () => {
+    stopSse();
+    stopPolling();
+    stopConfirm();
+  };
+}
+
+if (typeof document !== "undefined") {
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", () => boot(document), { once: true });
+  } else {
+    boot(document);
+  }
+}
