@@ -373,6 +373,13 @@ version = "0.1.0"
 [[package]]
 name = "glue-specs"
 version = "0.1.0"
+dependencies = [
+ "glue-3gpp",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "thiserror",
+]
 
 [[package]]
 name = "glue-stats"
