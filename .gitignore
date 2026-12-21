@@ -1,0 +1,8 @@
+/target/
+node_modules/
+**/node_modules/
+
+# Generated test state
+.glue-test/
+glue-test-state/
+*.test-state/
