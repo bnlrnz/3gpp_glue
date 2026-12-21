@@ -325,7 +325,11 @@ dependencies = [
 name = "glue-3gpp"
 version = "0.1.0"
 dependencies = [
+ "glue-core",
  "regex",
+ "serde",
+ "serde_json",
+ "tempfile",
  "thiserror",
 ]
 
