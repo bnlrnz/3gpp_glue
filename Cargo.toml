@@ -1,0 +1,32 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/glue-core",
+    "crates/glue-3gpp",
+    "crates/glue-specs",
+    "crates/glue-scas",
+    "crates/glue-stats",
+    "crates/glue-sa3",
+    "crates/glue-meetings",
+    "crates/glue-web",
+    "crates/glue-cli",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[workspace.dependencies]
+glue-core = { path = "crates/glue-core" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+toml = "0.8"
+thiserror = "2"
+chrono = { version = "0.4", default-features = false, features = ["std", "serde"] }
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+
+[workspace.lints.clippy]
+all = { level = "warn", priority = -1 }

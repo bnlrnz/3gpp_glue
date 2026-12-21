@@ -1,0 +1,8 @@
+[package]
+name = "glue-web"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
