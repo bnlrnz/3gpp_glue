@@ -34,6 +34,7 @@ askama = "0.12"
 axum = "0.8"
 getrandom = "0.2"
 serde_urlencoded = "0.7"
+strsim = "0.11"
 tokio = { version = "1", features = ["rt-multi-thread", "macros", "net", "signal", "sync", "time", "io-util"] }
 tokio-stream = { version = "0.1", features = ["sync"] }
 tower = { version = "0.5", features = ["util"] }
