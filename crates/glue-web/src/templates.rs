@@ -114,6 +114,39 @@ fn nav_for_role(role: Role, active: &str) -> Vec<NavItem> {
     }
 }
 
+/// Display row for one Hub operation in SSR tables.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct OperationRow {
+    pub id: i64,
+    pub status: String,
+    pub kind: String,
+    pub resource: String,
+    pub created_at: String,
+    pub finished_at: String,
+    pub elapsed: String,
+    pub detail: String,
+}
+
+/// Display row for one aggregated event in SSR tables.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct EventRow {
+    pub id: i64,
+    pub created_at: String,
+    pub source: String,
+    pub severity: String,
+    pub kind: String,
+    pub key: String,
+    pub operation_id: String,
+}
+
+/// Hub-only overview snippets rendered on the landing page.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct HubOverview {
+    pub operations: Vec<OperationRow>,
+    pub events: Vec<EventRow>,
+    pub pull_errors: Vec<String>,
+}
+
 #[derive(Template)]
 #[template(path = "home.html")]
 pub struct HomeTemplate {
@@ -122,6 +155,7 @@ pub struct HomeTemplate {
     pub summary: String,
     pub status_label: String,
     pub message: String,
+    pub hub: Option<HubOverview>,
 }
 
 #[derive(Template)]
@@ -135,7 +169,9 @@ pub struct HealthTemplate {
 #[template(path = "activity.html")]
 pub struct ActivityTemplate {
     pub shell: PageShell,
-    pub message: String,
+    pub pull_errors: Vec<String>,
+    pub operations: Vec<OperationRow>,
+    pub events: Vec<EventRow>,
 }
 
 #[derive(Template)]

@@ -10,13 +10,16 @@ workspace = true
 [dependencies]
 askama = { workspace = true }
 axum = { workspace = true }
+chrono = { workspace = true }
 getrandom = { workspace = true }
 glue-core = { workspace = true }
+rusqlite = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
 serde_urlencoded = { workspace = true }
 thiserror = { workspace = true }
 tokio = { workspace = true }
+tokio-stream = { workspace = true }
 
 [dev-dependencies]
 http-body-util = { workspace = true }
