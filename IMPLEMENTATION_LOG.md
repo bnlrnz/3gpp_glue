@@ -367,7 +367,8 @@ task}`, `glue-3gpp::{transport,workbook}`, `glue-web` auth/shell/SSE,
 | S6-32 | Rust lineage layout geometry: Kahn depth, agenda bands/lanes, baseline lane, boxes, canvas bounds | Phase 6 / S6-31 | glue-meetings::lineage::layout | G-MIRKO, P | done (integrated 3bf793e; task commit 0007462; 13 layout tests; fmt/test/clippy pass) |
 | S6-33 | Askama session SSR shell/pages: tabs/filters, graph host, detail/draft/mail/conflict/notification/log panels, forms | Phase 6 / S6-27, S6-30..32 | glue-web templates/routes | I-MIRKO, M | done (integrated 2e7eec7; task commit a579884; 5 session UI tests; fmt/test/clippy pass) |
 | S6-34 | Thin TS SVG island consuming Rust layout JSON + focused TS tests + browser smoke | Phase 6 / S6-32, S6-33 | web/src/mirko.ts, web/tests, web/dist | I-MIRKO, M | done (integrated 9550640; task commit 251c17e; 43 TS tests incl. 19 Mirko; typecheck/test/build + glue-web tests pass; browser smoke manual not run) |
-| S6-35 | Phase 6 golden replay/parity docs/exit gate (legacy synthetic migration, export/lineage, SA3/SA2, local G-MAIL) | Phase 6 / S6-01..34 | fixtures/mirko, docs/parity/MIRKO.md, tests | G-MIRKO, P, I-MIRKO, G-MAIL, gate | assigned (worktree /tmp/opencode/wt-s6-35, branch task/S6-35) |
+| S6-35 | Phase 6 golden replay/parity docs/exit gate (legacy synthetic migration, export/lineage, SA3/SA2, local G-MAIL) | Phase 6 / S6-01..34 | fixtures/mirko, docs/parity/MIRKO.md, tests | G-MIRKO, P, I-MIRKO, G-MAIL, gate | done (integrated 5c5da64; task commit 65cd8a6; 5 golden tests + ignored regenerator; bench peak 11.80 MiB; docs/parity/MIRKO.md; full fmt/test/clippy/TS/nix offline pass) |
+| S6-GATE | Phase 6 exit gate | Phase 6 / all above | verification only | fmt, clippy, tests, TS, offline Nix, goldens, benchmark | done (2026-12-22: cargo fmt --check, cargo test --workspace, cargo clippy -D warnings, web typecheck/test/build, nix module-eval + flake check offline all pass; M/M-network/M-web/real-folder/staging checks remain not run per docs/parity/MIRKO.md) |
 
 ### Phase 6 planning notes / assumptions to resolve
 
@@ -483,23 +484,23 @@ for their specific Phase 6 prerequisites.
 
 ## Run status / resumable next steps
 
-Phases 0–5 are complete with exit gates recorded above
-(`docs/parity/{SPECS,SCAS,STATS,SA3}.md`). All integrated workspace tests,
-clippy, fmt, web checks and offline Nix checks pass. Phase 5 completed tasks:
-S5-01..S5-17 (including final goldens/benchmark/parity docs at b9abf0c);
-key integrated commits are in the Phase 5 table and integration log.
-Documented SA3 deviations/assumptions: Tkinter replaced by unified web UI;
-real MCP tools + stdio default/loopback-only HTTP (dummy MCP retired);
-public `/api/status` legacy six-key shape vs generic internal manifest;
-version 0.1.0 vs legacy 1.2; process-local selected meeting; open GET/table
-vs operator+CSRF mutations; preserved legacy filter quirks/Python regex
-limitations; 8-row structured builder capacity.
+Phases 0–6 are complete with exit gates recorded above
+(`docs/parity/{SPECS,SCAS,STATS,SA3,MIRKO}.md`). All integrated workspace
+tests, clippy, fmt, web checks and offline Nix checks pass. Phase 6 completed
+tasks S6-01..S6-35 (including S6-35 goldens/benchmark/parity docs at
+65cd8a6); key integrated commits are in the Phase 6 table and integration
+log. Documented Mirko deviations/assumptions: Tkinter/React replaced by SSR
++ thin TS SVG island (semantic parity); parser/encoding subsets and no tzdb
+dependency (IANA zones require caller clock/offset); portable sidecar
+`operations.db`/`logs/locks` inside folder; Phase 6 session auth reuses
+`[auth]` with cookie Path=/ pending Phase 7 per-session credentials/path-
+scoped cookies; mirror skips dangling links; `agenda_mail` promotion
+unsupported; manual M/M-network/M-web/staging checks not run.
 
-Phase 6 (Mirko single-session parity) task graph is recorded above as
-S6-01..S6-35. S6-03 (Mirko schema/migrations + legacy adoption) is complete;
-S6-01 (policy) and S6-04 (blob store) are in progress in parallel; next
-S6-02/S6-05 then S6-06.. etc. Phase 7 (collaboration/shared mail) task graph
-is recorded above as S7-01..S7-30.
+Phase 7 (Mirko collaboration and shared mail) task graph is recorded above as
+S7-01..S7-30 + S7-GATE. Independent foundation tasks S7-01..S7-07/S7-14 can
+start next, followed by tasks depending on the specific S6 contracts (all
+Phase 6 tasks now complete).
 
 Manual/network gates remain deferred by safety rules: live 3GPP/ETSI/BSI/
 portal/SMTP connectivity checks, NixOS staging deployment, real-document
@@ -1034,3 +1035,13 @@ production migration/cutover/archival work.
   19 Mirko TS tests (43 total), deterministic rebuilt `web/dist/app.{js,css}`;
   typecheck/test/build + glue-web tests pass; browser smoke manual not run.
   S6-35 final Phase 6 gate assigned.
+- S6-35 (5c5da64, task commit 65cd8a6): `fixtures/mirko/goldens/phase6/`
+  synthetic golden corpus (policy equivalence, legacy config/DB migration,
+  lineage/filter/layout, two exact Markdown exports, local G-MAIL subset),
+  `phase6_goldens.rs` (5 replay tests + ignored regeneration),
+  `examples/mirko_bench.rs` (sync cycle 1.44s, final peak 11.80 MiB ≤75/300),
+  `docs/parity/MIRKO.md` mapping all rows with deviations/manual gaps.
+  Full gate passed: cargo fmt/test/clippy, web typecheck/test/build, nix
+  module-eval + offline flake check. Phase 6 exit gate complete. Task noted
+  disk-space pressure on root filesystem; build target redirected outside
+  repo during task, no repo files affected.
