@@ -45,11 +45,10 @@ No files were copied from a legacy meeting state or legacy fixture directory.
   (`accepts_detected`). First-detected compatibility matches only the first
   detected subject tag; all detected tags are still returned for indexing.
 - **Config field spelling:** the legacy v1 shapes follow the legacy
-  `meeting.json` sections. `meeting_tags` and `policy_override` are placed
-  under the `meeting` object as a synthetic sample
-  (`configs/meeting_tags_override.json`); `policy_override` deserializes into
-  `glue_meetings::policy::PolicyOverride`. Exact spelling/placement is pending
-  S6-02's config parser and may be adjusted there with a reviewed fixture diff.
+  `meeting.json` sections. New optional fields live at the root, matching
+  `glue_meetings::config::MeetingConfig`: `meeting_tags` and `policy`
+  (a `PolicyOverride` object). `configs/meeting_tags_override.json` is the
+  reviewed synthetic sample and replays through the S6-02 config parser.
   No literal passwords are stored; only `password_env` names.
 - **Filename expected shape:** `name` is the basename after path normalization,
   `normalized` is the tier-0 normalized basename, `primary_tdoc`/`working_rev`/

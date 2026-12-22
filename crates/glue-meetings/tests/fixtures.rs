@@ -330,15 +330,14 @@ fn config_fixtures_are_well_formed_and_legacy_synthesis_replays() {
     // New tags + PolicyOverride sample.
     let tagged = read_fixture_json("configs/meeting_tags_override.json");
     let meeting = &tagged["meeting"];
-    let tags: Vec<String> = meeting["meeting_tags"]
+    let tags: Vec<String> = tagged["meeting_tags"]
         .as_array()
-        .expect("meeting.meeting_tags array")
+        .expect("root meeting_tags array")
         .iter()
         .map(|tag| tag.as_str().expect("tag string").to_owned())
         .collect();
-    let policy_override: PolicyOverride =
-        serde_json::from_value(meeting["policy_override"].clone())
-            .expect("policy_override deserializes into PolicyOverride");
+    let policy_override: PolicyOverride = serde_json::from_value(tagged["policy"].clone())
+        .expect("policy deserializes into PolicyOverride");
     let policy = SessionPolicy::from_legacy_config(
         meeting["id"].as_str().expect("meeting.id"),
         meeting["title"].as_str().expect("meeting.title"),
@@ -353,6 +352,13 @@ fn config_fixtures_are_well_formed_and_legacy_synthesis_replays() {
     assert_eq!(policy.remote.base_path, "/SyntheticMirror/SA3");
     assert_eq!(policy.remote.excel, "custom-allocation.xlsx");
     assert!(policy.agenda.certified);
+    let loaded = glue_meetings::config::MeetingConfig::from_json_value(&tagged)
+        .expect("S6-02 config parser accepts the tags/override fixture");
+    assert_eq!(loaded.config.meeting_tags, ["SA3#901", "SA3#902"]);
+    assert_eq!(
+        loaded.policy().expect("policy synthesis").remote.excel,
+        "custom-allocation.xlsx"
+    );
     assert!(policy.identity.matches_text("[SA3#901] synthetic"));
     assert!(policy.identity.matches_text("[SA3#902][SA3#901] synthetic"));
     assert!(!policy
@@ -1032,4 +1038,43 @@ fn synthetic_v7_db_builder_and_seed_use_real_migrations() {
         .map(|byte| format!("{byte:02x}"))
         .collect::<String>();
     assert_eq!(digest, expected_digest);
+}
+
+#[test]
+fn config_fixtures_parse_through_s6_02_parser() {
+    use glue_meetings::config::MeetingConfig;
+
+    for file in [
+        "minimal.json",
+        "full.json",
+        "legacy_lineage.json",
+        "unknown_keys.json",
+        "meeting_tags_override.json",
+    ] {
+        let text = read_fixture_text(&format!("configs/{file}"));
+        let loaded = MeetingConfig::from_json_str(&text)
+            .unwrap_or_else(|error| panic!("S6-02 parser rejected {file}: {error}"));
+        assert_eq!(loaded.config.schema_version, 1, "{file}");
+        assert!(
+            loaded
+                .policy()
+                .expect("policy synthesis")
+                .validate()
+                .is_ok(),
+            "{file} policy must validate"
+        );
+        if file == "unknown_keys.json" {
+            assert!(
+                !loaded.warnings.is_empty(),
+                "unknown_keys.json should report warnings"
+            );
+        }
+    }
+    let tagged =
+        MeetingConfig::from_json_str(&read_fixture_text("configs/meeting_tags_override.json"))
+            .expect("tagged fixture");
+    assert_eq!(
+        tagged.config.meeting_tags,
+        vec!["SA3#901".to_owned(), "SA3#902".to_owned()]
+    );
 }

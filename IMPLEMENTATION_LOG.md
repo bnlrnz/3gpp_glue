@@ -337,7 +337,7 @@ task}`, `glue-3gpp::{transport,workbook}`, `glue-web` auth/shell/SSE,
 | S6-02 | v1 meeting.json parse/validate/serialize, folder layout/open/create, atomic 0600, unknown-key preservation | Phase 6 / S6-01 | glue-meetings::{config,folder} | P, G-MIRKO | done (integrated c137369; task commit dfda220; 32 config + 28 folder tests; fmt/test/clippy pass) |
 | S6-03 | Embedded Mirko schema/migrations and legacy schema_migration/user_version adoption | Phase 6 / none | glue-meetings::{db,migrations} | G-MIRKO | done (integrated 1b4d762; task commit af88101; 15 db/migration tests; fmt/test/clippy pass) |
 | S6-04 | Blob store, safe path containment, atomic file/materialization primitives | Phase 6 / none | glue-meetings::blobs | G-MIRKO | done (integrated 9c3ab45; task commit e0747df; 13 blob/path tests; fmt/test/clippy pass) |
-| S6-05 | Synthetic Mirko fixture corpus + tests/support builders/golden harness | Phase 6 / none | fixtures/mirko, test support | G-MIRKO, P | assigned (worktree /tmp/opencode/wt-s6-05, branch task/S6-05) |
+| S6-05 | Synthetic Mirko fixture corpus + tests/support builders/golden harness | Phase 6 / none | fixtures/mirko, test support | G-MIRKO, P | done (integrated 433d9d1; task commit dd9a545; 8 fixture tests + ignored regenerator; fmt/test/clippy pass; orchestrator aligned config fixture root tags/policy and added S6-02 parser replay) |
 | S6-06 | Manifest diff, mtime precision rules, remote_entry/sync_state, missing retention | Phase 6 / S6-02..04 | glue-meetings::manifest | G-MIRKO | assigned (worktree /tmp/opencode/wt-s6-06, branch task/S6-06) |
 | S6-07 | Meeting endpoint transport adapter over glue-3gpp::transport (fake/local tests, lftp boundary note) | Phase 6 / S6-02 | glue-meetings::transport | G-MIRKO, M-network | pending |
 | S6-08 | Syncer eager/lazy drafts, single-download, artifact classification/upsert, observations, missing | Phase 6 / S6-02..04, S6-06, S6-07 | glue-meetings::sync | G-MIRKO | pending |
@@ -785,3 +785,12 @@ production migration/cutover/archival work.
   rejection, partial-create cleanup, redacted Debug. 32 config + 28 folder
   tests; fmt/test/clippy pass. S6-06 assigned in parallel with still-running
   S6-05.
+- S6-05 (433d9d1, task commit dd9a545): synthetic `fixtures/mirko/`
+  corpus (README provenance; 23 policy cases + tag/first-tag cases;
+  minimal/full/legacy lineage/unknown-key/tags+override configs; synthetic
+  agenda HTML + allocation JSON/xlsx; 25 filename corpus cases; mbox/EML
+  tree/Thunderbird fixtures + inventory; goldens README), shared
+  `tests/support` builders (xlsx, v7 DB/seed, mbox helpers) and
+  `tests/fixtures.rs` replay/validation tests. Orchestrator integration fix:
+  moved `meeting_tags`/`policy` to root per S6-02 parser, replayed all config
+  fixtures through S6-02 MeetingConfig; fixtures tests + clippy pass.
