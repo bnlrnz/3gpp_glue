@@ -445,7 +445,7 @@ for their specific Phase 6 prerequisites.
 | S7-27 | Process/integration tests: supervisor lifecycle + gateway/auth | Phase 7 / S7-06/08/11/12/13/23, S6-29 | glue-cli/tests + support | I-SUPERVISOR, I-GATEWAY, I-AUTH | pending |
 | S7-28 | Integration tests: shared mail sources/reload/backfill/migration | Phase 7 / S7-15/17/18/19/21, S6-19, S7-27 | glue-cli/tests + fixtures | I-MAIL, G-MAIL | pending |
 | S7-29 | Phase 7 goldens + parity docs/manual-verification notes | Phase 7 / S7-02/15/17/21/28 | fixtures/mirko/phase7, docs/parity/MIRKO.md | G-MAIL, G-MIRKO, I-MAIL | pending |
-| S7-30 | Multi-session memory benchmark (supervisor/gateway/mail/session RSS) | Phase 7 / S7-11/17/21 | tests/meetings_memory_bench.rs, docs | B | assigned (worktree /tmp/opencode/wt-s7-30, branch task/S7-30) |
+| S7-30 | Multi-session memory benchmark (supervisor/gateway/mail/session RSS) | Phase 7 / S7-11/17/21 | tests/meetings_memory_bench.rs, docs | B | done (integrated 0063749; task commit b2ee26c; 2 bench tests; release peak 9.63 MiB; fmt/test/clippy pass) |
 | S7-GATE | Phase 7 exit gate | Phase 7 / all above | verification only | fmt, clippy, tests, TS, offline Nix, integration/bench | pending |
 
 ### Phase 7 planning notes / decisions to resolve
@@ -1209,6 +1209,14 @@ production migration/cutover/archival work.
   API hooks, hardened next-path validation/open-redirect protection,
   credential-generation reset invalidation; 5 session_auth tests; web+cli
   fmt/test/clippy pass. S7-13 assigned in parallel with still-running S7-30.
+- S7-30 (0063749, task commit b2ee26c): Phase 7 multi-session memory
+  benchmark example + offline test + MIRKO.md evidence: 12 supervisor
+  sessions, 3 central mail sources/320 messages, gateway 12 JSON/SSE proxy
+  requests, 6 session runtimes with store-backed central mail backfill/
+  idempotence; release peak 9.63 MiB (supervisor+gateway+mail 9.42 MiB),
+  all targets true; in-process measurement caveats documented; fmt/test/
+  clippy pass. S7-13 still running; S7-22 next after S7-13 glue-web conflict
+  clears.
 - S7-21 (2e3a9e4, task commit 13aea55): session central mail consumer:
   `mail::consumer` CentralMailClient trait + bounded Unix HTTP client,
   CentralMailConsumer source selection/first-vs-any tag queries/per-tag
