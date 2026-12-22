@@ -11,6 +11,8 @@
 //!   (`resolve_v0`/`resolve_v1`) and [`seed_key`].
 //! - [`workflow`]: unresolved-organisation review CSV export and apply
 //!   workflow ([`export_review`], [`apply_review`]).
+//! - [`source_bridge`]: TDoc Source splitting, institution/company
+//!   classification and [`company_key`] grouping (P4-04).
 //!
 //! Version 1 resolution preserves the legacy implementation order exactly:
 //!
@@ -33,6 +35,7 @@ use thiserror::Error;
 pub mod entities;
 pub mod labels;
 pub mod ownership;
+pub mod source_bridge;
 pub mod workflow;
 
 pub use entities::{base_name, candidates, is_stopword, normalize_name, STOPWORDS};
@@ -42,6 +45,12 @@ pub use labels::{
 pub use ownership::{
     embedded_resolver, legacy_map, resolve, resolve_v0, resolve_v1, seed_key, seed_normalized,
     Resolution, Resolver, BUNDLED_LEGACY_CSV, BUNDLED_SEED_CSV,
+};
+pub use source_bridge::{
+    canonical, classify_part, company_key, is_institution, resolve_sources, split_sources,
+    split_sources_str, OrgInfo, FUNCTIONAL_RE, GEOGRAPHIC_FRAGMENTS, GROUP_ALIASES, GROUP_CODE_RE,
+    INSTITUTION_NAMES, INSTITUTION_PREFIXES, KIND_COMPANY, KIND_INSTITUTION, LEGAL_SUFFIX_TOKENS,
+    METHOD_INSTITUTION, TDOC_JUNK_RE,
 };
 pub use workflow::{apply_review, export_review, read_merge_overrides, read_review_decisions};
 
