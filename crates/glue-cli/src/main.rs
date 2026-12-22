@@ -6,6 +6,7 @@
 //! runtimes so CLI mutations persist the same operations, events and state as
 //! the role process.
 
+mod mcp;
 mod stats;
 
 use std::collections::BTreeMap;
@@ -48,7 +49,8 @@ const USAGE: &str = "usage: glue -c <config> serve --role <role>
        glue stats countries [--version <N>] [--basis owner|registration] [--presence registered|online|confirmed|confirmed_f2f] [--weighted] [--start <YYYY-MM-DD> --end <YYYY-MM-DD>] [--grain month|quarter|year] [--json] [-c <config>]
        glue stats run [--no-fetch] [--raw <dir>] [--db <path>] [--user <name>] [--version <N>] [--basis owner|registration] [--presence registered|online|confirmed|confirmed_f2f] [--weighted] [--start <YYYY-MM-DD> --end <YYYY-MM-DD>] [--json] [-c <config>]
        glue stats import <dir> [--label <label>] [--created-at <RFC3339>] [--json] [-c <config>]
-       glue stats prune --keep <N> [--json] [-c <config>]";
+       glue stats prune --keep <N> [--json] [-c <config>]
+       glue mcp [-c <config>] [--http 127.0.0.1:5555|--http [::1]:<port>]";
 
 const CLI_OPERATION_TIMEOUT: Duration = Duration::from_secs(7 * 24 * 60 * 60);
 
@@ -103,6 +105,9 @@ impl From<ScasOpsError> for CliError {
 
 fn run(args: impl IntoIterator<Item = String>) -> Result<(), CliError> {
     let args: Vec<String> = args.into_iter().collect();
+    if let Some(mcp_args) = split_mcp_args(&args) {
+        return mcp::run_mcp(&mcp_args);
+    }
     if let Some(stats_args) = split_stats_args(&args) {
         return stats::run_stats(&stats_args);
     }
@@ -122,6 +127,28 @@ fn run(args: impl IntoIterator<Item = String>) -> Result<(), CliError> {
         .build()
         .map_err(|error| CliError::Runtime(format!("failed to start async runtime: {error}")))?;
     runtime.block_on(serve(config))
+}
+
+/// Extracts MCP command arguments, also accepting a leading global config flag
+/// before `mcp` (`glue -c <config> mcp ...`).
+fn split_mcp_args(args: &[String]) -> Option<Vec<String>> {
+    if args.first().map(String::as_str) == Some("mcp") {
+        return Some(args[1..].to_vec());
+    }
+    if args.len() >= 3 && matches!(args[0].as_str(), "-c" | "--config") && args[2] == "mcp" {
+        let mut out = vec![args[0].clone(), args[1].clone()];
+        out.extend_from_slice(&args[3..]);
+        return Some(out);
+    }
+    if args.len() >= 2 {
+        let first = &args[0];
+        if (first.starts_with("-c=") || first.starts_with("--config=")) && args[1] == "mcp" {
+            let mut out = vec![args[0].clone()];
+            out.extend_from_slice(&args[2..]);
+            return Some(out);
+        }
+    }
+    None
 }
 
 /// Extracts Stats command arguments, also accepting a leading global config
@@ -1468,6 +1495,40 @@ mod tests {
             config: config.map(PathBuf::from),
             json,
         }
+    }
+
+    #[test]
+    fn split_mcp_args_accepts_leading_config() {
+        assert_eq!(
+            split_mcp_args(&args(&["mcp", "-c", "sa3.toml"])),
+            Some(args(&["-c", "sa3.toml"]))
+        );
+        assert_eq!(
+            split_mcp_args(&args(&["-c", "sa3.toml", "mcp"])),
+            Some(args(&["-c", "sa3.toml"]))
+        );
+        assert_eq!(
+            split_mcp_args(&args(&[
+                "--config",
+                "sa3.toml",
+                "mcp",
+                "--http",
+                "127.0.0.1:5555"
+            ])),
+            Some(args(&["--config", "sa3.toml", "--http", "127.0.0.1:5555"]))
+        );
+        assert_eq!(
+            split_mcp_args(&args(&["--config=sa3.toml", "mcp"])),
+            Some(args(&["--config=sa3.toml"]))
+        );
+        assert_eq!(
+            split_mcp_args(&args(&["-c=sa3.toml", "mcp"])),
+            Some(args(&["-c=sa3.toml"]))
+        );
+        assert_eq!(
+            split_mcp_args(&args(&["serve", "--role", "sa3", "-c", "x.toml"])),
+            None
+        );
     }
 
     #[test]
