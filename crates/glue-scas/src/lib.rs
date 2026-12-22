@@ -9,6 +9,7 @@ pub mod db;
 pub mod doc_convert;
 pub mod docx;
 pub mod edition;
+pub mod etsi;
 pub mod export;
 pub mod helpers;
 pub mod ingest;
