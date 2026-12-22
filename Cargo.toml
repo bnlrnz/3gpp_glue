@@ -49,6 +49,9 @@ tokio-stream = { version = "0.1", features = ["sync"] }
 tokio-util = { version = "0.7", features = ["io"] }
 tower = { version = "0.5", features = ["util"] }
 http-body-util = "0.1"
+plotters = { version = "0.3.7", default-features = false, features = ["bitmap_backend", "ab_glyph"] }
+gif = { version = "0.13", default-features = false, features = ["std", "raii_no_panic"] }
+png = "0.17"
 
 [workspace.lints.rust]
 unsafe_code = "forbid"

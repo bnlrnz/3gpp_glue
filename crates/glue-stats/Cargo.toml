@@ -6,3 +6,13 @@ publish.workspace = true
 
 [lints]
 workspace = true
+
+[dependencies]
+glue-core = { workspace = true }
+plotters = { workspace = true }
+gif = { workspace = true }
+png = { workspace = true }
+thiserror = { workspace = true }
+
+[dev-dependencies]
+tempfile = { workspace = true }
