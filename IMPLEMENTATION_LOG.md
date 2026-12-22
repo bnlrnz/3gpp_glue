@@ -346,9 +346,9 @@ task}`, `glue-3gpp::{transport,workbook}`, `glue-web` auth/shell/SSE,
 | S6-11 | Agenda HTML parser: quirks/encoding/normalization, policy-driven columns/TDoc/aliases/rows | Phase 6 / S6-01, S6-05 | glue-meetings::ingest::agenda_html | P, G-MIRKO | done (integrated 59dc98f; task commit 23b35cc; 14 agenda HTML tests; fmt/test/clippy pass) |
 | S6-12 | Agenda lineage/LS derivation, merge baseline/ambiguity/issues | Phase 6 / S6-01, S6-11 | glue-meetings::ingest::agenda_lineage | P, G-MIRKO | done (integrated ae47ef7; task commit d109ec3; 11 lineage/LS tests; fmt/test/clippy pass) |
 | S6-14 | Excel allocation dialect parser over glue-3gpp::workbook | Phase 6 / S6-01, S6-11, S6-12 | glue-meetings::ingest::excel | G-MIRKO, P | done (integrated 33ef0b4; task commit f0ee6ff; 15 Excel tests; fmt/test/clippy pass) |
-| S6-13 | Agenda/Excel persistence: ingest runs, TDoc gap-fill/HTML precedence, assertions, conflicts | Phase 6 / S6-03, S6-11, S6-12, S6-14 | glue-meetings::ingest::agenda | G-MIRKO | assigned (worktree /tmp/opencode/wt-s6-13, branch task/S6-13) |
+| S6-13 | Agenda/Excel persistence: ingest runs, TDoc gap-fill/HTML precedence, assertions, conflicts | Phase 6 / S6-03, S6-11, S6-12, S6-14 | glue-meetings::ingest::agenda | G-MIRKO | done (integrated bc994cd; task commit 87dc5a7; 15 agenda ingest tests; fmt/test/clippy pass) |
 | S6-15 | Policy-driven filename hint parser, revisions/versions/hints/context short forms | Phase 6 / S6-01, S6-05 | glue-meetings::ingest::filename | P, G-MIRKO | done (integrated 559d43c; task commit c47e739; 8 filename tests incl. corpus replay; fmt/test/clippy pass) |
-| S6-16 | Filename ingest: attach/provisional TDocs, ghost assertions, metadata, unfiled/discovery | Phase 6 / S6-03, S6-13, S6-15 | glue-meetings::ingest::filename_ingest | G-MIRKO | pending |
+| S6-16 | Filename ingest: attach/provisional TDocs, ghost assertions, metadata, unfiled/discovery | Phase 6 / S6-03, S6-13, S6-15 | glue-meetings::ingest::filename_ingest | G-MIRKO | assigned (worktree /tmp/opencode/wt-s6-16, branch task/S6-16) |
 | S6-17 | Mail subject/tag parser: all tags indexed, first-tag compatibility, agenda/TDoc/rev/hints | Phase 6 / S6-01, S6-05 | glue-meetings::ingest::mail_subject | P, G-MIRKO, G-MAIL | done (integrated f06d057; task commit 57cbb1f; 10 subject/corpus tests; fmt/test/clippy pass) |
 | S6-18 | Local mailbox reader mbox/EML/Thunderbird .sbd, .msf skip, incremental state, decoding | Phase 6 / S6-05 | glue-meetings::mail::source | G-MIRKO, G-MAIL | done (integrated 990c1bd; task commit 35c64d9; 11 mailbox reader tests; fmt/test/clippy pass) |
 | S6-19 | Session mail consumer/ingest: blobs, threading, mentions, tag scoping/prune, FTS, provisional TDocs | Phase 6 / S6-03, S6-04, S6-17, S6-18 | glue-meetings::mail::ingest | G-MIRKO, G-MAIL | done (integrated 81c9b6a; task commit c5d30d2; 9 mail ingest tests; fmt/test/clippy pass) |
@@ -882,3 +882,12 @@ production migration/cutover/archival work.
   tracked/artifacts/assertions/conflicts/notes/status/hidden; 9 fixture/
   incremental/prune tests; fmt/test/clippy pass. S6-08 assigned in parallel
   with still-running S6-13 (sync module stub added to lib.rs).
+- S6-13 (bc994cd, task commit 87dc5a7): `glue_meetings::ingest::agenda`
+  AgendaIngestor over MirkoDb/MeetingFolder: content-hash ingest_run
+  idempotence/force, HTML authoritative TDoc upsert vs Excel gap-fill
+  precedence preserving HTML/user fields, raw_meta legacy shape, append-only
+  lineage/decision assertions with supersession/verification/retirement,
+  HTML conflict reconciliation (open/merge/close + lineage issue mapping),
+  list_conflicts/helpers, select_latest_agenda ordering/pattern; 15 fixture/
+  precedence/idempotence/conflict tests; fmt/test/clippy pass. S6-16 assigned
+  in parallel with still-running S6-08.
