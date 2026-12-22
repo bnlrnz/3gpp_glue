@@ -282,8 +282,8 @@ Legacy references: `/home/ben/Workspace/sa3_document_manager`
 | S5-08 | Document download selection/plan/execution with extension precedence and safety | Phase 5 / S5-02, S5-03 | glue-sa3::downloads | I-SA3 | done (integrated c726335; task commit 1c31afe; 12 download tests; fmt/test/clippy pass; M-network not run) |
 | S5-09 | SA3 runtime/service facade + typed operations/status manifest/locks | Phase 5 / S5-02..08 | glue-sa3::{runtime,operations,status} | I-SA3, I-TASK, I-MANIFEST | done (integrated 9545eb8; task commit 5dc6c93; 11 runtime tests; fmt/test/clippy pass) |
 | S5-10 | Public legacy compatibility routes `/health`, `/api/status`, `/meetings`, `/filter_options`, `/table`, `/webui`, `/` | Phase 5 / S5-09 | glue-web sa3 routes/state/routes, glue-cli | I-SA3, I-MANIFEST | done (integrated 2b5ebee; task commit d65ebb4; 7 SA3 route tests; fmt/test/clippy/TS pass; orchestrator normalized glue-sa3 workspace dep and updated process test legacy SA3 manifest check) |
-| S5-11 | Typed `/api/v1` + internal API + OpenAPI JSON | Phase 5 / S5-09, S5-10 | glue-web sa3_api, routes, glue-sa3 api types | I-SA3, I-MANIFEST, I-OPENAPI | assigned (worktree /tmp/opencode/wt-s5-11, branch task/S5-11) |
-| S5-12 | SA3 web UI SSR (meeting select/upload, structured + advanced filter, tables, download selection, status) | Phase 5 / S5-05..08, S5-10 | glue-web sa3 templates/routes, templates.rs | I-SA3, M | pending |
+| S5-11 | Typed `/api/v1` + internal API + OpenAPI JSON | Phase 5 / S5-09, S5-10 | glue-web sa3_api, routes, glue-sa3 api types | I-SA3, I-MANIFEST, I-OPENAPI | done (integrated a16aefb; task commit 8a3ddae; 10 SA3 API tests; fmt/test/clippy pass) |
+| S5-12 | SA3 web UI SSR (meeting select/upload, structured + advanced filter, tables, download selection, status) | Phase 5 / S5-05..08, S5-10 | glue-web sa3 templates/routes, templates.rs | I-SA3, M | assigned (worktree /tmp/opencode/wt-s5-12, branch task/S5-12) |
 | S5-13 | SA3 progressive-enhancement TS island + focused TS tests | Phase 5 / S5-12 | web/src, web/tests, web/dist | I-SA3, frontend | pending |
 | S5-14 | MCP protocol/transport core in `glue mcp` (stdio default, loopback-only `--http 127.0.0.1:5555`) | Phase 5 / S5-01, S5-09 | glue-sa3::mcp, glue-cli mcp, CLI args | I-MCP | done (integrated b7a2e80; task commit 874e3c1; 9 protocol + 5 CLI tests; fmt/test/clippy pass; orchestrator normalized glue-sa3 workspace dep) |
 | S5-15 | MCP tools over real typed operations (`meetings`, `table`, `search`, `fetch`) | Phase 5 / S5-09, S5-14 (OpenAPI schema cross-check in S5-17) | glue-sa3::mcp::tools / glue-cli | I-MCP | done (integrated 529c6d6; task commit 23b6dd2; 5 library + 2 CLI tool tests; fmt/test/clippy pass) |
@@ -712,3 +712,11 @@ production migration/cutover/archival work.
   test/clippy glue-cli, `nix build .#checks.x86_64-linux.module-eval
   --offline`, `nix flake check --offline --no-build`; full offline flake check
   also passed in task session. Workspace tests/clippy/fmt pass after merge.
+- S5-11 (a16aefb, task commit 8a3ddae): `glue-web::sa3_api` typed public
+  `/api/v1` routes (status/health, meetings list/refresh, indexes, index
+  load/upload/delete, filter options/filter rows/tdocs, table/save, search,
+  fetch, downloads plan/execute, operations/events) with typed error shape
+  and operator+CSRF on mutations; internal `/internal/v1/sa3/...` routes
+  mounted only on internal router; deterministic OpenAPI 3.0.3 JSON (cached
+  bytes, x-mcp-tools/x-internal-api metadata); bounded bodies (1 MiB JSON,
+  64 MiB upload); 10 offline tests; fmt/test/clippy pass.
