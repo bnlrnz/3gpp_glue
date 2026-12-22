@@ -1,0 +1,424 @@
+{
+  "error_response_required": [
+    "error",
+    "message"
+  ],
+  "exact_bytes_len": 44224,
+  "exact_bytes_sha256": "e1bbb5f304f3416ceb5e7f0d9375469c8538317ad1148580126eee4797cea91a",
+  "info": {
+    "description": "Typed public SA3 Document Manager programmatic API under `/api/v1`. Read endpoints remain open; mutating operations require the operator session cookie and CSRF token. Errors use `{error, message}` with bounded messages. The separate `/internal/v1/sa3/...` API is mounted only on the internal Unix socket and is intentionally not documented here.",
+    "title": "Glue SA3 API",
+    "version": "0.1.0"
+  },
+  "internal_api": {
+    "basePath": "/internal/v1/sa3",
+    "documentedInPublicOpenApi": false,
+    "mountedOn": "internal-listener-only"
+  },
+  "mcp_tools": {
+    "fetch": {
+      "input_properties": [
+        "id",
+        "meeting"
+      ],
+      "relatedOperations": [
+        "GET /api/v1/tdocs/{id}"
+      ],
+      "resultSchema": {
+        "$ref": "#/components/schemas/FetchOutcome"
+      }
+    },
+    "meetings": {
+      "input_properties": [
+        "limit",
+        "refresh"
+      ],
+      "relatedOperations": [
+        "GET /api/v1/meetings",
+        "POST /api/v1/meetings/refresh"
+      ],
+      "resultSchema": {
+        "$ref": "#/components/schemas/MeetingsResponse"
+      }
+    },
+    "search": {
+      "input_properties": [
+        "limit",
+        "meeting",
+        "q",
+        "query"
+      ],
+      "relatedOperations": [
+        "GET /api/v1/search"
+      ],
+      "resultSchema": {
+        "$ref": "#/components/schemas/SearchResponse"
+      }
+    },
+    "table": {
+      "input_properties": [
+        "context",
+        "filename",
+        "filter",
+        "group_by",
+        "meeting",
+        "save",
+        "selection",
+        "sort",
+        "title"
+      ],
+      "relatedOperations": [
+        "POST /api/v1/meetings/{meeting}/table"
+      ],
+      "resultSchema": {
+        "$ref": "#/components/schemas/TableResponse"
+      }
+    }
+  },
+  "openapi": "3.0.3",
+  "paths": {
+    "/api/v1/events": {
+      "get": {
+        "operationId": "sa3Events",
+        "request_content_types": [],
+        "responses": [
+          "200",
+          "400",
+          "500"
+        ],
+        "security": false
+      }
+    },
+    "/api/v1/filter_options": {
+      "get": {
+        "operationId": "sa3FilterOptions",
+        "request_content_types": [],
+        "responses": [
+          "200",
+          "400",
+          "404",
+          "500"
+        ],
+        "security": false
+      }
+    },
+    "/api/v1/health": {
+      "get": {
+        "operationId": "sa3Health",
+        "request_content_types": [],
+        "responses": [
+          "200",
+          "500"
+        ],
+        "security": false
+      }
+    },
+    "/api/v1/indexes": {
+      "get": {
+        "operationId": "sa3Indexes",
+        "request_content_types": [],
+        "responses": [
+          "200",
+          "500"
+        ],
+        "security": false
+      }
+    },
+    "/api/v1/meetings": {
+      "get": {
+        "operationId": "sa3Meetings",
+        "request_content_types": [],
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "409",
+          "500"
+        ],
+        "security": false
+      }
+    },
+    "/api/v1/meetings/refresh": {
+      "post": {
+        "operationId": "sa3MeetingsRefresh",
+        "request_content_types": [
+          "application/json"
+        ],
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "409",
+          "500"
+        ],
+        "security": true
+      }
+    },
+    "/api/v1/meetings/{meeting}/downloads": {
+      "post": {
+        "operationId": "sa3Downloads",
+        "request_content_types": [
+          "application/json"
+        ],
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "413",
+          "500"
+        ],
+        "security": true
+      }
+    },
+    "/api/v1/meetings/{meeting}/filter": {
+      "post": {
+        "operationId": "sa3FilterRows",
+        "request_content_types": [
+          "application/json"
+        ],
+        "responses": [
+          "200",
+          "400",
+          "404",
+          "413",
+          "500"
+        ],
+        "security": false
+      }
+    },
+    "/api/v1/meetings/{meeting}/filter_options": {
+      "get": {
+        "operationId": "sa3MeetingFilterOptions",
+        "request_content_types": [],
+        "responses": [
+          "200",
+          "400",
+          "404",
+          "500"
+        ],
+        "security": false
+      }
+    },
+    "/api/v1/meetings/{meeting}/index": {
+      "delete": {
+        "operationId": "sa3DeleteCachedIndex",
+        "request_content_types": [],
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "409",
+          "500"
+        ],
+        "security": true
+      },
+      "get": {
+        "operationId": "sa3GetCachedIndex",
+        "request_content_types": [],
+        "responses": [
+          "200",
+          "400",
+          "404",
+          "500"
+        ],
+        "security": false
+      },
+      "post": {
+        "operationId": "sa3LoadIndex",
+        "request_content_types": [
+          "application/json"
+        ],
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "500"
+        ],
+        "security": true
+      }
+    },
+    "/api/v1/meetings/{meeting}/index/upload": {
+      "post": {
+        "operationId": "sa3UploadIndex",
+        "request_content_types": [
+          "application/octet-stream"
+        ],
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "409",
+          "413",
+          "500"
+        ],
+        "security": true
+      }
+    },
+    "/api/v1/meetings/{meeting}/table": {
+      "post": {
+        "operationId": "sa3MeetingTable",
+        "request_content_types": [
+          "application/json"
+        ],
+        "responses": [
+          "200",
+          "400",
+          "401",
+          "403",
+          "404",
+          "409",
+          "413",
+          "500"
+        ],
+        "security": false
+      }
+    },
+    "/api/v1/meetings/{meeting}/tdocs": {
+      "get": {
+        "operationId": "sa3MeetingTdocs",
+        "request_content_types": [],
+        "responses": [
+          "200",
+          "400",
+          "404",
+          "500"
+        ],
+        "security": false
+      }
+    },
+    "/api/v1/openapi.json": {
+      "get": {
+        "operationId": "sa3OpenApi",
+        "request_content_types": [],
+        "responses": [
+          "200"
+        ],
+        "security": false
+      }
+    },
+    "/api/v1/operations": {
+      "get": {
+        "operationId": "sa3Operations",
+        "request_content_types": [],
+        "responses": [
+          "200",
+          "400",
+          "500"
+        ],
+        "security": false
+      }
+    },
+    "/api/v1/operations/{id}": {
+      "get": {
+        "operationId": "sa3Operation",
+        "request_content_types": [],
+        "responses": [
+          "200",
+          "400",
+          "404",
+          "500"
+        ],
+        "security": false
+      }
+    },
+    "/api/v1/search": {
+      "get": {
+        "operationId": "sa3SearchTdocs",
+        "request_content_types": [],
+        "responses": [
+          "200",
+          "400",
+          "404",
+          "500"
+        ],
+        "security": false
+      }
+    },
+    "/api/v1/status": {
+      "get": {
+        "operationId": "sa3Status",
+        "request_content_types": [],
+        "responses": [
+          "200",
+          "500"
+        ],
+        "security": false
+      }
+    },
+    "/api/v1/tdocs/{id}": {
+      "get": {
+        "operationId": "sa3FetchTdoc",
+        "request_content_types": [],
+        "responses": [
+          "200",
+          "400",
+          "404",
+          "500"
+        ],
+        "security": false
+      }
+    }
+  },
+  "provenance": "Normalized snapshot plus exact deterministic bytes hash of the public SA3 OpenAPI 3.0.3 document generated by glue-web; the full document is intentionally not duplicated.",
+  "schema_names": [
+    "CachedIndexResponse",
+    "CsrfBody",
+    "DownloadExecutionResponse",
+    "DownloadItemResult",
+    "DownloadPlanCounts",
+    "DownloadPlanItem",
+    "DownloadPlanResponse",
+    "DownloadRequest",
+    "DownloadResponse",
+    "ErrorResponse",
+    "Event",
+    "EventsResponse",
+    "FetchOutcome",
+    "FilterOptions",
+    "FilterOptionsResponse",
+    "FilterRequest",
+    "FilterRowsResponse",
+    "IndexManifest",
+    "IndexOperationResponse",
+    "IndexSource",
+    "IndexSummary",
+    "IndexesResponse",
+    "MeetingsResponse",
+    "Operation",
+    "OperationsResponse",
+    "RefreshOperationResponse",
+    "RefreshRequest",
+    "RemoveIndexResponse",
+    "Sa3Health",
+    "Sa3Meeting",
+    "Sa3Tdoc",
+    "Sa3TypedStatus",
+    "SearchResponse",
+    "SearchResult",
+    "SortColumn",
+    "TableContext",
+    "TableRequest",
+    "TableResponse",
+    "TableSelection"
+  ],
+  "schema_version": 1,
+  "security_schemes": [
+    "csrfHeader",
+    "operatorSession"
+  ],
+  "servers": [
+    {
+      "url": "/"
+    }
+  ]
+}

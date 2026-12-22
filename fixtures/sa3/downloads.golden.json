@@ -1,0 +1,231 @@
+{
+  "input_fixture": "fixtures/sa3/indexes/meeting_index_TSGS3_901_Synthetic.xlsx",
+  "listing_names": [
+    "S3-260001.doc",
+    "S3-260001.pdf",
+    "S3-260001.zip",
+    "S3-260002.zip",
+    "S3-260004.docx",
+    "S3-260004.zip",
+    "S3-260006.pdf",
+    "S3-260006.zip",
+    "S3-260009.pdf",
+    "S3-260010.doc",
+    "unrelated.txt"
+  ],
+  "normalization": {
+    "destination": "<downloads>",
+    "note": "Temporary download destination and local_path prefixes are replaced with the stable placeholder; SHA-256 values, sizes, statuses and errors are exact."
+  },
+  "plan": {
+    "counts": {
+      "duplicates": 1,
+      "missing": 1,
+      "present": 6,
+      "total": 7
+    },
+    "duplicates": [
+      "S3-260001"
+    ],
+    "items": [
+      {
+        "available_candidates": [
+          "S3-260001.doc",
+          "S3-260001.pdf",
+          "S3-260001.zip"
+        ],
+        "candidates": [
+          "S3-260001.doc",
+          "S3-260001.docx",
+          "S3-260001.pdf",
+          "S3-260001.zip"
+        ],
+        "destination_filename": "S3-260001.doc",
+        "present": true,
+        "remote_filename": "S3-260001.doc",
+        "selected_extension": ".doc",
+        "tdoc": "S3-260001"
+      },
+      {
+        "available_candidates": [
+          "S3-260002.zip"
+        ],
+        "candidates": [
+          "S3-260002.doc",
+          "S3-260002.docx",
+          "S3-260002.pdf",
+          "S3-260002.zip"
+        ],
+        "destination_filename": "S3-260002.zip",
+        "present": true,
+        "remote_filename": "S3-260002.zip",
+        "selected_extension": ".zip",
+        "tdoc": "S3-260002"
+      },
+      {
+        "available_candidates": [],
+        "candidates": [
+          "S3-260003.doc",
+          "S3-260003.docx",
+          "S3-260003.pdf",
+          "S3-260003.zip"
+        ],
+        "destination_filename": null,
+        "present": false,
+        "remote_filename": null,
+        "selected_extension": null,
+        "tdoc": "S3-260003"
+      },
+      {
+        "available_candidates": [
+          "S3-260004.docx",
+          "S3-260004.zip"
+        ],
+        "candidates": [
+          "S3-260004.doc",
+          "S3-260004.docx",
+          "S3-260004.pdf",
+          "S3-260004.zip"
+        ],
+        "destination_filename": "S3-260004.docx",
+        "present": true,
+        "remote_filename": "S3-260004.docx",
+        "selected_extension": ".docx",
+        "tdoc": "S3-260004"
+      },
+      {
+        "available_candidates": [
+          "S3-260006.pdf",
+          "S3-260006.zip"
+        ],
+        "candidates": [
+          "S3-260006.doc",
+          "S3-260006.docx",
+          "S3-260006.pdf",
+          "S3-260006.zip"
+        ],
+        "destination_filename": "S3-260006.pdf",
+        "present": true,
+        "remote_filename": "S3-260006.pdf",
+        "selected_extension": ".pdf",
+        "tdoc": "S3-260006"
+      },
+      {
+        "available_candidates": [
+          "S3-260010.doc"
+        ],
+        "candidates": [
+          "S3-260010.doc",
+          "S3-260010.docx",
+          "S3-260010.pdf",
+          "S3-260010.zip"
+        ],
+        "destination_filename": "S3-260010.doc",
+        "present": true,
+        "remote_filename": "S3-260010.doc",
+        "selected_extension": ".doc",
+        "tdoc": "S3-260010"
+      },
+      {
+        "available_candidates": [
+          "S3-260009.pdf"
+        ],
+        "candidates": [
+          "S3-260009.doc",
+          "S3-260009.docx",
+          "S3-260009.pdf",
+          "S3-260009.zip"
+        ],
+        "destination_filename": "S3-260009.pdf",
+        "present": true,
+        "remote_filename": "S3-260009.pdf",
+        "selected_extension": ".pdf",
+        "tdoc": "S3-260009"
+      }
+    ]
+  },
+  "provenance": "Download plan and fake-transport execution summary over synthetic fixture TDocs; destination paths normalized to <downloads>/..., source failure messages are deterministic fake transport strings.",
+  "schema_version": 1,
+  "summary": {
+    "all_failed": false,
+    "destination_dir": "<downloads>",
+    "downloaded": 4,
+    "failed": 1,
+    "items": [
+      {
+        "bytes": 23,
+        "error": null,
+        "extension": ".doc",
+        "local_path": "<downloads>/S3-260001.doc",
+        "remote_filename": "S3-260001.doc",
+        "sha256": "393acce144e2519c674455566b01b5fe7dfedf0fe664f9b2777e34e192b7a863",
+        "status": "downloaded",
+        "tdoc": "S3-260001"
+      },
+      {
+        "bytes": 23,
+        "error": null,
+        "extension": ".zip",
+        "local_path": "<downloads>/S3-260002.zip",
+        "remote_filename": "S3-260002.zip",
+        "sha256": "9dc140288ac01ad881477312facc7bd0f71ec8a8dc3e9de094b6590dd7823ff3",
+        "status": "downloaded",
+        "tdoc": "S3-260002"
+      },
+      {
+        "bytes": null,
+        "error": null,
+        "extension": null,
+        "local_path": null,
+        "remote_filename": null,
+        "sha256": null,
+        "status": "missing",
+        "tdoc": "S3-260003"
+      },
+      {
+        "bytes": 24,
+        "error": null,
+        "extension": ".docx",
+        "local_path": "<downloads>/S3-260004.docx",
+        "remote_filename": "S3-260004.docx",
+        "sha256": "dbae785aedf228781f78356eca5b471959af259d03a0d84d622702a87688f52a",
+        "status": "downloaded",
+        "tdoc": "S3-260004"
+      },
+      {
+        "bytes": 32,
+        "error": null,
+        "extension": ".zip",
+        "local_path": "<downloads>/S3-260006.zip",
+        "remote_filename": "S3-260006.zip",
+        "sha256": "eb1adde5f3b20b9bf7bbe6c9c812c6012a0cc6308ba66f4a1219393f290c502f",
+        "status": "downloaded",
+        "tdoc": "S3-260006"
+      },
+      {
+        "bytes": 32,
+        "error": null,
+        "extension": ".doc",
+        "local_path": "<downloads>/S3-260010.doc",
+        "remote_filename": "S3-260010.doc",
+        "sha256": "7a79b6b50926fa97b19dd7b319d31762017c7386a67c5aedcc560e224c6fd4a5",
+        "status": "skipped",
+        "tdoc": "S3-260010"
+      },
+      {
+        "bytes": null,
+        "error": "S3-260009.pdf: ftp permanent error (status Some(550)): synthetic failure for /tsg_sa/WG3_Security/TSGS3_901_Synthetic/Docs/S3-260009.pdf",
+        "extension": ".pdf",
+        "local_path": null,
+        "remote_filename": "S3-260009.pdf",
+        "sha256": null,
+        "status": "failed",
+        "tdoc": "S3-260009"
+      }
+    ],
+    "missing": 1,
+    "skipped": 1,
+    "total": 7
+  },
+  "synthetic": true
+}

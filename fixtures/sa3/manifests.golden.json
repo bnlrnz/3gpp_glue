@@ -1,0 +1,122 @@
+{
+  "index_manifests": {
+    "manual": {
+      "json": "{\n  \"schema_version\": 1,\n  \"meeting\": \"TSGS3_902_Minimal\",\n  \"local_filename\": \"meeting_index_TSGS3_902_Minimal.xlsx\",\n  \"remote_filename\": null,\n  \"remote_mtime\": null,\n  \"size_bytes\": 3954,\n  \"sha256\": \"626c11276ea0321871990aac9ba1b2ee80773b43edaa270f6ebca65284d9ddc5\",\n  \"updated_at\": \"2025-01-03T04:05:06Z\",\n  \"source\": \"manual\",\n  \"original_filename\": \"synthetic-upload.xlsx\"\n}\n",
+      "value": {
+        "local_filename": "meeting_index_TSGS3_902_Minimal.xlsx",
+        "meeting": "TSGS3_902_Minimal",
+        "original_filename": "synthetic-upload.xlsx",
+        "remote_filename": null,
+        "remote_mtime": null,
+        "schema_version": 1,
+        "sha256": "626c11276ea0321871990aac9ba1b2ee80773b43edaa270f6ebca65284d9ddc5",
+        "size_bytes": 3954,
+        "source": "manual",
+        "updated_at": "2025-01-03T04:05:06Z"
+      }
+    },
+    "remote": {
+      "json": "{\n  \"schema_version\": 1,\n  \"meeting\": \"TSGS3_901_Synthetic\",\n  \"local_filename\": \"meeting_index_TSGS3_901_Synthetic.xlsx\",\n  \"remote_filename\": \"TDoc_List_901.xlsx\",\n  \"remote_mtime\": \"2025-01-01T08:00:00Z\",\n  \"size_bytes\": 11376,\n  \"sha256\": \"218d56d3ebe36dde9ec587287370a7c6295a0252a1be4dc570955659255d7ab4\",\n  \"updated_at\": \"2025-01-02T03:04:05Z\",\n  \"source\": \"remote\",\n  \"original_filename\": null\n}\n",
+      "value": {
+        "local_filename": "meeting_index_TSGS3_901_Synthetic.xlsx",
+        "meeting": "TSGS3_901_Synthetic",
+        "original_filename": null,
+        "remote_filename": "TDoc_List_901.xlsx",
+        "remote_mtime": "2025-01-01T08:00:00Z",
+        "schema_version": 1,
+        "sha256": "218d56d3ebe36dde9ec587287370a7c6295a0252a1be4dc570955659255d7ab4",
+        "size_bytes": 11376,
+        "source": "remote",
+        "updated_at": "2025-01-02T03:04:05Z"
+      }
+    }
+  },
+  "provenance": "Status manifest (0/1/N cached indexes) and index-cache manifest serialization goldens; timestamps are injected fixed values.",
+  "schema_version": 1,
+  "status_manifests": {
+    "many": {
+      "json": "{\"name\":\"SA3 Document Manager\",\"version\":\"0.1.0\",\"health\":{\"ok\":true,\"detail\":\"2 cached meeting indexes available.\"},\"data\":{\"updated_at\":\"2025-03-04T05:06:07.123456+00:00\",\"counts\":{\"indexes\":2}},\"capabilities\":[],\"links\":{\"home\":\"/\",\"meetings\":\"/meetings\",\"filter_options\":\"/filter_options\"}}",
+      "value": {
+        "capabilities": [],
+        "data": {
+          "counts": {
+            "indexes": 2
+          },
+          "updated_at": "2025-03-04T05:06:07.123456+00:00"
+        },
+        "health": {
+          "detail": "2 cached meeting indexes available.",
+          "ok": true
+        },
+        "links": {
+          "filter_options": "/filter_options",
+          "home": "/",
+          "meetings": "/meetings"
+        },
+        "name": "SA3 Document Manager",
+        "version": "0.1.0"
+      }
+    },
+    "one": {
+      "json": "{\"name\":\"SA3 Document Manager\",\"version\":\"0.1.0\",\"health\":{\"ok\":true,\"detail\":\"1 cached meeting index available.\"},\"data\":{\"updated_at\":\"2025-03-04T05:06:07+00:00\",\"counts\":{\"indexes\":1}},\"capabilities\":[],\"links\":{\"home\":\"/\",\"meetings\":\"/meetings\",\"filter_options\":\"/filter_options\"}}",
+      "value": {
+        "capabilities": [],
+        "data": {
+          "counts": {
+            "indexes": 1
+          },
+          "updated_at": "2025-03-04T05:06:07+00:00"
+        },
+        "health": {
+          "detail": "1 cached meeting index available.",
+          "ok": true
+        },
+        "links": {
+          "filter_options": "/filter_options",
+          "home": "/",
+          "meetings": "/meetings"
+        },
+        "name": "SA3 Document Manager",
+        "version": "0.1.0"
+      }
+    },
+    "zero": {
+      "json": "{\"name\":\"SA3 Document Manager\",\"version\":\"0.1.0\",\"health\":{\"ok\":true,\"detail\":\"No cached meeting index found; select a meeting to download one.\"},\"data\":{\"updated_at\":null,\"counts\":{\"indexes\":0}},\"capabilities\":[],\"links\":{\"home\":\"/\",\"meetings\":\"/meetings\",\"filter_options\":\"/filter_options\"}}",
+      "value": {
+        "capabilities": [],
+        "data": {
+          "counts": {
+            "indexes": 0
+          },
+          "updated_at": null
+        },
+        "health": {
+          "detail": "No cached meeting index found; select a meeting to download one.",
+          "ok": true
+        },
+        "links": {
+          "filter_options": "/filter_options",
+          "home": "/",
+          "meetings": "/meetings"
+        },
+        "name": "SA3 Document Manager",
+        "version": "0.1.0"
+      }
+    }
+  },
+  "synthetic": true,
+  "updated_at_formatting": [
+    {
+      "formatted": "2025-03-04T05:06:07+00:00",
+      "input": "2025-03-04T05:06:07Z"
+    },
+    {
+      "formatted": "2025-03-04T05:06:07.123456+00:00",
+      "input": "2025-03-04T05:06:07.123456Z"
+    },
+    {
+      "formatted": "2025-03-04T05:06:07.000500+00:00",
+      "input": "2025-03-04T05:06:07.000500Z"
+    }
+  ]
+}
