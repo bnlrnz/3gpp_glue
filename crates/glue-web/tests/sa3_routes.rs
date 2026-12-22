@@ -1249,7 +1249,8 @@ async fn webui_get_rendering_escaping_csrf_and_shell() {
         "<input type=\"hidden\" name=\"_csrf\" value=\"{}\">",
         extract_csrf(&html)
     )));
-    assert_eq!(html.matches("name=\"_csrf\"").count(), 2);
+    // Select, upload, filter and contribution-table forms each carry CSRF.
+    assert_eq!(html.matches("name=\"_csrf\"").count(), 4);
     assert!(html.contains("&amp; source=Nokia"));
     assert!(!html.contains("Filtered Documents:"));
     assert!(!html.contains("3. Results (Markdown Table)"));
@@ -1530,4 +1531,1045 @@ fn sa3_runtime_wiring_injection_and_rejection() {
         }
         other => panic!("unexpected error: {other:?}"),
     }
+}
+
+// ---------------------------------------------------------------------------
+// S5-12 extended web UI tests: upload, structured builder, tables, downloads
+// ---------------------------------------------------------------------------
+
+const UPLOAD_BOUNDARY: &str = "----glueSa3UiBoundary";
+
+fn multipart_body(fields: &[(&str, &str)], file: Option<(&str, &str, &[u8])>) -> Vec<u8> {
+    let mut body = Vec::new();
+    for (name, value) in fields {
+        body.extend_from_slice(
+            format!(
+                "--{UPLOAD_BOUNDARY}\r\nContent-Disposition: form-data; name=\"{name}\"\r\n\r\n{value}\r\n"
+            )
+            .as_bytes(),
+        );
+    }
+    if let Some((field_name, filename, bytes)) = file {
+        body.extend_from_slice(
+            format!(
+                "--{UPLOAD_BOUNDARY}\r\nContent-Disposition: form-data; name=\"{field_name}\"; filename=\"{filename}\"\r\nContent-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet\r\n\r\n"
+            )
+            .as_bytes(),
+        );
+        body.extend_from_slice(bytes);
+        body.extend_from_slice(b"\r\n");
+    }
+    body.extend_from_slice(format!("--{UPLOAD_BOUNDARY}--\r\n").as_bytes());
+    body
+}
+
+fn multipart_oversize_body(csrf: &str, meeting: &str, file_len: usize) -> Vec<u8> {
+    let prefix = format!(
+        "--{UPLOAD_BOUNDARY}\r\nContent-Disposition: form-data; name=\"_csrf\"\r\n\r\n{csrf}\r\n\
+         --{UPLOAD_BOUNDARY}\r\nContent-Disposition: form-data; name=\"action\"\r\n\r\nupload_index\r\n\
+         --{UPLOAD_BOUNDARY}\r\nContent-Disposition: form-data; name=\"meeting\"\r\n\r\n{meeting}\r\n\
+         --{UPLOAD_BOUNDARY}\r\nContent-Disposition: form-data; name=\"file\"; filename=\"large.xlsx\"\r\nContent-Type: application/octet-stream\r\n\r\n"
+    );
+    let suffix = format!("\r\n--{UPLOAD_BOUNDARY}--\r\n");
+    let mut body = Vec::with_capacity(prefix.len() + file_len + suffix.len());
+    body.extend_from_slice(prefix.as_bytes());
+    body.resize(prefix.len() + file_len, b'x');
+    body.extend_from_slice(suffix.as_bytes());
+    body
+}
+
+fn multipart_request(path: &str, body: Vec<u8>, jar: Option<&CookieJar>) -> Request<Body> {
+    let builder = Request::builder().method("POST").uri(path).header(
+        header::CONTENT_TYPE,
+        format!("multipart/form-data; boundary={UPLOAD_BOUNDARY}"),
+    );
+    let builder = match jar {
+        Some(jar) => with_jar(builder, jar),
+        None => builder,
+    };
+    builder
+        .body(Body::from(body))
+        .expect("multipart POST request")
+}
+
+fn extract_table_preview(html: &str) -> String {
+    let marker = "<pre data-sa3-table-preview>";
+    let start = html.find(marker).expect("table preview") + marker.len();
+    let end = start + html[start..].find("</pre>").expect("table preview end");
+    html[start..end].to_owned()
+}
+
+fn extract_saved_table_href(html: &str) -> String {
+    let marker = "<strong>Saved table:</strong>";
+    let start = html.find(marker).expect("saved table marker") + marker.len();
+    let href_marker = "href=\"";
+    let href_start =
+        html[start..].find(href_marker).expect("saved table href") + start + href_marker.len();
+    let href_end = href_start + html[href_start..].find('"').expect("saved table href end");
+    html[href_start..href_end].to_owned()
+}
+
+fn upload_form_fields<'a>(csrf: &'a str, meeting: &'a str) -> Vec<(&'a str, &'a str)> {
+    vec![
+        ("_csrf", csrf),
+        ("action", "upload_index"),
+        ("meeting", meeting),
+    ]
+}
+
+#[tokio::test]
+async fn sa3_ui_renders_upload_builder_table_hooks_and_status() {
+    let fx = fixture();
+    let router = fx.router();
+    fx.runtime()
+        .select_meeting(MEETING, ts("2025-01-03T12:00:00Z"))
+        .expect("select fixture meeting");
+
+    let (status, headers, html) = get_text(&router, "/webui").await;
+    assert_eq!(status, StatusCode::OK);
+    assert_security_headers(&headers, "/webui S5-12");
+    assert_no_inline_assets(&html, "/webui S5-12");
+
+    // Manual workbook upload form.
+    assert!(html.contains("action=\"/webui/upload\""));
+    assert!(html.contains("enctype=\"multipart/form-data\""));
+    assert!(html.contains("data-sa3-upload-form"));
+    assert!(html.contains("name=\"file\" id=\"upload-file\""));
+    assert!(html.contains("id=\"upload-meeting\""));
+    assert!(html.contains("name=\"action\" value=\"upload_index\""));
+
+    // Structured filter builder and advanced text mode over the same form.
+    assert!(html.contains("data-sa3-builder"));
+    assert!(html.contains("data-sa3-advanced"));
+    for index in 0..3 {
+        assert!(html.contains(&format!("name=\"field_{index}\"")));
+        assert!(html.contains(&format!("name=\"value_{index}\"")));
+        assert!(html.contains(&format!("name=\"negate_{index}\"")));
+    }
+    assert!(html.contains("name=\"op_0\""));
+    assert!(html.contains("name=\"op_1\""));
+    for key in [
+        "title",
+        "agenda_desc",
+        "source",
+        "agenda",
+        "spec",
+        "type",
+        "release",
+        "wi",
+        "status",
+    ] {
+        assert!(
+            html.contains(&format!("<option value=\"{key}\"")),
+            "missing field {key}"
+        );
+    }
+    assert!(html.contains("name=\"mode\" value=\"auto\""));
+    assert!(html.contains("name=\"mode\" value=\"structured\""));
+    assert!(html.contains("name=\"mode\" value=\"advanced\""));
+    assert!(html.contains("id=\"filter\""));
+    assert!(html.contains("name=\"filter\""));
+
+    // Contribution table builder with selection, company, grouping and sort.
+    assert!(html.contains("data-sa3-table-form"));
+    assert!(html.contains("name=\"table_selection\""));
+    assert!(html.contains("value=\"own\""));
+    assert!(html.contains("value=\"others\""));
+    assert!(html.contains("value=\"company\""));
+    assert!(html.contains("name=\"table_company\""));
+    assert!(html.contains("name=\"table_title\""));
+    assert!(html.contains("name=\"table_group_by\""));
+    assert!(html.contains("name=\"table_sort_column\""));
+    assert!(html.contains("name=\"table_sort_dir\""));
+    assert!(html.contains("value=\"build_table\""));
+    assert!(html.contains("value=\"save_table\""));
+
+    // Cached index/manifest status, health, operations and events.
+    assert!(html.contains("data-sa3-status"));
+    assert!(html.contains("data-live-poll=\"/api/v1/status\""));
+    assert!(html.contains("data-live-url=\"/api/v1/status\""));
+    assert!(html.contains("data-live-target"));
+    assert!(html.contains("data-live-key=\"health.detail\""));
+    assert!(html.contains("SA3 state is healthy"));
+    assert!(html.contains("<h3>Cached Indexes</h3>"));
+    assert!(html.contains("<code>remote</code>"));
+    assert!(html.contains("<td>3</td>"));
+    assert!(html.contains("data-sa3-operations"));
+    assert!(html.contains("data-sa3-events"));
+    assert!(html.contains("<code>sa3.index.load</code>"));
+    assert!(html.contains("data-timestamp=\""));
+    assert!(!html.contains("<v2>"));
+    assert!(html.contains("&lt;v2&gt;"));
+}
+
+#[tokio::test]
+async fn sa3_ui_structured_filter_matches_advanced_and_handles_invalid_input() {
+    let fx = fixture();
+    let router = fx.router();
+    fx.runtime()
+        .select_meeting(MEETING, ts("2025-01-03T12:00:00Z"))
+        .expect("select fixture meeting");
+    let mut jar = CookieJar::default();
+    let csrf = login(&router, &mut jar).await;
+
+    // Structured: quoted multi-value title AND negated source.
+    let structured = form_body(&[
+        ("_csrf", &csrf),
+        ("action", "apply_filter"),
+        ("meeting", MEETING),
+        ("mode", "structured"),
+        ("field_0", "title"),
+        ("value_0", "\"Other security title\", \"SCAS Security\""),
+        ("op_0", "&"),
+        ("field_1", "source"),
+        ("value_1", "BSI"),
+        ("negate_1", "1"),
+    ]);
+    let (status, headers, body) =
+        send(&router, post_form_with_jar("/webui", &structured, &jar)).await;
+    assert_eq!(status, StatusCode::OK);
+    assert_security_headers(&headers, "structured filter");
+    let html = String::from_utf8(body).expect("html");
+    assert_no_inline_assets(&html, "structured filter");
+    assert!(html.contains("Filter applied: 1 documents found"));
+    assert!(html.contains("Filtered Documents:</strong> 1"));
+    assert!(html.contains("data-sa3-generated-filter"));
+    assert!(html.contains("data-sa3-count"));
+    assert!(html.contains("data-sa3-select-all=\"tdoc\""));
+    assert!(html.contains("data-sa3-download-form"));
+    assert!(html.contains("name=\"tdoc\" value=\"S3-250002\""));
+    assert!(!html.contains("name=\"tdoc\" value=\"S3-250001\""));
+    assert!(!html.contains("name=\"tdoc\" value=\"S3-250003\""));
+
+    // Equivalent advanced text yields the same rows.
+    let advanced = form_body(&[
+        ("_csrf", &csrf),
+        ("action", "apply_filter"),
+        ("meeting", MEETING),
+        ("mode", "advanced"),
+        (
+            "filter",
+            "title=\"Other security title\",\"SCAS Security\" & ~source=BSI",
+        ),
+    ]);
+    let (status, _, body) = send(&router, post_form_with_jar("/webui", &advanced, &jar)).await;
+    assert_eq!(status, StatusCode::OK);
+    let html_advanced = String::from_utf8(body).expect("html");
+    assert!(html_advanced.contains("Filter applied: 1 documents found"));
+    assert!(html_advanced.contains("name=\"tdoc\" value=\"S3-250002\""));
+    assert!(!html_advanced.contains("name=\"tdoc\" value=\"S3-250001\""));
+    assert!(!html_advanced.contains("name=\"tdoc\" value=\"S3-250003\""));
+
+    // Structured OR matches advanced OR.
+    let structured_or = form_body(&[
+        ("_csrf", &csrf),
+        ("action", "apply_filter"),
+        ("meeting", MEETING),
+        ("mode", "structured"),
+        ("field_0", "source"),
+        ("value_0", "BSI"),
+        ("op_0", "|"),
+        ("field_1", "title"),
+        ("value_1", "Other security title"),
+    ]);
+    let (status, _, body) = send(&router, post_form_with_jar("/webui", &structured_or, &jar)).await;
+    assert_eq!(status, StatusCode::OK);
+    let html_or = String::from_utf8(body).expect("html");
+    assert!(html_or.contains("Filter applied: 3 documents found"));
+    for tdoc in ["S3-250001", "S3-250002", "S3-250003"] {
+        assert!(html_or.contains(&format!("name=\"tdoc\" value=\"{tdoc}\"")));
+    }
+    let advanced_or = form_body(&[
+        ("_csrf", &csrf),
+        ("action", "apply_filter"),
+        ("meeting", MEETING),
+        ("filter", "source=BSI | title=\"Other security title\""),
+    ]);
+    let (status, _, body) = send(&router, post_form_with_jar("/webui", &advanced_or, &jar)).await;
+    assert_eq!(status, StatusCode::OK);
+    let html_advanced_or = String::from_utf8(body).expect("html");
+    assert!(html_advanced_or.contains("Filter applied: 3 documents found"));
+    for tdoc in ["S3-250001", "S3-250002", "S3-250003"] {
+        assert!(html_advanced_or.contains(&format!("name=\"tdoc\" value=\"{tdoc}\"")));
+    }
+
+    // Precedence: auto prefers non-empty advanced text over structured rows.
+    let auto_both = form_body(&[
+        ("_csrf", &csrf),
+        ("action", "apply_filter"),
+        ("meeting", MEETING),
+        ("mode", "auto"),
+        ("filter", "source=BSI"),
+        ("field_0", "title"),
+        ("value_0", "Other security title"),
+    ]);
+    let (status, _, body) = send(&router, post_form_with_jar("/webui", &auto_both, &jar)).await;
+    assert_eq!(status, StatusCode::OK);
+    let html = String::from_utf8(body).expect("html");
+    assert!(html.contains("Filter applied: 2 documents found"));
+    assert!(html.contains("name=\"tdoc\" value=\"S3-250001\""));
+    assert!(html.contains("name=\"tdoc\" value=\"S3-250003\""));
+    assert!(!html.contains("name=\"tdoc\" value=\"S3-250002\""));
+
+    // Explicit structured ignores advanced text; explicit advanced ignores rows.
+    let explicit_structured = form_body(&[
+        ("_csrf", &csrf),
+        ("action", "apply_filter"),
+        ("meeting", MEETING),
+        ("mode", "structured"),
+        ("filter", "source=BSI"),
+        ("field_0", "title"),
+        ("value_0", "Other security title"),
+    ]);
+    let (status, _, body) = send(
+        &router,
+        post_form_with_jar("/webui", &explicit_structured, &jar),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK);
+    let html = String::from_utf8(body).expect("html");
+    assert!(html.contains("Filter applied: 1 documents found"));
+    assert!(html.contains("name=\"tdoc\" value=\"S3-250002\""));
+
+    let explicit_advanced = form_body(&[
+        ("_csrf", &csrf),
+        ("action", "apply_filter"),
+        ("meeting", MEETING),
+        ("mode", "advanced"),
+        ("filter", "source=BSI"),
+        ("field_0", "title"),
+        ("value_0", "Other security title"),
+    ]);
+    let (status, _, body) = send(
+        &router,
+        post_form_with_jar("/webui", &explicit_advanced, &jar),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK);
+    let html = String::from_utf8(body).expect("html");
+    assert!(html.contains("Filter applied: 2 documents found"));
+    assert!(html.contains("name=\"tdoc\" value=\"S3-250001\""));
+
+    // Invalid structured input is reported gracefully and escaped.
+    for (pairs, expected) in [
+        (
+            vec![
+                ("mode", "structured"),
+                ("field_0", "bogus"),
+                ("value_0", "x"),
+            ],
+            "unknown field",
+        ),
+        (
+            vec![("mode", "structured"), ("field_0", ""), ("value_0", "x")],
+            "select a field",
+        ),
+        (
+            vec![
+                ("mode", "structured"),
+                ("field_0", "title"),
+                ("value_0", ""),
+            ],
+            "enter at least one value",
+        ),
+        (
+            vec![
+                ("mode", "structured"),
+                ("field_0", "title"),
+                ("value_0", "SCAS"),
+                ("op_0", "xor"),
+                ("field_1", "source"),
+                ("value_1", "BSI"),
+            ],
+            "Operator after condition 1",
+        ),
+        (
+            vec![("mode", "structured")],
+            "at least one structured filter condition",
+        ),
+        (
+            vec![("mode", "bogus"), ("filter", "source=BSI")],
+            "Invalid filter mode",
+        ),
+    ] {
+        let mut all = vec![
+            ("_csrf", csrf.as_str()),
+            ("action", "apply_filter"),
+            ("meeting", MEETING),
+        ];
+        all.extend(pairs);
+        let (status, _, body) = send(
+            &router,
+            post_form_with_jar("/webui", &form_body(&all), &jar),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK, "{expected}");
+        let html = String::from_utf8(body).expect("html");
+        assert!(html.contains("Filter error:"), "{expected}");
+        assert!(html.contains(expected), "{expected}: {html}");
+        assert!(!html.contains("3. Results (Markdown Table)"), "{expected}");
+    }
+
+    let escaped = form_body(&[
+        ("_csrf", &csrf),
+        ("action", "apply_filter"),
+        ("meeting", MEETING),
+        ("mode", "structured"),
+        ("field_0", "<script>alert(1)</script>"),
+        ("value_0", "x"),
+    ]);
+    let (status, _, body) = send(&router, post_form_with_jar("/webui", &escaped, &jar)).await;
+    assert_eq!(status, StatusCode::OK);
+    let html = String::from_utf8(body).expect("html");
+    assert!(!html.contains("<script>alert(1)</script>"));
+    assert!(html.contains("&lt;script&gt;alert(1)&lt;/script&gt;"));
+    assert_no_inline_assets(&html, "escaped structured error");
+}
+
+#[tokio::test]
+async fn sa3_ui_upload_multipart_success_errors_auth_csrf_and_limits() {
+    let fx = fixture();
+    let router = fx.router();
+    let workbooks_dir = fx.runtime().workbooks_dir().to_path_buf();
+    let initial_entries = fs::read_dir(&workbooks_dir).expect("workbooks dir").count();
+    assert_eq!(initial_entries, 0);
+
+    let workbook = fixture_workbook();
+    let fields = [("action", "upload_index"), ("meeting", MEETING)];
+
+    // Unauthenticated upload is rejected before parsing.
+    let body = multipart_body(&fields, Some(("file", "manual.xlsx", &workbook)));
+    let (status, headers, response) =
+        send(&router, multipart_request("/webui/upload", body, None)).await;
+    assert_eq!(status, StatusCode::UNAUTHORIZED);
+    assert_json_content_type(&headers, "upload unauth");
+    assert!(json_body(&response)["error"]
+        .as_str()
+        .is_some_and(|message| message.contains("operator authentication required")));
+
+    let mut jar = CookieJar::default();
+    let csrf = login(&router, &mut jar).await;
+
+    // Missing and wrong CSRF tokens are rejected.
+    for token in [None, Some("wrong-token")] {
+        let mut pairs = fields.to_vec();
+        if let Some(token) = token {
+            pairs.push(("_csrf", token));
+        }
+        let body = multipart_body(&pairs, Some(("file", "manual.xlsx", &workbook)));
+        let (status, headers, response) = send(
+            &router,
+            multipart_request("/webui/upload", body, Some(&jar)),
+        )
+        .await;
+        assert_eq!(status, StatusCode::FORBIDDEN);
+        assert_json_content_type(&headers, "upload csrf");
+        assert!(json_body(&response)["error"]
+            .as_str()
+            .is_some_and(|message| message.contains("CSRF")));
+    }
+
+    // Malformed multipart body renders an HTML error page.
+    let malformed = Request::builder()
+        .method("POST")
+        .uri("/webui/upload")
+        .header(
+            header::CONTENT_TYPE,
+            format!("multipart/form-data; boundary={UPLOAD_BOUNDARY}"),
+        );
+    let malformed = with_jar(malformed, &jar)
+        .body(Body::from("this is not multipart"))
+        .expect("malformed upload request");
+    let (status, headers, response) = send(&router, malformed).await;
+    assert_eq!(status, StatusCode::BAD_REQUEST);
+    assert_security_headers(&headers, "upload malformed");
+    let html = String::from_utf8(response).expect("html");
+    assert!(html.contains("Upload error:"));
+    assert_no_inline_assets(&html, "upload malformed");
+
+    // Missing file part.
+    let body = multipart_body(&upload_form_fields(&csrf, MEETING), None);
+    let (status, _, response) = send(
+        &router,
+        multipart_request("/webui/upload", body, Some(&jar)),
+    )
+    .await;
+    assert_eq!(status, StatusCode::BAD_REQUEST);
+    let html = String::from_utf8(response).expect("html");
+    assert!(html.contains("Please choose a workbook file"));
+
+    // Invalid filename: traversal and wrong extension.
+    for filename in ["../evil.xlsx", "notes.txt"] {
+        let body = multipart_body(
+            &upload_form_fields(&csrf, MEETING),
+            Some(("file", filename, &workbook)),
+        );
+        let (status, _, response) = send(
+            &router,
+            multipart_request("/webui/upload", body, Some(&jar)),
+        )
+        .await;
+        assert_eq!(status, StatusCode::BAD_REQUEST, "{filename}");
+        let html = String::from_utf8(response).expect("html");
+        assert!(
+            html.contains("Invalid workbook filename"),
+            "{filename}: {html}"
+        );
+        assert!(!html.contains("<script>"));
+    }
+
+    // Invalid meeting identifier.
+    let body = multipart_body(
+        &upload_form_fields(&csrf, "../evil"),
+        Some(("file", "manual.xlsx", &workbook)),
+    );
+    let (status, _, response) = send(
+        &router,
+        multipart_request("/webui/upload", body, Some(&jar)),
+    )
+    .await;
+    assert_eq!(status, StatusCode::BAD_REQUEST);
+    let html = String::from_utf8(response).expect("html");
+    assert!(html.contains("invalid meeting identifier"));
+    assert_eq!(
+        fs::read_dir(&workbooks_dir).expect("workbooks dir").count(),
+        0,
+        "rejected uploads must not write cache files"
+    );
+
+    // Oversize workbook part (64 MiB + 1) renders a 413 HTML error page.
+    let oversize = multipart_oversize_body(&csrf, MEETING, 64 * 1024 * 1024 + 1);
+    let (status, headers, response) = send(
+        &router,
+        multipart_request("/webui/upload", oversize, Some(&jar)),
+    )
+    .await;
+    assert_eq!(status, StatusCode::PAYLOAD_TOO_LARGE);
+    assert_security_headers(&headers, "upload oversize");
+    let html = String::from_utf8(response).expect("html");
+    assert!(html.contains("Upload error:"));
+    assert!(html.contains("64 MiB"));
+    assert_no_inline_assets(&html, "upload oversize");
+    assert_eq!(
+        fs::read_dir(&workbooks_dir).expect("workbooks dir").count(),
+        0
+    );
+
+    // Select the meeting first, then upload a replacement workbook.
+    fx.runtime()
+        .select_meeting(MEETING, ts("2025-01-03T12:00:00Z"))
+        .expect("select fixture meeting");
+    let modified = build_xlsx(
+        &HEADERS,
+        &[
+            vec![
+                "S3-250010",
+                "5.1",
+                "33.328",
+                "Uploaded One",
+                "BSI",
+                "CR",
+                "Uploaded agenda",
+                "Rel-18",
+                "1",
+                "WI9",
+                "available",
+            ],
+            vec![
+                "S3-250011",
+                "5.2",
+                "33.501",
+                "Uploaded Two",
+                "Nokia",
+                "TDoc",
+                "Uploaded agenda two",
+                "Rel-19",
+                "2",
+                "WI10",
+                "revised",
+            ],
+        ],
+    );
+    let body = multipart_body(
+        &upload_form_fields(&csrf, MEETING),
+        Some(("file", "manual.xlsx", &modified)),
+    );
+    let (status, headers, response) = send(
+        &router,
+        multipart_request("/webui/upload", body, Some(&jar)),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK);
+    assert_security_headers(&headers, "upload success");
+    let html = String::from_utf8(response).expect("html");
+    assert!(html.contains(
+        "Uploaded workbook manual.xlsx for meeting TSGS3_125_Dallas: 2 documents loaded (manual index)"
+    ));
+    assert!(html.contains("<strong>Total Documents:</strong> 2"));
+    assert!(html.contains("<code>manual</code>"));
+    assert!(html.contains("<code>manual.xlsx</code>"));
+    assert!(html.contains("<code>sa3.index.upload</code>"));
+    assert_no_inline_assets(&html, "upload success");
+    let selected = fx.runtime().selected_state().expect("selected state");
+    assert_eq!(selected.index.rows.len(), 2);
+    assert_eq!(selected.manifest.source, glue_sa3::IndexSource::Manual);
+    assert_eq!(
+        selected.manifest.original_filename.as_deref(),
+        Some("manual.xlsx")
+    );
+    assert_eq!(
+        fs::read(&selected.workbook_path).expect("uploaded workbook bytes"),
+        modified
+    );
+
+    // Blank meeting field uses the currently selected meeting.
+    let body = multipart_body(
+        &upload_form_fields(&csrf, ""),
+        Some(("file", "current.xlsx", &workbook)),
+    );
+    let (status, _, response) = send(
+        &router,
+        multipart_request("/webui/upload", body, Some(&jar)),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK);
+    let html = String::from_utf8(response).expect("html");
+    assert!(html.contains(
+        "Uploaded workbook current.xlsx for meeting TSGS3_125_Dallas: 3 documents loaded"
+    ));
+    assert!(html.contains("<strong>Total Documents:</strong> 3"));
+    let selected = fx.runtime().selected_state().expect("selected state");
+    assert_eq!(
+        selected.manifest.original_filename.as_deref(),
+        Some("current.xlsx")
+    );
+
+    // Invalid workbook bytes are rejected without replacing the selected cache.
+    let body = multipart_body(
+        &upload_form_fields(&csrf, MEETING),
+        Some(("file", "bad.xlsx", b"not an xlsx workbook")),
+    );
+    let (status, _, response) = send(
+        &router,
+        multipart_request("/webui/upload", body, Some(&jar)),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK);
+    let html = String::from_utf8(response).expect("html");
+    assert!(html.contains("Upload failed:"));
+    assert_eq!(
+        fx.runtime()
+            .selected_state()
+            .expect("selected state")
+            .index
+            .rows
+            .len(),
+        3
+    );
+}
+
+#[tokio::test]
+async fn sa3_ui_tables_preview_save_and_safe_download() {
+    let fx = fixture();
+    let router = fx.router();
+    fx.runtime()
+        .select_meeting(MEETING, ts("2025-01-03T12:00:00Z"))
+        .expect("select fixture meeting");
+    let mut jar = CookieJar::default();
+    let csrf = login(&router, &mut jar).await;
+
+    let table_post = |extra: Vec<(&'static str, &'static str)>| {
+        let mut pairs = vec![
+            ("_csrf", csrf.as_str()),
+            ("meeting", MEETING),
+            ("filter", ""),
+        ];
+        pairs.extend(extra);
+        form_body(&pairs)
+    };
+
+    // All / own / others / company previews.
+    let (status, _, body) = send(
+        &router,
+        post_form_with_jar(
+            "/webui",
+            &table_post(vec![("action", "build_table"), ("table_selection", "all")]),
+            &jar,
+        ),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK);
+    let html = String::from_utf8(body).expect("html");
+    assert!(html.contains("Table preview generated: 3 contributions"));
+    let preview = extract_table_preview(&html);
+    assert!(preview.contains("# All Contributions - TSGS3_125_Dallas"));
+    assert!(preview.contains("Total contributions: 3"));
+    for tdoc in ["S3-250001", "S3-250002", "S3-250003"] {
+        assert!(preview.contains(tdoc));
+    }
+
+    let (_, _, body) = send(
+        &router,
+        post_form_with_jar(
+            "/webui",
+            &table_post(vec![("action", "build_table"), ("table_selection", "own")]),
+            &jar,
+        ),
+    )
+    .await;
+    let html = String::from_utf8(body).expect("html");
+    let preview = extract_table_preview(&html);
+    assert!(preview.contains("Own Contributions"));
+    assert!(preview.contains("Total contributions: 2"));
+    assert!(preview.contains("S3-250001"));
+    assert!(preview.contains("S3-250003"));
+    assert!(!preview.contains("S3-250002"));
+
+    let (_, _, body) = send(
+        &router,
+        post_form_with_jar(
+            "/webui",
+            &table_post(vec![
+                ("action", "build_table"),
+                ("table_selection", "others"),
+            ]),
+            &jar,
+        ),
+    )
+    .await;
+    let html = String::from_utf8(body).expect("html");
+    let preview = extract_table_preview(&html);
+    assert!(preview.contains("Other Companies"));
+    assert!(preview.contains("excluding BSI"));
+    assert!(preview.contains("Total contributions: 1"));
+    assert!(preview.contains("S3-250002"));
+    assert!(!preview.contains("S3-250001"));
+
+    let (_, _, body) = send(
+        &router,
+        post_form_with_jar(
+            "/webui",
+            &table_post(vec![
+                ("action", "build_table"),
+                ("table_selection", "company"),
+                ("table_company", "Nokia"),
+            ]),
+            &jar,
+        ),
+    )
+    .await;
+    let html = String::from_utf8(body).expect("html");
+    let preview = extract_table_preview(&html);
+    assert!(preview.contains("# Nokia Contributions - TSGS3_125_Dallas"));
+    assert!(preview.contains("Total contributions: 1"));
+    assert!(preview.contains("S3-250002"));
+
+    let (_, _, body) = send(
+        &router,
+        post_form_with_jar(
+            "/webui",
+            &table_post(vec![
+                ("action", "build_table"),
+                ("table_selection", "company"),
+                ("table_company", ""),
+            ]),
+            &jar,
+        ),
+    )
+    .await;
+    let html = String::from_utf8(body).expect("html");
+    assert!(html.contains("Table error:"));
+    assert!(html.contains("Please enter a company name"));
+    assert!(!html.contains("data-sa3-table-preview"));
+
+    // Filtered table uses the active filter rows.
+    let filtered = form_body(&[
+        ("_csrf", &csrf),
+        ("action", "build_table"),
+        ("meeting", MEETING),
+        ("filter", "source=BSI"),
+        ("table_selection", "all"),
+    ]);
+    let (_, _, body) = send(&router, post_form_with_jar("/webui", &filtered, &jar)).await;
+    let html = String::from_utf8(body).expect("html");
+    let preview = extract_table_preview(&html);
+    assert!(preview.contains("# Filtered Contributions - TSGS3_125_Dallas"));
+    assert!(preview.contains("Filter: source=BSI"));
+    assert!(preview.contains("Total contributions: 2"));
+    assert!(preview.contains("S3-250001"));
+    assert!(!preview.contains("S3-250002"));
+
+    // Grouping and sorting options.
+    let (_, _, body) = send(
+        &router,
+        post_form_with_jar(
+            "/webui",
+            &table_post(vec![
+                ("action", "build_table"),
+                ("table_selection", "all"),
+                ("table_group_by", "Source"),
+                ("table_sort_column", "TDoc"),
+                ("table_sort_dir", "desc"),
+            ]),
+            &jar,
+        ),
+    )
+    .await;
+    let html = String::from_utf8(body).expect("html");
+    let preview = extract_table_preview(&html);
+    assert!(preview.contains("## Source: BSI"));
+    assert!(preview.contains("## Source: Nokia, Ericsson"));
+    let pos_3 = preview.find("S3-250003").expect("S3-250003");
+    let pos_1 = preview.find("S3-250001").expect("S3-250001");
+    let pos_2 = preview.find("S3-250002").expect("S3-250002");
+    assert!(pos_3 < pos_1 && pos_1 < pos_2, "unexpected sort order");
+
+    // Save requires auth+CSRF.
+    let save_body = table_post(vec![
+        ("action", "save_table"),
+        ("table_selection", "own"),
+        ("table_title", "Custom Own Table"),
+    ]);
+    let (status, _, _) = send(&router, post_form("/webui", &save_body)).await;
+    assert_eq!(status, StatusCode::UNAUTHORIZED);
+    let (status, _, _) = send(
+        &router,
+        post_form_with_jar(
+            "/webui",
+            &form_body(&[
+                ("action", "save_table"),
+                ("meeting", MEETING),
+                ("table_selection", "own"),
+            ]),
+            &jar,
+        ),
+    )
+    .await;
+    assert_eq!(status, StatusCode::FORBIDDEN);
+
+    let (status, _, body) = send(&router, post_form_with_jar("/webui", &save_body, &jar)).await;
+    assert_eq!(status, StatusCode::OK);
+    let html = String::from_utf8(body).expect("html");
+    assert!(html.contains("Table saved: TSGS3_125_Dallas_table_"));
+    assert!(html.contains("data-sa3-saved-table"));
+    assert!(html.contains("Custom Own Table"));
+    let preview = extract_table_preview(&html);
+    assert!(preview.contains("# Custom Own Table - TSGS3_125_Dallas"));
+    assert!(preview.contains("Total contributions: 2"));
+    let href = extract_saved_table_href(&html);
+    assert!(href.starts_with("/webui/tables/TSGS3_125_Dallas_table_"));
+    let filename = href
+        .strip_prefix("/webui/tables/")
+        .expect("table href prefix");
+    let saved_path = fx.runtime().downloads_dir().join(filename);
+    assert!(saved_path.is_file(), "saved table file exists");
+
+    // Safe download route serves the saved bytes without auth.
+    let (status, headers, downloaded) = send(&router, get(&href)).await;
+    assert_eq!(status, StatusCode::OK);
+    assert_security_headers(&headers, "table download");
+    assert!(headers
+        .get(header::CONTENT_TYPE)
+        .and_then(|value| value.to_str().ok())
+        .is_some_and(|value| value.starts_with("text/markdown")));
+    let downloaded = String::from_utf8(downloaded).expect("download utf8");
+    assert_eq!(
+        downloaded,
+        fs::read_to_string(&saved_path).expect("saved table")
+    );
+    assert!(downloaded.contains("# Custom Own Table - TSGS3_125_Dallas"));
+    assert!(downloaded.contains("Total contributions: 2"));
+    assert!(!downloaded.contains("S3-250002"));
+
+    // Traversal, absolute paths, symlinks and missing files are rejected.
+    let root = fx._dir.path();
+    fs::write(root.join("state").join("secret.md"), "top secret").expect("secret");
+    for path in [
+        "/webui/tables/..%2Fsecret.md",
+        "/webui/tables/%2e%2e%2fsecret.md",
+        "/webui/tables/%2Fetc%2Fpasswd",
+    ] {
+        let (status, _, body) = send(&router, get(path)).await;
+        assert_eq!(status, StatusCode::BAD_REQUEST, "{path}");
+        assert!(!String::from_utf8_lossy(&body).contains("top secret"));
+    }
+    let (status, _, _) = send(&router, get("/webui/tables/missing.md")).await;
+    assert_eq!(status, StatusCode::NOT_FOUND);
+    let outside = root.join("outside.md");
+    fs::write(&outside, "outside secret").expect("outside");
+    let link = fx.runtime().downloads_dir().join("link.md");
+    std::os::unix::fs::symlink(&outside, &link).expect("symlink");
+    let (status, _, body) = send(&router, get("/webui/tables/link.md")).await;
+    assert_eq!(status, StatusCode::BAD_REQUEST);
+    assert!(!String::from_utf8_lossy(&body).contains("outside secret"));
+    let big = fx.runtime().downloads_dir().join("big.md");
+    let big_file = fs::File::create(&big).expect("big file");
+    big_file
+        .set_len((8 * 1024 * 1024 + 1) as u64)
+        .expect("sparse big file");
+    let (status, _, _) = send(&router, get("/webui/tables/big.md")).await;
+    assert_eq!(status, StatusCode::PAYLOAD_TOO_LARGE);
+}
+
+#[tokio::test]
+async fn sa3_ui_download_selected_uses_fake_transport_and_summary() {
+    let fx = fixture();
+    let router = fx.router();
+    let docs = format!("{BASE_PATH}/{MEETING}/Docs");
+    fx.fake.set_entries(
+        &docs,
+        vec![
+            entry("notes.txt", false),
+            entry(INDEX_REMOTE, false),
+            entry("S3-250001.pdf", false),
+            entry("S3-250003.zip", false),
+        ],
+    );
+    fx.fake
+        .set_file(&format!("{docs}/S3-250001.pdf"), b"pdf-one");
+    fx.fake
+        .set_file(&format!("{docs}/S3-250003.zip"), b"zip-three");
+    fx.runtime()
+        .select_meeting(MEETING, ts("2025-01-03T12:00:00Z"))
+        .expect("select fixture meeting");
+    let mut jar = CookieJar::default();
+    let csrf = login(&router, &mut jar).await;
+
+    let download_body = form_body(&[
+        ("_csrf", &csrf),
+        ("action", "download_selected"),
+        ("meeting", MEETING),
+        ("tdoc", "S3-250001"),
+        ("tdoc", "S3-250003"),
+        ("tdoc", "S3-250002"),
+        ("skip_unchanged", "1"),
+    ]);
+
+    // Auth and CSRF are required.
+    let (status, _, _) = send(
+        &router,
+        post_form(
+            "/webui",
+            &form_body(&[
+                ("action", "download_selected"),
+                ("meeting", MEETING),
+                ("tdoc", "S3-250001"),
+            ]),
+        ),
+    )
+    .await;
+    assert_eq!(status, StatusCode::UNAUTHORIZED);
+    let (status, _, _) = send(
+        &router,
+        post_form_with_jar(
+            "/webui",
+            &form_body(&[
+                ("action", "download_selected"),
+                ("meeting", MEETING),
+                ("tdoc", "S3-250001"),
+            ]),
+            &jar,
+        ),
+    )
+    .await;
+    assert_eq!(status, StatusCode::FORBIDDEN);
+
+    let (status, headers, body) =
+        send(&router, post_form_with_jar("/webui", &download_body, &jar)).await;
+    assert_eq!(status, StatusCode::OK);
+    assert_security_headers(&headers, "download selected");
+    let html = String::from_utf8(body).expect("html");
+    assert_no_inline_assets(&html, "download selected");
+    assert!(html.contains("Download complete: 2 downloaded, 0 skipped, 1 missing, 0 failed"));
+    assert!(html.contains("data-sa3-download-summary"));
+    assert!(html.contains("S3-250001.pdf"));
+    assert!(html.contains("S3-250003.zip"));
+    assert!(html.contains("<span class=\"pill pill-ok\">downloaded</span>"));
+    assert!(html.contains("<span class=\"pill pill-warn\">missing</span>"));
+    assert!(html.contains("<code>sa3.downloads</code>"));
+    let downloads = fx.runtime().downloads_dir().to_path_buf();
+    assert_eq!(
+        fs::read(downloads.join("S3-250001.pdf")).expect("pdf"),
+        b"pdf-one"
+    );
+    assert_eq!(
+        fs::read(downloads.join("S3-250003.zip")).expect("zip"),
+        b"zip-three"
+    );
+
+    // Empty selection error.
+    let (status, _, body) = send(
+        &router,
+        post_form_with_jar(
+            "/webui",
+            &form_body(&[
+                ("_csrf", &csrf),
+                ("action", "download_selected"),
+                ("meeting", MEETING),
+            ]),
+            &jar,
+        ),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK);
+    let html = String::from_utf8(body).expect("html");
+    assert!(html.contains("Download error:"));
+    assert!(html.contains("Please select at least one document to download"));
+    assert!(!html.contains("data-sa3-download-summary"));
+
+    // Unknown TDoc is rejected.
+    let (_, _, body) = send(
+        &router,
+        post_form_with_jar(
+            "/webui",
+            &form_body(&[
+                ("_csrf", &csrf),
+                ("action", "download_selected"),
+                ("meeting", MEETING),
+                ("tdoc", "S3-999999"),
+            ]),
+            &jar,
+        ),
+    )
+    .await;
+    let html = String::from_utf8(body).expect("html");
+    assert!(html.contains("is not in the current meeting index"));
+
+    // Invalid skip_unchanged value is rejected.
+    let (_, _, body) = send(
+        &router,
+        post_form_with_jar(
+            "/webui",
+            &form_body(&[
+                ("_csrf", &csrf),
+                ("action", "download_selected"),
+                ("meeting", MEETING),
+                ("tdoc", "S3-250001"),
+                ("skip_unchanged", "maybe"),
+            ]),
+            &jar,
+        ),
+    )
+    .await;
+    let html = String::from_utf8(body).expect("html");
+    assert!(html.contains("invalid skip_unchanged value"));
+
+    // All-missing selection surfaces the legacy all-failed error.
+    let (_, _, body) = send(
+        &router,
+        post_form_with_jar(
+            "/webui",
+            &form_body(&[
+                ("_csrf", &csrf),
+                ("action", "download_selected"),
+                ("meeting", MEETING),
+                ("tdoc", "S3-250002"),
+            ]),
+            &jar,
+        ),
+    )
+    .await;
+    let html = String::from_utf8(body).expect("html");
+    assert!(html.contains("No documents could be downloaded from FTP server"));
+    assert!(!html.contains("data-sa3-download-summary"));
 }

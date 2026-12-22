@@ -4,13 +4,13 @@
   <div class="page-header">
     <div>
       <h1>SA3 Document Manager</h1>
-      <p class="muted">Browse SA3 meetings, filter contributions, and generate markdown tables.</p>
+      <p class="muted">Browse SA3 meetings, upload or cache indexes, filter contributions with the structured builder or advanced language, build tables and download selected documents.</p>
     </div>
   </div>
 
   {% if !shell.operator %}
     <p class="notice notice-warn" role="status">
-      Sign in as an operator to select meetings or apply filters.
+      Sign in as an operator to select meetings, upload indexes, apply filters, save tables or download documents.
       {% if shell.auth_enabled %}<a href="{{ shell.login_href }}">Operator login</a>{% endif %}
     </p>
   {% endif %}
@@ -50,8 +50,45 @@
           <br><strong>Index updated:</strong>
           <time datetime="{{ index_updated_at }}" data-timestamp="{{ index_updated_at }}">{{ index_updated_at_display }}</time>
         {% endif %}
+        {% if has_selected_index_details %}
+          <br><strong>Index source:</strong> <code>{{ selected_index_source }}</code>
+          <br><strong>Index file:</strong> <code>{{ selected_index_filename }}</code>
+        {% endif %}
       </p>
+      {% if has_selected_warnings %}
+        <div class="notice notice-warn" role="status">
+          <strong>Index warnings:</strong>
+          <ul>
+            {% for warning in selected_warnings %}
+              <li>{{ warning }}</li>
+            {% endfor %}
+          </ul>
+        </div>
+      {% endif %}
     {% endif %}
+  </form>
+
+  <form method="post" action="/webui/upload" enctype="multipart/form-data" id="uploadForm" class="card stack" aria-labelledby="upload-index-heading" data-sa3-upload-form>
+    <h2 id="upload-index-heading">Upload Meeting Index Workbook</h2>
+    <p class="muted">Upload a manually obtained <code>.xlsx</code> meeting index (maximum 64 MiB). The workbook is validated and stored as a manual cached index; no remote access is required.</p>
+    <input type="hidden" name="_csrf" value="{{ shell.csrf_token }}">
+    <input type="hidden" name="action" value="upload_index">
+    <div class="row">
+      <div>
+        <label for="upload-meeting">Meeting for upload (optional; defaults to the current meeting)</label>
+        <select name="meeting" id="upload-meeting">
+          <option value="">-- Use current meeting --</option>
+          {% for meeting in meetings %}
+            <option value="{{ meeting.name }}"{% if meeting.selected %} selected{% endif %}>{{ meeting.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div>
+        <label for="upload-file">Workbook file (.xlsx)</label>
+        <input type="file" name="file" id="upload-file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" required>
+      </div>
+      <button type="submit" id="uploadBtn" class="btn">Upload Workbook</button>
+    </div>
   </form>
 
   {% if has_selected_meeting %}
@@ -75,21 +112,73 @@
         </details>
       {% endif %}
 
-      <form method="post" action="/webui" id="filterForm" class="stack">
+      <form method="post" action="/webui" id="filterForm" class="stack" data-sa3-filter-form>
         <input type="hidden" name="_csrf" value="{{ shell.csrf_token }}">
         <input type="hidden" name="action" value="apply_filter">
         <input type="hidden" name="meeting" value="{{ selected_meeting }}">
-        <div>
-          <label for="filter">Filter Expression</label>
+
+        <fieldset class="stack" data-sa3-builder>
+          <legend>Structured Filter Builder</legend>
+          <p class="muted">Fill one or more condition rows. Values are comma-separated; quote phrases that contain commas. Operators combine adjacent conditions left-to-right without precedence, matching the legacy evaluator.</p>
+          {% for row in filter_rows %}
+            <div class="row" data-sa3-condition>
+              <div>
+                <label for="{{ row.field_id }}">Condition {{ row.number }} field</label>
+                <select id="{{ row.field_id }}" name="{{ row.field_name }}">
+                  <option value="">-- Field --</option>
+                  {% for option in filter_field_options %}
+                    <option value="{{ option.key }}"{% if row.selected_field == option.key %} selected{% endif %}>{{ option.label }}</option>
+                  {% endfor %}
+                </select>
+              </div>
+              <div>
+                <label for="{{ row.value_id }}">Condition {{ row.number }} values (comma-separated)</label>
+                <input id="{{ row.value_id }}" name="{{ row.value_name }}" type="text" value="{{ row.value }}" placeholder="e.g. SCAS, &quot;post quantum&quot;">
+              </div>
+              <div>
+                <input id="{{ row.negate_id }}" name="{{ row.negate_name }}" type="checkbox" value="1"{% if row.negate %} checked{% endif %}>
+                <label for="{{ row.negate_id }}">Negate condition {{ row.number }}</label>
+              </div>
+            </div>
+            {% if row.show_op %}
+              <div>
+                <label for="{{ row.op_id }}">Operator after condition {{ row.number }}</label>
+                <select id="{{ row.op_id }}" name="{{ row.op_name }}">
+                  <option value="&amp;"{% if row.op_and %} selected{% endif %}>&amp; AND</option>
+                  <option value="|"{% if row.op_or %} selected{% endif %}>| OR</option>
+                </select>
+              </div>
+            {% endif %}
+          {% endfor %}
+        </fieldset>
+
+        <div data-sa3-advanced>
+          <label for="filter">Advanced Filter Expression</label>
           <textarea name="filter" id="filter" rows="4" placeholder="e.g., title=SCAS &amp; source=Nokia">{{ current_filter }}</textarea>
         </div>
+
+        <fieldset>
+          <legend>Filter mode</legend>
+          <p class="muted">Precedence: explicit mode wins. Auto mode uses non-empty advanced text when present, otherwise the structured rows.</p>
+          <input type="radio" id="filter-mode-auto" name="mode" value="auto"{% if filter_mode_auto %} checked{% endif %}>
+          <label for="filter-mode-auto">Auto (advanced text if non-empty, otherwise structured rows)</label>
+          <input type="radio" id="filter-mode-structured" name="mode" value="structured"{% if filter_mode_structured %} checked{% endif %}>
+          <label for="filter-mode-structured">Structured rows only</label>
+          <input type="radio" id="filter-mode-advanced" name="mode" value="advanced"{% if filter_mode_advanced %} checked{% endif %}>
+          <label for="filter-mode-advanced">Advanced text only</label>
+        </fieldset>
+
         <div class="row">
           <button type="submit" id="filterBtn" class="btn">Apply Filter</button>
         </div>
       </form>
 
+      {% if has_generated_filter_text %}
+        <p class="muted"><strong>Generated legacy filter:</strong> <code data-sa3-generated-filter>{{ generated_filter_text }}</code></p>
+      {% endif %}
+
       {% if has_filtered_count %}
-        <p class="muted"><strong>Filtered Documents:</strong> {{ filtered_count }}</p>
+        <p class="muted" data-sa3-count data-sa3-count-value="{{ filtered_count }}"><strong>Filtered Documents:</strong> {{ filtered_count }}</p>
       {% endif %}
     </section>
 
@@ -99,5 +188,335 @@
         <pre>{{ result_table }}</pre>
       </section>
     {% endif %}
+
+    {% if has_result_rows %}
+      <section class="card stack" aria-labelledby="result-documents-heading">
+        <h2 id="result-documents-heading">Filtered Document Selection</h2>
+        <form method="post" action="/webui" id="downloadForm" class="stack" data-sa3-download-form>
+          <input type="hidden" name="_csrf" value="{{ shell.csrf_token }}">
+          <input type="hidden" name="action" value="download_selected">
+          <input type="hidden" name="meeting" value="{{ selected_meeting }}">
+          <input type="hidden" name="filter" value="{{ current_filter }}">
+          <div class="table-wrap">
+            <table>
+              <caption>Filtered documents available for download ({{ filtered_count }})</caption>
+              <thead>
+                <tr>
+                  <th scope="col">
+                    <input type="checkbox" id="select-all-tdocs" data-sa3-select-all="tdoc" aria-label="Select all filtered documents">
+                    <label for="select-all-tdocs">Select all</label>
+                  </th>
+                  <th scope="col">TDoc</th>
+                  <th scope="col">Agenda item</th>
+                  <th scope="col">Spec</th>
+                  <th scope="col">Title</th>
+                  <th scope="col">Source</th>
+                  <th scope="col">Type</th>
+                  <th scope="col">Release</th>
+                  <th scope="col">Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for row in result_rows %}
+                  <tr>
+                    <td>
+                      <input type="checkbox" id="{{ row.checkbox_id }}" name="tdoc" value="{{ row.tdoc }}" data-sa3-tdoc{% if !row.has_tdoc %} disabled{% endif %}>
+                      <label class="sr-only" for="{{ row.checkbox_id }}">Select {{ row.tdoc }}</label>
+                    </td>
+                    <th scope="row">{{ row.tdoc }}</th>
+                    <td>{{ row.agenda_item }}</td>
+                    <td>{{ row.spec }}</td>
+                    <td>{{ row.title }}</td>
+                    <td>{{ row.source }}</td>
+                    <td>{{ row.doc_type }}</td>
+                    <td>{{ row.release }}</td>
+                    <td>{{ row.tdoc_status }}</td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+          <div class="row">
+            <div>
+              <input type="checkbox" id="download-force" name="force" value="1">
+              <label for="download-force">Force re-download existing files</label>
+            </div>
+            <div>
+              <label for="download-skip">When a file already exists</label>
+              <select id="download-skip" name="skip_unchanged">
+                <option value="1" selected>Skip unchanged (default)</option>
+                <option value="0">Download anyway</option>
+              </select>
+            </div>
+            <button type="submit" id="downloadBtn" class="btn">Download Selected</button>
+          </div>
+        </form>
+      </section>
+    {% endif %}
+
+    {% if has_download_summary %}
+      <section class="card stack" aria-labelledby="download-summary-heading" data-sa3-download-summary>
+        <h2 id="download-summary-heading">Download Summary</h2>
+        <p class="muted">
+          <strong>Total:</strong> {{ download_summary.total }}
+          · <strong>Downloaded:</strong> {{ download_summary.downloaded }}
+          · <strong>Skipped:</strong> {{ download_summary.skipped }}
+          · <strong>Missing:</strong> {{ download_summary.missing }}
+          · <strong>Failed:</strong> {{ download_summary.failed }}
+        </p>
+        {% if download_summary.has_items %}
+          <div class="table-wrap">
+            <table>
+              <caption>Per-document download results</caption>
+              <thead>
+                <tr>
+                  <th scope="col">TDoc</th>
+                  <th scope="col">Status</th>
+                  <th scope="col">File</th>
+                  <th scope="col">Bytes</th>
+                  <th scope="col">Error</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for item in download_summary.items %}
+                  <tr>
+                    <th scope="row">{{ item.tdoc }}</th>
+                    <td><span class="pill {{ item.status_class }}">{{ item.status }}</span></td>
+                    <td>{% if item.has_filename %}<code>{{ item.filename }}</code>{% else %}<span class="muted">—</span>{% endif %}</td>
+                    <td>{% if item.has_bytes %}{{ item.bytes }}{% else %}<span class="muted">—</span>{% endif %}</td>
+                    <td>{% if item.has_error %}{{ item.error }}{% else %}<span class="muted">—</span>{% endif %}</td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        {% endif %}
+      </section>
+    {% endif %}
+
+    <section class="card stack" aria-labelledby="table-heading">
+      <h2 id="table-heading">Contribution Table</h2>
+      <p class="muted">Build a Markdown contribution table from the current meeting rows (optionally restricted by the active filter above), preview it, or save it under the downloads directory.</p>
+      <form method="post" action="/webui" id="tableForm" class="stack" data-sa3-table-form>
+        <input type="hidden" name="_csrf" value="{{ shell.csrf_token }}">
+        <input type="hidden" name="meeting" value="{{ selected_meeting }}">
+        <input type="hidden" name="filter" value="{{ current_filter }}">
+        <div class="row">
+          <div>
+            <label for="table-selection">Table selection</label>
+            <select id="table-selection" name="table_selection">
+              <option value="all"{% if table_form.selection_all %} selected{% endif %}>All contributions</option>
+              <option value="own"{% if table_form.selection_own %} selected{% endif %}>Own ({{ my_company }})</option>
+              <option value="others"{% if table_form.selection_others %} selected{% endif %}>Others (excluding {{ my_company }})</option>
+              <option value="company"{% if table_form.selection_company %} selected{% endif %}>Company</option>
+            </select>
+          </div>
+          <div>
+            <label for="table-company">Company name (Company selection, or override for Own/Others)</label>
+            <input id="table-company" name="table_company" type="text" value="{{ table_form.company }}" placeholder="e.g. Nokia">
+          </div>
+        </div>
+        <div>
+          <label for="table-title">Title override (optional)</label>
+          <input id="table-title" name="table_title" type="text" value="{{ table_form.title }}" placeholder="e.g. SA3 Contributions">
+        </div>
+        <div class="row">
+          <div>
+            <label for="table-group-by">Group by column (optional)</label>
+            <select id="table-group-by" name="table_group_by">
+              <option value=""{% if table_form.group_by.is_empty() %} selected{% endif %}>No grouping</option>
+              {% for column in table_columns %}
+                <option value="{{ column.name }}"{% if column.group_selected %} selected{% endif %}>{{ column.name }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div>
+            <label for="table-sort-column">Sort column (optional)</label>
+            <select id="table-sort-column" name="table_sort_column">
+              <option value=""{% if table_form.sort_column.is_empty() %} selected{% endif %}>Legacy default (Agenda item, Spec, TDoc)</option>
+              {% for column in table_columns %}
+                <option value="{{ column.name }}"{% if column.sort_selected %} selected{% endif %}>{{ column.name }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div>
+            <label for="table-sort-dir">Sort direction</label>
+            <select id="table-sort-dir" name="table_sort_dir">
+              <option value="asc"{% if table_form.sort_asc %} selected{% endif %}>Ascending</option>
+              <option value="desc"{% if table_form.sort_desc %} selected{% endif %}>Descending</option>
+            </select>
+          </div>
+        </div>
+        <div class="row">
+          <button type="submit" name="action" value="build_table" class="btn btn-secondary">Preview Table</button>
+          <button type="submit" name="action" value="save_table" class="btn">Save / Export Markdown</button>
+        </div>
+      </form>
+      {% if has_saved_table %}
+        <p class="notice notice-ok" role="status" data-sa3-saved-table>
+          <strong>Saved table:</strong>
+          <a href="{{ saved_table.href }}"><code>{{ saved_table.filename }}</code></a>
+          ({{ saved_table.title }}, {{ saved_table.count }} contributions)
+        </p>
+      {% endif %}
+    </section>
+
+    {% if has_table_preview %}
+      <section class="card stack" aria-labelledby="table-preview-heading">
+        <h2 id="table-preview-heading">Contribution Table Preview</h2>
+        <pre data-sa3-table-preview>{{ table_preview }}</pre>
+      </section>
+    {% endif %}
   {% endif %}
+
+  <section class="card stack" aria-labelledby="status-heading" data-sa3-status data-live-poll="/api/v1/status" data-live-url="/api/v1/status" data-live-interval-ms="5000">
+    <h2 id="status-heading">Index Cache and Status</h2>
+    <div class="row">
+      {% if health_ok %}
+        <span class="pill pill-ok">{{ health_label }}</span>
+      {% else %}
+        <span class="pill pill-warn">{{ health_label }}</span>
+      {% endif %}
+      {% if has_status_updated_at %}
+        <span class="muted">
+          Updated
+          <time datetime="{{ status_updated_at }}" data-timestamp="{{ status_updated_at }}">{{ status_updated_at_display }}</time>
+        </span>
+      {% endif %}
+    </div>
+    <p data-live-target data-live-key="health.detail">{{ health_detail }}</p>
+    <p class="muted">
+      Counts:
+      <strong>indexes</strong> <span data-live-target data-live-key="data.counts.indexes">{{ status_index_count }}</span>
+      · <strong>manifests</strong> <span data-live-target data-live-key="data.counts.manifests">{{ status_manifest_count }}</span>
+      · <strong>operations</strong> <span data-live-target data-live-key="data.counts.operations">{{ status_operation_count }}</span>
+      · <strong>events</strong> <span data-live-target data-live-key="data.counts.events">{{ status_event_count }}</span>
+    </p>
+    {% if has_degraded_reasons %}
+      <div class="notice notice-warn" role="status">
+        <strong>Degraded reasons:</strong>
+        <ul>
+          {% for reason in degraded_reasons %}
+            <li>{{ reason }}</li>
+          {% endfor %}
+        </ul>
+      </div>
+    {% endif %}
+    {% if has_status_notes %}
+      <div class="notice notice-warn" role="status">
+        <strong>Status notes:</strong>
+        <ul>
+          {% for note in status_notes %}
+            <li>{{ note }}</li>
+          {% endfor %}
+        </ul>
+      </div>
+    {% endif %}
+
+    <h3>Cached Indexes</h3>
+    {% if has_cached_indexes %}
+      <div class="table-wrap">
+        <table>
+          <caption>Cached meeting-index workbooks and manifests</caption>
+          <thead>
+            <tr>
+              <th scope="col">Meeting</th>
+              <th scope="col">Source</th>
+              <th scope="col">Updated</th>
+              <th scope="col">Rows</th>
+              <th scope="col">Size (bytes)</th>
+              <th scope="col">Original filename</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for row in cached_indexes %}
+              <tr>
+                <th scope="row">
+                  {{ row.meeting }}
+                  {% if row.selected %}<span class="pill pill-ok">selected</span>{% endif %}
+                </th>
+                <td><code>{{ row.source }}</code></td>
+                <td><time datetime="{{ row.updated_at }}" data-timestamp="{{ row.updated_at }}">{{ row.updated_at_display }}</time></td>
+                <td>{{ row.row_count }}</td>
+                <td>{{ row.size_bytes }}</td>
+                <td>{% if row.has_original_filename %}<code>{{ row.original_filename }}</code>{% else %}<span class="muted">—</span>{% endif %}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <p class="muted">No cached meeting indexes.</p>
+    {% endif %}
+
+    <div data-sa3-operations>
+      <h3>Recent Operations</h3>
+      {% if has_operations %}
+        <div class="table-wrap">
+          <table>
+            <caption>Recent SA3 operations, newest first</caption>
+            <thead>
+              <tr>
+                <th scope="col">ID</th>
+                <th scope="col">Kind</th>
+                <th scope="col">Resource</th>
+                <th scope="col">Status</th>
+                <th scope="col">Created</th>
+                <th scope="col">Error</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for operation in operations %}
+                <tr>
+                  <td>{{ operation.id }}</td>
+                  <td><code>{{ operation.kind }}</code></td>
+                  <td>{{ operation.resource }}</td>
+                  <td>{{ operation.status }}</td>
+                  <td><time datetime="{{ operation.created_at }}" data-timestamp="{{ operation.created_at }}">{{ operation.created_at_display }}</time></td>
+                  <td>{% if operation.has_error %}{{ operation.error }}{% else %}<span class="muted">—</span>{% endif %}</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <p class="muted">No SA3 operations recorded yet.</p>
+      {% endif %}
+    </div>
+
+    <div data-sa3-events>
+      <h3>Recent Events</h3>
+      {% if has_events %}
+        <div class="table-wrap">
+          <table>
+            <caption>Recent SA3 events, newest first</caption>
+            <thead>
+              <tr>
+                <th scope="col">ID</th>
+                <th scope="col">Kind</th>
+                <th scope="col">Severity</th>
+                <th scope="col">Key</th>
+                <th scope="col">Operation</th>
+                <th scope="col">Created</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for event in events %}
+                <tr>
+                  <td>{{ event.id }}</td>
+                  <td><code>{{ event.kind }}</code></td>
+                  <td><span class="pill {{ event.severity_class }}">{{ event.severity }}</span></td>
+                  <td>{{ event.key }}</td>
+                  <td>{{ event.operation_id }}</td>
+                  <td><time datetime="{{ event.created_at }}" data-timestamp="{{ event.created_at }}">{{ event.created_at_display }}</time></td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <p class="muted">No SA3 events recorded yet.</p>
+      {% endif %}
+    </div>
+  </section>
 {% endblock %}
