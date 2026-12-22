@@ -8,6 +8,7 @@ publish.workspace = true
 workspace = true
 
 [dependencies]
+chrono = { workspace = true }
 glue-3gpp = { workspace = true }
 serde = { workspace = true }
 strsim = { workspace = true }

@@ -374,6 +374,7 @@ version = "0.1.0"
 name = "glue-specs"
 version = "0.1.0"
 dependencies = [
+ "chrono",
  "glue-3gpp",
  "serde",
  "serde_json",
