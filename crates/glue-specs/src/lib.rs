@@ -1,18 +1,39 @@
 #![forbid(unsafe_code)]
-//! Specs role: archive index, title catalog, search and fetch.
+//! Specs role: archive index, title catalog, search, fetch and sync
+//! operations with persisted status/history and single-run locking.
 
+pub mod fetch;
 pub mod index;
+pub mod operations;
 pub mod search;
+pub mod settings;
 pub mod store;
+pub mod sync;
 pub mod watcher;
 
+pub use fetch::{
+    parse_fetch_documents, parse_fetch_documents_value, DocumentsInput, FetchInputError,
+    FetchService, FetchState, FetchStatus, ReconcileSummary, SpecsOperations,
+    RECONCILE_INTERRUPTED_ERROR,
+};
 pub use index::{
     build_entries, discover_archive_files, mark_versions, scan_archive_dir, static_url,
     ArchiveError, ArchiveFile, SpecEntry,
 };
+pub use operations::{
+    specs_migrations, FetchHistoryEntry, FetchHistoryRecord, OperationStore, SpecsControlStore,
+    SpecsOpsError, SpecsStoreError, SPECS_DOWNLOAD_RESOURCE, SPECS_MIGRATIONS,
+};
 pub use search::{score_entry, search_entries, search_entries_with, SearchOptions, DEFAULT_CUTOFF};
+pub use settings::{
+    filter_series_documents, group_documents_by_series, normalize_document_numbers,
+    remote_archive_document_dir, remote_archive_series_dir, FetchOptions, SpecsFetchSettings,
+    DEFAULT_ARCHIVE_ROOT, DEFAULT_FETCH_TIMEOUT, DEFAULT_JOBS, DEFAULT_PDF_ROOT,
+    MAX_OUTPUT_TAIL_CHARS,
+};
 pub use store::{
     CatalogStatus, IndexSnapshot, IndexStatus, ScanOutcome, SpecIndex, DEFAULT_SCAN_INTERVAL,
     MIN_SCAN_INTERVAL,
 };
+pub use sync::{discover_sync_documents, normalize_sync_documents};
 pub use watcher::{scan_once, start_watcher, WatcherHandle};
