@@ -218,8 +218,8 @@ sidecar helpers) and `glue-core::sidecar`.
 
 | ID | Title | Phase / deps | Crate / scope | Acceptance | Status |
 | --- | --- | --- | --- | --- | --- |
-| P4-01 | Shared tolerant `.xlsx` workbook reader (`calamine`) | Phase 4 / P3-GATE | glue-3gpp::workbook + tests/fixtures | P, G-STATS/G-SA3 | pending |
-| P4-02 | Stats canonical DB schema/migrations, snapshots/fetch log helpers, settings/paths | Phase 4 / P3-GATE | glue-stats::{db,schema,snapshots,settings}, glue-core config if needed | G-STATS, I-ARTIFACT | pending |
+| P4-01 | Shared tolerant `.xlsx` workbook reader (`calamine`) | Phase 4 / P3-GATE | glue-3gpp::workbook + tests/fixtures | P, G-STATS/G-SA3 | assigned (worktree /tmp/opencode/glue-p4-01, branch p4-01) |
+| P4-02 | Stats canonical DB schema/migrations, snapshots/fetch log helpers, settings/paths | Phase 4 / P3-GATE | glue-stats::{db,schema,snapshots,settings}, glue-core config if needed | G-STATS, I-ARTIFACT | assigned (worktree /tmp/opencode/glue-p4-02, branch p4-02) |
 | P4-03 | Stats policy assets + resolution pipeline (country policy, v0/v1, review workflow) | Phase 4 / P4-02 | glue-stats::{policy,resolve} + assets + tests | P, G-STATS | pending |
 | P4-04 | Stats source splitting/classification bridge (`split_sources`, institution/company key) | Phase 4 / P4-03 | glue-stats::resolve::source_bridge + tests | P, G-STATS | pending |
 | P4-05 | Portal client/pagination + immutable snapshots/fetch log (offline fakes) | Phase 4 / P4-02 | glue-stats::fetch + tests | G-STATS, M-network | pending |
