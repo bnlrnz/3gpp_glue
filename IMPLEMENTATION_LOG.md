@@ -426,7 +426,7 @@ for their specific Phase 6 prerequisites.
 | S7-08 | Supervisor runtime/service facade + typed session admin operations | Phase 7 / S7-03..07, S6-01/02/26/27 | glue-meetings::supervisor::{runtime,api} | I-SUPERVISOR, I-AUTH | done (integrated a6a138b; task commit f76df4e; 14 runtime tests; fmt/test/clippy pass) |
 | S7-09 | Supervisor internal session-admin HTTP API + AppState wiring | Phase 7 / S7-08, S7-01 | glue-web::meetings_api, state/routes | I-SUPERVISOR, I-AUTH | done (integrated 75858c4; task commit 85e09ac; 10 HTTP API tests; fmt/test/clippy pass) |
 | S7-10 | Hub operator session admin UI/API | Phase 7 / S7-09, S7-01 | glue-web hub_mirko routes/templates | I-SUPERVISOR, M | done (integrated 6d5a34b; task commit de6661f; 8 hub_mirko tests; fmt/test/clippy pass) |
-| S7-11 | Session process entry + runtime config generation | Phase 7 / S7-08, S6-27/29 | glue-cli meeting runner, supervisor config gen | I-SUPERVISOR, I-MIRKO | assigned (worktree /tmp/opencode/wt-s7-11, branch task/S7-11) |
+| S7-11 | Session process entry + runtime config generation | Phase 7 / S7-08, S6-27/29 | glue-cli meeting runner, supervisor config gen | I-SUPERVISOR, I-MIRKO | done (integrated 62a74d5; task commit a6821a7; 7 config-gen + 4 session-entry tests; fmt/test/clippy pass) |
 | S7-12 | Per-session auth, path-scoped cookies, prefix links, reset invalidation | Phase 7 / S6-29/30/33, S7-01/04/08/11 | glue-web auth/cookies/state/templates | I-AUTH, I-GATEWAY | pending |
 | S7-13 | Supervisor public gateway router: dynamic slug lookup/404/SSE pass-through | Phase 7 / S7-05, S7-09, S7-03 | glue-web::supervisor routes/wiring | I-GATEWAY, I-AUTH | pending |
 | S7-14 | Central mail store schema/migrations + content-addressed blobs + accounting | Phase 7 / S7-03 | glue-meetings::mail::{schema,blobs,store} | G-MAIL, I-MAIL | done (integrated b5e40fe; task commit 0449281; 11 mail store tests; fmt/test/clippy pass) |
@@ -435,7 +435,7 @@ for their specific Phase 6 prerequisites.
 | S7-17 | Central ingestion: parse-once MIME/metadata/threading/all tags/occurrences/atomic cursors | Phase 7 / S7-14..16, S6-17 | glue-meetings::mail::ingest | G-MAIL, I-MAIL | done (integrated 7d85c0d; task commit eb217d2; 9 central ingest tests; fmt/test/clippy pass) |
 | S7-18 | Central mail service: scan worker, source reload, health/storage, explicit prune | Phase 7 / S7-17, S7-03 | glue-meetings::mail::service | I-MAIL, G-MAIL | done (integrated 4b04d2f; task commit 19d9db9; 13 service tests; fmt/test/clippy pass) |
 | S7-19 | Supervisor internal mail API + blob streaming + state wiring | Phase 7 / S7-18, S7-09 | glue-web::meetings_mail_api | I-MAIL, G-MAIL | done (integrated 572bae3; task commit 9d47c0d; 6 mail API tests; fmt/test/clippy pass) |
-| S7-20 | Hub mail sources operator UI/API | Phase 7 / S7-19, S7-10 | glue-web hub mail routes/templates | I-MAIL, M | pending |
+| S7-20 | Hub mail sources operator UI/API | Phase 7 / S7-19, S7-10 | glue-web hub mail routes/templates | I-MAIL, M | assigned (worktree /tmp/opencode/wt-s7-20, branch task/S7-20) |
 | S7-21 | Session central mail consumer: backfill/first-tag compat/all-tag index/session cursors | Phase 7 / S6-17/19/27, S7-19 | glue-meetings::mail::consumer + session wiring | G-MAIL, G-MIRKO, I-MAIL | assigned (worktree /tmp/opencode/wt-s7-21, branch task/S7-21) |
 | S7-22 | Session mail settings/UI: read-only global sources, selection/backfill status | Phase 7 / S7-21, S6-26/33 | glue-web session templates/routes | G-MIRKO, I-MAIL, I-AUTH | pending |
 | S7-23 | `glue meeting` session/admin CLI over supervisor API | Phase 7 / S7-09, S7-01 | glue-cli | I-SUPERVISOR | done (integrated c1d9c48; task commit cc0dadf; 15 meeting CLI tests; fmt/test/clippy pass) |
@@ -1184,3 +1184,12 @@ production migration/cutover/archival work.
 - S7-21 assigned in parallel with S7-11 (mail consumer in glue-meetings plus
   additive occurrence-cursor endpoint/state wiring in glue-web; disjoint from
   S7-11's routes.rs health edit).
+- S7-11 (62a74d5, task commit a6821a7): `supervisor::config` generated session
+  runtime TOML provider (mode 0600 under state_dir/run/sessions, validated
+  Role::Session config, session id/slug/prefix/credential hash/supervisor
+  sockets, folder/meeting.json/socket/registry validation, cleanup helper),
+  default provider wiring in SupervisorRuntime, `glue-cli::session_entry`
+  preflight validation (role/public listener/session-id match/charset/socket/
+  folder), session `/internal/v1/health` session_id+healthy fields; 7 config
+  gen + 4 session entry tests + web health coverage; fmt/test/clippy pass.
+  S7-20 assigned in parallel with still-running S7-21.
