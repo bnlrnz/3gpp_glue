@@ -232,9 +232,9 @@ sidecar helpers) and `glue-core::sidecar`.
 | P4-12 | Attendance/country analytics + series/HHI/newcomers/churn/graph builders | Phase 4 / P4-02, P4-03 | glue-stats::analytics::{aggregates,series,graph} + tests | G-STATS | done (integrated 1b004fa; task commit 318b84f; 14 analytics tests; fmt/test/clippy pass) |
 | P4-13 | Contribution analytics (host/negative host/all-groups/by-year/gov/portfolio/cooperation/lifecycle) | Phase 4 / P4-04, P4-07, P4-12 | glue-stats::analytics::contributions + tests | G-STATS | done (integrated bf0c0ed; task commit 449b093; 28 contribution analytics tests; fmt/test/clippy pass) |
 | P4-14 | Attendance chart renderers (6 classes) + sidecars | Phase 4 / P4-09, P4-12 | glue-stats::render::attendance + tests | G-STATS | done (integrated bd222b6; task commit d7ee947; 8 attendance render tests; fmt/test/clippy pass) |
-| P4-15 | Contribution chart renderers (22 classes) + sidecars | Phase 4 / P4-09, P4-13 | glue-stats::render::contributions + tests | G-STATS | assigned (worktree /tmp/opencode/wt-p4-15, branch task/P4-15) |
+| P4-15 | Contribution chart renderers (22 classes) + sidecars | Phase 4 / P4-09, P4-13 | glue-stats::render::contributions + tests | G-STATS | done (integrated eaa28e5; task commit eb710dd; 13 renderer tests; full workspace fmt/test/clippy/TS pass) |
 | P4-16a | Stats control DB, run manifest/artifact store, visible bundle ZIP, import/prune, ops/events | Phase 4 / P4-02 | glue-stats::{control,runs,artifacts} + tests | I-ARTIFACT, G-STATS | done (integrated 70a47ae; task commit e490b1e; 15 run-store tests + full workspace fmt/test/clippy/TS pass; integration fix fixed multibyte sidecar candidate scan) |
-| P4-16b | Stats recipe-to-run executor wiring all chart/analytics renderers into immutable runs | Phase 4 / P4-15, P4-16a | glue-stats::recipes/runs executor + tests | I-ARTIFACT, G-STATS | pending |
+| P4-16b | Stats recipe-to-run executor wiring all chart/analytics renderers into immutable runs | Phase 4 / P4-15, P4-16a | glue-stats::recipes/runs executor + tests | I-ARTIFACT, G-STATS | assigned (worktree /tmp/opencode/wt-p4-16b, branch task/P4-16b) |
 | P4-17 | Stats runtime/typed operations/status manifest + `glue stats` CLI | Phase 4 / P4-05, P4-06, P4-16 | glue-stats::runtime/operations/status, glue-cli | I-ARTIFACT, I-TASK | pending |
 | P4-18 | Stats internal API (`/internal/v1/stats/...`) + artifact streaming + AppState wiring | Phase 4 / P4-17 | glue-web stats routes/state + tests | I-ARTIFACT, I-MANIFEST | pending |
 | P4-19 | Hub Analytics gallery (recipes, runs, manifests, downloads, visible ZIP, live status, Run) | Phase 4 / P4-18 | glue-web hub analytics routes/templates + tests | I-ARTIFACT, G-STATS | pending |
@@ -309,6 +309,91 @@ Legacy references: `/home/ben/Workspace/sa3_document_manager`
   for parity unless explicitly moved to shared glue-3gpp helpers in a
   documented task.
 
+## Phase 6 — Mirko single-session parity (task graph)
+
+Phase goal (ROADMAP.md §Phase 6): port Mirko domain in `glue-meetings`:
+portable folder/config migration, content-addressed blobs/lazy fetch/mirror,
+native transport, adaptive sync, agenda HTML/Excel ingest, filename hints,
+mail subject/thread/mentions, append-only assertions/conflicts/projections,
+notes/actions/status/hidden/notifications, manual links, export/finalize,
+API/SSE and OpenAPI, Rust lineage/filter/layout with thin TS SVG island;
+generic four-part session policy with SA3 equivalence and SA2 lexical fixtures.
+Supervisor/central mail/dynamic gateway belong to Phase 7.
+
+Legacy references: `/home/ben/Workspace/mirko`
+(`mirko/{config,meeting_folder,db,migrations,blob_store,manifest,sync,worker,
+scheduler,ftp,repository,export,api}.py`, `mirko/ingest/*`, `frontend/src/*`,
+`tests/*`). Existing Rust pieces: `glue-core::{db,fs,paths,lock,ops,events,
+task}`, `glue-3gpp::{transport,workbook}`, `glue-web` auth/shell/SSE,
+`web/src` helpers. `glue-meetings` is currently a placeholder.
+
+| ID | Title | Phase / deps | Crate / scope | Acceptance | Status |
+| --- | --- | --- | --- | --- | --- |
+| S6-01 | Four-part session policy model, templates SA3/SA2/SA1, legacy v1 synthesis | Phase 6 / P5-GATE | glue-meetings::policy | P, G-MIRKO | pending |
+| S6-02 | v1 meeting.json parse/validate/serialize, folder layout/open/create, atomic 0600, unknown-key preservation | Phase 6 / S6-01 | glue-meetings::{config,folder} | P, G-MIRKO | pending |
+| S6-03 | Embedded Mirko schema/migrations and legacy schema_migration/user_version adoption | Phase 6 / none | glue-meetings::{db,migrations} | G-MIRKO | pending |
+| S6-04 | Blob store, safe path containment, atomic file/materialization primitives | Phase 6 / none | glue-meetings::blobs | G-MIRKO | pending |
+| S6-05 | Synthetic Mirko fixture corpus + tests/support builders/golden harness | Phase 6 / none | fixtures/mirko, test support | G-MIRKO, P | pending |
+| S6-06 | Manifest diff, mtime precision rules, remote_entry/sync_state, missing retention | Phase 6 / S6-02..04 | glue-meetings::manifest | G-MIRKO | pending |
+| S6-07 | Meeting endpoint transport adapter over glue-3gpp::transport (fake/local tests, lftp boundary note) | Phase 6 / S6-02 | glue-meetings::transport | G-MIRKO, M-network | pending |
+| S6-08 | Syncer eager/lazy drafts, single-download, artifact classification/upsert, observations, missing | Phase 6 / S6-02..04, S6-06, S6-07 | glue-meetings::sync | G-MIRKO | pending |
+| S6-09 | On-demand/lineage-neighbour fetch, precise mtime refresh, retry, fetch state | Phase 6 / S6-06..08 | glue-meetings::sync | G-MIRKO | pending |
+| S6-10 | Adaptive poll calculations, meeting-window timezone/lines, jitter/backoff, next-due | Phase 6 / S6-02 | glue-meetings::scheduler | G-MIRKO, P | pending |
+| S6-11 | Agenda HTML parser: quirks/encoding/normalization, policy-driven columns/TDoc/aliases/rows | Phase 6 / S6-01, S6-05 | glue-meetings::ingest::agenda_html | P, G-MIRKO | pending |
+| S6-12 | Agenda lineage/LS derivation, merge baseline/ambiguity/issues | Phase 6 / S6-01, S6-11 | glue-meetings::ingest::agenda_lineage | P, G-MIRKO | pending |
+| S6-13 | Agenda/Excel persistence: ingest runs, TDoc gap-fill/HTML precedence, assertions, conflicts | Phase 6 / S6-03, S6-11, S6-12 | glue-meetings::ingest::agenda | G-MIRKO | pending |
+| S6-14 | Excel allocation dialect parser over glue-3gpp::workbook | Phase 6 / S6-01, S6-11, S6-12 | glue-meetings::ingest::excel | G-MIRKO, P | pending |
+| S6-15 | Policy-driven filename hint parser, revisions/versions/hints/context short forms | Phase 6 / S6-01, S6-05 | glue-meetings::ingest::filename | P, G-MIRKO | pending |
+| S6-16 | Filename ingest: attach/provisional TDocs, ghost assertions, metadata, unfiled/discovery | Phase 6 / S6-03, S6-13, S6-15 | glue-meetings::ingest::filename_ingest | G-MIRKO | pending |
+| S6-17 | Mail subject/tag parser: all tags indexed, first-tag compatibility, agenda/TDoc/rev/hints | Phase 6 / S6-01, S6-05 | glue-meetings::ingest::mail_subject | P, G-MIRKO, G-MAIL | pending |
+| S6-18 | Local mailbox reader mbox/EML/Thunderbird .sbd, .msf skip, incremental state, decoding | Phase 6 / S6-05 | glue-meetings::mail::source | G-MIRKO, G-MAIL | pending |
+| S6-19 | Session mail consumer/ingest: blobs, threading, mentions, tag scoping/prune, FTS, provisional TDocs | Phase 6 / S6-03, S6-04, S6-17, S6-18 | glue-meetings::mail::ingest | G-MIRKO, G-MAIL | pending |
+| S6-20 | Read models: TDoc list/detail, drafts, timeline, mail list/detail/FTS | Phase 6 / S6-03, S6-13, S6-16, S6-19 | glue-meetings::repository::tdocs | G-MIRKO, I-MIRKO | pending |
+| S6-21 | Lineage projection/read model: active/inactive/drafts/tracked, merge sources, edge emails | Phase 6 / S6-20 | glue-meetings::repository::lineage | G-MIRKO | pending |
+| S6-22 | Discovery, notifications, user-action log, sync-status read models | Phase 6 / S6-03, S6-08, S6-13, S6-16, S6-19 | glue-meetings::repository::collab | G-MIRKO, I-MIRKO | pending |
+| S6-23 | User mutations: tracking component expansion, notes CRUD, status/hidden, notification seen, action log | Phase 6 / S6-03, S6-20..22 | glue-meetings::repository::mutations | G-MIRKO, I-MIRKO | pending |
+| S6-24 | Assertions/manual links, assertion state, conflict resolve/mute/repair, discovery promotion | Phase 6 / S6-03, S6-13, S6-22, S6-23 | glue-meetings::repository::assertions | G-MIRKO, I-MIRKO | pending |
+| S6-25 | Deterministic Markdown export options, finalize, latest-agenda reingest, mirror materialization | Phase 6 / S6-04, S6-13, S6-20, S6-21 | glue-meetings::export | G-MIRKO | pending |
+| S6-26 | Settings and lineage-views mutations, raw config preservation, password write-only/clear | Phase 6 / S6-02 | glue-meetings::{config,settings} | P, G-MIRKO, I-MIRKO | pending |
+| S6-27 | Session runtime/service facade: sync worker cycle, operations, serialisation lock, events, health | Phase 6 / S6-08..10, S6-13, S6-14, S6-16, S6-19, S6-23..26 | glue-meetings::runtime | I-MIRKO, G-MIRKO | pending |
+| S6-28 | Artifact service: blob streaming metadata/read, safe materialization, allow-listed open, upload import | Phase 6 / S6-04, S6-25, S6-27 | glue-meetings::artifacts | G-MIRKO, I-MIRKO | pending |
+| S6-29 | Session HTTP router: legacy /api compatibility, per-session auth/CSRF/prefix, live SSE, internal status, CLI runner | Phase 6 / S6-27, S6-28 | glue-web session module, glue-cli | I-MIRKO, I-AUTH | pending |
+| S6-30 | Typed /api/v1 models/routes + OpenAPI JSON document + schema/route tests | Phase 6 / S6-29 | glue-meetings::api, glue-web::openapi/session routes | I-MIRKO, I-OPENAPI | pending |
+| S6-31 | Rust lineage filter/topology: filters, draft chaining, email distribution, tracked/html-connected sets | Phase 6 / S6-21 | glue-meetings::lineage::filter | P, G-MIRKO | pending |
+| S6-32 | Rust lineage layout geometry: Kahn depth, agenda bands/lanes, baseline lane, boxes, canvas bounds | Phase 6 / S6-31 | glue-meetings::lineage::layout | G-MIRKO, P | pending |
+| S6-33 | Askama session SSR shell/pages: tabs/filters, graph host, detail/draft/mail/conflict/notification/log panels, forms | Phase 6 / S6-27, S6-30..32 | glue-web templates/routes | I-MIRKO, M | pending |
+| S6-34 | Thin TS SVG island consuming Rust layout JSON + focused TS tests + browser smoke | Phase 6 / S6-32, S6-33 | web/src/mirko.ts, web/tests, web/dist | I-MIRKO, M | pending |
+| S6-35 | Phase 6 golden replay/parity docs/exit gate (legacy synthetic migration, export/lineage, SA3/SA2, local G-MAIL) | Phase 6 / S6-01..34 | fixtures/mirko, docs/parity/MIRKO.md, tests | G-MIRKO, P, I-MIRKO, G-MAIL, gate | pending |
+
+### Phase 6 planning notes / assumptions to resolve
+
+- Legacy Mirko state under `/home/ben/Workspace/mirko/meetings/SA3-130` and the
+  saved real agenda fixture are private/real data: never copy them; author
+  synthetic fixtures with fictional IDs/addresses/hashes.
+- Legacy DBs track migrations via `schema_migration` + `PRAGMA user_version`,
+  unlike `glue-core`'s `schema_migrations`; S6-03 must adopt existing v7
+  databases without reapplying migrations. Confirm bundled SQLite FTS5 support
+  before relying on FTS tables.
+- Decide session operations/events storage (additive tables in `mirko.sqlite`
+  vs sidecar control DB inside the portable folder) in S6-27/S6-03 while
+  preserving portability.
+- Explicit policy/template block spelling for SA2/SA1 and unknown-family
+  synthesis must be documented in S6-01; legacy v1 files remain readable and
+  unrelated fields stay verbatim.
+- Transport adapter may need precise mtime batching and implicit FTPS mapping
+  on top of `glue-3gpp::transport`; lftp fallback only if real connectivity
+  gate proves necessary.
+- Mail parsing dependency choice (encoding/timezone/MIME) is bounded and must
+  stay offline; Phase 6 provides a local mailbox reader and normalized message
+  boundary for Phase 7 central ingestion.
+- Artifact open endpoint must be allow-listed/no-shell; in headless service
+  deployments returning unavailable is acceptable rather than spawning an OS
+  opener.
+- OpenAPI JSON may be hand-authored/generated deterministically from typed
+  models; no existing generator dependency in workspace.
+- SSE contract for session events (names, payloads, resume/cursor) must be
+  defined and tested in S6-29.
+
 ## Run status / resumable next steps
 
 Run paused after P4-14 integration (2026-12-22). Phases 0–3 are complete with
@@ -359,3 +444,12 @@ production migration/cutover/archival work.
   regression test). Verification: cargo fmt --check, cargo test --workspace,
   cargo clippy --workspace --all-targets -- -D warnings, web typecheck/test/
   build all pass. Nix flake check deferred to phase gate / P4-20.
+- P4-15 (eaa28e5, task commit eb710dd): all 22 Stats contribution chart
+  renderers and exact legacy descriptions/sidecars in
+  `glue-stats::render::contributions`, including negative-host-effect
+  family, DB wrappers and `render_all`. 13 focused tests covering every
+  class, dimensions, sidecar headers/settings/columns/rows, determinism,
+  cutoffs, ordering/ties, negative-host mask/coverage/by-year and error
+  paths. Verification: cargo fmt --check, cargo test --workspace,
+  cargo clippy --workspace --all-targets -- -D warnings, web typecheck/test/
+  build pass. Nix flake check deferred to phase gate / P4-20.
