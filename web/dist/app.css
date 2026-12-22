@@ -597,6 +597,473 @@ th code {
   max-width: 100%;
 }
 
+/* Mirko lineage SVG island */
+
+.mirko-lineage {
+  display: flex;
+  flex-direction: column;
+  gap: var(--glue-space-3);
+}
+
+.mirko-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--glue-space-2) var(--glue-space-3);
+  color: var(--glue-text-muted);
+  font-size: 0.82rem;
+}
+
+.mirko-toolbar button {
+  padding: 0.15rem 0.55rem;
+  border: 1px solid var(--glue-border-strong);
+  background: var(--glue-surface-2);
+  color: var(--glue-text);
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.mirko-toolbar button:hover:not(:disabled) {
+  background: var(--glue-surface-3);
+  border-color: var(--glue-border-strong);
+  color: var(--glue-text);
+}
+
+.mirko-view-tabs {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--glue-space-1);
+}
+
+.mirko-view-tabs a {
+  display: inline-block;
+  padding: 0.1rem 0.5rem;
+  border-radius: var(--glue-radius);
+  color: var(--glue-text-muted);
+}
+
+.mirko-view-tabs a:hover {
+  background: var(--glue-surface-2);
+  color: var(--glue-text);
+  text-decoration: none;
+}
+
+.mirko-view-tabs a[aria-current="page"] {
+  background: var(--glue-surface-3);
+  color: var(--glue-text);
+  box-shadow: inset 0 -2px 0 var(--glue-accent);
+}
+
+.mirko-zoom-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--glue-space-1);
+  margin-left: auto;
+}
+
+.mirko-zoom-level {
+  min-width: 3.2rem;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.mirko-hover-status {
+  flex-basis: 100%;
+  min-height: 1.2em;
+  color: var(--glue-text-muted);
+  overflow-wrap: anywhere;
+}
+
+.mirko-viewport {
+  position: relative;
+  height: min(70vh, 560px);
+  min-height: 320px;
+  overflow: hidden;
+  border: 1px solid var(--glue-border);
+  border-radius: var(--glue-radius);
+  background: var(--glue-bg);
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.mirko-viewport.panning {
+  cursor: grabbing;
+}
+
+.mirko-svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.mirko-svg .agenda-bands,
+.mirko-svg .agenda-groups,
+.mirko-svg .edges {
+  pointer-events: none;
+}
+
+.mirko-svg .agenda-band-bg {
+  fill: color-mix(in srgb, var(--glue-surface) 45%, transparent);
+  stroke: var(--glue-border);
+  stroke-width: 0.75;
+}
+
+.mirko-svg .agenda-band-label {
+  fill: var(--glue-text-muted);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.mirko-svg .agenda-group rect {
+  fill: color-mix(in srgb, var(--glue-surface-2) 45%, transparent);
+  stroke: var(--glue-border);
+  stroke-width: 1;
+}
+
+.mirko-svg .agenda-group-label {
+  fill: var(--glue-text-muted);
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.mirko-svg .agenda-group-topic {
+  fill: var(--glue-text-muted);
+  font-weight: 400;
+}
+
+.mirko-svg .edge {
+  fill: none;
+  stroke: #8b949e;
+  stroke-width: 2;
+}
+
+.mirko-svg .edge.revision_of {
+  stroke: #79c0ff;
+}
+
+.mirko-svg .edge.merged_into {
+  stroke: #d29922;
+}
+
+.mirko-svg .edge.based_on {
+  stroke-dasharray: 4 4;
+}
+
+.mirko-svg .edge.has_draft {
+  stroke: #8b949e;
+  stroke-dasharray: 2 4;
+  opacity: 0.75;
+}
+
+.mirko-svg .edge.unverified {
+  stroke-dasharray: 2 5;
+  opacity: 0.7;
+}
+
+.mirko-svg .edge.muted,
+.mirko-svg .edge.inactive {
+  stroke: #6e7681;
+  stroke-dasharray: 3 5;
+  opacity: 0.5;
+}
+
+.mirko-svg .edge-label {
+  fill: var(--glue-text-muted);
+  font-size: 10px;
+}
+
+.mirko-edge-arrow {
+  fill: #8b949e;
+}
+
+.mirko-svg .node {
+  cursor: pointer;
+  outline: none;
+}
+
+.mirko-svg .node > rect {
+  fill: var(--glue-surface-2);
+  stroke: var(--glue-border-strong);
+  stroke-width: 1.5;
+}
+
+.mirko-svg .node text {
+  pointer-events: none;
+  fill: var(--glue-text);
+}
+
+.mirko-svg .node .node-id {
+  font-family: var(--glue-font-mono);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.mirko-svg .node .node-title {
+  fill: var(--glue-text-muted);
+  font-size: 11px;
+}
+
+.mirko-svg .node .node-state {
+  fill: var(--glue-text-muted);
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.mirko-svg .node .node-star {
+  fill: #d29922;
+  font-size: 15px;
+  text-anchor: end;
+}
+
+.mirko-svg .node .state-bubble {
+  fill: #8b949e;
+  stroke: var(--glue-surface-2);
+  stroke-width: 1.5;
+}
+
+.mirko-svg .node.state-approved .state-bubble {
+  fill: #3fb950;
+}
+
+.mirko-svg .node.state-merged .state-bubble {
+  fill: #56d4dd;
+}
+
+.mirko-svg .node.state-noted .state-bubble {
+  fill: #d29922;
+}
+
+.mirko-svg .node.state-idle .state-bubble {
+  fill: #8b949e;
+}
+
+.mirko-svg .node.state-negative .state-bubble {
+  fill: var(--glue-danger);
+}
+
+.mirko-svg .node.provisional > rect {
+  stroke: var(--glue-warn);
+  stroke-dasharray: 4 3;
+}
+
+.mirko-svg .node.draft > rect {
+  stroke-dasharray: 3 3;
+  fill: var(--glue-surface);
+}
+
+.mirko-svg .node.manually-hidden {
+  opacity: 0.55;
+}
+
+.mirko-svg .node.manually-hidden > rect {
+  stroke-dasharray: 5 4;
+}
+
+.mirko-svg .node.note-tint-note > rect {
+  fill: color-mix(in srgb, var(--glue-warn) 12%, var(--glue-surface-2));
+}
+
+.mirko-svg .node.status-tint-object > rect {
+  fill: color-mix(in srgb, var(--glue-danger) 15%, var(--glue-surface-2));
+}
+
+.mirko-svg .node.status-tint-support > rect {
+  fill: color-mix(in srgb, var(--glue-ok) 14%, var(--glue-surface-2));
+}
+
+.mirko-svg .node.status-tint-clarify > rect {
+  fill: color-mix(in srgb, var(--glue-info) 14%, var(--glue-surface-2));
+}
+
+.mirko-svg .node.selected > rect,
+.mirko-svg .node:focus-visible > rect {
+  fill: color-mix(in srgb, var(--glue-accent) 22%, var(--glue-surface-2));
+  stroke: var(--glue-accent-strong);
+  stroke-width: 2.5;
+}
+
+.mirko-svg .node .node-badge-bg {
+  fill: var(--glue-surface-3);
+  stroke: var(--glue-border-strong);
+  stroke-width: 1;
+}
+
+.mirko-svg .node .node-badge-glyph {
+  fill: var(--glue-text);
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.mirko-svg .node .status-badge-object .node-badge-bg {
+  stroke: var(--glue-danger);
+}
+
+.mirko-svg .node .status-badge-support .node-badge-bg {
+  stroke: var(--glue-ok);
+}
+
+.mirko-svg .node .status-badge-clarify .node-badge-bg {
+  stroke: var(--glue-info);
+}
+
+.mirko-svg .node-marker {
+  fill: var(--glue-text);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.mirko-svg .node-marker-conflict {
+  fill: var(--glue-danger);
+}
+
+.mirko-svg .node-marker-notification {
+  fill: var(--glue-info);
+}
+
+.mirko-svg .mirko-empty {
+  fill: var(--glue-text-muted);
+  font-size: 13px;
+}
+
+.mirko-svg .edge-mail {
+  color: var(--glue-accent);
+  cursor: pointer;
+  outline: none;
+}
+
+.mirko-svg .edge-mail.bulk {
+  color: var(--glue-warn);
+}
+
+.mirko-svg .edge-mail .edge-mail-bg {
+  fill: var(--glue-surface);
+  stroke: currentColor;
+  stroke-width: 1.3;
+}
+
+.mirko-svg .edge-mail:hover .edge-mail-bg,
+.mirko-svg .edge-mail:focus-visible .edge-mail-bg {
+  fill: var(--glue-surface-3);
+  stroke-width: 2;
+}
+
+.mirko-svg .edge-mail .edge-mail-count circle {
+  fill: var(--glue-accent);
+}
+
+.mirko-svg .edge-mail.bulk .edge-mail-count circle {
+  fill: var(--glue-warn);
+}
+
+.mirko-svg .edge-mail .edge-mail-count text {
+  fill: var(--glue-accent-contrast);
+  font-size: 9px;
+  font-weight: 700;
+}
+
+.mirko-mail-preview {
+  position: fixed;
+  z-index: 1100;
+  width: 17rem;
+  max-width: calc(100vw - 1rem);
+  padding: var(--glue-space-3);
+  border: 1px solid var(--glue-border-strong);
+  border-radius: var(--glue-radius);
+  background: var(--glue-surface);
+  color: var(--glue-text);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 45%);
+  pointer-events: none;
+  font-size: 0.82rem;
+}
+
+.mirko-mail-preview-count {
+  margin-bottom: var(--glue-space-1);
+  color: var(--glue-text-muted);
+  font-weight: 650;
+}
+
+.mirko-mail-preview-item {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: var(--glue-space-1) 0;
+}
+
+.mirko-mail-preview-item + .mirko-mail-preview-item {
+  border-top: 1px solid var(--glue-border);
+}
+
+.mirko-mail-preview-item strong {
+  overflow-wrap: anywhere;
+}
+
+.mirko-mail-preview-item span,
+.mirko-mail-preview-more {
+  color: var(--glue-text-muted);
+  font-size: 0.76rem;
+}
+
+.mirko-mail-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1200;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--glue-space-4);
+  background: rgb(0 0 0 / 55%);
+}
+
+.mirko-mail-dialog {
+  width: min(44rem, 100%);
+  max-height: min(80vh, 42rem);
+  display: flex;
+  flex-direction: column;
+  gap: var(--glue-space-3);
+  padding: var(--glue-space-4);
+  border: 1px solid var(--glue-border-strong);
+  border-radius: var(--glue-radius);
+  background: var(--glue-surface);
+  overflow: auto;
+}
+
+.mirko-mail-dialog-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--glue-space-3);
+}
+
+.mirko-mail-dialog-header h2 {
+  margin-bottom: var(--glue-space-1);
+  overflow-wrap: anywhere;
+}
+
+.mirko-mail-dialog-header p,
+.mirko-mail-dialog-links {
+  margin: 0;
+  color: var(--glue-text-muted);
+  font-size: 0.82rem;
+  overflow-wrap: anywhere;
+}
+
+.mirko-mail-dialog-body {
+  min-height: 4rem;
+}
+
+.mirko-mail-body {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-family: var(--glue-font-mono);
+  font-size: 0.82rem;
+}
+
 footer {
   margin-top: var(--glue-space-6);
   padding: var(--glue-space-4) var(--glue-space-5);

@@ -23,20 +23,56 @@ var Glue = (() => {
   __export(main_exports, {
     MAX_SA3_CONDITION_ROWS: () => MAX_SA3_CONDITION_ROWS,
     MIN_SA3_CONDITION_ROWS: () => MIN_SA3_CONDITION_ROWS,
+    MIRKO_AGENDA_LABEL_MAX_SCALE: () => MIRKO_AGENDA_LABEL_MAX_SCALE,
+    MIRKO_MAX_ZOOM: () => MIRKO_MAX_ZOOM,
+    MIRKO_MIN_ZOOM: () => MIRKO_MIN_ZOOM,
+    MIRKO_WHEEL_ZOOM_FACTOR: () => MIRKO_WHEEL_ZOOM_FACTOR,
+    MIRKO_ZOOM_STEP: () => MIRKO_ZOOM_STEP,
     SA3_FILTER_FIELDS: () => SA3_FILTER_FIELDS,
+    agendaLabelScaleForZoom: () => agendaLabelScaleForZoom,
+    agendaLabelTransform: () => agendaLabelTransform,
     applyTdocSelectAll: () => applyTdocSelectAll,
+    basePathFromLocation: () => basePathFromLocation,
+    buildAgendaBandModels: () => buildAgendaBandModels,
+    buildAgendaGroupModels: () => buildAgendaGroupModels,
+    buildEdgeModel: () => buildEdgeModel,
+    buildGraphModel: () => buildGraphModel,
+    buildMailMarkerModels: () => buildMailMarkerModels,
+    buildMailPreviewModel: () => buildMailPreviewModel,
+    buildNodeModel: () => buildNodeModel,
     buildSa3StructuredFilter: () => buildSa3StructuredFilter,
+    buildViewLinkModels: () => buildViewLinkModels,
+    cameraViewBox: () => cameraViewBox,
+    clampCamera: () => clampCamera,
+    clampZoom: () => clampZoom,
     confirmMessage: () => confirmMessage,
     createPoller: () => createPoller,
     createSseClient: () => createSseClient,
+    edgePathFromGeometry: () => edgePathFromGeometry,
     formatLocalTimestamp: () => formatLocalTimestamp,
     formatRelativeAge: () => formatRelativeAge,
+    formatSvgNumber: () => formatSvgNumber,
     initConfirmForms: () => initConfirmForms,
     initLivePolling: () => initLivePolling,
+    initMirko: () => initMirko,
     initSa3: () => initSa3,
     initSse: () => initSse,
+    isNodeHovered: () => isNodeHovered,
+    isNodeSelected: () => isNodeSelected,
     isSafeSseUrl: () => isSafeSseUrl,
+    lineageViewHref: () => lineageViewHref,
+    mailApiUrl: () => mailApiUrl,
+    mailDate: () => mailDate,
+    mailDetailHref: () => mailDetailHref,
+    mailFrom: () => mailFrom,
+    mailSubject: () => mailSubject,
+    nodeDetailHref: () => nodeDetailHref,
+    normalizeBasePath: () => normalizeBasePath,
+    panCameraByPixels: () => panCameraByPixels,
+    parseMirkoLayout: () => parseMirkoLayout,
+    parseMirkoTabs: () => parseMirkoTabs,
     parseSa3FilterKeywords: () => parseSa3FilterKeywords,
+    parseSelection: () => parseSelection,
     parseSsePayload: () => parseSsePayload,
     parseTimestampMs: () => parseTimestampMs,
     quoteSa3Keyword: () => quoteSa3Keyword,
@@ -44,10 +80,17 @@ var Glue = (() => {
     renderSa3BooleanFilter: () => renderSa3BooleanFilter,
     renderSa3Condition: () => renderSa3Condition,
     renderSa3ConditionToken: () => renderSa3ConditionToken,
+    selectionForNode: () => selectionForNode,
     shellQuoteSa3: () => shellQuoteSa3,
     summarizeTdocSelection: () => summarizeTdocSelection,
+    truncateLabel: () => truncateLabel,
+    updateHoveredNode: () => updateHoveredNode,
     updateTargets: () => updateTargets,
-    usesSa3BooleanPath: () => usesSa3BooleanPath
+    usesSa3BooleanPath: () => usesSa3BooleanPath,
+    viewBoxAttribute: () => viewBoxAttribute,
+    zoomCameraAt: () => zoomCameraAt,
+    zoomCameraByStep: () => zoomCameraByStep,
+    zoomCameraByWheel: () => zoomCameraByWheel
   });
 
   // src/helpers.ts
@@ -594,6 +637,1572 @@ var Glue = (() => {
     }
     return () => {
       for (const dispose of disposers) dispose();
+    };
+  }
+
+  // src/mirko.ts
+  function isRecord(value) {
+    return typeof value === "object" && value !== null && !Array.isArray(value);
+  }
+  function isFiniteNumber(value) {
+    return typeof value === "number" && Number.isFinite(value);
+  }
+  function isStringArray(value) {
+    return Array.isArray(value) && value.every((item) => typeof item === "string");
+  }
+  function isOptionalBoolean(value) {
+    return value === void 0 || typeof value === "boolean";
+  }
+  function isPoint(value) {
+    return isRecord(value) && isFiniteNumber(value.x) && isFiniteNumber(value.y);
+  }
+  function isEdgeSegment(value) {
+    if (!isRecord(value) || typeof value.type !== "string") return false;
+    if (value.type === "line") {
+      return isPoint(value.start) && isPoint(value.end);
+    }
+    if (value.type === "cubic_bezier") {
+      return isPoint(value.start) && isPoint(value.control1) && isPoint(value.control2) && isPoint(value.end);
+    }
+    return false;
+  }
+  function isEdgeGeometry(value) {
+    return isRecord(value) && isPoint(value.start) && isPoint(value.end) && isPoint(value.midpoint) && typeof value.path === "string" && Array.isArray(value.segments) && value.segments.every(isEdgeSegment);
+  }
+  function isNodeFlags(value) {
+    if (!isRecord(value)) return false;
+    return typeof value.is_draft === "boolean" && typeof value.is_tracked === "boolean" && typeof value.is_provisional === "boolean" && typeof value.is_hidden === "boolean" && typeof value.has_status === "boolean" && typeof value.has_notes === "boolean" && typeof value.has_badge === "boolean" && isOptionalBoolean(value.has_conflict) && isOptionalBoolean(value.has_notification);
+  }
+  function isNodeStyles(value) {
+    return isRecord(value) && typeof value.state_class === "string" && typeof value.tint_class === "string" && typeof value.badge_class === "string" && isStringArray(value.classes);
+  }
+  function isLineageNode(value) {
+    if (!isRecord(value)) return false;
+    return typeof value.tdoc_number === "string" && typeof value.node_kind === "string" && typeof value.is_tracked === "boolean" && typeof value.is_provisional === "boolean" && typeof value.notes_count === "number" && typeof value.is_hidden === "boolean";
+  }
+  function isPositionedNode(value) {
+    if (!isRecord(value)) return false;
+    return typeof value.id === "string" && typeof value.node_kind === "string" && isLineageNode(value.node) && isFiniteNumber(value.x) && isFiniteNumber(value.y) && isFiniteNumber(value.width) && value.width > 0 && isFiniteNumber(value.height) && value.height > 0 && isFiniteNumber(value.depth) && isFiniteNumber(value.lane) && isFiniteNumber(value.band) && isNodeFlags(value.flags) && isNodeStyles(value.styles);
+  }
+  function isMailSummary(value) {
+    return isRecord(value) && isFiniteNumber(value.id) && typeof value.message_id === "string" && typeof value.ingested_at === "string";
+  }
+  function isExpandedMailMarker(value) {
+    return isRecord(value) && isFiniteNumber(value.id) && isFiniteNumber(value.x) && isFiniteNumber(value.y) && typeof value.label === "string";
+  }
+  function isMailMarker(value) {
+    return isRecord(value) && typeof value.key === "string" && isFiniteNumber(value.x) && isFiniteNumber(value.y) && typeof value.bulk === "boolean" && isFiniteNumber(value.count) && typeof value.label === "string" && Array.isArray(value.mail_ids) && value.mail_ids.every((id) => isFiniteNumber(id)) && Array.isArray(value.expanded) && value.expanded.every(isExpandedMailMarker);
+  }
+  function isPositionedEdge(value) {
+    if (!isRecord(value)) return false;
+    return typeof value.id === "string" && typeof value.key === "string" && isFiniteNumber(value.index) && typeof value.source === "string" && typeof value.target === "string" && typeof value.kind === "string" && isFiniteNumber(value.confidence) && typeof value.verified === "boolean" && typeof value.active === "boolean" && typeof value.muted === "boolean" && (value.source_ref === null || typeof value.source_ref === "string") && isFiniteNumber(value.source_band) && isFiniteNumber(value.target_band) && isEdgeGeometry(value.geometry) && isRecord(value.style) && isStringArray(value.style.classes) && Array.isArray(value.emails) && value.emails.every(isMailSummary) && (value.mail_marker === null || isMailMarker(value.mail_marker));
+  }
+  function isAgendaBand(value) {
+    return isRecord(value) && isFiniteNumber(value.band) && typeof value.agenda === "string" && (value.topic === null || typeof value.topic === "string") && isFiniteNumber(value.y) && isFiniteNumber(value.height) && isFiniteNumber(value.lane_start) && isFiniteNumber(value.lane_end) && isFiniteNumber(value.lane_count) && isStringArray(value.node_ids);
+  }
+  function isAgendaGroupBox(value) {
+    return isRecord(value) && isFiniteNumber(value.band) && typeof value.agenda === "string" && (value.topic === null || typeof value.topic === "string") && isFiniteNumber(value.x) && isFiniteNumber(value.y) && isFiniteNumber(value.width) && isFiniteNumber(value.height) && isFiniteNumber(value.lane_start) && isFiniteNumber(value.lane_end) && isFiniteNumber(value.lane_count) && isStringArray(value.node_ids);
+  }
+  function parseMirkoLayout(raw) {
+    if (typeof raw !== "string" || !raw.trim()) return null;
+    let value;
+    try {
+      value = JSON.parse(raw);
+    } catch {
+      return null;
+    }
+    if (!isRecord(value)) return null;
+    if (!Array.isArray(value.nodes) || !value.nodes.every(isPositionedNode) || !Array.isArray(value.edges) || !value.edges.every(isPositionedEdge) || !Array.isArray(value.agenda_groups) || !value.agenda_groups.every(isAgendaGroupBox) || !Array.isArray(value.bands) || !value.bands.every(isAgendaBand) || !isFiniteNumber(value.width) || value.width <= 0 || !isFiniteNumber(value.height) || value.height <= 0 || !isFiniteNumber(value.base_width) || value.base_width <= 0) {
+      return null;
+    }
+    return value;
+  }
+  function parseStringList(value) {
+    if (!Array.isArray(value)) return [];
+    const result = [];
+    for (const item of value) {
+      if (typeof item === "string" && item) result.push(item);
+    }
+    return result;
+  }
+  function parseBool(value, fallback) {
+    return typeof value === "boolean" ? value : fallback;
+  }
+  function parseMirkoFilters(value) {
+    const raw = isRecord(value) ? value : {};
+    return {
+      agenda: parseStringList(raw.agenda),
+      type: parseStringList(raw.type),
+      state: parseStringList(raw.state),
+      source: parseStringList(raw.source),
+      tracked: parseBool(raw.tracked, false),
+      include_ephemeral: parseBool(raw.include_ephemeral, true),
+      hide_withdrawn: parseBool(raw.hide_withdrawn, false),
+      hide_not_treated: parseBool(raw.hide_not_treated, false),
+      hide_unknown: parseBool(raw.hide_unknown, false),
+      show_hidden: parseBool(raw.show_hidden, false)
+    };
+  }
+  function parseMirkoTabs(raw) {
+    if (typeof raw !== "string" || !raw.trim()) return null;
+    let value;
+    try {
+      value = JSON.parse(raw);
+    } catch {
+      return null;
+    }
+    if (!isRecord(value) || !Array.isArray(value.views)) return null;
+    const views = [];
+    for (const item of value.views) {
+      if (!isRecord(item) || typeof item.id !== "string" || typeof item.label !== "string") {
+        return null;
+      }
+      views.push({
+        id: item.id,
+        label: item.label,
+        filters: parseMirkoFilters(item.filters)
+      });
+    }
+    const requested = typeof value.active_id === "string" ? value.active_id : "";
+    const activeId = requested && views.some((view) => view.id === requested) ? requested : views[0]?.id ?? "";
+    return { views, activeId };
+  }
+  function formatSvgNumber(value) {
+    if (!Number.isFinite(value)) return "0";
+    const rounded = Math.round(value * 1e3) / 1e3;
+    if (Object.is(rounded, -0)) return "0";
+    return String(rounded);
+  }
+  function clampNumber(value, min, max) {
+    if (!Number.isFinite(value)) return min;
+    return Math.min(max, Math.max(min, value));
+  }
+  function pointPair(point) {
+    return `${formatSvgNumber(point.x)} ${formatSvgNumber(point.y)}`;
+  }
+  function edgePathFromGeometry(geometry) {
+    const segments = geometry.segments;
+    if (segments.length === 0) {
+      if (typeof geometry.path === "string" && geometry.path.trim()) return geometry.path.trim();
+      return `M ${pointPair(geometry.start)} L ${pointPair(geometry.end)}`;
+    }
+    let path = "";
+    let last = null;
+    for (const segment of segments) {
+      if (segment.type === "line") {
+        if (!last || last.x !== segment.start.x || last.y !== segment.start.y) {
+          path += `${path ? " " : ""}M ${pointPair(segment.start)}`;
+        }
+        path += ` L ${pointPair(segment.end)}`;
+        last = segment.end;
+      } else {
+        if (!last || last.x !== segment.start.x || last.y !== segment.start.y) {
+          path += `${path ? " " : ""}M ${pointPair(segment.start)}`;
+        }
+        path += ` C ${pointPair(segment.control1)}, ${pointPair(segment.control2)}, ` + pointPair(segment.end);
+        last = segment.end;
+      }
+    }
+    return path.trim();
+  }
+  function agendaLabelScaleForZoom(zoom) {
+    if (!Number.isFinite(zoom) || zoom <= 0) return MIRKO_AGENDA_LABEL_MAX_SCALE;
+    return Math.min(1 / zoom, MIRKO_AGENDA_LABEL_MAX_SCALE);
+  }
+  function agendaLabelTransform(group, placement, labelScale) {
+    const y = placement === "bottom" ? group.y + group.height : group.y;
+    const scale = Number.isFinite(labelScale) ? labelScale : 1;
+    return `translate(${formatSvgNumber(group.x)}, ${formatSvgNumber(y)}) scale(${formatSvgNumber(scale)})`;
+  }
+  var MIRKO_MIN_ZOOM = 0.2;
+  var MIRKO_MAX_ZOOM = 1.8;
+  var MIRKO_ZOOM_STEP = 0.1;
+  var MIRKO_WHEEL_ZOOM_FACTOR = 15e-4;
+  var MIRKO_AGENDA_LABEL_MAX_SCALE = 2.2;
+  function clampZoom(zoom) {
+    if (!Number.isFinite(zoom)) return 1;
+    return Math.min(MIRKO_MAX_ZOOM, Math.max(MIRKO_MIN_ZOOM, zoom));
+  }
+  function viewportSize(layoutWidth, layoutHeight, viewportWidth, viewportHeight) {
+    const layoutW = isFiniteNumber(layoutWidth) && layoutWidth > 0 ? layoutWidth : 320;
+    const layoutH = isFiniteNumber(layoutHeight) && layoutHeight > 0 ? layoutHeight : 180;
+    return {
+      width: isFiniteNumber(viewportWidth) && viewportWidth > 0 ? viewportWidth : layoutW,
+      height: isFiniteNumber(viewportHeight) && viewportHeight > 0 ? viewportHeight : layoutH
+    };
+  }
+  function clampCamera(camera, layoutWidth, layoutHeight, viewportWidth, viewportHeight) {
+    const layoutW = isFiniteNumber(layoutWidth) && layoutWidth > 0 ? layoutWidth : 320;
+    const layoutH = isFiniteNumber(layoutHeight) && layoutHeight > 0 ? layoutHeight : 180;
+    const viewport = viewportSize(layoutWidth, layoutHeight, viewportWidth, viewportHeight);
+    const zoom = clampZoom(camera.zoom);
+    const viewWidth = viewport.width / zoom;
+    const viewHeight = viewport.height / zoom;
+    const maxX = Math.max(0, layoutW - viewWidth);
+    const maxY = Math.max(0, layoutH - viewHeight);
+    return {
+      zoom,
+      x: clampNumber(camera.x, 0, maxX),
+      y: clampNumber(camera.y, 0, maxY)
+    };
+  }
+  function cameraViewBox(camera, layoutWidth, layoutHeight, viewportWidth, viewportHeight) {
+    const clamped = clampCamera(camera, layoutWidth, layoutHeight, viewportWidth, viewportHeight);
+    const viewport = viewportSize(layoutWidth, layoutHeight, viewportWidth, viewportHeight);
+    return {
+      x: clamped.x,
+      y: clamped.y,
+      width: viewport.width / clamped.zoom,
+      height: viewport.height / clamped.zoom
+    };
+  }
+  function viewBoxAttribute(viewBox) {
+    return [
+      formatSvgNumber(viewBox.x),
+      formatSvgNumber(viewBox.y),
+      formatSvgNumber(viewBox.width),
+      formatSvgNumber(viewBox.height)
+    ].join(" ");
+  }
+  function panCameraByPixels(camera, deltaX, deltaY, layoutWidth, layoutHeight, viewportWidth, viewportHeight) {
+    const current = clampCamera(camera, layoutWidth, layoutHeight, viewportWidth, viewportHeight);
+    const dx = Number.isFinite(deltaX) ? deltaX : 0;
+    const dy = Number.isFinite(deltaY) ? deltaY : 0;
+    return clampCamera(
+      {
+        zoom: current.zoom,
+        x: current.x - dx / current.zoom,
+        y: current.y - dy / current.zoom
+      },
+      layoutWidth,
+      layoutHeight,
+      viewportWidth,
+      viewportHeight
+    );
+  }
+  function zoomCameraAt(camera, nextZoom, anchorX, anchorY, layoutWidth, layoutHeight, viewportWidth, viewportHeight) {
+    const current = clampCamera(camera, layoutWidth, layoutHeight, viewportWidth, viewportHeight);
+    const viewport = viewportSize(layoutWidth, layoutHeight, viewportWidth, viewportHeight);
+    const zoom = clampZoom(nextZoom);
+    const fractionX = clampNumber(anchorX / viewport.width, 0, 1);
+    const fractionY = clampNumber(anchorY / viewport.height, 0, 1);
+    const contentX = current.x + fractionX * (viewport.width / current.zoom);
+    const contentY = current.y + fractionY * (viewport.height / current.zoom);
+    return clampCamera(
+      {
+        zoom,
+        x: contentX - fractionX * (viewport.width / zoom),
+        y: contentY - fractionY * (viewport.height / zoom)
+      },
+      layoutWidth,
+      layoutHeight,
+      viewportWidth,
+      viewportHeight
+    );
+  }
+  function zoomCameraByStep(camera, direction, layoutWidth, layoutHeight, viewportWidth, viewportHeight) {
+    const viewport = viewportSize(layoutWidth, layoutHeight, viewportWidth, viewportHeight);
+    const current = clampCamera(camera, layoutWidth, layoutHeight, viewportWidth, viewportHeight);
+    const step = direction > 0 ? 1 : direction < 0 ? -1 : 0;
+    const nextZoom = clampZoom(
+      Math.round((current.zoom + step * MIRKO_ZOOM_STEP) * 1e3) / 1e3
+    );
+    return zoomCameraAt(
+      current,
+      nextZoom,
+      viewport.width / 2,
+      viewport.height / 2,
+      layoutWidth,
+      layoutHeight,
+      viewportWidth,
+      viewportHeight
+    );
+  }
+  function zoomCameraByWheel(camera, deltaY, deltaMode, anchorX, anchorY, layoutWidth, layoutHeight, viewportWidth, viewportHeight) {
+    const current = clampCamera(camera, layoutWidth, layoutHeight, viewportWidth, viewportHeight);
+    const delta = deltaMode === 1 ? deltaY * 16 : deltaY;
+    const factor = Math.exp(-delta * MIRKO_WHEEL_ZOOM_FACTOR);
+    const nextZoom = clampZoom(current.zoom * factor);
+    return zoomCameraAt(
+      current,
+      nextZoom,
+      anchorX,
+      anchorY,
+      layoutWidth,
+      layoutHeight,
+      viewportWidth,
+      viewportHeight
+    );
+  }
+  function parseSelection(selectedTdoc, selectedDraft) {
+    const tdoc = typeof selectedTdoc === "string" ? selectedTdoc.trim() : "";
+    const draftText = typeof selectedDraft === "string" ? selectedDraft.trim() : "";
+    const draft = /^[1-9]\d*$/.test(draftText) ? draftText : "";
+    return { tdoc, draft };
+  }
+  function isNodeSelected(node, selection) {
+    if (node.node.node_kind === "draft" || node.flags.is_draft) {
+      return selection.draft !== "" && node.node.artifact_id !== null && node.node.artifact_id !== void 0 && String(node.node.artifact_id) === selection.draft;
+    }
+    return selection.tdoc !== "" && node.node.tdoc_number === selection.tdoc;
+  }
+  function selectionForNode(node) {
+    if (node.node.node_kind === "draft" && node.node.artifact_id != null) {
+      return { tdoc: "", draft: String(node.node.artifact_id) };
+    }
+    return { tdoc: node.node.tdoc_number, draft: "" };
+  }
+  function updateHoveredNode(current, next) {
+    const normalized = typeof next === "string" ? next.trim() : "";
+    if (!normalized) return null;
+    return normalized === current ? current : normalized;
+  }
+  function isNodeHovered(nodeId, hoveredId) {
+    return hoveredId !== null && hoveredId === nodeId;
+  }
+  function normalizeBasePath(basePath) {
+    if (typeof basePath !== "string") return "";
+    const trimmed = basePath.trim();
+    if (!trimmed || trimmed === "/") return "";
+    const prefixed = trimmed.startsWith("/") ? trimmed : `/${trimmed}`;
+    return prefixed.replace(/\/+$/, "");
+  }
+  function basePathFromLocation(pathname) {
+    if (typeof pathname !== "string" || !pathname) return "";
+    if (pathname === "/") return "";
+    if (pathname.endsWith("/")) return normalizeBasePath(pathname.slice(0, -1));
+    if (!pathname.includes(".")) return normalizeBasePath(pathname);
+    return "";
+  }
+  function nodeDetailHref(node, basePath = "") {
+    const prefix = normalizeBasePath(basePath);
+    if (node.node_kind === "draft") {
+      if (node.artifact_id != null && Number.isInteger(node.artifact_id) && node.artifact_id > 0) {
+        return `${prefix}/?tab=lineage&draft=${node.artifact_id}`;
+      }
+      const fallback = (node.attached_to ?? "").trim() || node.tdoc_number;
+      return `${prefix}/?tab=lineage&tdoc=${encodeURIComponent(fallback)}`;
+    }
+    return `${prefix}/?tab=lineage&tdoc=${encodeURIComponent(node.tdoc_number)}`;
+  }
+  function mailDetailHref(mailId, basePath = "") {
+    return `${normalizeBasePath(basePath)}/?tab=mail&mail=${mailId}`;
+  }
+  function mailApiUrl(mailId, basePath = "") {
+    return `${normalizeBasePath(basePath)}/api/v1/mail/${mailId}`;
+  }
+  function lineageViewHref(viewId, basePath = "") {
+    return `${normalizeBasePath(basePath)}/?tab=lineage&view=${encodeURIComponent(viewId)}`;
+  }
+  function truncateLabel(value, maxChars) {
+    if (!Number.isFinite(maxChars) || maxChars <= 0) return "";
+    return value.length > maxChars ? value.slice(0, Math.max(0, maxChars - 1)) + "…" : value;
+  }
+  function statusGlyph(status, notesCount) {
+    const normalized = (status ?? "").trim().toLowerCase();
+    if (normalized === "support") return "✓";
+    if (normalized === "object") return "✕";
+    if (normalized === "clarify") return "?";
+    if (normalized !== "") return "•";
+    if (notesCount > 9) return "9+";
+    return notesCount > 0 ? String(notesCount) : "";
+  }
+  function buildNodeAriaLabel(node, conflict, notification) {
+    if (node.node_kind === "draft") {
+      return `draft ${node.title ?? ""} for ${node.attached_to ?? ""} ${node.status ?? "unknown"}${node.is_tracked ? " tracked" : ""}${node.is_hidden ? " hidden" : ""}${conflict ? " conflict" : ""}${notification ? " notified" : ""}`;
+    }
+    return `${node.tdoc_number} ${node.title ?? ""} ${node.decision ?? "unknown"}${node.is_tracked ? " tracked" : ""}${node.is_provisional ? " provisional" : ""}${node.is_hidden ? " hidden" : ""}${conflict ? " conflict" : ""}${notification ? " notified" : ""}`;
+  }
+  function buildNodeModel(node, options = {}) {
+    const raw = node.node;
+    const flags = node.flags;
+    const draft = node.node_kind === "draft" || flags.is_draft;
+    const conflict = flags.has_conflict === true;
+    const notification = flags.has_notification === true;
+    const classes = [];
+    const pushClass = (token) => {
+      if (token && !classes.includes(token)) classes.push(token);
+    };
+    for (const token of node.styles.classes) pushClass(token);
+    pushClass("node");
+    if (node.styles.state_class) pushClass(node.styles.state_class);
+    if (flags.is_tracked) pushClass("tracked");
+    if (flags.is_provisional) pushClass("provisional");
+    if (draft) pushClass("draft");
+    if (flags.is_hidden) pushClass("manually-hidden");
+    if (node.styles.tint_class) pushClass(node.styles.tint_class);
+    if (conflict) pushClass("has-conflict");
+    if (notification) pushClass("has-notification");
+    if (options.selected) pushClass("selected");
+    const title = raw.title?.trim() || "Untitled";
+    const state = raw.status?.trim() || raw.decision?.trim() || "unknown";
+    const badgeTitle = flags.has_status ? `${raw.node_status ?? ""} status` : `${raw.notes_count} ${raw.notes_count === 1 ? "note" : "notes"}`;
+    const badgeGlyph = flags.has_badge ? statusGlyph(flags.has_status ? raw.node_status : null, raw.notes_count) : "";
+    const tdocText = draft ? "DRAFT" : raw.tdoc_number;
+    const preview = `${draft ? `Draft ${raw.tdoc_number.replace(/^draft:/, "")}` : raw.tdoc_number} — ${title} (${state})${raw.agenda_item ? ` · ${raw.agenda_item}` : ""}`;
+    const titleText = `${raw.tdoc_number} — ${title} (${state})${raw.agenda_item ? ` · ${raw.agenda_item}` : ""}`;
+    return {
+      id: node.id,
+      nodeKind: node.node_kind,
+      tdocNumber: raw.tdoc_number,
+      title,
+      x: node.x,
+      y: node.y,
+      width: node.width,
+      height: node.height,
+      depth: node.depth,
+      lane: node.lane,
+      band: node.band,
+      classes,
+      selected: Boolean(options.selected),
+      draft,
+      tracked: flags.is_tracked,
+      provisional: flags.is_provisional,
+      hidden: flags.is_hidden,
+      hasStatus: flags.has_status,
+      hasNotes: flags.has_notes,
+      hasBadge: flags.has_badge,
+      hasConflict: conflict,
+      hasNotification: notification,
+      badgeClass: flags.has_badge ? node.styles.badge_class : "",
+      badgeTitle,
+      badgeGlyph,
+      stateClass: node.styles.state_class,
+      stateLabel: truncateLabel(state, 22),
+      tdocLabel: truncateLabel(tdocText, 20),
+      titleLabel: title.slice(0, 26),
+      ariaLabel: buildNodeAriaLabel(raw, conflict, notification),
+      titleText,
+      preview,
+      href: nodeDetailHref(raw, options.basePath ?? ""),
+      attachmentId: raw.artifact_id ?? null,
+      selection: selectionForNode(node)
+    };
+  }
+  function buildEdgeModel(edge) {
+    const classes = [];
+    const pushClass = (token) => {
+      if (token && !classes.includes(token)) classes.push(token);
+    };
+    for (const token of edge.style.classes) pushClass(token);
+    pushClass("edge");
+    pushClass(edge.kind);
+    pushClass(edge.verified ? "verified" : "unverified");
+    if (!edge.active || edge.muted) pushClass("muted");
+    if (!edge.active) pushClass("inactive");
+    const sourceRef = (edge.source_ref ?? "").trim();
+    const state = edge.muted ? "muted" : edge.active ? "active" : "inactive";
+    return {
+      id: edge.id,
+      key: edge.key,
+      source: edge.source,
+      target: edge.target,
+      kind: edge.kind,
+      classes,
+      path: edgePathFromGeometry(edge.geometry),
+      start: edge.geometry.start,
+      end: edge.geometry.end,
+      midpoint: edge.geometry.midpoint,
+      verified: edge.verified,
+      active: edge.active,
+      muted: edge.muted,
+      inactive: !edge.active,
+      sourceRef,
+      label: sourceRef,
+      title: `${edge.source} → ${edge.target} (${edge.kind}, ${edge.verified ? "verified" : "unverified"}${!edge.active ? ", inactive" : ""}${edge.muted ? ", muted" : ""})${sourceRef ? ` · ${sourceRef}` : ""}`,
+      state
+    };
+  }
+  function buildAgendaGroupModels(layout, zoom) {
+    const labelScale = agendaLabelScaleForZoom(zoom);
+    return layout.agenda_groups.map((group) => ({
+      band: group.band,
+      agenda: group.agenda,
+      topic: group.topic,
+      x: group.x,
+      y: group.y,
+      width: group.width,
+      height: group.height,
+      laneStart: group.lane_start,
+      laneEnd: group.lane_end,
+      laneCount: group.lane_count,
+      classes: ["agenda-group"],
+      labelScale,
+      topTransform: agendaLabelTransform(group, "top", labelScale),
+      bottomTransform: agendaLabelTransform(group, "bottom", labelScale)
+    }));
+  }
+  function buildAgendaBandModels(layout) {
+    return layout.bands.map((band) => {
+      const agenda = band.agenda.trim();
+      const unnamed = agenda === "";
+      return {
+        band: band.band,
+        agenda,
+        topic: band.topic,
+        y: band.y,
+        height: band.height,
+        laneStart: band.lane_start,
+        laneEnd: band.lane_end,
+        laneCount: band.lane_count,
+        unnamed,
+        label: unnamed ? "Unassigned" : agenda,
+        classes: unnamed ? ["agenda-band", "unnamed"] : ["agenda-band"]
+      };
+    });
+  }
+  function buildMailMarkerModels(layout, expandedEdgeKey = null) {
+    const markers = [];
+    for (const edge of layout.edges) {
+      const marker = edge.mail_marker;
+      if (!marker) continue;
+      const byId = /* @__PURE__ */ new Map();
+      for (const mail of edge.emails) byId.set(mail.id, mail);
+      if (expandedEdgeKey !== null && expandedEdgeKey === edge.key && marker.count > 1) {
+        for (const expanded of marker.expanded) {
+          const mail = byId.get(expanded.id);
+          markers.push({
+            id: `${edge.key}:${edge.id}:${expanded.id}`,
+            edgeKey: edge.key,
+            x: expanded.x,
+            y: expanded.y,
+            bulk: false,
+            count: 1,
+            label: expanded.label,
+            mailIds: [expanded.id],
+            mails: mail ? [mail] : [],
+            expandedMarker: true
+          });
+        }
+        continue;
+      }
+      let mails = [];
+      if (marker.mail_ids.length > 0) {
+        mails = marker.mail_ids.map((id) => byId.get(id)).filter((mail) => mail !== void 0);
+      } else {
+        mails = edge.emails.slice();
+      }
+      markers.push({
+        id: `${edge.key}:${edge.id}`,
+        edgeKey: edge.key,
+        x: marker.x,
+        y: marker.y,
+        bulk: marker.bulk,
+        count: marker.count,
+        label: marker.label,
+        mailIds: marker.mail_ids.slice(),
+        mails,
+        expandedMarker: false
+      });
+    }
+    return markers;
+  }
+  function mailSubject(mail) {
+    const subject = (mail.subject ?? "").trim();
+    return subject || "(no subject)";
+  }
+  function mailFrom(mail) {
+    const from = (mail.from_addr ?? "").trim();
+    return from || "unknown sender";
+  }
+  function mailDate(mail) {
+    return (mail.date_utc ?? mail.ingested_at ?? "").trim();
+  }
+  function buildMailPreviewModel(mails, maxItems = 4) {
+    const limit = Math.max(0, Math.floor(maxItems));
+    return {
+      count: mails.length,
+      items: mails.slice(0, limit).map((mail) => ({
+        id: mail.id,
+        subject: mailSubject(mail),
+        from: mailFrom(mail),
+        date: mailDate(mail)
+      })),
+      more: Math.max(0, mails.length - limit)
+    };
+  }
+  function buildViewLinkModels(tabs, basePath = "") {
+    if (!tabs) return [];
+    return tabs.views.map((view) => ({
+      id: view.id,
+      label: view.label,
+      href: lineageViewHref(view.id, basePath),
+      active: view.id === tabs.activeId
+    }));
+  }
+  function buildGraphModel(layout, options = {}) {
+    const selection = options.selection ?? { tdoc: "", draft: "" };
+    const zoom = options.zoom ?? 1;
+    const basePath = options.basePath ?? "";
+    return {
+      layout,
+      nodes: layout.nodes.map(
+        (node) => buildNodeModel(node, {
+          selected: isNodeSelected(node, selection),
+          basePath
+        })
+      ),
+      edges: layout.edges.map(buildEdgeModel),
+      agendaGroups: buildAgendaGroupModels(layout, zoom),
+      bands: buildAgendaBandModels(layout),
+      mailMarkers: buildMailMarkerModels(layout, options.expandedEdgeKey ?? null)
+    };
+  }
+  var SVG_NS = "http://www.w3.org/2000/svg";
+  function svgElement(doc, tag, attrs = {}, text) {
+    const element = doc.createElementNS(SVG_NS, tag);
+    for (const [name, value] of Object.entries(attrs)) {
+      if (value !== void 0) element.setAttribute(name, String(value));
+    }
+    if (text !== void 0) element.textContent = text;
+    return element;
+  }
+  function htmlElement(doc, tag, className, text) {
+    const element = doc.createElement(tag);
+    if (className) element.className = className;
+    if (text !== void 0) element.textContent = text;
+    return element;
+  }
+  function listen(target, type, listener, disposers, options) {
+    target.addEventListener(type, listener, options);
+    disposers.push(() => target.removeEventListener(type, listener, options));
+  }
+  function closestElement(target, selector) {
+    if (target === null || target === void 0) return null;
+    const candidate = target;
+    if (typeof candidate.closest !== "function") return null;
+    return candidate.closest(selector);
+  }
+  function eventTarget(event) {
+    return event.target ?? null;
+  }
+  function windowOf(doc) {
+    return doc.defaultView ?? (typeof window !== "undefined" ? window : null);
+  }
+  function locationOf(doc) {
+    const win = windowOf(doc);
+    if (win?.location) return win.location;
+    const maybe = doc.location;
+    return maybe ?? null;
+  }
+  function elementSize(element, fallbackWidth, fallbackHeight) {
+    const rect = typeof element.getBoundingClientRect === "function" ? element.getBoundingClientRect() : null;
+    const width = rect && Number.isFinite(rect.width) && rect.width > 0 ? rect.width : element.clientWidth > 0 ? element.clientWidth : fallbackWidth;
+    const height = rect && Number.isFinite(rect.height) && rect.height > 0 ? rect.height : element.clientHeight > 0 ? element.clientHeight : fallbackHeight;
+    return {
+      width,
+      height,
+      left: rect && Number.isFinite(rect.left) ? rect.left : 0,
+      top: rect && Number.isFinite(rect.top) ? rect.top : 0
+    };
+  }
+  function initMirko(doc = typeof document === "undefined" ? void 0 : document) {
+    if (!doc) return () => {
+    };
+    const host = doc.querySelector("#lineageGraph[data-mirko-lineage]") ?? doc.querySelector("[data-mirko-lineage]");
+    if (!host) return () => {
+    };
+    if (host.getAttribute("data-mirko-state") === "ready") return () => {
+    };
+    const layout = parseMirkoLayout(host.getAttribute("data-layout"));
+    if (!layout) return () => {
+    };
+    const tabs = parseMirkoTabs(host.getAttribute("data-tabs"));
+    const selection = parseSelection(
+      host.getAttribute("data-selected-tdoc"),
+      host.getAttribute("data-selected-draft")
+    );
+    const explicitBase = host.getAttribute("data-base-path");
+    const basePath = explicitBase !== null && explicitBase !== void 0 ? normalizeBasePath(explicitBase) : basePathFromLocation(locationOf(doc)?.pathname ?? "");
+    const disposers = [];
+    let closed = false;
+    const originalChildren = [];
+    for (let index = 0; index < host.childNodes.length; index += 1) {
+      const child = host.childNodes.item(index);
+      if (child) originalChildren.push(child);
+    }
+    const fallback = doc.querySelector("#lineageFallback") ?? doc.querySelector("[data-mirko-lineage-fallback]");
+    let hidFallback = false;
+    let dialogCleanup = null;
+    let previewHide = null;
+    const cleanup = () => {
+      if (closed) return;
+      closed = true;
+      previewHide?.();
+      dialogCleanup?.();
+      dialogCleanup = null;
+      while (disposers.length > 0) {
+        const dispose = disposers.pop();
+        try {
+          dispose?.();
+        } catch {
+        }
+      }
+      const wrapper = host.querySelector(".mirko-lineage");
+      if (wrapper && wrapper.parentElement === host) {
+        wrapper.remove();
+      }
+      while (host.firstChild) host.removeChild(host.firstChild);
+      for (const child of originalChildren) {
+        host.appendChild(child);
+      }
+      if (hidFallback && fallback) {
+        fallback.hidden = false;
+        fallback.removeAttribute("hidden");
+      }
+      host.removeAttribute("data-mirko-state");
+    };
+    try {
+      const render = createMirkoRenderer(
+        doc,
+        host,
+        layout,
+        tabs,
+        selection,
+        basePath,
+        disposers
+      );
+      previewHide = render.hidePreview;
+      dialogCleanup = render.closeDialog;
+      const wrapper = render.wrapper;
+      while (host.firstChild) host.removeChild(host.firstChild);
+      host.appendChild(wrapper);
+      host.setAttribute("data-mirko-state", "ready");
+      render.refresh();
+      if (fallback) {
+        fallback.hidden = true;
+        fallback.setAttribute("hidden", "");
+        hidFallback = true;
+      }
+      const win = windowOf(doc);
+      if (win) {
+        const onResize = () => render.refresh();
+        listen(win, "resize", onResize, disposers);
+      }
+      return cleanup;
+    } catch {
+      while (disposers.length > 0) {
+        const dispose = disposers.pop();
+        try {
+          dispose?.();
+        } catch {
+        }
+      }
+      return () => {
+      };
+    }
+  }
+  function createMirkoRenderer(doc, host, layout, tabs, initialSelection, basePath, disposers) {
+    let selection = initialSelection;
+    let camera = { zoom: 1, x: 0, y: 0 };
+    let expandedEdgeKey = null;
+    let hoveredNodeId = null;
+    let activeDialogMarker = null;
+    let activeDialogAbort = null;
+    const wrapper = htmlElement(doc, "div", "mirko-lineage");
+    const toolbar = htmlElement(doc, "div", "mirko-toolbar");
+    const counts = htmlElement(
+      doc,
+      "span",
+      "mirko-count",
+      `${layout.nodes.length} node(s) · ${layout.edges.length} edge(s)`
+    );
+    toolbar.appendChild(counts);
+    const tabLinks = buildViewLinkModels(tabs, basePath);
+    if (tabLinks.length > 0) {
+      const nav = htmlElement(doc, "nav", "mirko-view-tabs");
+      nav.setAttribute("aria-label", "Lineage views");
+      for (const link of tabLinks) {
+        const anchor = htmlElement(doc, "a", void 0, link.label);
+        anchor.setAttribute("href", link.href);
+        if (link.active) anchor.setAttribute("aria-current", "page");
+        nav.appendChild(anchor);
+      }
+      toolbar.appendChild(nav);
+    }
+    const zoomControls = htmlElement(doc, "span", "mirko-zoom-controls");
+    const zoomOut = htmlElement(doc, "button", "btn btn-secondary btn-sm", "−");
+    zoomOut.setAttribute("type", "button");
+    zoomOut.setAttribute("aria-label", "Zoom out");
+    const zoomLevel = htmlElement(doc, "span", "mirko-zoom-level", "100%");
+    zoomLevel.setAttribute("aria-live", "polite");
+    const zoomIn = htmlElement(doc, "button", "btn btn-secondary btn-sm", "+");
+    zoomIn.setAttribute("type", "button");
+    zoomIn.setAttribute("aria-label", "Zoom in");
+    const zoomReset = htmlElement(doc, "button", "btn btn-secondary btn-sm", "Reset");
+    zoomReset.setAttribute("type", "button");
+    zoomReset.setAttribute("aria-label", "Reset zoom");
+    zoomControls.append(zoomOut, zoomLevel, zoomIn, zoomReset);
+    toolbar.appendChild(zoomControls);
+    const hoverStatus = htmlElement(doc, "span", "mirko-hover-status");
+    hoverStatus.setAttribute("role", "status");
+    hoverStatus.setAttribute("aria-live", "polite");
+    toolbar.appendChild(hoverStatus);
+    wrapper.appendChild(toolbar);
+    const viewport = htmlElement(doc, "div", "mirko-viewport");
+    viewport.setAttribute("data-mirko-viewport", "");
+    const svg = svgElement(doc, "svg", {
+      class: "mirko-svg",
+      role: "img",
+      "aria-label": `TDoc lineage graph: ${layout.nodes.length} node(s), ${layout.edges.length} edge(s)`,
+      viewBox: viewBoxAttribute(
+        cameraViewBox(camera, layout.width, layout.height, layout.width, layout.height)
+      ),
+      preserveAspectRatio: "xMinYMin meet"
+    });
+    viewport.appendChild(svg);
+    wrapper.appendChild(viewport);
+    const previewCard = htmlElement(doc, "div", "mirko-mail-preview");
+    previewCard.setAttribute("role", "tooltip");
+    previewCard.setAttribute("data-mirko-mail-preview", "");
+    previewCard.hidden = true;
+    wrapper.appendChild(previewCard);
+    const defs = svgElement(doc, "defs");
+    const arrowMarker = svgElement(doc, "marker", {
+      id: "mirko-edge-arrow",
+      viewBox: "0 0 10 10",
+      refX: "9",
+      refY: "5",
+      markerWidth: "6",
+      markerHeight: "6",
+      orient: "auto-start-reverse"
+    });
+    arrowMarker.appendChild(
+      svgElement(doc, "path", {
+        d: "M 0 0 L 10 5 L 0 10 z",
+        class: "mirko-edge-arrow"
+      })
+    );
+    defs.appendChild(arrowMarker);
+    svg.appendChild(defs);
+    const graphModel = buildGraphModel(layout, {
+      selection,
+      zoom: camera.zoom,
+      expandedEdgeKey,
+      basePath
+    });
+    const bandsLayer = svgElement(doc, "g", {
+      class: "agenda-bands",
+      "aria-hidden": "true"
+    });
+    const bandWidth = Math.max(0, layout.base_width - 32);
+    for (const band of graphModel.bands) {
+      const bandGroup = svgElement(doc, "g", {
+        class: band.classes.join(" "),
+        "data-band": String(band.band)
+      });
+      bandGroup.appendChild(
+        svgElement(doc, "rect", {
+          class: "agenda-band-bg",
+          x: "16",
+          y: formatSvgNumber(band.y),
+          width: formatSvgNumber(bandWidth),
+          height: formatSvgNumber(band.height),
+          rx: "8"
+        })
+      );
+      if (band.unnamed) {
+        bandGroup.appendChild(
+          svgElement(doc, "text", {
+            class: "agenda-band-label",
+            x: "18",
+            y: formatSvgNumber(band.y - 6)
+          }, band.label)
+        );
+      }
+      bandsLayer.appendChild(bandGroup);
+    }
+    svg.appendChild(bandsLayer);
+    const groupsLayer = svgElement(doc, "g", {
+      class: "agenda-groups",
+      "aria-hidden": "true"
+    });
+    for (const group of graphModel.agendaGroups) {
+      const groupElement = svgElement(doc, "g", {
+        class: group.classes.join(" "),
+        "data-agenda": group.agenda,
+        "data-band": String(group.band)
+      });
+      groupElement.appendChild(
+        svgElement(doc, "rect", {
+          x: formatSvgNumber(group.x),
+          y: formatSvgNumber(group.y),
+          width: formatSvgNumber(group.width),
+          height: formatSvgNumber(group.height),
+          rx: "10",
+          "vector-effect": "non-scaling-stroke"
+        })
+      );
+      for (const placement of ["top", "bottom"]) {
+        const labelGroup = svgElement(doc, "g", {
+          "data-mirko-agenda-label": placement,
+          "data-agenda-x": formatSvgNumber(group.x),
+          "data-agenda-y": formatSvgNumber(group.y),
+          "data-agenda-height": formatSvgNumber(group.height),
+          transform: placement === "top" ? group.topTransform : group.bottomTransform
+        });
+        const label = svgElement(doc, "text", {
+          class: "agenda-group-label",
+          x: "2",
+          y: placement === "top" ? "-6" : "14"
+        });
+        label.textContent = group.agenda;
+        if (group.topic) {
+          label.appendChild(
+            svgElement(doc, "tspan", {
+              class: "agenda-group-topic",
+              dx: "8"
+            }, group.topic)
+          );
+        }
+        labelGroup.appendChild(label);
+        groupElement.appendChild(labelGroup);
+      }
+      groupsLayer.appendChild(groupElement);
+    }
+    svg.appendChild(groupsLayer);
+    const edgesLayer = svgElement(doc, "g", {
+      class: "edges",
+      "aria-hidden": "true"
+    });
+    for (const edge of graphModel.edges) {
+      const edgeGroup = svgElement(doc, "g", {
+        class: "edge-group",
+        "data-mirko-edge": edge.id
+      });
+      edgeGroup.appendChild(svgElement(doc, "title", {}, edge.title));
+      edgeGroup.appendChild(
+        svgElement(doc, "path", {
+          class: edge.classes.join(" "),
+          d: edge.path,
+          "data-edge-id": edge.id,
+          "data-source": edge.source,
+          "data-target": edge.target,
+          "data-kind": edge.kind,
+          "data-edge-state": edge.state,
+          "marker-end": "url(#mirko-edge-arrow)"
+        })
+      );
+      if (edge.label) {
+        edgeGroup.appendChild(
+          svgElement(doc, "text", {
+            class: "edge-label",
+            x: formatSvgNumber(edge.midpoint.x),
+            y: formatSvgNumber(edge.midpoint.y - 16),
+            "text-anchor": "middle"
+          }, edge.label)
+        );
+      }
+      edgesLayer.appendChild(edgeGroup);
+    }
+    svg.appendChild(edgesLayer);
+    const mailLayer = svgElement(doc, "g", {
+      class: "edge-mails",
+      "data-mirko-mail-layer": ""
+    });
+    svg.appendChild(mailLayer);
+    const nodesLayer = svgElement(doc, "g", { class: "nodes" });
+    const nodeById = /* @__PURE__ */ new Map();
+    const nodesByIdRaw = /* @__PURE__ */ new Map();
+    for (const rawNode of layout.nodes) nodesByIdRaw.set(rawNode.id, rawNode);
+    for (const node of graphModel.nodes) {
+      nodeById.set(node.id, node);
+      const nodeElement = svgElement(doc, "g", {
+        class: node.classes.join(" "),
+        role: "button",
+        tabindex: "0",
+        "aria-label": node.ariaLabel,
+        "aria-current": node.selected ? "true" : void 0,
+        transform: `translate(${formatSvgNumber(node.x)}, ${formatSvgNumber(node.y)})`,
+        "data-mirko-node": node.id,
+        "data-node-kind": node.nodeKind,
+        "data-node-href": node.href
+      });
+      nodeElement.appendChild(
+        svgElement(doc, "rect", {
+          width: formatSvgNumber(node.width),
+          height: formatSvgNumber(node.height),
+          rx: "9"
+        })
+      );
+      if (!node.draft) {
+        nodeElement.appendChild(
+          svgElement(doc, "circle", {
+            cx: "18",
+            cy: "18",
+            r: "7",
+            class: "state-bubble"
+          })
+        );
+      }
+      nodeElement.appendChild(svgElement(doc, "title", {}, node.titleText));
+      nodeElement.appendChild(
+        svgElement(doc, "text", {
+          x: node.draft ? "12" : "32",
+          y: "22",
+          class: "node-id"
+        }, node.tdocLabel)
+      );
+      if (node.tracked && !node.draft) {
+        nodeElement.appendChild(
+          svgElement(doc, "text", {
+            x: formatSvgNumber(node.hasBadge ? node.width - 40 : node.width - 16),
+            y: "23",
+            class: "node-star"
+          }, "★")
+        );
+      }
+      if (node.hasBadge) {
+        const badge = svgElement(doc, "g", {
+          class: `node-note-badge node-badge-icon ${node.badgeClass}`.trim(),
+          "data-badge": node.hasStatus ? "status" : "notes"
+        });
+        badge.appendChild(svgElement(doc, "title", {}, node.badgeTitle));
+        badge.appendChild(
+          svgElement(doc, "circle", {
+            cx: formatSvgNumber(node.width - 17),
+            cy: "17",
+            r: "8",
+            class: "node-badge-bg"
+          })
+        );
+        badge.appendChild(
+          svgElement(doc, "text", {
+            x: formatSvgNumber(node.width - 17),
+            y: "21",
+            "text-anchor": "middle",
+            class: "node-badge-glyph"
+          }, node.badgeGlyph)
+        );
+        nodeElement.appendChild(badge);
+      }
+      if (node.hasConflict) {
+        nodeElement.appendChild(
+          svgElement(doc, "text", {
+            x: formatSvgNumber(node.width - 40),
+            y: "23",
+            class: "node-marker node-marker-conflict",
+            "aria-hidden": "true"
+          }, "!")
+        );
+      }
+      if (node.hasNotification) {
+        nodeElement.appendChild(
+          svgElement(doc, "circle", {
+            cx: formatSvgNumber(node.width - 13),
+            cy: "48",
+            r: "4",
+            class: "node-marker node-marker-notification",
+            "aria-hidden": "true"
+          })
+        );
+      }
+      nodeElement.appendChild(
+        svgElement(doc, "text", {
+          x: "14",
+          y: "45",
+          class: "node-title"
+        }, node.titleLabel)
+      );
+      nodeElement.appendChild(
+        svgElement(doc, "text", {
+          x: formatSvgNumber(node.width - 12),
+          y: "58",
+          class: "node-state",
+          "text-anchor": "end"
+        }, node.stateLabel)
+      );
+      nodesLayer.appendChild(nodeElement);
+    }
+    if (graphModel.nodes.length === 0) {
+      nodesLayer.appendChild(
+        svgElement(
+          doc,
+          "text",
+          { class: "mirko-empty", x: "16", y: "32" },
+          "No nodes match the current filters."
+        )
+      );
+    }
+    svg.appendChild(nodesLayer);
+    let mailMarkersById = /* @__PURE__ */ new Map();
+    const renderMailMarkers = () => {
+      while (mailLayer.firstChild) mailLayer.removeChild(mailLayer.firstChild);
+      const markers = buildMailMarkerModels(layout, expandedEdgeKey);
+      mailMarkersById = /* @__PURE__ */ new Map();
+      for (const marker of markers) {
+        mailMarkersById.set(marker.id, marker);
+        const markerElement = svgElement(doc, "g", {
+          class: `edge-mail${marker.bulk ? " bulk" : ""}`,
+          role: "button",
+          tabindex: "0",
+          "aria-label": marker.label,
+          transform: `translate(${formatSvgNumber(marker.x)}, ${formatSvgNumber(marker.y)})`,
+          "data-mirko-mail": marker.id,
+          "data-mail-edge-key": marker.edgeKey
+        });
+        markerElement.appendChild(svgElement(doc, "title", {}, marker.label));
+        markerElement.appendChild(
+          svgElement(doc, "circle", { class: "edge-mail-bg", r: "12" })
+        );
+        const icon = svgElement(doc, "g", {
+          class: "edge-mail-icon",
+          "aria-hidden": "true"
+        });
+        icon.appendChild(
+          svgElement(doc, "rect", {
+            x: "-8",
+            y: "-6",
+            width: "16",
+            height: "12",
+            rx: "1.5",
+            fill: "none",
+            stroke: "currentColor",
+            "stroke-width": "1.4"
+          })
+        );
+        icon.appendChild(
+          svgElement(doc, "path", {
+            d: "M -8 -5 L 0 1 L 8 -5",
+            fill: "none",
+            stroke: "currentColor",
+            "stroke-width": "1.4",
+            "stroke-linecap": "round",
+            "stroke-linejoin": "round"
+          })
+        );
+        markerElement.appendChild(icon);
+        if (marker.bulk) {
+          const count = svgElement(doc, "g", {
+            class: "edge-mail-count",
+            transform: "translate(11, -11)",
+            "aria-hidden": "true"
+          });
+          count.appendChild(svgElement(doc, "circle", { r: "7" }));
+          count.appendChild(
+            svgElement(doc, "text", {
+              x: "0",
+              y: "3",
+              "text-anchor": "middle"
+            }, String(marker.count))
+          );
+          markerElement.appendChild(count);
+        }
+        mailLayer.appendChild(markerElement);
+      }
+    };
+    renderMailMarkers();
+    const refresh = () => {
+      const size = elementSize(viewport, layout.width, layout.height);
+      const viewBox = cameraViewBox(camera, layout.width, layout.height, size.width, size.height);
+      svg.setAttribute("viewBox", viewBoxAttribute(viewBox));
+      zoomLevel.textContent = `${Math.round(camera.zoom * 100)}%`;
+      const labelScale = agendaLabelScaleForZoom(camera.zoom);
+      const labels = svg.querySelectorAll("[data-mirko-agenda-label]");
+      for (let index = 0; index < labels.length; index += 1) {
+        const label = labels.item(index);
+        const placement = label.getAttribute("data-mirko-agenda-label");
+        const x = Number(label.getAttribute("data-agenda-x") ?? "0");
+        const y = Number(label.getAttribute("data-agenda-y") ?? "0");
+        const height = Number(label.getAttribute("data-agenda-height") ?? "0");
+        label.setAttribute(
+          "transform",
+          agendaLabelTransform(
+            { x, y, height },
+            placement === "bottom" ? "bottom" : "top",
+            labelScale
+          )
+        );
+      }
+    };
+    const hidePreview = () => {
+      previewCard.hidden = true;
+      previewCard.setAttribute("hidden", "");
+      while (previewCard.firstChild) previewCard.removeChild(previewCard.firstChild);
+    };
+    const showPreview = (marker, markerElement) => {
+      while (previewCard.firstChild) previewCard.removeChild(previewCard.firstChild);
+      const preview = buildMailPreviewModel(marker.mails, 4);
+      if (preview.count === 0) {
+        hidePreview();
+        return;
+      }
+      if (preview.count > 1) {
+        previewCard.appendChild(
+          htmlElement(doc, "div", "mirko-mail-preview-count", `${preview.count} mails`)
+        );
+      }
+      for (const item of preview.items) {
+        const row = htmlElement(doc, "div", "mirko-mail-preview-item");
+        row.appendChild(htmlElement(doc, "strong", void 0, item.subject));
+        row.appendChild(htmlElement(doc, "span", void 0, item.from));
+        previewCard.appendChild(row);
+      }
+      if (preview.more > 0) {
+        previewCard.appendChild(
+          htmlElement(doc, "div", "mirko-mail-preview-more", `+${preview.more} more`)
+        );
+      }
+      previewCard.hidden = false;
+      previewCard.removeAttribute("hidden");
+      const rect = typeof markerElement.getBoundingClientRect === "function" ? markerElement.getBoundingClientRect() : null;
+      const win = windowOf(doc);
+      const innerWidth = win?.innerWidth ?? 1280;
+      const centerX = rect ? rect.left + rect.width / 2 : 170;
+      const top = rect ? rect.bottom + 8 : 160;
+      previewCard.style.left = `${Math.round(Math.max(170, Math.min(centerX, innerWidth - 170)))}px`;
+      previewCard.style.top = `${Math.round(Math.max(8, top))}px`;
+    };
+    const closeDialog = () => {
+      activeDialogAbort?.abort();
+      activeDialogAbort = null;
+      const existing = wrapper.querySelector("[data-mirko-mail-dialog]");
+      if (existing && existing.parentElement) existing.parentElement.remove();
+      const focusBack = activeDialogMarker;
+      activeDialogMarker = null;
+      if (focusBack && typeof focusBack.focus === "function") {
+        if (wrapper.contains(focusBack)) focusBack.focus();
+      }
+    };
+    const openMailDialog = (mail, markerElement) => {
+      closeDialog();
+      const backdrop = htmlElement(doc, "div", "mirko-mail-backdrop");
+      backdrop.setAttribute("data-mirko-mail-dialog", "");
+      const dialog = htmlElement(doc, "section", "mirko-mail-dialog");
+      dialog.setAttribute("role", "dialog");
+      dialog.setAttribute("aria-modal", "true");
+      dialog.setAttribute("aria-label", `Mail: ${mailSubject(mail)}`);
+      const header = htmlElement(doc, "header", "mirko-mail-dialog-header");
+      const titleWrap = htmlElement(doc, "div");
+      titleWrap.appendChild(htmlElement(doc, "h2", void 0, mailSubject(mail)));
+      titleWrap.appendChild(
+        htmlElement(
+          doc,
+          "p",
+          void 0,
+          `${mailFrom(mail)}${mail.date_utc ? ` · ${mail.date_utc}` : ""}`
+        )
+      );
+      const closeButton = htmlElement(doc, "button", "btn btn-secondary btn-sm", "Close");
+      closeButton.setAttribute("type", "button");
+      header.append(titleWrap, closeButton);
+      dialog.appendChild(header);
+      const actions = htmlElement(doc, "p", "mirko-mail-dialog-links");
+      const openLink = htmlElement(doc, "a", void 0, "Open in mail viewer");
+      openLink.setAttribute("href", mailDetailHref(mail.id, basePath));
+      actions.appendChild(openLink);
+      dialog.appendChild(actions);
+      const bodyContainer = htmlElement(
+        doc,
+        "div",
+        "mirko-mail-dialog-body"
+      );
+      const loading = htmlElement(doc, "p", "muted", "Loading mail body…");
+      bodyContainer.appendChild(loading);
+      dialog.appendChild(bodyContainer);
+      backdrop.appendChild(dialog);
+      const onBackdropDown = (event) => {
+        if (event.target === backdrop) closeDialog();
+      };
+      backdrop.addEventListener("mousedown", onBackdropDown);
+      closeButton.addEventListener("click", () => closeDialog());
+      backdrop.addEventListener("keydown", (event) => {
+        if (event.key === "Escape") {
+          event.preventDefault();
+          closeDialog();
+        }
+      });
+      activeDialogMarker = markerElement;
+      wrapper.appendChild(backdrop);
+      closeButton.focus?.();
+      const fetchImpl = typeof globalThis.fetch === "function" ? globalThis.fetch : null;
+      if (fetchImpl) {
+        const abort = typeof AbortController !== "undefined" ? new AbortController() : null;
+        activeDialogAbort = abort;
+        void fetchImpl(mailApiUrl(mail.id, basePath), {
+          headers: { Accept: "application/json" },
+          signal: abort?.signal
+        }).then(async (response) => {
+          if (!response.ok) throw new Error(`HTTP ${response.status}`);
+          const data = await response.json();
+          if (activeDialogAbort !== abort) return;
+          const body = isRecord(data) && typeof data.body === "string" ? data.body : "";
+          loading.remove();
+          const pre = htmlElement(
+            doc,
+            "pre",
+            "mirko-mail-body",
+            body.trim() ? body : "No plain-text body available."
+          );
+          bodyContainer.appendChild(pre);
+        }).catch(() => {
+          if (activeDialogAbort !== abort) return;
+          loading.textContent = "Could not load mail body. Use the mail viewer link above.";
+        });
+      } else {
+        loading.textContent = "Mail body unavailable in this view. Use the mail viewer link above.";
+      }
+    };
+    const activateNode = (nodeElement) => {
+      const id = nodeElement.getAttribute("data-mirko-node");
+      if (!id) return;
+      const model = nodeById.get(id);
+      if (!model) return;
+      selection = model.selection;
+      host.setAttribute("data-selected-tdoc", selection.tdoc);
+      host.setAttribute("data-selected-draft", selection.draft);
+      const previous = svg.querySelectorAll(".node.selected");
+      for (let index = 0; index < previous.length; index += 1) {
+        const element = previous.item(index);
+        if (element !== nodeElement) {
+          element.classList.remove("selected");
+          element.removeAttribute("aria-current");
+        }
+      }
+      if (nodeElement.classList) {
+        nodeElement.classList.add("selected");
+        nodeElement.setAttribute("aria-current", "true");
+      }
+      const location = locationOf(doc);
+      if (!location) return;
+      if (typeof location.assign === "function") location.assign(model.href);
+      else location.href = model.href;
+    };
+    const activateMail = (markerElement) => {
+      const id = markerElement.getAttribute("data-mirko-mail") ?? "";
+      const marker = mailMarkersById.get(id);
+      if (!marker) return;
+      hidePreview();
+      if (marker.bulk) {
+        expandedEdgeKey = expandedEdgeKey === marker.edgeKey ? null : marker.edgeKey;
+        renderMailMarkers();
+        return;
+      }
+      const mail = marker.mails[0];
+      if (mail) openMailDialog(mail, markerElement);
+    };
+    const onClick = (event) => {
+      const target = eventTarget(event);
+      const marker = closestElement(target, "[data-mirko-mail]");
+      if (marker && svg.contains(marker)) {
+        event.preventDefault();
+        event.stopPropagation();
+        activateMail(marker);
+        return;
+      }
+      const node = closestElement(target, "[data-mirko-node]");
+      if (node && svg.contains(node)) {
+        event.preventDefault();
+        activateNode(node);
+      }
+    };
+    listen(wrapper, "click", onClick, disposers);
+    const onKeyDown = (event) => {
+      const keyEvent = event;
+      if (keyEvent.key === "Escape") {
+        if (wrapper.querySelector("[data-mirko-mail-dialog]")) {
+          keyEvent.preventDefault();
+          closeDialog();
+          return;
+        }
+        hidePreview();
+        return;
+      }
+      if (keyEvent.key !== "Enter" && keyEvent.key !== " ") return;
+      const target = eventTarget(event);
+      const marker = closestElement(target, "[data-mirko-mail]");
+      if (marker && svg.contains(marker)) {
+        keyEvent.preventDefault();
+        keyEvent.stopPropagation();
+        activateMail(marker);
+        return;
+      }
+      const node = closestElement(target, "[data-mirko-node]");
+      if (node && svg.contains(node)) {
+        keyEvent.preventDefault();
+        activateNode(node);
+      }
+    };
+    listen(wrapper, "keydown", onKeyDown, disposers);
+    const markerFromTarget = (target) => {
+      const marker = closestElement(target, "[data-mirko-mail]");
+      return marker && svg.contains(marker) ? marker : null;
+    };
+    const onPointerOver = (event) => {
+      const marker = markerFromTarget(eventTarget(event));
+      if (marker) {
+        const model = mailMarkersById.get(marker.getAttribute("data-mirko-mail") ?? "");
+        if (model) showPreview(model, marker);
+        return;
+      }
+      const node = closestElement(eventTarget(event), "[data-mirko-node]");
+      if (node && svg.contains(node)) {
+        const model = nodeById.get(node.getAttribute("data-mirko-node") ?? "");
+        if (model) {
+          hoveredNodeId = updateHoveredNode(hoveredNodeId, model.id);
+          hoverStatus.textContent = model.preview;
+        }
+      }
+    };
+    const onPointerOut = (event) => {
+      const related = event.relatedTarget ?? null;
+      const marker = markerFromTarget(eventTarget(event));
+      if (marker) {
+        if (!related || !marker.contains(related)) hidePreview();
+        return;
+      }
+      const node = closestElement(eventTarget(event), "[data-mirko-node]");
+      if (node) {
+        if (related && node.contains(related)) return;
+        hoveredNodeId = updateHoveredNode(hoveredNodeId, null);
+        hoverStatus.textContent = "";
+      }
+    };
+    const onFocusIn = (event) => {
+      const marker = markerFromTarget(eventTarget(event));
+      if (marker) {
+        const model = mailMarkersById.get(marker.getAttribute("data-mirko-mail") ?? "");
+        if (model) showPreview(model, marker);
+        return;
+      }
+      const node = closestElement(eventTarget(event), "[data-mirko-node]");
+      if (node && svg.contains(node)) {
+        const model = nodeById.get(node.getAttribute("data-mirko-node") ?? "");
+        if (model) {
+          hoveredNodeId = updateHoveredNode(hoveredNodeId, model.id);
+          hoverStatus.textContent = model.preview;
+        }
+      }
+    };
+    const onFocusOut = (event) => {
+      const related = event.relatedTarget ?? null;
+      const marker = markerFromTarget(eventTarget(event));
+      if (marker) {
+        if (!related || !marker.contains(related)) hidePreview();
+        return;
+      }
+      const node = closestElement(eventTarget(event), "[data-mirko-node]");
+      if (node) {
+        if (related && node.contains(related)) return;
+        hoveredNodeId = updateHoveredNode(hoveredNodeId, null);
+        hoverStatus.textContent = "";
+      }
+    };
+    listen(wrapper, "pointerover", onPointerOver, disposers);
+    listen(wrapper, "pointerout", onPointerOut, disposers);
+    listen(wrapper, "focusin", onFocusIn, disposers);
+    listen(wrapper, "focusout", onFocusOut, disposers);
+    const runZoomStep = (direction) => {
+      const size = elementSize(viewport, layout.width, layout.height);
+      camera = zoomCameraByStep(
+        camera,
+        direction,
+        layout.width,
+        layout.height,
+        size.width,
+        size.height
+      );
+      refresh();
+    };
+    listen(zoomOut, "click", () => runZoomStep(-1), disposers);
+    listen(zoomIn, "click", () => runZoomStep(1), disposers);
+    listen(
+      zoomReset,
+      "click",
+      () => {
+        camera = { zoom: 1, x: 0, y: 0 };
+        refresh();
+      },
+      disposers
+    );
+    const onWheel = (event) => {
+      const wheel = event;
+      if (!wheel.ctrlKey && !wheel.metaKey) return;
+      wheel.preventDefault();
+      const size = elementSize(viewport, layout.width, layout.height);
+      camera = zoomCameraByWheel(
+        camera,
+        wheel.deltaY,
+        wheel.deltaMode ?? 0,
+        wheel.clientX - size.left,
+        wheel.clientY - size.top,
+        layout.width,
+        layout.height,
+        size.width,
+        size.height
+      );
+      refresh();
+    };
+    listen(viewport, "wheel", onWheel, disposers, { passive: false });
+    let drag = null;
+    const onPointerDown = (event) => {
+      const pointer = event;
+      if (pointer.button !== void 0 && pointer.button !== 0) return;
+      const target = eventTarget(event);
+      if (closestElement(target, "[data-mirko-node], [data-mirko-mail], button, a")) {
+        return;
+      }
+      drag = {
+        pointerId: pointer.pointerId,
+        startX: pointer.clientX,
+        startY: pointer.clientY,
+        camera,
+        moved: false
+      };
+      if (typeof viewport.setPointerCapture === "function") {
+        try {
+          viewport.setPointerCapture(pointer.pointerId);
+        } catch {
+        }
+      }
+    };
+    const onPointerMove = (event) => {
+      if (!drag) return;
+      const pointer = event;
+      if (pointer.pointerId !== drag.pointerId) return;
+      const dx = pointer.clientX - drag.startX;
+      const dy = pointer.clientY - drag.startY;
+      if (!drag.moved && Math.hypot(dx, dy) <= 3) return;
+      drag.moved = true;
+      viewport.classList.add("panning");
+      const size = elementSize(viewport, layout.width, layout.height);
+      camera = panCameraByPixels(
+        drag.camera,
+        dx,
+        dy,
+        layout.width,
+        layout.height,
+        size.width,
+        size.height
+      );
+      refresh();
+    };
+    const endPan = (event) => {
+      if (!drag) return;
+      const pointer = event;
+      if (pointer.pointerId !== drag.pointerId) return;
+      const moved = drag.moved;
+      drag = null;
+      viewport.classList.remove("panning");
+      if (typeof viewport.releasePointerCapture === "function") {
+        try {
+          viewport.releasePointerCapture(pointer.pointerId);
+        } catch {
+        }
+      }
+      if (moved) {
+        event.preventDefault();
+      }
+    };
+    listen(viewport, "pointerdown", onPointerDown, disposers);
+    listen(viewport, "pointermove", onPointerMove, disposers);
+    listen(viewport, "pointerup", endPan, disposers);
+    listen(viewport, "pointercancel", endPan, disposers);
+    return {
+      wrapper,
+      refresh,
+      hidePreview,
+      closeDialog
     };
   }
 
@@ -1174,7 +2783,9 @@ var Glue = (() => {
     const stopPolling = initLivePolling(doc);
     const stopSse = initSse(doc);
     const stopSa3 = initSa3(doc);
+    const stopMirko = initMirko(doc);
     return () => {
+      stopMirko();
       stopSse();
       stopPolling();
       stopSa3();

@@ -8,9 +8,11 @@ import {
   initLivePolling,
   initSse,
 } from "./helpers.js";
+import { initMirko } from "./mirko.js";
 import { initSa3 } from "./sa3.js";
 
 export * from "./helpers.js";
+export * from "./mirko.js";
 export * from "./sa3.js";
 
 /** Enhance `<time data-timestamp="...">` elements with deterministic local 24h text. */
@@ -31,7 +33,9 @@ function boot(doc: Document = document): () => void {
   const stopPolling = initLivePolling(doc);
   const stopSse = initSse(doc);
   const stopSa3 = initSa3(doc);
+  const stopMirko = initMirko(doc);
   return () => {
+    stopMirko();
     stopSse();
     stopPolling();
     stopSa3();
