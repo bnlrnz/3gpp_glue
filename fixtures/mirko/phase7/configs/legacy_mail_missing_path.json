@@ -1,0 +1,25 @@
+{
+  "schema_version": 1,
+  "meeting": {
+    "id": "SA3#900",
+    "title": "SA3#900 Synthetic Missing Host Mail Path",
+    "timezone": "Europe/Prague",
+    "days": [
+      "2026-10-12"
+    ],
+    "tdoc_series_prefix": "S3-26"
+  },
+  "source": {
+    "kind": "local",
+    "protocol": "ftp",
+    "host": "ftp.example.invalid",
+    "base_path": "/Meetings_3GPP_SYNC/SA3"
+  },
+  "mail": {
+    "kind": "mbox",
+    "path": "/srv/glue-fixtures/mail/mbox/missing-host.mbox"
+  },
+  "sync": {
+    "lazy_drafts": true
+  }
+}

@@ -1,0 +1,36 @@
+{
+  "schema_version": 1,
+  "future_phase7_root": {
+    "nested": [
+      "keep",
+      "verbatim"
+    ]
+  },
+  "meeting": {
+    "id": "SA3#900",
+    "title": "SA3#900 Synthetic Unknown Key Preservation",
+    "timezone": "Europe/Prague",
+    "days": [
+      "2026-10-12"
+    ],
+    "tdoc_series_prefix": "S3-26",
+    "future_meeting_hint": "keep-verbatim"
+  },
+  "source": {
+    "kind": "local",
+    "protocol": "ftp",
+    "host": "ftp.example.invalid",
+    "base_path": "/Meetings_3GPP_SYNC/SA3"
+  },
+  "mail": {
+    "kind": "mbox",
+    "path": "/srv/glue-fixtures/mail/mbox/shared.mbox",
+    "future_mail_option": {
+      "keep": "verbatim"
+    }
+  },
+  "ui": {
+    "default_mode": "lineage",
+    "bar_color": "#2457c5"
+  }
+}

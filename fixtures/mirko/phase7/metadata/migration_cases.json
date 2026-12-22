@@ -1,0 +1,203 @@
+{
+  "schema_version": 1,
+  "description": "Expected S7-15 legacy per-session mail migration outcomes for the synthetic Phase 7 configs (fictional data only; fake /srv/glue-fixtures paths need not exist).",
+  "now": "2026-10-12T10:00:00Z",
+  "host_missing_warning_template": "legacy mail source path does not exist on host (scan will report it): {path}",
+  "cases": [
+    {
+      "name": "legacy_mail_mbox",
+      "config": "configs/legacy_mail_mbox.json",
+      "session_key": "sa3-900",
+      "expected": {
+        "legacy_present": true,
+        "reused": false,
+        "sources": [
+          {
+            "name": "legacy-sa3-900-4c57b2a2",
+            "kind": "mbox",
+            "path": "/srv/glue-fixtures/mail/mbox/shared.mbox"
+          }
+        ],
+        "warnings": [
+          "legacy mail source path does not exist on host (scan will report it): /srv/glue-fixtures/mail/mbox/shared.mbox"
+        ]
+      },
+      "expected_config_warnings_contains": [],
+      "expected_mail_sources_after_apply": [
+        "legacy-sa3-900-4c57b2a2"
+      ],
+      "repeat_reused": true
+    },
+    {
+      "name": "legacy_mail_eml",
+      "config": "configs/legacy_mail_eml.json",
+      "session_key": "sa3-900",
+      "expected": {
+        "legacy_present": true,
+        "reused": false,
+        "sources": [
+          {
+            "name": "legacy-sa3-900-449e458c",
+            "kind": "eml",
+            "path": "/srv/glue-fixtures/mail/eml_tree"
+          }
+        ],
+        "warnings": [
+          "legacy mail source path does not exist on host (scan will report it): /srv/glue-fixtures/mail/eml_tree"
+        ]
+      },
+      "expected_config_warnings_contains": [],
+      "expected_mail_sources_after_apply": [
+        "legacy-sa3-900-449e458c"
+      ],
+      "repeat_reused": true
+    },
+    {
+      "name": "legacy_mail_missing_path",
+      "config": "configs/legacy_mail_missing_path.json",
+      "session_key": "sa3-900",
+      "expected": {
+        "legacy_present": true,
+        "reused": false,
+        "sources": [
+          {
+            "name": "legacy-sa3-900-e9ed7f88",
+            "kind": "mbox",
+            "path": "/srv/glue-fixtures/mail/mbox/missing-host.mbox"
+          }
+        ],
+        "warnings": [
+          "legacy mail source path does not exist on host (scan will report it): /srv/glue-fixtures/mail/mbox/missing-host.mbox"
+        ]
+      },
+      "expected_config_warnings_contains": [],
+      "expected_mail_sources_after_apply": [
+        "legacy-sa3-900-e9ed7f88"
+      ],
+      "repeat_reused": true
+    },
+    {
+      "name": "legacy_mail_mixed_fields",
+      "config": "configs/legacy_mail_mixed_fields.json",
+      "session_key": "sa3-901",
+      "expected": {
+        "legacy_present": true,
+        "reused": false,
+        "sources": [
+          {
+            "name": "legacy-sa3-901-4c57b2a2",
+            "kind": "mbox",
+            "path": "/srv/glue-fixtures/mail/mbox/shared.mbox"
+          }
+        ],
+        "warnings": [
+          "legacy mail.eml_dir ignored for mbox source",
+          "legacy mail source path does not exist on host (scan will report it): /srv/glue-fixtures/mail/mbox/shared.mbox"
+        ]
+      },
+      "expected_config_warnings_contains": [
+        "mail.eml_dir: ignored when kind is 'mbox'"
+      ],
+      "expected_mail_sources_after_apply": [
+        "legacy-sa3-901-4c57b2a2"
+      ],
+      "repeat_reused": true
+    },
+    {
+      "name": "legacy_no_mail",
+      "config": "configs/legacy_no_mail.json",
+      "session_key": "sa3-900",
+      "expected": {
+        "legacy_present": false,
+        "reused": false,
+        "sources": [],
+        "warnings": []
+      },
+      "expected_config_warnings_contains": [],
+      "expected_mail_sources_after_apply": [],
+      "repeat_reused": false
+    },
+    {
+      "name": "legacy_unknown_keys",
+      "config": "configs/legacy_unknown_keys.json",
+      "session_key": "sa3-unknown",
+      "expected": {
+        "legacy_present": true,
+        "reused": false,
+        "sources": [
+          {
+            "name": "legacy-sa3-unknown-4c57b2a2",
+            "kind": "mbox",
+            "path": "/srv/glue-fixtures/mail/mbox/shared.mbox"
+          }
+        ],
+        "warnings": [
+          "legacy mail source path does not exist on host (scan will report it): /srv/glue-fixtures/mail/mbox/shared.mbox"
+        ]
+      },
+      "expected_config_warnings_contains": [
+        "future_phase7_root: unknown key ignored",
+        "meeting.future_meeting_hint: unknown key ignored",
+        "mail.future_mail_option: unknown key ignored"
+      ],
+      "preserve_unknown_keys": [
+        {
+          "pointer": "/future_phase7_root",
+          "value": {
+            "nested": [
+              "keep",
+              "verbatim"
+            ]
+          }
+        },
+        {
+          "pointer": "/meeting/future_meeting_hint",
+          "value": "keep-verbatim"
+        },
+        {
+          "pointer": "/mail/future_mail_option",
+          "value": {
+            "keep": "verbatim"
+          }
+        }
+      ],
+      "expected_mail_sources_after_apply": [
+        "legacy-sa3-unknown-4c57b2a2"
+      ],
+      "repeat_reused": true
+    },
+    {
+      "name": "session_mail_selection_no_legacy_mail",
+      "config": "configs/session_mail_selection.json",
+      "session_key": "sa3-901",
+      "expected": {
+        "legacy_present": false,
+        "reused": false,
+        "sources": [],
+        "warnings": []
+      },
+      "expected_config_warnings_contains": [],
+      "expected_mail_sources_after_apply": [
+        "shared-mbox",
+        "shared-eml"
+      ],
+      "repeat_reused": false
+    }
+  ],
+  "reuse_cases": [
+    {
+      "name": "existing_same_kind_and_path_reused_under_other_session_key",
+      "base_case": "legacy_mail_mbox",
+      "next_config": "configs/legacy_mail_mixed_fields.json",
+      "next_session_key": "sa3-901",
+      "expected_source_name": "legacy-sa3-900-4c57b2a2",
+      "expected_kind": "mbox",
+      "expected_path": "/srv/glue-fixtures/mail/mbox/shared.mbox",
+      "expected_warnings": [
+        "legacy mail.eml_dir ignored for mbox source",
+        "legacy mail source path does not exist on host (scan will report it): /srv/glue-fixtures/mail/mbox/shared.mbox"
+      ],
+      "expected_source_count_after": 1
+    }
+  ]
+}

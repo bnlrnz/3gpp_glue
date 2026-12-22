@@ -1,0 +1,10 @@
+From: Alice Example <alice@test.invalid>
+To: SA3 Delegates <delegates@example.invalid>
+Subject: [SA3#901][S3-269115] Raw-identical duplicate across mbox and EML
+Date: Mon, 12 Oct 2026 11:45:00 +0000
+Message-ID: <msg-s7-mbox-013@mail.example.invalid>
+MIME-Version: 1.0
+Content-Type: text/plain; charset=utf-8
+
+This raw synthetic MIME message is duplicated as nested/duplicate.eml in the EML tree.
+It mentions S3-269116 in its fictional body.

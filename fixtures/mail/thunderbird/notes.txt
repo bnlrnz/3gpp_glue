@@ -1,0 +1,1 @@
+Synthetic non-mail note in the Phase 7 Thunderbird tree; ignored by mbox discovery.

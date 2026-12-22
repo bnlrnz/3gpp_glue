@@ -1,0 +1,37 @@
+{
+  "schema_version": 1,
+  "meeting": {
+    "id": "SA3#900",
+    "title": "SA3#900 Synthetic Shared Mail EML Meeting",
+    "timezone": "Europe/Prague",
+    "days": [
+      "2026-10-13"
+    ],
+    "hours": {
+      "start": "09:00",
+      "end": "17:00"
+    },
+    "tdoc_series_prefix": "S3-26"
+  },
+  "source": {
+    "kind": "local",
+    "protocol": "ftp",
+    "host": "ftp.example.invalid",
+    "base_path": "/Meetings_3GPP_SYNC/SA3",
+    "username": "synthetic-delegate"
+  },
+  "mail": {
+    "kind": "eml",
+    "eml_dir": "/srv/glue-fixtures/mail/eml_tree"
+  },
+  "paths": {
+    "drafts": "Inbox/Drafts",
+    "inbox": "Inbox",
+    "agenda_glob": "AgendaWithTdocAllocation_*.htm",
+    "excel": "S3-26_meeting_allocation.xlsx"
+  },
+  "ui": {
+    "default_mode": "auto",
+    "bar_color": "#2457c5"
+  }
+}

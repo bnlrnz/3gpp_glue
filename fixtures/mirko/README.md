@@ -29,6 +29,8 @@ No files were copied from a legacy meeting state or legacy fixture directory.
 | `mail/eml_tree/` | Nested `.eml` tree (`root.eml`, `nested/one.eml`, `nested/deeper/two.eml`) plus ignored `notes.txt`; 3 `.eml` candidates. | S6-18, S6-19 |
 | `mail/thunderbird/` | Turbo-folder shape: mbox `Inbox` plus sibling `Inbox.sbd/SA3` and nested `Inbox.sbd/SA3.sbd/Archive`, ignored `.msf` index placeholders and `notes.txt`; 3 mbox candidates. | S6-18, S6-19 |
 | `mail/inventory.json` | Structural inventory counts/files/Message-IDs and feature-message pointers (not parser expectations). | S6-18, S6-19, fixture validation |
+| `phase7/` | Phase 7 synthetic configs (`legacy_mail_*`, `session_mail_selection`), migration/session/selection metadata (`metadata/*.json`) and README documenting shared central mail migration, session selection and first-tag/any-tag expectations. Validated by `crates/glue-meetings/tests/phase7_fixtures.rs`. | S7-02, S7-15, S7-16, S7-17, S7-18, S7-21, S7-27, S7-28, S7-29, S7-30 |
+| `../mail/` | Phase 7 shared named mail corpus (`sources.json`, `mbox/shared.mbox`, `eml_tree/`, `thunderbird/`, `README.md`) with synthetic messages for parse-once central retention, cross-source raw dedup, tags, cursors and backfill. | S7-02, S7-16, S7-17, S7-18, S7-21, S7-28, S7-29, S7-30 |
 | `goldens/README.md` | Golden index, normalization rules and review/regeneration commands. Committed S6-29 `goldens/session_openapi.json` plus S6-35 `goldens/phase6/` JSON/Markdown replay snapshots (policy equivalence, legacy migration/config, export/lineage and local G-MAIL subset). | S6-25, S6-29, S6-35 |
 
 ## Field and context assumptions
