@@ -170,6 +170,97 @@ meeting folder, multi-session supervisor/gateway or real central mail store;
 Phase 7 `B` should measure supervisor + concurrent sessions + shared mail on
 representative data. Timing is informational, not a CI threshold.
 
+## Phase 7 multi-session memory benchmark (`B`)
+
+Command (release, offline, deterministic synthetic dataset in a temp dir):
+
+```sh
+source /tmp/opencode/rust-env.sh
+export CARGO_TARGET_DIR=/tmp/opencode/target-s7-30
+cargo run --release -p glue-cli --example meetings_memory_bench
+```
+
+Environment measured on 2026-12-22: Linux `7.3.8` x86_64, 12 logical CPUs,
+`rustc 1.99.1`, `cargo 1.99.0`, release profile, RSS from
+`/proc/self/status` `VmRSS`/`VmHWM`.
+
+Synthetic dataset: 12 supervisor-registered sessions created through
+`SupervisorRuntime::create_session` with desired state stopped, an injected
+fixed clock/sleeper, fake process table, no-op spawner (process spawning
+disabled) and PBKDF2 at 1 iteration; 3 central mail sources (240 synthetic
+mbox messages, 40 nested EML-tree messages, 40 Thunderbird messages split
+across `Inbox` and `Inbox.sbd/SA3`, with ignored `.msf`/notes files) totaling
+320 examined/messages/occurrences, 288 tagged rows across four tags
+(`SA3#900`..`SA3#903`) and 32 untagged messages, 43 source files; the
+`GatewayProxy` engine forwarding 8 JSON and 4 chunked SSE requests to a fake
+Unix-socket upstream with `/bench` prefix stripping; and 6 session runtimes
+opened from supervisor-created portable folders using `LocalMeetingTransport`
+over an empty synthetic source and a store-backed fake `CentralMailClient`.
+First central mail consume backfills 432 emails (72 per runtime), second
+consume is idempotent (0 new/examined), and session status/operations are
+read back. Representative measured output:
+
+```text
+dataset=synthetic_meetings_memory_bench sessions=12 session_runtimes=6 mail_sources=3 mail_examined=320 mail_tagged=288 mail_untagged=32 gateway_requests=12
+operation=baseline elapsed_ms=0.00 peak_rss_mib=4.33 rss_current_mib=4.33 supervisor_gateway_mail_target_mib=75 session_target_mib=75 heavy_target_mib=300
+operation=supervisor_create_sessions elapsed_ms=2067.06 peak_rss_mib=8.74 rss_current_mib=8.74 sessions=12 desired_state=stopped
+operation=supervisor_list_status elapsed_ms=14.03 peak_rss_mib=8.74 rss_current_mib=8.74 sessions=12 active=12 stopped=12 healthy=true initial_emails=0
+operation=central_mail_scan_cycle elapsed_ms=2472.52 peak_rss_mib=9.33 rss_current_mib=9.33 sources=3 examined=320 new_messages=320 occurrences_added=320 tags_indexed=288 deduplicated=0 recovered=0
+operation=central_mail_rescan_idempotent elapsed_ms=22.21 peak_rss_mib=9.33 rss_current_mib=9.33 sources=3 examined=0 new_messages=0 occurrences_added=0 tags_indexed=0
+operation=mail_service_health elapsed_ms=9.28 peak_rss_mib=9.33 rss_current_mib=9.33 healthy=true sources=3 messages=320 tags=288 occurrences=320 source_files=43 raw_bytes=113488 body_bytes=23120
+operation=gateway_proxy_requests elapsed_ms=0.62 peak_rss_mib=9.42 rss_current_mib=9.42 requests=12 json_ok=8 sse_chunked_ok=4 strip_prefix=/bench
+phase=supervisor_gateway_mail peak_rss_mib=9.42 rss_current_mib=9.42 supervisor_gateway_mail_target_mib=75
+operation=session_runtime_open_status elapsed_ms=105.69 peak_rss_mib=9.42 rss_current_mib=9.42 sessions=6 status_ok=6 central_mail_client=store_backed
+operation=session_central_mail_backfill elapsed_ms=3780.62 peak_rss_mib=9.63 rss_current_mib=9.63 sessions=6 examined=432 new_messages=432 mentions=0 backfills=6
+operation=session_central_mail_idempotent elapsed_ms=163.13 peak_rss_mib=9.63 rss_current_mib=9.63 sessions=6 examined=0 new_messages=0
+operation=session_runtime_status_after_ingest elapsed_ms=4.69 peak_rss_mib=9.63 rss_current_mib=9.63 sessions=6 healthy=6 emails=432 operations=12
+rss_target_supervisor_gateway_mail_mib=75 rss_target_session_mib=75 rss_target_heavy_mib=300 baseline_rss_mib=4.33 baseline_peak_rss_mib=4.33 supervisor_gateway_mail_peak_rss_mib=9.42 final_rss_mib=9.63 final_peak_rss_mib=9.63 supervisor_gateway_mail_within_target=true session_within_target=true heavy_within_target=true session_operations=12 benchmark_ok=true
+```
+
+Target comparisons (SPEC §10): supervisor + gateway + mail phase peak
+`9.42 MiB` ≤ `75 MiB`; conservative session peak `9.63 MiB` ≤ `75 MiB`; heavy
+in-process peak `9.63 MiB` ≤ `300 MiB`; all within target, `benchmark_ok=true`.
+
+Caveats:
+
+- **In-process measurement:** all components, the benchmark harness and
+  allocator share one process; RSS is process-wide `/proc/self/status`
+  `VmHWM`/`VmRSS`, not per-role, per-session, multi-process or systemd cgroup
+  RSS. `supervisor_gateway_mail_peak_rss_mib` is sampled after the supervisor,
+  central mail and gateway phases complete and before session runtimes open.
+  The final peak includes the shared supervisor/mail/gateway/harness plus the
+  session runtimes, so `session_within_target` is a conservative upper-bound
+  check, not isolated per-session RSS. Real per-session process and systemd
+  limit measurements remain deployment/process-level work (S7-27/S7-28 and
+  manual staging checks).
+- **Synthetic small dataset:** 320 mail messages, 12 registered sessions and 6
+  session runtimes are a repeatable offline fixture, not production mailbox,
+  meeting folder or reference-load evidence. No network, real data, real
+  process spawns or external services are used; the fake upstream uses a
+  temporary Unix socket and the temp directory is removed on exit.
+- Timing is informational and not a CI threshold; counts and idempotence are
+  asserted deterministically. The offline integration test
+  (`crates/glue-cli/tests/meetings_memory_bench.rs`) runs a smaller version
+  (6 sessions, 3 session runtimes, 42 messages, 5 gateway requests), checks
+  counts, RSS parsing (`VmRSS`/`VmHWM` plus missing-field errors), idempotent
+  central consume and a generous `≤300 MiB` runaway guard, and prints the same
+  machine-readable summary lines.
+
+Verification commands run in this worktree/task session on 2026-12-22:
+
+```sh
+source /tmp/opencode/rust-env.sh
+export CARGO_TARGET_DIR=/tmp/opencode/target-s7-30
+cargo fmt --check
+cargo test -p glue-cli --test meetings_memory_bench
+cargo test -p glue-cli
+cargo clippy -p glue-cli --all-targets -- -D warnings
+cargo run --release -p glue-cli --example meetings_memory_bench
+```
+
+`meetings_memory_bench`: 2 passed; `cargo test -p glue-cli`, clippy
+`-D warnings` and `cargo fmt --check` passed.
+
 ## Phase 6 verification gate
 
 Commands run in this worktree/task session on 2026-12-22:
