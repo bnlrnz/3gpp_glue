@@ -419,10 +419,10 @@ for their specific Phase 6 prerequisites.
 | S7-01 | Supervisor/session config extensions + canonical meetings paths | Phase 7 / none | glue-core config + tests | P, I-SUPERVISOR, I-AUTH | done (integrated ce787cf; task commit ff9635b; 18 config tests; fmt/test/clippy pass) |
 | S7-02 | Synthetic Phase 7 fixture corpus (mail trees, legacy configs, metadata) | Phase 7 / none | fixtures/mail, fixtures/mirko/phase7 | G-MAIL, G-MIRKO | pending |
 | S7-03 | Supervisor registry schema/migrations + session/credential/trash store | Phase 7 / none | glue-meetings::supervisor::{registry,models} | I-SUPERVISOR | done (integrated c04ec1a; task commit 9544318; 16 registry tests; fmt/test/clippy pass) |
-| S7-04 | Credential hashing + one-time password generation/verify | Phase 7 / S7-03 | glue-meetings::supervisor::credentials | I-AUTH | assigned (worktree /tmp/opencode/wt-s7-04, branch task/S7-04) |
-| S7-05 | Dynamic gateway streaming reverse-proxy engine over Unix sockets | Phase 7 / none | glue-web::gateway | I-GATEWAY | assigned (worktree /tmp/opencode/wt-s7-05, branch task/S7-05) |
+| S7-04 | Credential hashing + one-time password generation/verify | Phase 7 / S7-03 | glue-meetings::supervisor::credentials | I-AUTH | done (integrated 0d0b1f5; task commit 1376bbe; 9 credential tests; fmt/test/clippy pass) |
+| S7-05 | Dynamic gateway streaming reverse-proxy engine over Unix sockets | Phase 7 / none | glue-web::gateway | I-GATEWAY | done (integrated 0160ef6; task commit a382407; 10 gateway tests; fmt/test/clippy pass) |
 | S7-06 | Supervisor process lifecycle: spawn/stop/restart/adoption/backoff/failed/logs | Phase 7 / S7-01, S7-03 | glue-meetings::supervisor::lifecycle | I-SUPERVISOR | pending |
-| S7-07 | Trash/purge folder store + double-confirmation primitives | Phase 7 / S7-03 | glue-meetings::supervisor::trash | I-SUPERVISOR | pending |
+| S7-07 | Trash/purge folder store + double-confirmation primitives | Phase 7 / S7-03 | glue-meetings::supervisor::trash | I-SUPERVISOR | assigned (worktree /tmp/opencode/wt-s7-07, branch task/S7-07) |
 | S7-08 | Supervisor runtime/service facade + typed session admin operations | Phase 7 / S7-03..07, S6-01/02/26/27 | glue-meetings::supervisor::{runtime,api} | I-SUPERVISOR, I-AUTH | pending |
 | S7-09 | Supervisor internal session-admin HTTP API + AppState wiring | Phase 7 / S7-08, S7-01 | glue-web::meetings_api, state/routes | I-SUPERVISOR, I-AUTH | pending |
 | S7-10 | Hub operator session admin UI/API | Phase 7 / S7-09, S7-01 | glue-web hub_mirko routes/templates | I-SUPERVISOR, M | pending |
@@ -1068,3 +1068,11 @@ production migration/cutover/archival work.
   compare, needs_rehash, registry set/verify/reset helpers (missing/trashed/
   credential-less false), redaction tests; 9 tests; fmt/test/clippy pass.
   S7-07 assigned in parallel with still-running S7-05.
+- S7-05 (0160ef6, task commit a382407): `glue_web::gateway` streaming
+  Unix-socket HTTP/1.1 proxy: bounded request/header/concurrency limits,
+  hop-by-hop stripping/Host rewrite, prefix strip + path traversal/control
+  validation, streaming request/response bodies (Content-Length/chunked/
+  connection-close/no-body), SSE immediate flush + X-Accel-Buffering no,
+  multiple Set-Cookie preservation, client-disconnect upstream abort,
+  400/413/502/503/504 generic errors; 10 fake-upstream tests; fmt/test/
+  clippy pass. S7-07 assigned.
