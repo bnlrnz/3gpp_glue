@@ -2,6 +2,7 @@
 //! SCAS role: ingestion, document IR adapters, schema/query/diff, ETSI/AIS/NESAS.
 
 pub mod ais;
+pub mod compare;
 pub mod db;
 pub mod edition;
 pub mod helpers;
