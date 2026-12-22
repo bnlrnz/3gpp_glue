@@ -297,7 +297,10 @@ impl fmt::Debug for SourceSettings {
             .field("base_path", &self.base_path)
             .field("username", &self.username)
             .field("password", &self.password.as_ref().map(|_| "<redacted>"))
-            .field("password_env", &self.password_env)
+            .field(
+                "password_env",
+                &self.password_env.as_ref().map(|_| "<redacted>"),
+            )
             .field("tls", &self.tls)
             .finish()
     }
