@@ -8,13 +8,14 @@
 mod support;
 
 use std::collections::BTreeSet;
+use std::fs;
 use std::process::Command;
 
 use glue_core::config::Role;
 use serde_json::{json, Value};
 use support::{
-    extract_csrf, get, get_with_cookie, poll_until, post_form, post_json, CookieJar, HttpResponse,
-    RoleFixture, RoleProcess, OPERATOR_TOKEN,
+    extract_csrf, get, get_with_cookie, poll_until, post_form, post_json, request, CookieJar,
+    HttpResponse, RoleFixture, RoleProcess, OPERATOR_TOKEN,
 };
 
 fn assert_health(response: &HttpResponse, role: Role, label: &str) {
@@ -474,6 +475,118 @@ fn all_roles_start_and_report_health_and_manifests() {
 
         process.shutdown();
     }
+}
+
+#[test]
+fn sa3_role_serves_legacy_routes_and_shared_webui_without_network() {
+    let fixture = RoleFixture::new(Role::Sa3);
+    // The legacy web UI performs a best-effort meeting listing. Point the
+    // archive at a closed loopback port with a short timeout so the test never
+    // contacts a real FTP host.
+    let mut config = fs::read_to_string(&fixture.config_path).expect("read SA3 config");
+    config.push_str(
+        "\n[sa3]\nftp_server = \"127.0.0.1\"\nftp_port = 1\nbase_path = \"/tsg_sa/WG3_Security\"\nsync_path = \"/Meetings_3GPP_SYNC/SA3\"\nmy_company = \"BSI\"\ntimeout_secs = 1\n",
+    );
+    fs::write(&fixture.config_path, config).expect("write SA3 config");
+    let process = RoleProcess::start(&fixture);
+    let public_socket = process
+        .public_socket
+        .clone()
+        .expect("SA3 fixture has public socket");
+
+    let health = get(&public_socket, "/health");
+    assert_eq!(
+        health.status,
+        200,
+        "GET /health failed with HTTP {}:\n{}",
+        health.status,
+        health.text()
+    );
+    assert_eq!(
+        health.json(),
+        json!({
+            "status": "healthy",
+            "service": "SA3 Document Manager API",
+            "version": env!("CARGO_PKG_VERSION"),
+        })
+    );
+
+    let status = get(&public_socket, "/api/status");
+    assert_eq!(
+        status.status,
+        200,
+        "GET /api/status failed with HTTP {}:\n{}",
+        status.status,
+        status.text()
+    );
+    let manifest = status.json();
+    assert_sa3_legacy_manifest_shape(&manifest, "public sa3");
+    let object = manifest
+        .as_object()
+        .unwrap_or_else(|| panic!("SA3 status must be a JSON object: {manifest}"));
+    let keys: BTreeSet<&str> = object.keys().map(String::as_str).collect();
+    assert_eq!(
+        keys,
+        BTreeSet::from(["name", "version", "health", "data", "capabilities", "links"]),
+        "legacy SA3 status must keep exactly the six legacy keys: {manifest}"
+    );
+    assert_eq!(manifest["name"], "SA3 Document Manager");
+    assert_eq!(manifest["data"]["counts"]["indexes"], 0);
+    assert!(manifest["data"]["updated_at"].is_null());
+    assert_eq!(manifest["capabilities"], json!([]));
+
+    let webui = get(&public_socket, "/webui");
+    assert_eq!(
+        webui.status,
+        200,
+        "GET /webui failed with HTTP {}:\n{}",
+        webui.status,
+        webui.text()
+    );
+    assert!(
+        webui
+            .header("content-type")
+            .is_some_and(|value| value.starts_with("text/html")),
+        "GET /webui must return HTML: {:?}",
+        webui.header("content-type")
+    );
+    let html = webui.text();
+    assert!(html.contains("<!doctype html>"), "missing doctype: {html}");
+    assert!(
+        html.contains("class=\"skip-link\""),
+        "missing shared shell skip link"
+    );
+    assert!(
+        html.contains("href=\"/static/app.css\""),
+        "missing shared shell stylesheet"
+    );
+    assert!(html.contains("SA3 Document Manager"));
+    assert!(html.contains("3GPP Glue"));
+    assert!(!html.contains("<style"), "inline style element");
+    assert!(!html.contains(" style="), "inline style attribute");
+    assert!(!html.contains("<script>"), "inline script element");
+
+    let invalid_table = request(
+        &public_socket,
+        "POST",
+        "/table",
+        &[("Content-Type", "application/json")],
+        b"{not valid json",
+    )
+    .expect("POST /table with invalid JSON");
+    assert_eq!(
+        invalid_table.status,
+        400,
+        "POST /table invalid JSON failed with HTTP {}:\n{}",
+        invalid_table.status,
+        invalid_table.text()
+    );
+    assert_eq!(
+        invalid_table.json(),
+        json!({"success": false, "error": "No JSON body provided"})
+    );
+
+    process.shutdown();
 }
 
 #[test]
