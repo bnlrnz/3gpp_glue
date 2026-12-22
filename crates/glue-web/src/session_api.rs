@@ -18,7 +18,8 @@
 
 #![forbid(unsafe_code)]
 
-use std::sync::{Arc, OnceLock};
+use std::collections::BTreeMap;
+use std::sync::{Arc, Mutex, OnceLock};
 use std::time::Duration;
 
 use axum::body::{Body, Bytes};
@@ -88,6 +89,7 @@ use serde_json::{json, Map, Value};
 use tokio_stream::wrappers::ReceiverStream;
 
 use crate::auth;
+use crate::openapi;
 use crate::state::AppState;
 use crate::templates::APP_VERSION;
 
@@ -2998,7 +3000,7 @@ fn export_query_params() -> Vec<Value> {
     ]
 }
 
-fn openapi_document() -> Value {
+fn session_openapi_base_document() -> Value {
     let mut paths: Map<String, Value> = Map::new();
 
     paths.insert(
@@ -3270,6 +3272,76 @@ fn openapi_document() -> Value {
                 ),
             ),
         ]),
+    );
+
+    paths.insert(
+        "/api/v1/mail/settings".to_owned(),
+        path_item(vec![
+            (
+                "get",
+                operation(
+                    "getMailSettings",
+                    "Read shared mail source selection and central cursor status",
+                    "Returns the read-only supervisor-managed global mail sources (name, kind, path, enabled/healthy flags and scan metadata), the session's explicit `mail_sources` selection (empty means default all enabled), resolved `selected_sources`, durable central cursor state and warnings. Degrades to 200 with `client_available=false` and a warning when the supervisor mail client is unavailable; session owners cannot edit global sources here. Requires the session cookie.",
+                    vec![],
+                    None,
+                    json!({
+                        "200": json_response("Session mail selection and read-only shared sources", schema_ref("MailSettingsResponse")),
+                        "401": error_response("Authentication required"),
+                        "500": error_response("Internal error")
+                    }),
+                    None,
+                ),
+            ),
+            (
+                "put",
+                operation(
+                    "putMailSettings",
+                    "Update the session's shared mail source selection",
+                    "Atomically validates and persists root `mail_sources` in the portable `meeting.json` (mode 0600). Names must match `[A-Za-z0-9_.-]{1,64}`, be unique and refer to existing enabled supervisor-managed sources; an empty array clears the explicit selection (default all enabled sources). Global sources remain read-only. Requires CSRF via `X-CSRF-Token`, query `_csrf` or JSON body `_csrf`; unknown fields or invalid/unknown/disabled/duplicate names return 422 `validation_failed`; an unavailable supervisor mail client returns 503 `unavailable` without modifying `meeting.json`.",
+                    vec![],
+                    Some(body_json(schema_ref("MailSettingsUpdateRequest"), true)),
+                    json!({
+                        "200": json_response("Persisted session mail selection and read-only sources", schema_ref("MailSettingsResponse")),
+                        "400": error_response("Invalid request body"),
+                        "401": error_response("Authentication required"),
+                        "403": error_response("Invalid or missing CSRF token"),
+                        "413": error_response("Request body exceeds 1 MiB"),
+                        "422": error_response("Validation failed: unknown field, invalid `_csrf`, or invalid/unknown/disabled/duplicate source name"),
+                        "500": error_response("Internal error"),
+                        "503": error_response("Central shared mail unavailable")
+                    }),
+                    Some(mutation_security()),
+                ),
+            ),
+        ]),
+    );
+
+    paths.insert(
+        "/api/v1/mail/backfill".to_owned(),
+        path_item(vec![(
+            "post",
+            operation(
+                "backfillMail",
+                "Run central shared mail backfill for this session",
+                "Runs the persisted central shared-mail consume operation for the session's accepted meeting tags and explicit/default selection, ingests new matching mail into the portable folder and returns the persisted operation id plus the deterministic consume report (cursor state, counts, fetched/messages processed, errors/warnings). Initial runs and selection/mode changes backfill from the start; repeated runs resume durable cursors idempotently. The optional JSON body may be empty or contain only `_csrf`; CSRF is also accepted via `X-CSRF-Token` or query `_csrf`. Returns 503 `unavailable` when the supervisor mail client is missing or unreachable, 502 `upstream_error` for supervisor 5xx responses, 409 `conflict` when the session resource lock is held, and 422 for unknown fields.",
+                vec![],
+                Some(body_json(schema_ref("MailBackfillRequest"), false)),
+                json!({
+                    "200": json_response("Triggered backfill operation and consume report", schema_ref("MailBackfillResponse")),
+                    "400": error_response("Invalid request body"),
+                    "401": error_response("Authentication required"),
+                    "403": error_response("Invalid or missing CSRF token"),
+                    "409": error_response("Session resource lock held"),
+                    "413": error_response("Request body exceeds 1 MiB"),
+                    "422": error_response("Validation failed: unknown field or invalid `_csrf`"),
+                    "500": error_response("Internal error"),
+                    "502": error_response("Supervisor central mail upstream error"),
+                    "503": error_response("Central shared mail unavailable")
+                }),
+                Some(mutation_security()),
+            ),
+        )]),
     );
 
     paths.insert(
@@ -4311,6 +4383,135 @@ fn openapi_document() -> Value {
                 }
             ]
         },
+        "MailSourceSummary": {
+            "type": "object",
+            "additionalProperties": false,
+            "description": "Read-only supervisor-managed global central mail source snapshot; session colleagues cannot edit global sources through this API.",
+            "required": ["name", "kind", "path", "enabled", "healthy", "created_at", "updated_at", "last_scan_at", "last_success_at", "last_error", "config_revision"],
+            "properties": {
+                "name": { "type": "string", "description": "Stable operator-assigned source name." },
+                "kind": { "type": "string", "enum": ["mbox", "eml", "thunderbird"] },
+                "path": { "type": "string", "description": "Lexically normalized operator-configured local mailbox path; metadata only, no filesystem access is implied by this session API." },
+                "enabled": { "type": "boolean" },
+                "healthy": { "type": "boolean", "description": "True when the last recorded scan did not fail (`last_error` is null)." },
+                "created_at": { "type": "string", "format": "date-time" },
+                "updated_at": { "type": "string", "format": "date-time" },
+                "last_scan_at": { "type": "string", "format": "date-time", "nullable": true },
+                "last_success_at": { "type": "string", "format": "date-time", "nullable": true },
+                "last_error": { "type": "string", "nullable": true },
+                "config_revision": { "type": "integer", "format": "int64", "minimum": 1 }
+            }
+        },
+        "CentralMailCursorState": {
+            "type": "object",
+            "additionalProperties": false,
+            "description": "Durable session-side central mail cursor document stored in the portable folder after a consume/backfill run.",
+            "required": ["version", "fingerprint", "mode", "explicit_selection", "selection_sources", "selected_sources", "cursors", "last_run_at"],
+            "properties": {
+                "version": { "type": "integer", "minimum": 1 },
+                "fingerprint": { "type": "string", "description": "Deterministic fingerprint of mode plus explicit source selection." },
+                "mode": { "type": "string", "enum": ["first_detected", "any_detected"], "description": "Tag match mode used for the cursors; `first_detected` preserves legacy first-subject-tag behavior." },
+                "explicit_selection": { "type": "boolean", "description": "True when explicit `mail_sources` names were configured (not default all-enabled)." },
+                "selection_sources": { "type": "array", "items": { "type": "string" }, "description": "Explicit configured source names; empty for all-enabled selection." },
+                "selected_sources": { "type": "array", "items": { "type": "string" }, "description": "Resolved selected source names for the last run." },
+                "cursors": {
+                    "type": "object",
+                    "description": "Last processed central occurrence sequence per canonical accepted meeting tag.",
+                    "additionalProperties": { "type": "integer", "format": "int64", "minimum": 0 }
+                },
+                "last_run_at": { "type": "string", "format": "date-time", "nullable": true }
+            }
+        },
+        "MailSettingsResponse": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["sources", "count", "mail_sources", "default_all", "selected_sources", "client_available", "client_error", "cursor_state", "warnings"],
+            "properties": {
+                "sources": { "type": "array", "items": schema_ref("MailSourceSummary"), "description": "Read-only global sources sorted by name (empty when unavailable)." },
+                "count": { "type": "integer", "minimum": 0 },
+                "mail_sources": { "type": "array", "items": { "type": "string" }, "description": "Explicit session source selection persisted in `meeting.json`; empty means default all enabled sources." },
+                "default_all": { "type": "boolean", "description": "True when no explicit selection is configured." },
+                "selected_sources": { "type": "array", "items": { "type": "string" }, "description": "Effective selected source names; with an unavailable client this echoes the configured selection." },
+                "client_available": { "type": "boolean", "description": "False when the supervisor central mail client is not configured or failed; GET still returns 200 with warnings." },
+                "client_error": { "type": "string", "nullable": true },
+                "cursor_state": { "allOf": [{ "$ref": "#/components/schemas/CentralMailCursorState" }], "nullable": true },
+                "warnings": { "type": "array", "items": { "type": "string" } }
+            }
+        },
+        "MailSettingsUpdateRequest": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["mail_sources"],
+            "properties": {
+                "mail_sources": {
+                    "type": "array",
+                    "uniqueItems": true,
+                    "items": { "type": "string" },
+                    "description": "Explicit ordered list of existing enabled supervisor source names (`[A-Za-z0-9_.-]{1,64}`); an empty array clears the selection to default all enabled sources."
+                },
+                "_csrf": { "type": "string", "description": "Optional CSRF token alternative to the `X-CSRF-Token` header or `_csrf` query parameter." }
+            }
+        },
+        "MailPruneSummary": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["emails", "mentions", "fts_rows", "threads", "tdocs"],
+            "properties": {
+                "emails": { "type": "integer", "minimum": 0 },
+                "mentions": { "type": "integer", "minimum": 0 },
+                "fts_rows": { "type": "integer", "minimum": 0 },
+                "threads": { "type": "integer", "minimum": 0 },
+                "tdocs": { "type": "integer", "minimum": 0 }
+            }
+        },
+        "CentralMailConsumeReport": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["mode", "explicit_selection", "selected_sources", "accepted_tags", "examined", "new_messages", "skipped", "occurrences_processed", "occurrences_skipped_source", "occurrences_deduplicated", "messages_fetched", "messages_skipped", "mentions", "threads_created", "provisional", "pages_fetched", "tags_processed", "pruned", "cursor_state", "backfill", "reset_reason", "errors", "warnings", "started_at", "finished_at"],
+            "properties": {
+                "mode": { "type": "string", "enum": ["first_detected", "any_detected"] },
+                "explicit_selection": { "type": "boolean" },
+                "selected_sources": { "type": "array", "items": { "type": "string" } },
+                "accepted_tags": { "type": "array", "items": { "type": "string" } },
+                "examined": { "type": "integer", "minimum": 0 },
+                "new_messages": { "type": "integer", "minimum": 0 },
+                "skipped": { "type": "integer", "minimum": 0 },
+                "occurrences_processed": { "type": "integer", "minimum": 0 },
+                "occurrences_skipped_source": { "type": "integer", "minimum": 0 },
+                "occurrences_deduplicated": { "type": "integer", "minimum": 0 },
+                "messages_fetched": { "type": "integer", "minimum": 0 },
+                "messages_skipped": { "type": "integer", "minimum": 0 },
+                "mentions": { "type": "integer", "minimum": 0 },
+                "threads_created": { "type": "integer", "minimum": 0 },
+                "provisional": { "type": "array", "items": { "type": "string" } },
+                "pages_fetched": { "type": "integer", "minimum": 0 },
+                "tags_processed": { "type": "integer", "minimum": 0 },
+                "pruned": schema_ref("MailPruneSummary"),
+                "cursor_state": schema_ref("CentralMailCursorState"),
+                "backfill": { "type": "boolean", "description": "True when the run started from occurrence 0 (initial run, mode/selection change or malformed-state reset)." },
+                "reset_reason": { "type": "string", "nullable": true },
+                "errors": { "type": "array", "items": { "type": "string" } },
+                "warnings": { "type": "array", "items": { "type": "string" } },
+                "started_at": { "type": "string", "format": "date-time" },
+                "finished_at": { "type": "string", "format": "date-time" }
+            }
+        },
+        "MailBackfillRequest": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+                "_csrf": { "type": "string", "description": "Optional CSRF token alternative to the `X-CSRF-Token` header or `_csrf` query parameter; no other body fields are accepted." }
+            }
+        },
+        "MailBackfillResponse": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["operation_id", "report"],
+            "properties": {
+                "operation_id": { "type": "integer", "format": "int64", "description": "Persisted central mail ingest operation id." },
+                "report": schema_ref("CentralMailConsumeReport")
+            }
+        },
         "AssertionSummary": {
             "type": "object",
             "required": ["id", "predicate", "source", "confidence", "verified", "active", "muted", "observed_at"],
@@ -5034,7 +5235,7 @@ fn openapi_document() -> Value {
         "info": {
             "title": "Glue Mirko Session API",
             "version": env!("CARGO_PKG_VERSION"),
-            "description": "Typed `/api/v1` programmatic contract for one Mirko meeting session process. Every route requires the session cookie issued by `/login`; mutations also require CSRF via `X-CSRF-Token`, query `_csrf` or JSON body `_csrf`. Errors use `{error, message}` with bounded messages. Legacy `/api/...` routes remain mounted unchanged and are intentionally omitted here."
+            "description": "Typed `/api/v1` programmatic contract for one Mirko meeting session process. OpenAPI path keys are root-relative (`/api/v1/...`) and resolve against `servers[0].url`: through the shared public gateway a session is mounted at `/<slug>/` so a client resolves public URLs such as `/<slug>/api/v1/mail/settings`, `/<slug>/api/v1/mail/backfill` and `/<slug>/api/v1/openapi.json`; legacy direct sessions without `session_prefix` resolve the same keys at `/api/v1/...`. Every route requires the per-session HttpOnly cookie issued by `/login` (name from `[auth].cookie_name`, default `glue_session`; cookie Path is `/<slug>` under the gateway or `/` for legacy direct sessions), and every route is path-scoped so sibling sessions do not share authentication. Mutations also require CSRF via `X-CSRF-Token`, query `_csrf` or JSON body `_csrf`. Shared central mail sources are supervisor-managed and read-only here; the session selection/status routes are `GET`/`PUT /api/v1/mail/settings` and the central backfill trigger is `POST /api/v1/mail/backfill`. Errors use `{error, message}` with bounded messages. Legacy `/api/...` routes remain mounted unchanged and are intentionally omitted here."
         },
         "servers": [{ "url": "/" }],
         "security": [{ "sessionCookie": [] }],
@@ -5046,7 +5247,7 @@ fn openapi_document() -> Value {
                     "type": "apiKey",
                     "in": "cookie",
                     "name": "glue_session",
-                    "description": "Authenticated session cookie; the cookie name is configurable via `[auth] cookie_name`."
+                    "description": "HttpOnly per-session authentication cookie issued by `/login`; name and cookie Path are filled from the active session configuration."
                 },
                 "csrf": {
                     "type": "apiKey",
@@ -5059,26 +5260,59 @@ fn openapi_document() -> Value {
         "x-legacy-api": {
             "basePath": "/api",
             "note": "Legacy read/write routes remain mounted unchanged on the session internal router for compatibility and are not duplicated in this document."
-        },
-        "x-gateway-prefix": {
-            "basePath": "/api/v1",
-            "note": "The session process serves routes at `/` on its internal listener. The Phase 7 public gateway prefixes the per-session slug path; S7-25 makes this document prefix-aware for the shared gateway."
         }
     })
 }
 
-fn openapi_bytes() -> &'static Vec<u8> {
-    static DOC: OnceLock<Vec<u8>> = OnceLock::new();
-    DOC.get_or_init(|| {
-        serde_json::to_vec(&openapi_document()).expect("session OpenAPI document serializes")
-    })
+fn openapi_document(prefix: &str, cookie_name: &str) -> Value {
+    let mut document = session_openapi_base_document();
+    openapi::apply_session_gateway_metadata(&mut document, prefix, cookie_name)
+        .expect("validated session prefix and cookie name");
+    document
+}
+
+type OpenApiCacheKey = (String, String);
+type OpenApiCache = Mutex<BTreeMap<OpenApiCacheKey, Arc<Vec<u8>>>>;
+
+fn openapi_bytes(prefix: &str, cookie_name: &str) -> Arc<Vec<u8>> {
+    static CACHE: OnceLock<OpenApiCache> = OnceLock::new();
+    let cache = CACHE.get_or_init(|| Mutex::new(BTreeMap::new()));
+    let key = (prefix.to_owned(), cookie_name.to_owned());
+    if let Some(bytes) = cache
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
+        .get(&key)
+    {
+        return Arc::clone(bytes);
+    }
+    let bytes = Arc::new(
+        serde_json::to_vec(&openapi_document(prefix, cookie_name))
+            .expect("session OpenAPI document serializes"),
+    );
+    cache
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
+        .insert(key, Arc::clone(&bytes));
+    bytes
+}
+
+fn session_openapi_context(state: &AppState) -> (String, String) {
+    let prefix = state.public_prefix().to_owned();
+    let cookie_name = state
+        .auth_config()
+        .map(|auth| auth.cookie_name.clone())
+        .filter(|name| !name.is_empty())
+        .unwrap_or_else(|| openapi::DEFAULT_SESSION_COOKIE_NAME.to_owned());
+    (prefix, cookie_name)
 }
 
 async fn api_openapi_get(State(state): State<AppState>, headers: HeaderMap) -> Response {
     if let Err(response) = require_auth(&state, &headers) {
         return response;
     }
-    let mut response = Response::new(Body::from(openapi_bytes().clone()));
+    let (prefix, cookie_name) = session_openapi_context(&state);
+    let body = openapi_bytes(&prefix, &cookie_name);
+    let mut response = Response::new(Body::from((*body).clone()));
     *response.status_mut() = StatusCode::OK;
     response.headers_mut().insert(
         header::CONTENT_TYPE,

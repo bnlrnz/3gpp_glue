@@ -2180,12 +2180,57 @@ async fn openapi_document_is_deterministic_and_complete() {
     assert_eq!(doc["servers"], json!([{ "url": "/" }]));
     assert_eq!(doc["security"], json!([{ "sessionCookie": [] }]));
     assert!(doc["x-legacy-api"]["basePath"].is_string());
-    assert!(doc["x-gateway-prefix"]["note"].is_string());
-    assert!(doc["components"]["securitySchemes"]["sessionCookie"].is_object());
+    assert_eq!(doc["x-gateway-prefix"]["prefix"], "");
+    assert_eq!(doc["x-gateway-prefix"]["serverUrl"], "/");
+    assert_eq!(doc["x-gateway-prefix"]["publicBasePath"], "/api/v1");
+    assert_eq!(doc["x-gateway-prefix"]["internalBasePath"], "/api/v1");
+    assert_eq!(doc["x-gateway-prefix"]["cookiePath"], "/");
+    assert!(doc["x-gateway-prefix"]["note"]
+        .as_str()
+        .is_some_and(|note| note.contains("servers[0].url") && note.contains("/api/v1")));
+    assert_eq!(doc["x-session-auth"]["cookieName"], "glue_session");
+    assert_eq!(doc["x-session-auth"]["cookiePath"], "/");
+    assert_eq!(doc["x-session-auth"]["loginPath"], "/login");
+    assert_eq!(doc["x-session-auth"]["logoutPath"], "/logout");
+    assert_eq!(doc["x-session-auth"]["sessionPath"], "/api/session");
+    assert_eq!(
+        doc["components"]["securitySchemes"]["sessionCookie"]["name"],
+        "glue_session"
+    );
+    assert!(
+        doc["components"]["securitySchemes"]["sessionCookie"]["description"]
+            .as_str()
+            .is_some_and(
+                |description| description.contains("glue_session") && description.contains("`/`")
+            )
+    );
     assert!(doc["components"]["securitySchemes"]["csrf"].is_object());
+    assert_eq!(
+        glue_web::openapi::resolve_document_path(&doc, "/api/v1/mail/settings").unwrap(),
+        "/api/v1/mail/settings"
+    );
+    assert_eq!(
+        glue_web::openapi::resolve_document_path(&doc, "/api/v1/mail/backfill").unwrap(),
+        "/api/v1/mail/backfill"
+    );
+    let info_description = doc["info"]["description"].as_str().expect("description");
+    for expected in [
+        "servers[0].url",
+        "/api/v1/mail/settings",
+        "/api/v1/mail/backfill",
+        "CSRF",
+        "session_prefix",
+    ] {
+        assert!(
+            info_description.contains(expected),
+            "info.description missing {expected}: {info_description}"
+        );
+    }
     assert!(!body_text(&first).contains("http://"));
     assert!(!body_text(&first).contains("https://"));
     assert!(!body_text(&first).contains(&fixture.root.display().to_string()));
+    assert!(!body_text(&first).contains(OPERATOR_TOKEN));
+    assert!(!body_text(&first).contains(FOLDER_PASSWORD));
 
     let expected_paths: Vec<(&str, Vec<&str>)> = vec![
         ("/api/v1/status", vec!["get", "put"]),
@@ -2199,6 +2244,8 @@ async fn openapi_document_is_deterministic_and_complete() {
         ("/api/v1/lineage", vec!["get"]),
         ("/api/v1/lineage/layout", vec!["get"]),
         ("/api/v1/lineage-views", vec!["get", "put"]),
+        ("/api/v1/mail/settings", vec!["get", "put"]),
+        ("/api/v1/mail/backfill", vec!["post"]),
         ("/api/v1/mail", vec!["get"]),
         ("/api/v1/mail/{id}", vec!["get"]),
         ("/api/v1/discovery", vec!["get"]),
@@ -2288,6 +2335,14 @@ async fn openapi_document_is_deterministic_and_complete() {
         "TimelineEvent",
         "MailSummary",
         "MailDetail",
+        "MailSourceSummary",
+        "CentralMailCursorState",
+        "MailSettingsResponse",
+        "MailSettingsUpdateRequest",
+        "MailPruneSummary",
+        "CentralMailConsumeReport",
+        "MailBackfillRequest",
+        "MailBackfillResponse",
         "DiscoveryItem",
         "Conflict",
         "Assertion",
@@ -2337,8 +2392,92 @@ async fn openapi_document_is_deterministic_and_complete() {
         "#/components/schemas/SessionEventEnvelope"
     );
 
-    // Every $ref resolves to a schema or security scheme.
-    validate_refs(&doc, &doc);
+    // S7-22 shared mail settings and backfill routes are fully documented.
+    let mail_settings = &doc["paths"]["/api/v1/mail/settings"];
+    assert_eq!(
+        mail_settings["get"]["responses"]["200"]["content"]["application/json"]["schema"]["$ref"],
+        "#/components/schemas/MailSettingsResponse"
+    );
+    assert_eq!(
+        mail_settings["put"]["requestBody"]["content"]["application/json"]["schema"]["$ref"],
+        "#/components/schemas/MailSettingsUpdateRequest"
+    );
+    for code in ["200", "400", "401", "403", "413", "422", "500", "503"] {
+        assert!(
+            mail_settings["put"]["responses"].get(code).is_some(),
+            "PUT mail/settings missing {code}"
+        );
+    }
+    let backfill = &doc["paths"]["/api/v1/mail/backfill"]["post"];
+    assert_eq!(
+        backfill["responses"]["200"]["content"]["application/json"]["schema"]["$ref"],
+        "#/components/schemas/MailBackfillResponse"
+    );
+    assert_eq!(
+        backfill["requestBody"]["content"]["application/json"]["schema"]["$ref"],
+        "#/components/schemas/MailBackfillRequest"
+    );
+    assert_eq!(backfill["requestBody"]["required"], false);
+    for code in [
+        "200", "400", "401", "403", "409", "413", "422", "500", "502", "503",
+    ] {
+        assert!(
+            backfill["responses"].get(code).is_some(),
+            "POST mail/backfill missing {code}"
+        );
+    }
+    let mail_settings_response = &doc["components"]["schemas"]["MailSettingsResponse"];
+    for field in [
+        "sources",
+        "count",
+        "mail_sources",
+        "default_all",
+        "selected_sources",
+        "client_available",
+        "client_error",
+        "cursor_state",
+        "warnings",
+    ] {
+        assert!(
+            mail_settings_response["properties"].get(field).is_some(),
+            "MailSettingsResponse missing {field}"
+        );
+    }
+    let report_fields = [
+        "mode",
+        "new_messages",
+        "examined",
+        "backfill",
+        "cursor_state",
+        "pruned",
+    ];
+    for field in report_fields {
+        assert!(
+            doc["components"]["schemas"]["CentralMailConsumeReport"]["properties"]
+                .get(field)
+                .is_some(),
+            "CentralMailConsumeReport missing {field}"
+        );
+    }
+    assert_eq!(
+        doc["components"]["schemas"]["MailBackfillResponse"]["required"],
+        json!(["operation_id", "report"])
+    );
+    assert_eq!(
+        doc["components"]["schemas"]["MailSourceSummary"]["additionalProperties"],
+        json!(false)
+    );
+
+    // Shared structural validator refuses malformed documents and accepts this one.
+    glue_web::openapi::validate_openapi_document(&doc).expect("valid session OpenAPI");
+    glue_web::openapi::validate_no_forbidden_substrings(
+        &doc,
+        &["http://", "https://", OPERATOR_TOKEN, FOLDER_PASSWORD],
+    )
+    .expect("no secrets or external URLs");
+    let mut invalid = doc.clone();
+    invalid["paths"]["/api/v1/mail/backfill"]["post"]["operationId"] = json!("listMail");
+    assert!(glue_web::openapi::validate_openapi_document(&invalid).is_err());
 
     // Normalized golden fixture comparison (info.version normalized).
     let fixture_bytes = fs::read(fixture_path("goldens/session_openapi.json"))
@@ -2351,31 +2490,6 @@ async fn openapi_document_is_deterministic_and_complete() {
         fixture_doc, normalized,
         "OpenAPI document differs from golden"
     );
-}
-
-fn validate_refs(root: &Value, node: &Value) {
-    match node {
-        Value::Object(map) => {
-            if let Some(reference) = map.get("$ref").and_then(Value::as_str) {
-                assert!(reference.starts_with("#/"), "unexpected ref {reference}");
-                let mut target = root;
-                for part in reference.trim_start_matches("#/").split('/') {
-                    target = target
-                        .get(part)
-                        .unwrap_or_else(|| panic!("unresolved OpenAPI ref {reference}"));
-                }
-            }
-            for child in map.values() {
-                validate_refs(root, child);
-            }
-        }
-        Value::Array(items) => {
-            for child in items {
-                validate_refs(root, child);
-            }
-        }
-        _ => {}
-    }
 }
 
 #[tokio::test]
