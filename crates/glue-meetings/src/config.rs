@@ -70,6 +70,7 @@ const ROOT_KEYS: &[&str] = &[
     "meeting",
     "source",
     "mail",
+    "mail_sources",
     "paths",
     "poll",
     "sync",
@@ -488,6 +489,13 @@ pub struct MeetingConfig {
     pub meeting: MeetingSettings,
     pub source: SourceSettings,
     pub mail: Option<MailSettings>,
+    /// Optional session selection of shared central mail source names.
+    ///
+    /// Empty means "all enabled central sources", including sources added
+    /// later. Names are validated lexically against the central source name
+    /// grammar; existence/enabled checks happen when the session resolves the
+    /// selection against the central mail store (S7-15/S7-21).
+    pub mail_sources: Vec<String>,
     pub paths: PathSettings,
     pub poll: PollSettings,
     pub sync: SyncSettings,
@@ -508,6 +516,7 @@ impl fmt::Debug for MeetingConfig {
             .field("meeting", &self.meeting)
             .field("source", &self.source)
             .field("mail", &self.mail)
+            .field("mail_sources", &self.mail_sources)
             .field("paths", &self.paths)
             .field("poll", &self.poll)
             .field("sync", &self.sync)
@@ -2022,6 +2031,24 @@ fn validate_object(root: &Map<String, Value>) -> Result<(MeetingConfig, Vec<Stri
     let _ = source_errors_start;
 
     let mail = validate_mail(root, &mut issues);
+    let raw_mail_sources = string_list_field(root, "mail_sources", "", &mut issues, false);
+    let mut mail_sources = Vec::with_capacity(raw_mail_sources.len());
+    let mut seen_mail_sources = HashSet::new();
+    for (index, name) in raw_mail_sources.into_iter().enumerate() {
+        if !crate::mail::sources::is_valid_source_name(&name) {
+            issues.error(
+                &format!("mail_sources[{index}]"),
+                "must be a valid mail source name ([A-Za-z0-9_.-]{1,64}, not reserved)",
+            );
+        }
+        if !seen_mail_sources.insert(name.clone()) {
+            issues.error(
+                &format!("mail_sources[{index}]"),
+                format!("duplicate mail source name {name:?}"),
+            );
+        }
+        mail_sources.push(name);
+    }
     let paths = validate_paths(root, &mut issues);
     let poll = validate_poll(root, &mut issues);
 
@@ -2076,6 +2103,7 @@ fn validate_object(root: &Map<String, Value>) -> Result<(MeetingConfig, Vec<Stri
         meeting,
         source,
         mail,
+        mail_sources,
         paths,
         poll,
         sync,
@@ -2382,6 +2410,19 @@ fn merge_config_into_raw(raw: &Value, config: &MeetingConfig) -> Value {
         None => {
             root.remove("mail");
         }
+    }
+
+    if config.mail_sources.is_empty() {
+        // Preserve legacy files that omit `mail_sources`, but normalize an
+        // explicitly present (possibly malformed) value to an empty array.
+        if root.contains_key("mail_sources") {
+            root.insert("mail_sources".to_owned(), Value::Array(Vec::new()));
+        }
+    } else {
+        root.insert(
+            "mail_sources".to_owned(),
+            string_array(&config.mail_sources),
+        );
     }
 
     let mut paths = root
