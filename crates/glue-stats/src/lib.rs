@@ -6,6 +6,7 @@
 //! atomic rebuild helpers, immutable snapshot/fetch-log storage and settings
 //! path resolution live in [`schema`], [`db`], [`snapshots`] and [`settings`].
 
+pub mod analytics;
 pub mod db;
 pub mod fetch;
 pub mod ingest;
