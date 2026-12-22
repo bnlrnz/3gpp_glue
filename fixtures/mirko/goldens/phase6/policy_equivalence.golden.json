@@ -1,0 +1,1234 @@
+{
+  "fixture": "fixtures/mirko/policy_cases.json",
+  "identity_cases": [
+    {
+      "accepted_tags": [
+        "SA3#900"
+      ],
+      "any_detected_accepts": true,
+      "detected_tags": [
+        "SA3#900"
+      ],
+      "first_detected_accepts": true,
+      "name": "first_tag_accepted"
+    },
+    {
+      "accepted_tags": [
+        "SA3#900"
+      ],
+      "any_detected_accepts": true,
+      "detected_tags": [
+        "SA3#901",
+        "SA3#900"
+      ],
+      "first_detected_accepts": false,
+      "name": "later_tag_only_rejected_in_first_mode"
+    },
+    {
+      "accepted_tags": [
+        "SA3#900",
+        "SA3#901"
+      ],
+      "any_detected_accepts": true,
+      "detected_tags": [
+        "SA3#902",
+        "SA3#901"
+      ],
+      "first_detected_accepts": false,
+      "name": "first_foreign_later_accepted_tag_rejected"
+    },
+    {
+      "accepted_tags": [
+        "SA3#900"
+      ],
+      "any_detected_accepts": false,
+      "detected_tags": [],
+      "first_detected_accepts": false,
+      "name": "untagged_rejected"
+    }
+  ],
+  "policy_cases": [
+    {
+      "context": null,
+      "matches": [
+        {
+          "canonical": "S3-269001",
+          "end": 9,
+          "raw": "S3-269001",
+          "start": 0
+        },
+        {
+          "canonical": "S3-269002",
+          "end": 20,
+          "raw": "S3_269002",
+          "start": 11
+        },
+        {
+          "canonical": "S3-269003",
+          "end": 31,
+          "raw": "S3 269003",
+          "start": 22
+        },
+        {
+          "canonical": "S3-269004",
+          "end": 41,
+          "raw": "S3269004",
+          "start": 33
+        },
+        {
+          "canonical": "S3-269005",
+          "end": 54,
+          "raw": "s3‑269005",
+          "start": 43
+        },
+        {
+          "canonical": "S3-269006",
+          "end": 66,
+          "raw": "S3 269006",
+          "start": 56
+        }
+      ],
+      "mode": "find_full_matches",
+      "name": "sa3_find_full_forms_separators",
+      "template": "sa3",
+      "text": "S3-269001, S3_269002, S3 269003, S3269004, s3‑269005, S3 269006."
+    },
+    {
+      "context": null,
+      "matches": [
+        {
+          "canonical": "S3-240001",
+          "end": 13,
+          "raw": "S3-240001",
+          "start": 4
+        },
+        {
+          "canonical": "S3-990002",
+          "end": 27,
+          "raw": "S3-990002",
+          "start": 18
+        },
+        {
+          "canonical": "S3-250003",
+          "end": 44,
+          "raw": "s3-250003",
+          "start": 35
+        }
+      ],
+      "mode": "find_full_matches",
+      "name": "sa3_full_forms_prior_year_lowercase",
+      "template": "sa3",
+      "text": "old S3-240001 and S3-990002; lower s3-250003 accepted"
+    },
+    {
+      "context": null,
+      "matches": [],
+      "mode": "find_full_matches",
+      "name": "sa3_rejects_wrong_width_malformed_cross_group",
+      "template": "sa3",
+      "text": "S3-26901 S3-2690012 S3-26abcd S2-2600001 R3-269001 SP-269001 XS3-269001 S6-269001"
+    },
+    {
+      "context": null,
+      "matches": [
+        {
+          "canonical": "S3-269005",
+          "end": 10,
+          "raw": "S3-269005",
+          "start": 1
+        },
+        {
+          "canonical": "S3-269006",
+          "end": 26,
+          "raw": "S3-269006",
+          "start": 17
+        },
+        {
+          "canonical": "S3-269007",
+          "end": 36,
+          "raw": "S3-269007",
+          "start": 27
+        }
+      ],
+      "mode": "find_full_matches",
+      "name": "sa3_boundaries_and_revision_suffix",
+      "template": "sa3",
+      "text": "_S3-269005 draft_S3-269006 S3-269007r1 XS3-269008 S3-2690092"
+    },
+    {
+      "context": "agenda",
+      "matches": [
+        {
+          "canonical": "S3-269001",
+          "end": 13,
+          "raw": "S3-269001",
+          "start": 4
+        },
+        {
+          "canonical": "S3-269002",
+          "end": 25,
+          "raw": "S3_269002",
+          "start": 16
+        },
+        {
+          "canonical": "S3-269003",
+          "end": 37,
+          "raw": "S3 269003",
+          "start": 28
+        },
+        {
+          "canonical": "S3-269004",
+          "end": 48,
+          "raw": "S3269004",
+          "start": 40
+        }
+      ],
+      "mode": "context",
+      "name": "sa3_context_agenda_full_only",
+      "template": "sa3",
+      "text": "5.1 S3-269001 / S3_269002 / S3 269003 / S3269004 plus bare 269005 and 269006"
+    },
+    {
+      "context": "workbook",
+      "matches": [
+        {
+          "canonical": "S3-269001",
+          "end": 20,
+          "raw": "S3-269001",
+          "start": 11
+        },
+        {
+          "canonical": "S3-269002",
+          "end": 31,
+          "raw": "S3_269002",
+          "start": 22
+        },
+        {
+          "canonical": "S3-269003",
+          "end": 42,
+          "raw": "S3 269003",
+          "start": 33
+        },
+        {
+          "canonical": "S3-269004",
+          "end": 52,
+          "raw": "S3269004",
+          "start": 44
+        }
+      ],
+      "mode": "context",
+      "name": "sa3_context_workbook_full_only",
+      "template": "sa3",
+      "text": "Allocation S3-269001, S3_269002, S3 269003, S3269004; ignore 269005"
+    },
+    {
+      "context": "mail",
+      "matches": [
+        {
+          "canonical": "S3-269001",
+          "end": 23,
+          "raw": "S3-269001",
+          "start": 14
+        },
+        {
+          "canonical": "S3-269002",
+          "end": 37,
+          "raw": "s3_269002",
+          "start": 28
+        }
+      ],
+      "mode": "context",
+      "name": "sa3_context_mail_full_only",
+      "template": "sa3",
+      "text": "Mail mentions S3-269001 and s3_269002; ignore bare 269003 and S2-2600001"
+    },
+    {
+      "context": "filename_hint",
+      "matches": [
+        {
+          "canonical": "S3-269001",
+          "end": 15,
+          "raw": "S3-269001",
+          "start": 6
+        },
+        {
+          "canonical": "S3-269002",
+          "end": 35,
+          "raw": "9002",
+          "start": 31
+        },
+        {
+          "canonical": "S3-269003",
+          "end": 50,
+          "raw": "9003",
+          "start": 46
+        },
+        {
+          "canonical": "S3-269004",
+          "end": 56,
+          "raw": "9004",
+          "start": 52
+        }
+      ],
+      "mode": "context",
+      "name": "sa3_context_filename_hint_positive",
+      "template": "sa3",
+      "text": "draft_S3-269001-r1_revision of 9002_merger of 9003, 9004_A#6.docx"
+    },
+    {
+      "context": "filename_hint",
+      "matches": [
+        {
+          "canonical": "S3-269001",
+          "end": 15,
+          "raw": "S3-269001",
+          "start": 6
+        },
+        {
+          "canonical": "S3-269001",
+          "end": 35,
+          "raw": "269001",
+          "start": 29
+        },
+        {
+          "canonical": "S3-263713",
+          "end": 42,
+          "raw": "263713",
+          "start": 36
+        }
+      ],
+      "mode": "context",
+      "name": "sa3_context_filename_hint_bare_total_and_self_reference",
+      "template": "sa3",
+      "text": "draft-S3-269001-r1 merger of 269001 263713.docx"
+    },
+    {
+      "context": "filename_hint",
+      "matches": [],
+      "mode": "context",
+      "name": "sa3_context_filename_hint_negative_no_hint_phrase",
+      "template": "sa3",
+      "text": "Agenda_2026-10-16_9002.docx and 9003.docx"
+    },
+    {
+      "context": "filename_hint",
+      "matches": [
+        {
+          "canonical": "S3-269001",
+          "end": 15,
+          "raw": "S3-269001",
+          "start": 6
+        }
+      ],
+      "mode": "context",
+      "name": "sa3_context_filename_hint_malformed_does_not_steal",
+      "template": "sa3",
+      "text": "draft_S3-269001-r1 merging S3-2690020.docx"
+    },
+    {
+      "context": "manual_link",
+      "matches": [
+        {
+          "canonical": "S3-269005",
+          "end": 11,
+          "raw": "9005",
+          "start": 7
+        },
+        {
+          "canonical": "S3-269006",
+          "end": 21,
+          "raw": "S3-269006",
+          "start": 12
+        },
+        {
+          "canonical": "S3-269007",
+          "end": 31,
+          "raw": "S3_269007",
+          "start": 22
+        },
+        {
+          "canonical": "S3-269008",
+          "end": 41,
+          "raw": "S3 269008",
+          "start": 32
+        },
+        {
+          "canonical": "S3-269009",
+          "end": 50,
+          "raw": "S3269009",
+          "start": 42
+        },
+        {
+          "canonical": "S3-263713",
+          "end": 76,
+          "raw": "263713",
+          "start": 70
+        }
+      ],
+      "mode": "context",
+      "name": "sa3_context_manual_link_bare_forms",
+      "template": "sa3",
+      "text": "manual 9005 S3-269006 S3_269007 S3 269008 S3269009 2690010 S2-2600001 263713"
+    },
+    {
+      "context": "manual_link",
+      "matches": [
+        {
+          "canonical": "S3-269005",
+          "end": 8,
+          "raw": "9005",
+          "start": 4
+        }
+      ],
+      "mode": "context",
+      "name": "sa3_context_manual_link_boundaries",
+      "template": "sa3",
+      "text": "see 9005 and 2609006 and X9007 and 9008x"
+    },
+    {
+      "context": null,
+      "matches": [
+        {
+          "canonical": "S3-269001",
+          "end": 12,
+          "raw": "S3-269001",
+          "start": 3
+        },
+        {
+          "canonical": "S3-269002",
+          "end": 27,
+          "raw": "S3-269002",
+          "start": 18
+        }
+      ],
+      "mode": "find_full_matches",
+      "name": "sa3_offsets_are_utf8_bytes",
+      "template": "sa3",
+      "text": "ä S3-269001 then S3-269002"
+    },
+    {
+      "context": null,
+      "matches": [
+        {
+          "canonical": "S2-2690001",
+          "end": 10,
+          "raw": "S2-2690001",
+          "start": 0
+        },
+        {
+          "canonical": "S2-2690002",
+          "end": 21,
+          "raw": "S2_2690002",
+          "start": 11
+        },
+        {
+          "canonical": "S2-2690003",
+          "end": 32,
+          "raw": "S2 2690003",
+          "start": 22
+        },
+        {
+          "canonical": "S2-2690004",
+          "end": 42,
+          "raw": "S22690004",
+          "start": 33
+        },
+        {
+          "canonical": "S2-2690005",
+          "end": 55,
+          "raw": "s2‑2690005",
+          "start": 43
+        },
+        {
+          "canonical": "S2-2690006",
+          "end": 67,
+          "raw": "S2 2690006",
+          "start": 56
+        }
+      ],
+      "mode": "find_full_matches",
+      "name": "sa2_find_full_forms_separators",
+      "template": "sa2",
+      "text": "S2-2690001 S2_2690002 S2 2690003 S22690004 s2‑2690005 S2 2690006"
+    },
+    {
+      "context": null,
+      "matches": [
+        {
+          "canonical": "S2-2400001",
+          "end": 10,
+          "raw": "S2-2400001",
+          "start": 0
+        },
+        {
+          "canonical": "S2-2599999",
+          "end": 25,
+          "raw": "s2-2599999",
+          "start": 15
+        }
+      ],
+      "mode": "find_full_matches",
+      "name": "sa2_prior_year_lowercase",
+      "template": "sa2",
+      "text": "S2-2400001 and s2-2599999"
+    },
+    {
+      "context": null,
+      "matches": [],
+      "mode": "find_full_matches",
+      "name": "sa2_rejects_wrong_width_and_cross_group",
+      "template": "sa2",
+      "text": "S2-269000 S2-26900001 S3-269001 S3-2690001 S2-26abc S2269000"
+    },
+    {
+      "context": "agenda",
+      "matches": [
+        {
+          "canonical": "S2-2690001",
+          "end": 17,
+          "raw": "S2-2690001",
+          "start": 7
+        },
+        {
+          "canonical": "S2-2690002",
+          "end": 30,
+          "raw": "S2_2690002",
+          "start": 20
+        },
+        {
+          "canonical": "S2-2690003",
+          "end": 43,
+          "raw": "S2 2690003",
+          "start": 33
+        },
+        {
+          "canonical": "S2-2690004",
+          "end": 55,
+          "raw": "S22690004",
+          "start": 46
+        }
+      ],
+      "mode": "context",
+      "name": "sa2_context_agenda_full_only",
+      "template": "sa2",
+      "text": "Agenda S2-2690001 / S2_2690002 / S2 2690003 / S22690004 plus bare 90001 and 2690001"
+    },
+    {
+      "context": "workbook",
+      "matches": [
+        {
+          "canonical": "S2-2690001",
+          "end": 19,
+          "raw": "S2-2690001",
+          "start": 9
+        },
+        {
+          "canonical": "S2-2690002",
+          "end": 31,
+          "raw": "S2_2690002",
+          "start": 21
+        },
+        {
+          "canonical": "S2-2690003",
+          "end": 43,
+          "raw": "S2 2690003",
+          "start": 33
+        },
+        {
+          "canonical": "S2-2690004",
+          "end": 54,
+          "raw": "S22690004",
+          "start": 45
+        }
+      ],
+      "mode": "context",
+      "name": "sa2_context_workbook_full_only",
+      "template": "sa2",
+      "text": "Workbook S2-2690001, S2_2690002, S2 2690003, S22690004; bare 90001 ignored, S3-269001 rejected"
+    },
+    {
+      "context": "mail",
+      "matches": [
+        {
+          "canonical": "S2-2690001",
+          "end": 10,
+          "raw": "S2-2690001",
+          "start": 0
+        }
+      ],
+      "mode": "context",
+      "name": "sa2_context_mail_full_only",
+      "template": "sa2",
+      "text": "S2-2690001 and bare 2690001 and 90001 ignored; S3-269001 rejected"
+    },
+    {
+      "context": "filename_hint",
+      "matches": [
+        {
+          "canonical": "S2-2690001",
+          "end": 16,
+          "raw": "S2-2690001",
+          "start": 6
+        },
+        {
+          "canonical": "S2-2690005",
+          "end": 29,
+          "raw": "90005",
+          "start": 24
+        },
+        {
+          "canonical": "S2-2600005",
+          "end": 41,
+          "raw": "2600005",
+          "start": 34
+        }
+      ],
+      "mode": "context",
+      "name": "sa2_context_filename_hint_bare_forms",
+      "template": "sa2",
+      "text": "draft_S2-2690001-r2 was 90005 and 2600005.docx"
+    },
+    {
+      "context": "filename_hint",
+      "matches": [],
+      "mode": "context",
+      "name": "sa2_context_filename_hint_negative",
+      "template": "sa2",
+      "text": "notes 90005.docx"
+    },
+    {
+      "context": "manual_link",
+      "matches": [
+        {
+          "canonical": "S2-2690005",
+          "end": 10,
+          "raw": "90005",
+          "start": 5
+        },
+        {
+          "canonical": "S2-2690001",
+          "end": 22,
+          "raw": "2690001",
+          "start": 15
+        },
+        {
+          "canonical": "S2-2690002",
+          "end": 37,
+          "raw": "S2-2690002",
+          "start": 27
+        }
+      ],
+      "mode": "context",
+      "name": "sa2_context_manual_link_bare_forms",
+      "template": "sa2",
+      "text": "link 90005 and 2690001 and S2-2690002 and S3-269001"
+    }
+  ],
+  "provenance": "Replay of fixtures/mirko/policy_cases.json through S6-01 SessionPolicy SA3/SA2 templates, tag extraction and identity matching; all cases are synthetic/fictional.",
+  "sa1_template_note": "SA1 is a named generic template with assumed 2+4 TDoc width and uncertified agenda/workbook dialect; it is not claimed as certified until real fixtures exist (SPEC 2.1/12).",
+  "schema_version": 1,
+  "synthetic": true,
+  "tag_cases": [
+    {
+      "matches": [
+        {
+          "canonical": "SA3#900",
+          "end": 8,
+          "raw": "SA3#900",
+          "start": 1
+        },
+        {
+          "canonical": "SA3#901",
+          "end": 33,
+          "raw": "sa3#901",
+          "start": 26
+        }
+      ],
+      "name": "tags_1",
+      "text": "[SA3#900][S3-269001] Re: [sa3#901] status"
+    },
+    {
+      "matches": [],
+      "name": "tags_2",
+      "text": "fooSA3#900 SA3#900abc ABCDE#1 S3#1 SA3# no tags"
+    },
+    {
+      "matches": [
+        {
+          "canonical": "SA3#901",
+          "end": 47,
+          "raw": "sa3#901",
+          "start": 40
+        }
+      ],
+      "name": "tags_3",
+      "text": "(SA3 # 900) space is not detected, but (sa3#901) is"
+    },
+    {
+      "matches": [
+        {
+          "canonical": "SA2#77",
+          "end": 7,
+          "raw": "SA2#77",
+          "start": 1
+        },
+        {
+          "canonical": "SA3#902",
+          "end": 38,
+          "raw": "SA3#902",
+          "start": 31
+        }
+      ],
+      "name": "tags_4",
+      "text": "[SA2#77] and [S3-269001] plus [SA3#902]"
+    }
+  ],
+  "templates": {
+    "sa1": {
+      "agenda": {
+        "certified": false,
+        "column_aliases": {
+          "agenda": [
+            "agenda"
+          ],
+          "avail": [
+            "avail"
+          ],
+          "decision": [
+            "decision"
+          ],
+          "for_action": [
+            "for_action"
+          ],
+          "replaced_by": [
+            "replaced_by"
+          ],
+          "replaces": [
+            "replaces"
+          ],
+          "source": [
+            "source"
+          ],
+          "tdoc": [
+            "tdoc"
+          ],
+          "title": [
+            "title"
+          ],
+          "topic": [
+            "topic"
+          ],
+          "treated": [
+            "treated"
+          ],
+          "type": [
+            "type"
+          ],
+          "wdrn": [
+            "wdrn"
+          ]
+        },
+        "decisions": {
+          "aliases": {},
+          "canonical": []
+        },
+        "excel": {
+          "consecutive_blank_rows": 100,
+          "header_search_rows": 40,
+          "max_rows": 50000,
+          "sheet_title_marker": "tdoc"
+        },
+        "fixed_columns": [
+          "agenda",
+          "topic",
+          "tdoc",
+          "title",
+          "source",
+          "type",
+          "for_action",
+          "avail",
+          "treated",
+          "decision",
+          "wdrn",
+          "replaced_by",
+          "replaces"
+        ],
+        "for_actions": {
+          "aliases": {},
+          "canonical": []
+        },
+        "lineage": {
+          "decision": "decision",
+          "replaced_by": "replaced_by",
+          "replaces": "replaces",
+          "withdrawn": "wdrn"
+        },
+        "ls_similarity_margin": 0.1,
+        "ls_similarity_threshold": 0.45,
+        "types": {
+          "aliases": {},
+          "canonical": []
+        }
+      },
+      "identity": {
+        "accepted_tags": [
+          "SA1#0"
+        ],
+        "display_title": "SA1#0 template",
+        "meeting_id": "SA1#0",
+        "tag_match_mode": "first_detected"
+      },
+      "remote": {
+        "agenda_glob": "AgendaWithTdocAllocation_*.htm",
+        "base_path": "/Meetings_3GPP_SYNC/SA1",
+        "drafts": "Inbox/Drafts",
+        "excel": "S1-26_meeting_allocation.xlsx",
+        "inbox": "Inbox"
+      },
+      "tdoc": {
+        "case_insensitive": true,
+        "family": "S1",
+        "separators": {
+          "agenda": {
+            "dash": true,
+            "none": true,
+            "space": true,
+            "underscore": true
+          },
+          "filename_hint": {
+            "dash": true,
+            "none": true,
+            "space": true,
+            "underscore": true
+          },
+          "mail": {
+            "dash": true,
+            "none": true,
+            "space": true,
+            "underscore": true
+          },
+          "manual_link": {
+            "dash": true,
+            "none": true,
+            "space": true,
+            "underscore": true
+          },
+          "workbook": {
+            "dash": true,
+            "none": true,
+            "space": true,
+            "underscore": true
+          }
+        },
+        "serial_digits": 4,
+        "series_prefix": "S1-26",
+        "year_digits": 2
+      }
+    },
+    "sa2": {
+      "agenda": {
+        "certified": false,
+        "column_aliases": {
+          "agenda": [
+            "agenda"
+          ],
+          "avail": [
+            "avail"
+          ],
+          "decision": [
+            "decision"
+          ],
+          "for_action": [
+            "for_action"
+          ],
+          "replaced_by": [
+            "replaced_by"
+          ],
+          "replaces": [
+            "replaces"
+          ],
+          "source": [
+            "source"
+          ],
+          "tdoc": [
+            "tdoc"
+          ],
+          "title": [
+            "title"
+          ],
+          "topic": [
+            "topic"
+          ],
+          "treated": [
+            "treated"
+          ],
+          "type": [
+            "type"
+          ],
+          "wdrn": [
+            "wdrn"
+          ]
+        },
+        "decisions": {
+          "aliases": {},
+          "canonical": []
+        },
+        "excel": {
+          "consecutive_blank_rows": 100,
+          "header_search_rows": 40,
+          "max_rows": 50000,
+          "sheet_title_marker": "tdoc"
+        },
+        "fixed_columns": [
+          "agenda",
+          "topic",
+          "tdoc",
+          "title",
+          "source",
+          "type",
+          "for_action",
+          "avail",
+          "treated",
+          "decision",
+          "wdrn",
+          "replaced_by",
+          "replaces"
+        ],
+        "for_actions": {
+          "aliases": {},
+          "canonical": []
+        },
+        "lineage": {
+          "decision": "decision",
+          "replaced_by": "replaced_by",
+          "replaces": "replaces",
+          "withdrawn": "wdrn"
+        },
+        "ls_similarity_margin": 0.1,
+        "ls_similarity_threshold": 0.45,
+        "types": {
+          "aliases": {},
+          "canonical": []
+        }
+      },
+      "identity": {
+        "accepted_tags": [
+          "SA2#0"
+        ],
+        "display_title": "SA2#0 template",
+        "meeting_id": "SA2#0",
+        "tag_match_mode": "first_detected"
+      },
+      "remote": {
+        "agenda_glob": "AgendaWithTdocAllocation_*.htm",
+        "base_path": "/Meetings_3GPP_SYNC/SA2",
+        "drafts": "Inbox/Drafts",
+        "excel": "S2-26_meeting_allocation.xlsx",
+        "inbox": "Inbox"
+      },
+      "tdoc": {
+        "case_insensitive": true,
+        "family": "S2",
+        "separators": {
+          "agenda": {
+            "dash": true,
+            "none": true,
+            "space": true,
+            "underscore": true
+          },
+          "filename_hint": {
+            "dash": true,
+            "none": true,
+            "space": true,
+            "underscore": true
+          },
+          "mail": {
+            "dash": true,
+            "none": true,
+            "space": true,
+            "underscore": true
+          },
+          "manual_link": {
+            "dash": true,
+            "none": true,
+            "space": true,
+            "underscore": true
+          },
+          "workbook": {
+            "dash": true,
+            "none": true,
+            "space": true,
+            "underscore": true
+          }
+        },
+        "serial_digits": 5,
+        "series_prefix": "S2-26",
+        "year_digits": 2
+      }
+    },
+    "sa3": {
+      "agenda": {
+        "certified": true,
+        "column_aliases": {
+          "agenda": [
+            "agenda",
+            "agenda_item",
+            "agenda_no",
+            "agenda_number",
+            "agenda_point",
+            "ai"
+          ],
+          "avail": [
+            "avail",
+            "avail_",
+            "availability",
+            "available"
+          ],
+          "decision": [
+            "conclusion",
+            "decision",
+            "outcome",
+            "result",
+            "status",
+            "tdoc_status"
+          ],
+          "for_action": [
+            "action",
+            "for",
+            "for_action",
+            "for_action_information",
+            "for_decision",
+            "for_information",
+            "requested_action"
+          ],
+          "replaced_by": [
+            "replaced_by",
+            "replacedby",
+            "revised_to",
+            "revision_to",
+            "succeeded_by",
+            "superseded",
+            "superseded_by"
+          ],
+          "replaces": [
+            "baseline",
+            "is_revision_of",
+            "replaces",
+            "replaces_",
+            "replaces_baseline",
+            "revised_from",
+            "revision_of"
+          ],
+          "source": [
+            "company",
+            "from",
+            "originator",
+            "source",
+            "source_company",
+            "submitted_by"
+          ],
+          "tdoc": [
+            "doc",
+            "doc_number",
+            "document",
+            "document_no",
+            "document_number",
+            "tdoc",
+            "tdoc_no",
+            "tdoc_num",
+            "tdoc_number",
+            "temp_doc",
+            "temporary_doc_number",
+            "temporary_document"
+          ],
+          "title": [
+            "doc_title",
+            "document_title",
+            "name",
+            "title"
+          ],
+          "topic": [
+            "agenda_description",
+            "agenda_item_description",
+            "agenda_topic",
+            "section",
+            "subject",
+            "topic",
+            "topic_title"
+          ],
+          "treated": [
+            "handled",
+            "treated",
+            "treated_status"
+          ],
+          "type": [
+            "doc_type",
+            "document_type",
+            "type"
+          ],
+          "wdrn": [
+            "wdrawn",
+            "wdrn",
+            "withdrawn"
+          ]
+        },
+        "decisions": {
+          "aliases": {
+            "email approval": "email approval",
+            "email-approval": "email approval",
+            "not pursued": "not pursued",
+            "not treated": "not treated",
+            "not-pursued": "not pursued",
+            "not-treated": "not treated",
+            "replied to": "replied to",
+            "replied-to": "replied to"
+          },
+          "canonical": [
+            "not treated",
+            "email approval",
+            "replied to",
+            "not pursued"
+          ]
+        },
+        "excel": {
+          "consecutive_blank_rows": 100,
+          "header_search_rows": 40,
+          "max_rows": 50000,
+          "sheet_title_marker": "tdoc"
+        },
+        "fixed_columns": [
+          "agenda",
+          "topic",
+          "tdoc",
+          "title",
+          "source",
+          "type",
+          "for_action",
+          "avail",
+          "treated",
+          "decision",
+          "wdrn",
+          "replaced_by",
+          "replaces"
+        ],
+        "for_actions": {
+          "aliases": {
+            "agreement": "Agreement",
+            "approval": "Approval",
+            "decision": "Decision",
+            "discussion": "Discussion",
+            "endorsement": "Endorsement",
+            "information": "Information"
+          },
+          "canonical": [
+            "Approval",
+            "Agreement",
+            "Discussion",
+            "Endorsement",
+            "Decision",
+            "Information"
+          ]
+        },
+        "lineage": {
+          "decision": "decision",
+          "replaced_by": "replaced_by",
+          "replaces": "replaces",
+          "withdrawn": "wdrn"
+        },
+        "ls_similarity_margin": 0.1,
+        "ls_similarity_threshold": 0.45,
+        "types": {
+          "aliases": {
+            "agenda": "agenda",
+            "cr": "CR",
+            "discussion": "discussion",
+            "draft cr": "draftCR",
+            "draft tr": "draft TR",
+            "draft ts": "draft TS",
+            "draftcr": "draftCR",
+            "ls in": "LS in",
+            "ls out": "LS out",
+            "other": "other",
+            "pcr": "pCR",
+            "report": "report",
+            "sid new": "SID new",
+            "sid revised": "SID revised",
+            "wid new": "WID new",
+            "wid revised": "WID revised"
+          },
+          "canonical": [
+            "CR",
+            "pCR",
+            "draftCR",
+            "LS in",
+            "LS out",
+            "report",
+            "agenda",
+            "other",
+            "discussion",
+            "draft TS",
+            "draft TR",
+            "SID new",
+            "SID revised",
+            "WID new",
+            "WID revised"
+          ]
+        }
+      },
+      "identity": {
+        "accepted_tags": [
+          "SA3#0"
+        ],
+        "display_title": "SA3#0 template",
+        "meeting_id": "SA3#0",
+        "tag_match_mode": "first_detected"
+      },
+      "remote": {
+        "agenda_glob": "AgendaWithTdocAllocation_*.htm",
+        "base_path": "/Meetings_3GPP_SYNC/SA3",
+        "drafts": "Inbox/Drafts",
+        "excel": "S3-26_meeting_allocation.xlsx",
+        "inbox": "Inbox"
+      },
+      "tdoc": {
+        "case_insensitive": true,
+        "family": "S3",
+        "separators": {
+          "agenda": {
+            "dash": true,
+            "none": true,
+            "space": true,
+            "underscore": true
+          },
+          "filename_hint": {
+            "dash": true,
+            "none": true,
+            "space": true,
+            "underscore": true
+          },
+          "mail": {
+            "dash": true,
+            "none": true,
+            "space": true,
+            "underscore": true
+          },
+          "manual_link": {
+            "dash": true,
+            "none": true,
+            "space": true,
+            "underscore": true
+          },
+          "workbook": {
+            "dash": true,
+            "none": true,
+            "space": true,
+            "underscore": true
+          }
+        },
+        "serial_digits": 4,
+        "series_prefix": "S3-26",
+        "year_digits": 2
+      }
+    }
+  }
+}

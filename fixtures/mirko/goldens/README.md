@@ -1,38 +1,86 @@
-# Mirko golden output skeleton (S6-05)
+# Mirko golden outputs (S6-29, S6-35)
 
-No parser/export/migration goldens are committed here yet. S6-05 provides the
-synthetic input corpus under `fixtures/mirko/`, the shared test support and
-the replay harness skeleton for `G-MIRKO`, `P` and `G-MAIL`; later tasks
-generate and review the goldens once their implementations exist. Do not
-fabricate large unreviewed outputs.
+Committed golden outputs for the Phase 6 Mirko parity gate (`G-MIRKO`, `P`,
+`G-MAIL`, `I-OPENAPI`), generated from the synthetic `fixtures/mirko/` corpus
+and deterministic test-local seeds. All data is fictional; no legacy
+`mirko.sqlite`, real `meeting.json`, real mailbox, private path or login-gated
+content is committed. Steady-state tests only read these files; no Python,
+network or LibreOffice is used.
 
-## Planned goldens
+## Committed goldens
 
-| Planned file | Produced by | Inputs | Contents |
+| File | Produced by | Inputs | Contents |
 | --- | --- | --- | --- |
-| `policy_cases.golden.json` | S6-01/S6-35 | `policy_cases.json`, `configs/*.json` | Optional full `SessionPolicy` serialization snapshots and legacy-config synthesis equivalence. Current fixture tests already replay `policy_cases.json` against `SessionPolicy::sa3()`/`sa2()`. |
-| `config_v1.golden.json` | S6-02/S6-26 | `configs/*.json` | Normalized v1 config load/serialize, defaults, legacy single-string lineage filter migration to arrays, unknown-key preservation, `meeting_tags` default `[meeting.id]`, policy override, 0600 save behavior and secret redaction. |
-| `agenda_synthetic.golden.json` | S6-11/S6-12/S6-13 | `agenda/agenda_synthetic.htm`, `agenda/allocation_rows.json`, `agenda/allocation_synthetic.xlsx` | Normalized header aliases, projected rows, decision/type/for vocabularies, lineage edges (`revision_of`/`merged_into`/`based_on`), LS links and issues (`inferred_open`, `ambiguous_baseline`, `duplicate_tdoc`, `missing_replaced_by`, `target_missing`, `baseline_not_linked`), plus HTML/Excel precedence and gap-fill outcomes on a synthetic v7 database. |
-| `filename_corpus.golden.json` | S6-15/S6-16 | `filenames/corpus.json` | Policy-driven `FilenameInfo` parses, revision/version/hint/self-reference behavior, shortcut flags, malformed/failed-recovery issues, and resulting ghost `based_on` assertions/provisional TDocs on the v7 DB. |
-| `mail_ingest.golden.json` | S6-17/S6-18/S6-19 | `mail/corpus.mbox`, `mail/eml_tree/`, `mail/thunderbird/`, `mail/inventory.json` | Local mailbox candidate discovery (`Inbox` + `.sbd` recursion, `.msf` ignored), all-parsable retention, RFC2047/HTML-to-text extraction, Message-ID dedup, thread resolution from References/In-Reply-To, tag index/all-tag indexing and first-tag session filtering, mentions scopes/confidence, malformed-message recovery and incremental cursor state. |
-| `migration_legacy.golden.json` | S6-35 (with S6-03) | Synthetic v7 DB builder from test support | Legacy `schema_migration` + `PRAGMA user_version` adoption with no data loss, synthetic v1 config load, and compare counts/projections against the synthetic seeded fixture rows. |
-| `lineage_export.golden.json` | S6-25/S6-29/S6-31/S6-32/S6-35 | Synthetic v7 DB built by support + agenda/mail fixtures | Lineage topology/filters/layout counts, conflicts/assertions/notes/status/notifications state, deterministic Markdown export/finalize snapshots and legacy API/OpenAPI route shapes. |
+| `session_openapi.json` | S6-30 | Deterministic session OpenAPI builder | Compact OpenAPI 3.0.3 document for the Mirko `/api/v1` session API (paths, methods, operationIds, security, schemas, SSE envelope) with `info.version` normalized for comparison in `crates/glue-web/tests/session_api.rs::openapi_document_is_deterministic_and_complete`; regenerated only by ignored `regenerate_openapi_golden`. |
+| `phase6/policy_equivalence.golden.json` | `crates/glue-meetings/tests/phase6_goldens.rs::policy_equivalence_golden` | `fixtures/mirko/policy_cases.json` | Serialized SA3 (certified), SA2 (lexical only, uncertified agenda dialect) and SA1 (named uncertified assumption) templates; replay results for all 23 SA3/SA2 lexical/context cases (cross-group, wrong width, prior years, bare contexts, multibyte offsets), 4 tag-detection cases and 4 first-tag/any-tag identity cases. Pins `policy_cases.golden.json` intent as `policy_equivalence.golden.json`. |
+| `phase6/migration_legacy.golden.json` | `phase6_goldens::legacy_migration_and_config_golden` | `configs/*.json`, `support::seed_synthetic_meeting` synthetic v7 DB | Normalized/persisted and public (redacted) JSON plus warnings and effective policy for all five legacy v1 configs; full legacy-v7 DB snapshot before/after adoption (fixed legacy `schema_migration` rows, `user_version` 0→7, zero new migrations, identical rows/counts/integrity), read models (TDocs/detail/timeline/mail/lineage/sync status) and deterministic legacy export Markdown. |
+| `phase6/lineage_export.golden.json` | `phase6_goldens::export_and_lineage_golden` | Test-local deterministic rich v7 seed + `configs/minimal.json` | Active/inactive/tracked/draft lineage query projections; legacy config filter normalization; three filter cases including default, legacy 5.1/tracked view and show-hidden/inactive branch with exact visible graphs and two layout geometries; export options, relative filename and SHA-256 of both Markdown goldens. |
+| `phase6/export_default.golden.md` | `phase6_goldens::regenerate_phase6_goldens` (read by `export_and_lineage_golden`) | Rich synthetic folder/DB, fixed `2026-10-16T15:00:00Z` | Exact default deterministic Markdown export (tracked only, no mail) from S6-25. |
+| `phase6/export_all_mail.golden.md` | same | Rich synthetic folder/DB, fixed timestamp | Exact all-TDocs + mail Markdown export including notes, artifacts, timelines, muted/inactive lineage branch and mail links. |
+| `phase6/mail_ingest.golden.json` | `phase6_goldens::mail_ingest_local_subset_golden` | `mail/corpus.mbox`, `mail/eml_tree/`, `mail/thunderbird/`, `mail/inventory.json` | Local G-MAIL subset through S6-18 source scan + S6-19 session consumer: result counts/provisional TDocs, stored email rows/tags/threads/mentions/inference, blob digest list and verified portable blob copies, normalized durable cursor state (volatile mtime/dev/inode omitted), FTS hits. Includes corpus under accepted tags `SA3#900`+`SA3#901`, first-tag-only `SA3#900` (later accepted tag skipped) and AnyDetected future-mode comparison, plus EML tree and Thunderbird `.sbd`/`.msf` cases. Central shared mail store is Phase 7 and not claimed. |
 
-## Normalization rules for future goldens
+## Earlier planned names
 
-- Inject a fixed clock/timezone (or normalize generated timestamps) before
-  serializing; never include wall-clock `now`, temp directory names, host
-  paths, process IDs or random values.
-- Keep hashes (SHA-256) exact once the content is committed and deterministic;
-  do not normalize content digests. If a synthetic DB stores hashes, derive
-  them from deterministic fixture bytes and pin them.
-- Normalize only documented volatile fields (for example current-run
-  timestamp lines in exported Markdown); all semantic rows, ordering, offsets,
-  confidence values, issue kinds, edge kinds and counts are exact.
-- Sort maps/collections deterministically before comparison; JSON is UTF-8
-  with stable key order and LF line endings. Prefer compact stable expected
-  structs over raw pretty-printed SQL dumps.
-- Every golden's regeneration must be an explicit ignored test or documented
-  command, reviewed for accidental private data before commit.
-- Normal CI reads committed goldens only and must not require Python, network,
-  LibreOffice or a pre-existing legacy state directory.
+The S6-05 skeleton planned names `policy_cases.golden.json`,
+`config_v1.golden.json`, `agenda_synthetic.golden.json`,
+`filename_corpus.golden.json`, `mail_ingest.golden.json`,
+`migration_legacy.golden.json` and `lineage_export.golden.json`. S6-35
+committed the policy/config/migration/export/lineage/mail outputs under the
+names above; agenda HTML, Excel, agenda lineage and filename corpus are pinned
+directly by their exact fixture-replay tests (`agenda_html`, `excel`,
+`agenda_lineage`, `agenda_ingest`, `filename`, `filename_ingest`) rather than
+duplicated into separate JSON snapshots. `agenda_synthetic.golden.json`
+content (normalized rows, edges, issues and Excel precedence) is asserted in
+those tests and exercised by the benchmark.
+
+## Normalization rules
+
+- Fixed clocks/timestamps only: `2026-10-16T15:00:00Z` for export/lineage
+  goldens, `2026-10-16T12:00:00Z` for legacy read models, fixed
+  `2026-10-16T12:00:00.000000Z` mail ingest clock, fixed legacy migration
+  timestamps. No wall-clock `now`, temp directory names, host paths, process
+  IDs or random values. Temporary export paths are normalized to
+  folder-relative `exports/...`.
+- Synthetic legacy DB preparation fixes SQLite default timestamp columns and
+  aligns seeded endpoint identifiers with `configs/minimal.json`; migration
+  rows 1..=7 are pinned with fixed `applied_at` and `user_version` reset to 0
+  to exercise adoption reconciliation. Only metadata adoption write is
+  asserted; all table rows/counts/migration rows remain byte/data identical.
+- Legacy single-string lineage filters normalize to one-element arrays;
+  unknown config keys are preserved; public JSON removes `source.password`
+  and `source.password_env` while persisted/normalized JSON keeps them.
+  `meeting_tags` synthesizes `[meeting.id]` when absent.
+- Mail cursor state omits host/checkout-dependent `file_id`/`dev`/`inode`/
+  `mtime_unix_nanos`; content offsets, sizes, prefix hashes, file hashes,
+  message IDs, tags, inference, mentions, provisional TDocs, blob hashes and
+  FTS hits stay exact. Portable blob copies are verified by SHA-256 against
+  the DB blob table.
+- Markdown export files are exact LF UTF-8 bytes; JSON is pretty-printed
+  UTF-8 with trailing newline and deterministic key ordering. Review every
+  golden diff for private strings, absolute paths, credentials or volatile
+  values before committing.
+
+## Regeneration and review
+
+Normal tests only read committed fixtures/goldens and never rewrite them:
+
+```sh
+source /tmp/opencode/rust-env.sh
+export CARGO_TARGET_DIR=/tmp/opencode/target-s6-35
+cargo test -p glue-meetings --test phase6_goldens
+cargo test -p glue-web --test session_api openapi_document_is_deterministic_and_complete
+```
+
+After an intentional reviewed behavior/fixture change, regenerate explicitly
+with the ignored helper and inspect the diff:
+
+```sh
+cargo test -p glue-meetings --test phase6_goldens regenerate_phase6_goldens -- --ignored
+git diff -- fixtures/mirko/goldens/
+cargo test -p glue-meetings --test phase6_goldens
+```
+
+OpenAPI regeneration is separate:
+`cargo test -p glue-web --test session_api regenerate_openapi_golden -- --ignored`.
+The benchmark `cargo run --release -p glue-meetings --example mirko_bench`
+uses its own temporary synthetic dataset and never rewrites goldens.

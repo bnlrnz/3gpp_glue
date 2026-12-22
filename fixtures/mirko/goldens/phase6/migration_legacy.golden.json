@@ -1,0 +1,3458 @@
+{
+  "configs": {
+    "full.json": {
+      "effective_policy": {
+        "agenda": {
+          "certified": true,
+          "column_aliases": {
+            "agenda": [
+              "agenda",
+              "agenda_item",
+              "agenda_no",
+              "agenda_number",
+              "agenda_point",
+              "ai"
+            ],
+            "avail": [
+              "avail",
+              "avail_",
+              "availability",
+              "available"
+            ],
+            "decision": [
+              "conclusion",
+              "decision",
+              "outcome",
+              "result",
+              "status",
+              "tdoc_status"
+            ],
+            "for_action": [
+              "action",
+              "for",
+              "for_action",
+              "for_action_information",
+              "for_decision",
+              "for_information",
+              "requested_action"
+            ],
+            "replaced_by": [
+              "replaced_by",
+              "replacedby",
+              "revised_to",
+              "revision_to",
+              "succeeded_by",
+              "superseded",
+              "superseded_by"
+            ],
+            "replaces": [
+              "baseline",
+              "is_revision_of",
+              "replaces",
+              "replaces_",
+              "replaces_baseline",
+              "revised_from",
+              "revision_of"
+            ],
+            "source": [
+              "company",
+              "from",
+              "originator",
+              "source",
+              "source_company",
+              "submitted_by"
+            ],
+            "tdoc": [
+              "doc",
+              "doc_number",
+              "document",
+              "document_no",
+              "document_number",
+              "tdoc",
+              "tdoc_no",
+              "tdoc_num",
+              "tdoc_number",
+              "temp_doc",
+              "temporary_doc_number",
+              "temporary_document"
+            ],
+            "title": [
+              "doc_title",
+              "document_title",
+              "name",
+              "title"
+            ],
+            "topic": [
+              "agenda_description",
+              "agenda_item_description",
+              "agenda_topic",
+              "section",
+              "subject",
+              "topic",
+              "topic_title"
+            ],
+            "treated": [
+              "handled",
+              "treated",
+              "treated_status"
+            ],
+            "type": [
+              "doc_type",
+              "document_type",
+              "type"
+            ],
+            "wdrn": [
+              "wdrawn",
+              "wdrn",
+              "withdrawn"
+            ]
+          },
+          "decisions": {
+            "aliases": {
+              "email approval": "email approval",
+              "email-approval": "email approval",
+              "not pursued": "not pursued",
+              "not treated": "not treated",
+              "not-pursued": "not pursued",
+              "not-treated": "not treated",
+              "replied to": "replied to",
+              "replied-to": "replied to"
+            },
+            "canonical": [
+              "not treated",
+              "email approval",
+              "replied to",
+              "not pursued"
+            ]
+          },
+          "excel": {
+            "consecutive_blank_rows": 100,
+            "header_search_rows": 40,
+            "max_rows": 50000,
+            "sheet_title_marker": "tdoc"
+          },
+          "fixed_columns": [
+            "agenda",
+            "topic",
+            "tdoc",
+            "title",
+            "source",
+            "type",
+            "for_action",
+            "avail",
+            "treated",
+            "decision",
+            "wdrn",
+            "replaced_by",
+            "replaces"
+          ],
+          "for_actions": {
+            "aliases": {
+              "agreement": "Agreement",
+              "approval": "Approval",
+              "decision": "Decision",
+              "discussion": "Discussion",
+              "endorsement": "Endorsement",
+              "information": "Information"
+            },
+            "canonical": [
+              "Approval",
+              "Agreement",
+              "Discussion",
+              "Endorsement",
+              "Decision",
+              "Information"
+            ]
+          },
+          "lineage": {
+            "decision": "decision",
+            "replaced_by": "replaced_by",
+            "replaces": "replaces",
+            "withdrawn": "wdrn"
+          },
+          "ls_similarity_margin": 0.1,
+          "ls_similarity_threshold": 0.45,
+          "types": {
+            "aliases": {
+              "agenda": "agenda",
+              "cr": "CR",
+              "discussion": "discussion",
+              "draft cr": "draftCR",
+              "draft tr": "draft TR",
+              "draft ts": "draft TS",
+              "draftcr": "draftCR",
+              "ls in": "LS in",
+              "ls out": "LS out",
+              "other": "other",
+              "pcr": "pCR",
+              "report": "report",
+              "sid new": "SID new",
+              "sid revised": "SID revised",
+              "wid new": "WID new",
+              "wid revised": "WID revised"
+            },
+            "canonical": [
+              "CR",
+              "pCR",
+              "draftCR",
+              "LS in",
+              "LS out",
+              "report",
+              "agenda",
+              "other",
+              "discussion",
+              "draft TS",
+              "draft TR",
+              "SID new",
+              "SID revised",
+              "WID new",
+              "WID revised"
+            ]
+          }
+        },
+        "identity": {
+          "accepted_tags": [
+            "SA3#901"
+          ],
+          "display_title": "SA3#901 Fictional Full Configuration",
+          "meeting_id": "SA3#901",
+          "tag_match_mode": "first_detected"
+        },
+        "remote": {
+          "agenda_glob": "AgendaWithTdocAllocation_*.htm",
+          "base_path": "/Meetings_3GPP_SYNC/SA3",
+          "drafts": "Inbox/Drafts",
+          "excel": "S3-26_meeting_allocation.xlsx",
+          "inbox": "Inbox"
+        },
+        "tdoc": {
+          "case_insensitive": true,
+          "family": "S3",
+          "separators": {
+            "agenda": {
+              "dash": true,
+              "none": true,
+              "space": true,
+              "underscore": true
+            },
+            "filename_hint": {
+              "dash": true,
+              "none": true,
+              "space": true,
+              "underscore": true
+            },
+            "mail": {
+              "dash": true,
+              "none": true,
+              "space": true,
+              "underscore": true
+            },
+            "manual_link": {
+              "dash": true,
+              "none": true,
+              "space": true,
+              "underscore": true
+            },
+            "workbook": {
+              "dash": true,
+              "none": true,
+              "space": true,
+              "underscore": true
+            }
+          },
+          "serial_digits": 4,
+          "series_prefix": "S3-26",
+          "year_digits": 2
+        }
+      },
+      "normalized_json": {
+        "mail": {
+          "kind": "mbox",
+          "path": "/srv/glue-fixtures/mirko/mail/corpus.mbox"
+        },
+        "meeting": {
+          "days": [
+            "2026-11-09",
+            "2026-11-13"
+          ],
+          "hours": {
+            "end": "17:30",
+            "start": "09:00"
+          },
+          "id": "SA3#901",
+          "tdoc_series_prefix": "S3-26",
+          "timezone": "Europe/Prague",
+          "title": "SA3#901 Fictional Full Configuration"
+        },
+        "meeting_tags": [
+          "SA3#901"
+        ],
+        "paths": {
+          "agenda_glob": "AgendaWithTdocAllocation_*.htm",
+          "drafts": "Inbox/Drafts",
+          "excel": "S3-26_meeting_allocation.xlsx",
+          "inbox": "Inbox"
+        },
+        "poll": {
+          "auto_sync": false,
+          "backoff_max_s": 120,
+          "idle_interval_s": 300,
+          "jitter": 0.1,
+          "mail_interval_s": 60,
+          "meeting_interval_s": 30
+        },
+        "schema_version": 1,
+        "source": {
+          "base_path": "/Meetings_3GPP_SYNC/SA3",
+          "host": "ftp.example.invalid",
+          "kind": "remote",
+          "password_env": "GLUE_MIRKO_SYNTHETIC_FTP_PASSWORD",
+          "port": 2121,
+          "protocol": "ftps",
+          "tls": "explicit",
+          "username": "synthetic-delegate"
+        },
+        "sync": {
+          "lazy_drafts": false
+        },
+        "tracked_seed": [
+          "S3-269001",
+          "S3-269002"
+        ],
+        "ui": {
+          "bar_color": "#2457c5",
+          "default_mode": "lineage",
+          "lineage_views": []
+        }
+      },
+      "public_json": {
+        "mail": {
+          "kind": "mbox",
+          "path": "/srv/glue-fixtures/mirko/mail/corpus.mbox"
+        },
+        "meeting": {
+          "days": [
+            "2026-11-09",
+            "2026-11-13"
+          ],
+          "hours": {
+            "end": "17:30",
+            "start": "09:00"
+          },
+          "id": "SA3#901",
+          "tdoc_series_prefix": "S3-26",
+          "timezone": "Europe/Prague",
+          "title": "SA3#901 Fictional Full Configuration"
+        },
+        "meeting_tags": [
+          "SA3#901"
+        ],
+        "paths": {
+          "agenda_glob": "AgendaWithTdocAllocation_*.htm",
+          "drafts": "Inbox/Drafts",
+          "excel": "S3-26_meeting_allocation.xlsx",
+          "inbox": "Inbox"
+        },
+        "poll": {
+          "auto_sync": false,
+          "backoff_max_s": 120,
+          "idle_interval_s": 300,
+          "jitter": 0.1,
+          "mail_interval_s": 60,
+          "meeting_interval_s": 30
+        },
+        "schema_version": 1,
+        "source": {
+          "base_path": "/Meetings_3GPP_SYNC/SA3",
+          "host": "ftp.example.invalid",
+          "kind": "remote",
+          "port": 2121,
+          "protocol": "ftps",
+          "tls": "explicit",
+          "username": "synthetic-delegate"
+        },
+        "sync": {
+          "lazy_drafts": false
+        },
+        "tracked_seed": [
+          "S3-269001",
+          "S3-269002"
+        ],
+        "ui": {
+          "bar_color": "#2457c5",
+          "default_mode": "lineage",
+          "lineage_views": []
+        }
+      },
+      "warnings": []
+    },
+    "legacy_lineage.json": {
+      "effective_policy": {
+        "agenda": {
+          "certified": true,
+          "column_aliases": {
+            "agenda": [
+              "agenda",
+              "agenda_item",
+              "agenda_no",
+              "agenda_number",
+              "agenda_point",
+              "ai"
+            ],
+            "avail": [
+              "avail",
+              "avail_",
+              "availability",
+              "available"
+            ],
+            "decision": [
+              "conclusion",
+              "decision",
+              "outcome",
+              "result",
+              "status",
+              "tdoc_status"
+            ],
+            "for_action": [
+              "action",
+              "for",
+              "for_action",
+              "for_action_information",
+              "for_decision",
+              "for_information",
+              "requested_action"
+            ],
+            "replaced_by": [
+              "replaced_by",
+              "replacedby",
+              "revised_to",
+              "revision_to",
+              "succeeded_by",
+              "superseded",
+              "superseded_by"
+            ],
+            "replaces": [
+              "baseline",
+              "is_revision_of",
+              "replaces",
+              "replaces_",
+              "replaces_baseline",
+              "revised_from",
+              "revision_of"
+            ],
+            "source": [
+              "company",
+              "from",
+              "originator",
+              "source",
+              "source_company",
+              "submitted_by"
+            ],
+            "tdoc": [
+              "doc",
+              "doc_number",
+              "document",
+              "document_no",
+              "document_number",
+              "tdoc",
+              "tdoc_no",
+              "tdoc_num",
+              "tdoc_number",
+              "temp_doc",
+              "temporary_doc_number",
+              "temporary_document"
+            ],
+            "title": [
+              "doc_title",
+              "document_title",
+              "name",
+              "title"
+            ],
+            "topic": [
+              "agenda_description",
+              "agenda_item_description",
+              "agenda_topic",
+              "section",
+              "subject",
+              "topic",
+              "topic_title"
+            ],
+            "treated": [
+              "handled",
+              "treated",
+              "treated_status"
+            ],
+            "type": [
+              "doc_type",
+              "document_type",
+              "type"
+            ],
+            "wdrn": [
+              "wdrawn",
+              "wdrn",
+              "withdrawn"
+            ]
+          },
+          "decisions": {
+            "aliases": {
+              "email approval": "email approval",
+              "email-approval": "email approval",
+              "not pursued": "not pursued",
+              "not treated": "not treated",
+              "not-pursued": "not pursued",
+              "not-treated": "not treated",
+              "replied to": "replied to",
+              "replied-to": "replied to"
+            },
+            "canonical": [
+              "not treated",
+              "email approval",
+              "replied to",
+              "not pursued"
+            ]
+          },
+          "excel": {
+            "consecutive_blank_rows": 100,
+            "header_search_rows": 40,
+            "max_rows": 50000,
+            "sheet_title_marker": "tdoc"
+          },
+          "fixed_columns": [
+            "agenda",
+            "topic",
+            "tdoc",
+            "title",
+            "source",
+            "type",
+            "for_action",
+            "avail",
+            "treated",
+            "decision",
+            "wdrn",
+            "replaced_by",
+            "replaces"
+          ],
+          "for_actions": {
+            "aliases": {
+              "agreement": "Agreement",
+              "approval": "Approval",
+              "decision": "Decision",
+              "discussion": "Discussion",
+              "endorsement": "Endorsement",
+              "information": "Information"
+            },
+            "canonical": [
+              "Approval",
+              "Agreement",
+              "Discussion",
+              "Endorsement",
+              "Decision",
+              "Information"
+            ]
+          },
+          "lineage": {
+            "decision": "decision",
+            "replaced_by": "replaced_by",
+            "replaces": "replaces",
+            "withdrawn": "wdrn"
+          },
+          "ls_similarity_margin": 0.1,
+          "ls_similarity_threshold": 0.45,
+          "types": {
+            "aliases": {
+              "agenda": "agenda",
+              "cr": "CR",
+              "discussion": "discussion",
+              "draft cr": "draftCR",
+              "draft tr": "draft TR",
+              "draft ts": "draft TS",
+              "draftcr": "draftCR",
+              "ls in": "LS in",
+              "ls out": "LS out",
+              "other": "other",
+              "pcr": "pCR",
+              "report": "report",
+              "sid new": "SID new",
+              "sid revised": "SID revised",
+              "wid new": "WID new",
+              "wid revised": "WID revised"
+            },
+            "canonical": [
+              "CR",
+              "pCR",
+              "draftCR",
+              "LS in",
+              "LS out",
+              "report",
+              "agenda",
+              "other",
+              "discussion",
+              "draft TS",
+              "draft TR",
+              "SID new",
+              "SID revised",
+              "WID new",
+              "WID revised"
+            ]
+          }
+        },
+        "identity": {
+          "accepted_tags": [
+            "SA3#900"
+          ],
+          "display_title": "SA3#900 Legacy Lineage Filter Shapes",
+          "meeting_id": "SA3#900",
+          "tag_match_mode": "first_detected"
+        },
+        "remote": {
+          "agenda_glob": "AgendaWithTdocAllocation_*.htm",
+          "base_path": "/Meetings_3GPP_SYNC/SA3",
+          "drafts": "Inbox/Drafts",
+          "excel": "S3-26_meeting_allocation.xlsx",
+          "inbox": "Inbox"
+        },
+        "tdoc": {
+          "case_insensitive": true,
+          "family": "S3",
+          "separators": {
+            "agenda": {
+              "dash": true,
+              "none": true,
+              "space": true,
+              "underscore": true
+            },
+            "filename_hint": {
+              "dash": true,
+              "none": true,
+              "space": true,
+              "underscore": true
+            },
+            "mail": {
+              "dash": true,
+              "none": true,
+              "space": true,
+              "underscore": true
+            },
+            "manual_link": {
+              "dash": true,
+              "none": true,
+              "space": true,
+              "underscore": true
+            },
+            "workbook": {
+              "dash": true,
+              "none": true,
+              "space": true,
+              "underscore": true
+            }
+          },
+          "serial_digits": 4,
+          "series_prefix": "S3-26",
+          "year_digits": 2
+        }
+      },
+      "normalized_json": {
+        "meeting": {
+          "days": [
+            "2026-10-12",
+            "2026-10-16"
+          ],
+          "hours": {
+            "end": "18:00",
+            "start": "09:00"
+          },
+          "id": "SA3#900",
+          "tdoc_series_prefix": "S3-26",
+          "timezone": "Europe/Prague",
+          "title": "SA3#900 Legacy Lineage Filter Shapes"
+        },
+        "meeting_tags": [
+          "SA3#900"
+        ],
+        "paths": {
+          "agenda_glob": "AgendaWithTdocAllocation_*.htm",
+          "drafts": "Inbox/Drafts",
+          "excel": "S3-26_meeting_allocation.xlsx",
+          "inbox": "Inbox"
+        },
+        "poll": {
+          "auto_sync": true,
+          "backoff_max_s": 900,
+          "idle_interval_s": 600,
+          "jitter": 0.2,
+          "mail_interval_s": 120,
+          "meeting_interval_s": 45
+        },
+        "schema_version": 1,
+        "source": {
+          "base_path": "/Meetings_3GPP_SYNC/SA3",
+          "host": "ftp.example.invalid",
+          "kind": "local",
+          "protocol": "ftp",
+          "tls": "none"
+        },
+        "sync": {
+          "lazy_drafts": true
+        },
+        "tracked_seed": [],
+        "ui": {
+          "active_lineage_view": "agenda-51",
+          "bar_color": "#1a2b3c",
+          "default_mode": "lineage",
+          "lineage_views": [
+            {
+              "filters": {
+                "agenda": [
+                  "5.1"
+                ],
+                "hide_not_treated": false,
+                "hide_unknown": false,
+                "hide_withdrawn": false,
+                "include_ephemeral": true,
+                "show_hidden": false,
+                "source": [
+                  "Firma Alpha"
+                ],
+                "state": [
+                  "revised"
+                ],
+                "tracked": true,
+                "type": [
+                  "CR"
+                ]
+              },
+              "id": "agenda-51",
+              "label": "Agenda 5.1 synthetic"
+            },
+            {
+              "filters": {
+                "agenda": [],
+                "hide_not_treated": true,
+                "hide_unknown": false,
+                "hide_withdrawn": true,
+                "include_ephemeral": false,
+                "show_hidden": false,
+                "source": [],
+                "state": [],
+                "tracked": false,
+                "type": []
+              },
+              "id": "hide-junk",
+              "label": "Hide withdrawn"
+            }
+          ]
+        }
+      },
+      "public_json": {
+        "meeting": {
+          "days": [
+            "2026-10-12",
+            "2026-10-16"
+          ],
+          "hours": {
+            "end": "18:00",
+            "start": "09:00"
+          },
+          "id": "SA3#900",
+          "tdoc_series_prefix": "S3-26",
+          "timezone": "Europe/Prague",
+          "title": "SA3#900 Legacy Lineage Filter Shapes"
+        },
+        "meeting_tags": [
+          "SA3#900"
+        ],
+        "paths": {
+          "agenda_glob": "AgendaWithTdocAllocation_*.htm",
+          "drafts": "Inbox/Drafts",
+          "excel": "S3-26_meeting_allocation.xlsx",
+          "inbox": "Inbox"
+        },
+        "poll": {
+          "auto_sync": true,
+          "backoff_max_s": 900,
+          "idle_interval_s": 600,
+          "jitter": 0.2,
+          "mail_interval_s": 120,
+          "meeting_interval_s": 45
+        },
+        "schema_version": 1,
+        "source": {
+          "base_path": "/Meetings_3GPP_SYNC/SA3",
+          "host": "ftp.example.invalid",
+          "kind": "local",
+          "protocol": "ftp",
+          "tls": "none"
+        },
+        "sync": {
+          "lazy_drafts": true
+        },
+        "tracked_seed": [],
+        "ui": {
+          "active_lineage_view": "agenda-51",
+          "bar_color": "#1a2b3c",
+          "default_mode": "lineage",
+          "lineage_views": [
+            {
+              "filters": {
+                "agenda": [
+                  "5.1"
+                ],
+                "hide_not_treated": false,
+                "hide_unknown": false,
+                "hide_withdrawn": false,
+                "include_ephemeral": true,
+                "show_hidden": false,
+                "source": [
+                  "Firma Alpha"
+                ],
+                "state": [
+                  "revised"
+                ],
+                "tracked": true,
+                "type": [
+                  "CR"
+                ]
+              },
+              "id": "agenda-51",
+              "label": "Agenda 5.1 synthetic"
+            },
+            {
+              "filters": {
+                "agenda": [],
+                "hide_not_treated": true,
+                "hide_unknown": false,
+                "hide_withdrawn": true,
+                "include_ephemeral": false,
+                "show_hidden": false,
+                "source": [],
+                "state": [],
+                "tracked": false,
+                "type": []
+              },
+              "id": "hide-junk",
+              "label": "Hide withdrawn"
+            }
+          ]
+        }
+      },
+      "warnings": []
+    },
+    "meeting_tags_override.json": {
+      "effective_policy": {
+        "agenda": {
+          "certified": true,
+          "column_aliases": {
+            "agenda": [
+              "agenda",
+              "agenda_item",
+              "agenda_no",
+              "agenda_number",
+              "agenda_point",
+              "ai"
+            ],
+            "avail": [
+              "avail",
+              "avail_",
+              "availability",
+              "available"
+            ],
+            "decision": [
+              "conclusion",
+              "decision",
+              "outcome",
+              "result",
+              "status",
+              "tdoc_status"
+            ],
+            "for_action": [
+              "action",
+              "for",
+              "for_action",
+              "for_action_information",
+              "for_decision",
+              "for_information",
+              "requested_action"
+            ],
+            "replaced_by": [
+              "replaced_by",
+              "replacedby",
+              "revised_to",
+              "revision_to",
+              "succeeded_by",
+              "superseded",
+              "superseded_by"
+            ],
+            "replaces": [
+              "baseline",
+              "is_revision_of",
+              "replaces",
+              "replaces_",
+              "replaces_baseline",
+              "revised_from",
+              "revision_of"
+            ],
+            "source": [
+              "company",
+              "from",
+              "originator",
+              "source",
+              "source_company",
+              "submitted_by"
+            ],
+            "tdoc": [
+              "doc",
+              "doc_number",
+              "document",
+              "document_no",
+              "document_number",
+              "tdoc",
+              "tdoc_no",
+              "tdoc_num",
+              "tdoc_number",
+              "temp_doc",
+              "temporary_doc_number",
+              "temporary_document"
+            ],
+            "title": [
+              "doc_title",
+              "document_title",
+              "name",
+              "title"
+            ],
+            "topic": [
+              "agenda_description",
+              "agenda_item_description",
+              "agenda_topic",
+              "section",
+              "subject",
+              "topic",
+              "topic_title"
+            ],
+            "treated": [
+              "handled",
+              "treated",
+              "treated_status"
+            ],
+            "type": [
+              "doc_type",
+              "document_type",
+              "type"
+            ],
+            "wdrn": [
+              "wdrawn",
+              "wdrn",
+              "withdrawn"
+            ]
+          },
+          "decisions": {
+            "aliases": {
+              "email approval": "email approval",
+              "email-approval": "email approval",
+              "not pursued": "not pursued",
+              "not treated": "not treated",
+              "not-pursued": "not pursued",
+              "not-treated": "not treated",
+              "replied to": "replied to",
+              "replied-to": "replied to"
+            },
+            "canonical": [
+              "not treated",
+              "email approval",
+              "replied to",
+              "not pursued"
+            ]
+          },
+          "excel": {
+            "consecutive_blank_rows": 100,
+            "header_search_rows": 40,
+            "max_rows": 50000,
+            "sheet_title_marker": "tdoc"
+          },
+          "fixed_columns": [
+            "agenda",
+            "topic",
+            "tdoc",
+            "title",
+            "source",
+            "type",
+            "for_action",
+            "avail",
+            "treated",
+            "decision",
+            "wdrn",
+            "replaced_by",
+            "replaces"
+          ],
+          "for_actions": {
+            "aliases": {
+              "agreement": "Agreement",
+              "approval": "Approval",
+              "decision": "Decision",
+              "discussion": "Discussion",
+              "endorsement": "Endorsement",
+              "information": "Information"
+            },
+            "canonical": [
+              "Approval",
+              "Agreement",
+              "Discussion",
+              "Endorsement",
+              "Decision",
+              "Information"
+            ]
+          },
+          "lineage": {
+            "decision": "decision",
+            "replaced_by": "replaced_by",
+            "replaces": "replaces",
+            "withdrawn": "wdrn"
+          },
+          "ls_similarity_margin": 0.1,
+          "ls_similarity_threshold": 0.45,
+          "types": {
+            "aliases": {
+              "agenda": "agenda",
+              "cr": "CR",
+              "discussion": "discussion",
+              "draft cr": "draftCR",
+              "draft tr": "draft TR",
+              "draft ts": "draft TS",
+              "draftcr": "draftCR",
+              "ls in": "LS in",
+              "ls out": "LS out",
+              "other": "other",
+              "pcr": "pCR",
+              "report": "report",
+              "sid new": "SID new",
+              "sid revised": "SID revised",
+              "wid new": "WID new",
+              "wid revised": "WID revised"
+            },
+            "canonical": [
+              "CR",
+              "pCR",
+              "draftCR",
+              "LS in",
+              "LS out",
+              "report",
+              "agenda",
+              "other",
+              "discussion",
+              "draft TS",
+              "draft TR",
+              "SID new",
+              "SID revised",
+              "WID new",
+              "WID revised"
+            ]
+          }
+        },
+        "identity": {
+          "accepted_tags": [
+            "SA3#901",
+            "SA3#902"
+          ],
+          "display_title": "SA3#901 Accepted Tags and Policy Override",
+          "meeting_id": "SA3#901",
+          "tag_match_mode": "first_detected"
+        },
+        "remote": {
+          "agenda_glob": "Agenda_*.htm",
+          "base_path": "/SyntheticMirror/SA3",
+          "drafts": "Inbox/Drafts",
+          "excel": "custom-allocation.xlsx",
+          "inbox": "Inbox"
+        },
+        "tdoc": {
+          "case_insensitive": true,
+          "family": "S3",
+          "separators": {
+            "agenda": {
+              "dash": true,
+              "none": true,
+              "space": true,
+              "underscore": true
+            },
+            "filename_hint": {
+              "dash": true,
+              "none": true,
+              "space": true,
+              "underscore": true
+            },
+            "mail": {
+              "dash": true,
+              "none": true,
+              "space": true,
+              "underscore": true
+            },
+            "manual_link": {
+              "dash": true,
+              "none": true,
+              "space": true,
+              "underscore": true
+            },
+            "workbook": {
+              "dash": true,
+              "none": true,
+              "space": true,
+              "underscore": true
+            }
+          },
+          "serial_digits": 4,
+          "series_prefix": "S3-26",
+          "year_digits": 2
+        }
+      },
+      "normalized_json": {
+        "meeting": {
+          "days": [
+            "2026-11-09",
+            "2026-11-13"
+          ],
+          "hours": {
+            "end": "17:30",
+            "start": "09:00"
+          },
+          "id": "SA3#901",
+          "tdoc_series_prefix": "S3-26",
+          "timezone": "Europe/Prague",
+          "title": "SA3#901 Accepted Tags and Policy Override"
+        },
+        "meeting_tags": [
+          "SA3#901",
+          "SA3#902"
+        ],
+        "paths": {
+          "agenda_glob": "AgendaWithTdocAllocation_*.htm",
+          "drafts": "Inbox/Drafts",
+          "excel": "S3-26_meeting_allocation.xlsx",
+          "inbox": "Inbox"
+        },
+        "policy": {
+          "remote": {
+            "agenda_glob": "Agenda_*.htm",
+            "base_path": "/SyntheticMirror/SA3",
+            "drafts": "Inbox/Drafts",
+            "excel": "custom-allocation.xlsx",
+            "inbox": "Inbox"
+          },
+          "template": "sa3"
+        },
+        "poll": {
+          "auto_sync": true,
+          "backoff_max_s": 900,
+          "idle_interval_s": 600,
+          "jitter": 0.2,
+          "mail_interval_s": 120,
+          "meeting_interval_s": 45
+        },
+        "schema_version": 1,
+        "source": {
+          "base_path": "/SyntheticMirror/SA3",
+          "host": "files.example.invalid",
+          "kind": "remote",
+          "password_env": "GLUE_MIRKO_SYNTHETIC_HTTPS_PASSWORD",
+          "protocol": "https",
+          "tls": "explicit",
+          "username": "synthetic-delegate"
+        },
+        "sync": {
+          "lazy_drafts": true
+        },
+        "tracked_seed": [],
+        "ui": {
+          "bar_color": "#ffffff",
+          "default_mode": "auto",
+          "lineage_views": []
+        }
+      },
+      "public_json": {
+        "meeting": {
+          "days": [
+            "2026-11-09",
+            "2026-11-13"
+          ],
+          "hours": {
+            "end": "17:30",
+            "start": "09:00"
+          },
+          "id": "SA3#901",
+          "tdoc_series_prefix": "S3-26",
+          "timezone": "Europe/Prague",
+          "title": "SA3#901 Accepted Tags and Policy Override"
+        },
+        "meeting_tags": [
+          "SA3#901",
+          "SA3#902"
+        ],
+        "paths": {
+          "agenda_glob": "AgendaWithTdocAllocation_*.htm",
+          "drafts": "Inbox/Drafts",
+          "excel": "S3-26_meeting_allocation.xlsx",
+          "inbox": "Inbox"
+        },
+        "policy": {
+          "remote": {
+            "agenda_glob": "Agenda_*.htm",
+            "base_path": "/SyntheticMirror/SA3",
+            "drafts": "Inbox/Drafts",
+            "excel": "custom-allocation.xlsx",
+            "inbox": "Inbox"
+          },
+          "template": "sa3"
+        },
+        "poll": {
+          "auto_sync": true,
+          "backoff_max_s": 900,
+          "idle_interval_s": 600,
+          "jitter": 0.2,
+          "mail_interval_s": 120,
+          "meeting_interval_s": 45
+        },
+        "schema_version": 1,
+        "source": {
+          "base_path": "/SyntheticMirror/SA3",
+          "host": "files.example.invalid",
+          "kind": "remote",
+          "protocol": "https",
+          "tls": "explicit",
+          "username": "synthetic-delegate"
+        },
+        "sync": {
+          "lazy_drafts": true
+        },
+        "tracked_seed": [],
+        "ui": {
+          "bar_color": "#ffffff",
+          "default_mode": "auto",
+          "lineage_views": []
+        }
+      },
+      "warnings": []
+    },
+    "minimal.json": {
+      "effective_policy": {
+        "agenda": {
+          "certified": true,
+          "column_aliases": {
+            "agenda": [
+              "agenda",
+              "agenda_item",
+              "agenda_no",
+              "agenda_number",
+              "agenda_point",
+              "ai"
+            ],
+            "avail": [
+              "avail",
+              "avail_",
+              "availability",
+              "available"
+            ],
+            "decision": [
+              "conclusion",
+              "decision",
+              "outcome",
+              "result",
+              "status",
+              "tdoc_status"
+            ],
+            "for_action": [
+              "action",
+              "for",
+              "for_action",
+              "for_action_information",
+              "for_decision",
+              "for_information",
+              "requested_action"
+            ],
+            "replaced_by": [
+              "replaced_by",
+              "replacedby",
+              "revised_to",
+              "revision_to",
+              "succeeded_by",
+              "superseded",
+              "superseded_by"
+            ],
+            "replaces": [
+              "baseline",
+              "is_revision_of",
+              "replaces",
+              "replaces_",
+              "replaces_baseline",
+              "revised_from",
+              "revision_of"
+            ],
+            "source": [
+              "company",
+              "from",
+              "originator",
+              "source",
+              "source_company",
+              "submitted_by"
+            ],
+            "tdoc": [
+              "doc",
+              "doc_number",
+              "document",
+              "document_no",
+              "document_number",
+              "tdoc",
+              "tdoc_no",
+              "tdoc_num",
+              "tdoc_number",
+              "temp_doc",
+              "temporary_doc_number",
+              "temporary_document"
+            ],
+            "title": [
+              "doc_title",
+              "document_title",
+              "name",
+              "title"
+            ],
+            "topic": [
+              "agenda_description",
+              "agenda_item_description",
+              "agenda_topic",
+              "section",
+              "subject",
+              "topic",
+              "topic_title"
+            ],
+            "treated": [
+              "handled",
+              "treated",
+              "treated_status"
+            ],
+            "type": [
+              "doc_type",
+              "document_type",
+              "type"
+            ],
+            "wdrn": [
+              "wdrawn",
+              "wdrn",
+              "withdrawn"
+            ]
+          },
+          "decisions": {
+            "aliases": {
+              "email approval": "email approval",
+              "email-approval": "email approval",
+              "not pursued": "not pursued",
+              "not treated": "not treated",
+              "not-pursued": "not pursued",
+              "not-treated": "not treated",
+              "replied to": "replied to",
+              "replied-to": "replied to"
+            },
+            "canonical": [
+              "not treated",
+              "email approval",
+              "replied to",
+              "not pursued"
+            ]
+          },
+          "excel": {
+            "consecutive_blank_rows": 100,
+            "header_search_rows": 40,
+            "max_rows": 50000,
+            "sheet_title_marker": "tdoc"
+          },
+          "fixed_columns": [
+            "agenda",
+            "topic",
+            "tdoc",
+            "title",
+            "source",
+            "type",
+            "for_action",
+            "avail",
+            "treated",
+            "decision",
+            "wdrn",
+            "replaced_by",
+            "replaces"
+          ],
+          "for_actions": {
+            "aliases": {
+              "agreement": "Agreement",
+              "approval": "Approval",
+              "decision": "Decision",
+              "discussion": "Discussion",
+              "endorsement": "Endorsement",
+              "information": "Information"
+            },
+            "canonical": [
+              "Approval",
+              "Agreement",
+              "Discussion",
+              "Endorsement",
+              "Decision",
+              "Information"
+            ]
+          },
+          "lineage": {
+            "decision": "decision",
+            "replaced_by": "replaced_by",
+            "replaces": "replaces",
+            "withdrawn": "wdrn"
+          },
+          "ls_similarity_margin": 0.1,
+          "ls_similarity_threshold": 0.45,
+          "types": {
+            "aliases": {
+              "agenda": "agenda",
+              "cr": "CR",
+              "discussion": "discussion",
+              "draft cr": "draftCR",
+              "draft tr": "draft TR",
+              "draft ts": "draft TS",
+              "draftcr": "draftCR",
+              "ls in": "LS in",
+              "ls out": "LS out",
+              "other": "other",
+              "pcr": "pCR",
+              "report": "report",
+              "sid new": "SID new",
+              "sid revised": "SID revised",
+              "wid new": "WID new",
+              "wid revised": "WID revised"
+            },
+            "canonical": [
+              "CR",
+              "pCR",
+              "draftCR",
+              "LS in",
+              "LS out",
+              "report",
+              "agenda",
+              "other",
+              "discussion",
+              "draft TS",
+              "draft TR",
+              "SID new",
+              "SID revised",
+              "WID new",
+              "WID revised"
+            ]
+          }
+        },
+        "identity": {
+          "accepted_tags": [
+            "SA3#900"
+          ],
+          "display_title": "SA3#900 Synthetic Fictional Meeting",
+          "meeting_id": "SA3#900",
+          "tag_match_mode": "first_detected"
+        },
+        "remote": {
+          "agenda_glob": "AgendaWithTdocAllocation_*.htm",
+          "base_path": "/Meetings_3GPP_SYNC/SA3",
+          "drafts": "Inbox/Drafts",
+          "excel": "S3-26_meeting_allocation.xlsx",
+          "inbox": "Inbox"
+        },
+        "tdoc": {
+          "case_insensitive": true,
+          "family": "S3",
+          "separators": {
+            "agenda": {
+              "dash": true,
+              "none": true,
+              "space": true,
+              "underscore": true
+            },
+            "filename_hint": {
+              "dash": true,
+              "none": true,
+              "space": true,
+              "underscore": true
+            },
+            "mail": {
+              "dash": true,
+              "none": true,
+              "space": true,
+              "underscore": true
+            },
+            "manual_link": {
+              "dash": true,
+              "none": true,
+              "space": true,
+              "underscore": true
+            },
+            "workbook": {
+              "dash": true,
+              "none": true,
+              "space": true,
+              "underscore": true
+            }
+          },
+          "serial_digits": 4,
+          "series_prefix": "S3-26",
+          "year_digits": 2
+        }
+      },
+      "normalized_json": {
+        "meeting": {
+          "days": [
+            "2026-10-12",
+            "2026-10-16"
+          ],
+          "hours": {
+            "end": "18:00",
+            "start": "09:00"
+          },
+          "id": "SA3#900",
+          "tdoc_series_prefix": "S3-26",
+          "timezone": "Europe/Prague",
+          "title": "SA3#900 Synthetic Fictional Meeting"
+        },
+        "meeting_tags": [
+          "SA3#900"
+        ],
+        "paths": {
+          "agenda_glob": "AgendaWithTdocAllocation_*.htm",
+          "drafts": "Inbox/Drafts",
+          "excel": "S3-26_meeting_allocation.xlsx",
+          "inbox": "Inbox"
+        },
+        "poll": {
+          "auto_sync": true,
+          "backoff_max_s": 900,
+          "idle_interval_s": 600,
+          "jitter": 0.2,
+          "mail_interval_s": 120,
+          "meeting_interval_s": 45
+        },
+        "schema_version": 1,
+        "source": {
+          "base_path": "/Meetings_3GPP_SYNC/SA3",
+          "host": "ftp.example.invalid",
+          "kind": "local",
+          "port": 21,
+          "protocol": "ftp",
+          "tls": "none",
+          "username": "anonymous"
+        },
+        "sync": {
+          "lazy_drafts": true
+        },
+        "tracked_seed": [],
+        "ui": {
+          "bar_color": "#ffffff",
+          "default_mode": "auto",
+          "lineage_views": []
+        }
+      },
+      "public_json": {
+        "meeting": {
+          "days": [
+            "2026-10-12",
+            "2026-10-16"
+          ],
+          "hours": {
+            "end": "18:00",
+            "start": "09:00"
+          },
+          "id": "SA3#900",
+          "tdoc_series_prefix": "S3-26",
+          "timezone": "Europe/Prague",
+          "title": "SA3#900 Synthetic Fictional Meeting"
+        },
+        "meeting_tags": [
+          "SA3#900"
+        ],
+        "paths": {
+          "agenda_glob": "AgendaWithTdocAllocation_*.htm",
+          "drafts": "Inbox/Drafts",
+          "excel": "S3-26_meeting_allocation.xlsx",
+          "inbox": "Inbox"
+        },
+        "poll": {
+          "auto_sync": true,
+          "backoff_max_s": 900,
+          "idle_interval_s": 600,
+          "jitter": 0.2,
+          "mail_interval_s": 120,
+          "meeting_interval_s": 45
+        },
+        "schema_version": 1,
+        "source": {
+          "base_path": "/Meetings_3GPP_SYNC/SA3",
+          "host": "ftp.example.invalid",
+          "kind": "local",
+          "port": 21,
+          "protocol": "ftp",
+          "tls": "none",
+          "username": "anonymous"
+        },
+        "sync": {
+          "lazy_drafts": true
+        },
+        "tracked_seed": [],
+        "ui": {
+          "bar_color": "#ffffff",
+          "default_mode": "auto",
+          "lineage_views": []
+        }
+      },
+      "warnings": []
+    },
+    "unknown_keys.json": {
+      "effective_policy": {
+        "agenda": {
+          "certified": true,
+          "column_aliases": {
+            "agenda": [
+              "agenda",
+              "agenda_item",
+              "agenda_no",
+              "agenda_number",
+              "agenda_point",
+              "ai"
+            ],
+            "avail": [
+              "avail",
+              "avail_",
+              "availability",
+              "available"
+            ],
+            "decision": [
+              "conclusion",
+              "decision",
+              "outcome",
+              "result",
+              "status",
+              "tdoc_status"
+            ],
+            "for_action": [
+              "action",
+              "for",
+              "for_action",
+              "for_action_information",
+              "for_decision",
+              "for_information",
+              "requested_action"
+            ],
+            "replaced_by": [
+              "replaced_by",
+              "replacedby",
+              "revised_to",
+              "revision_to",
+              "succeeded_by",
+              "superseded",
+              "superseded_by"
+            ],
+            "replaces": [
+              "baseline",
+              "is_revision_of",
+              "replaces",
+              "replaces_",
+              "replaces_baseline",
+              "revised_from",
+              "revision_of"
+            ],
+            "source": [
+              "company",
+              "from",
+              "originator",
+              "source",
+              "source_company",
+              "submitted_by"
+            ],
+            "tdoc": [
+              "doc",
+              "doc_number",
+              "document",
+              "document_no",
+              "document_number",
+              "tdoc",
+              "tdoc_no",
+              "tdoc_num",
+              "tdoc_number",
+              "temp_doc",
+              "temporary_doc_number",
+              "temporary_document"
+            ],
+            "title": [
+              "doc_title",
+              "document_title",
+              "name",
+              "title"
+            ],
+            "topic": [
+              "agenda_description",
+              "agenda_item_description",
+              "agenda_topic",
+              "section",
+              "subject",
+              "topic",
+              "topic_title"
+            ],
+            "treated": [
+              "handled",
+              "treated",
+              "treated_status"
+            ],
+            "type": [
+              "doc_type",
+              "document_type",
+              "type"
+            ],
+            "wdrn": [
+              "wdrawn",
+              "wdrn",
+              "withdrawn"
+            ]
+          },
+          "decisions": {
+            "aliases": {
+              "email approval": "email approval",
+              "email-approval": "email approval",
+              "not pursued": "not pursued",
+              "not treated": "not treated",
+              "not-pursued": "not pursued",
+              "not-treated": "not treated",
+              "replied to": "replied to",
+              "replied-to": "replied to"
+            },
+            "canonical": [
+              "not treated",
+              "email approval",
+              "replied to",
+              "not pursued"
+            ]
+          },
+          "excel": {
+            "consecutive_blank_rows": 100,
+            "header_search_rows": 40,
+            "max_rows": 50000,
+            "sheet_title_marker": "tdoc"
+          },
+          "fixed_columns": [
+            "agenda",
+            "topic",
+            "tdoc",
+            "title",
+            "source",
+            "type",
+            "for_action",
+            "avail",
+            "treated",
+            "decision",
+            "wdrn",
+            "replaced_by",
+            "replaces"
+          ],
+          "for_actions": {
+            "aliases": {
+              "agreement": "Agreement",
+              "approval": "Approval",
+              "decision": "Decision",
+              "discussion": "Discussion",
+              "endorsement": "Endorsement",
+              "information": "Information"
+            },
+            "canonical": [
+              "Approval",
+              "Agreement",
+              "Discussion",
+              "Endorsement",
+              "Decision",
+              "Information"
+            ]
+          },
+          "lineage": {
+            "decision": "decision",
+            "replaced_by": "replaced_by",
+            "replaces": "replaces",
+            "withdrawn": "wdrn"
+          },
+          "ls_similarity_margin": 0.1,
+          "ls_similarity_threshold": 0.45,
+          "types": {
+            "aliases": {
+              "agenda": "agenda",
+              "cr": "CR",
+              "discussion": "discussion",
+              "draft cr": "draftCR",
+              "draft tr": "draft TR",
+              "draft ts": "draft TS",
+              "draftcr": "draftCR",
+              "ls in": "LS in",
+              "ls out": "LS out",
+              "other": "other",
+              "pcr": "pCR",
+              "report": "report",
+              "sid new": "SID new",
+              "sid revised": "SID revised",
+              "wid new": "WID new",
+              "wid revised": "WID revised"
+            },
+            "canonical": [
+              "CR",
+              "pCR",
+              "draftCR",
+              "LS in",
+              "LS out",
+              "report",
+              "agenda",
+              "other",
+              "discussion",
+              "draft TS",
+              "draft TR",
+              "SID new",
+              "SID revised",
+              "WID new",
+              "WID revised"
+            ]
+          }
+        },
+        "identity": {
+          "accepted_tags": [
+            "SA3#901"
+          ],
+          "display_title": "SA3#901 Unknown Key Preservation Sample",
+          "meeting_id": "SA3#901",
+          "tag_match_mode": "first_detected"
+        },
+        "remote": {
+          "agenda_glob": "AgendaWithTdocAllocation_*.htm",
+          "base_path": "/Meetings_3GPP_SYNC/SA3",
+          "drafts": "Inbox/Drafts",
+          "excel": "S3-26_meeting_allocation.xlsx",
+          "inbox": "Inbox"
+        },
+        "tdoc": {
+          "case_insensitive": true,
+          "family": "S3",
+          "separators": {
+            "agenda": {
+              "dash": true,
+              "none": true,
+              "space": true,
+              "underscore": true
+            },
+            "filename_hint": {
+              "dash": true,
+              "none": true,
+              "space": true,
+              "underscore": true
+            },
+            "mail": {
+              "dash": true,
+              "none": true,
+              "space": true,
+              "underscore": true
+            },
+            "manual_link": {
+              "dash": true,
+              "none": true,
+              "space": true,
+              "underscore": true
+            },
+            "workbook": {
+              "dash": true,
+              "none": true,
+              "space": true,
+              "underscore": true
+            }
+          },
+          "serial_digits": 4,
+          "series_prefix": "S3-26",
+          "year_digits": 2
+        }
+      },
+      "normalized_json": {
+        "future_top_level": {
+          "nested": [
+            "keep",
+            "verbatim"
+          ]
+        },
+        "meeting": {
+          "days": [
+            "2026-11-09"
+          ],
+          "future_meeting_hint": {
+            "preserve": true
+          },
+          "hours": {
+            "end": "18:00",
+            "start": "09:00"
+          },
+          "id": "SA3#901",
+          "tdoc_series_prefix": "S3-26",
+          "timezone": "Europe/Prague",
+          "title": "SA3#901 Unknown Key Preservation Sample"
+        },
+        "meeting_tags": [
+          "SA3#901"
+        ],
+        "paths": {
+          "agenda_glob": "AgendaWithTdocAllocation_*.htm",
+          "drafts": "Inbox/Drafts",
+          "excel": "S3-26_meeting_allocation.xlsx",
+          "future_path_note": "keep-verbatim",
+          "inbox": "Inbox"
+        },
+        "poll": {
+          "auto_sync": true,
+          "backoff_max_s": 900,
+          "idle_interval_s": 600,
+          "jitter": 0.2,
+          "mail_interval_s": 120,
+          "meeting_interval_s": 45
+        },
+        "schema_version": 1,
+        "source": {
+          "base_path": "/Meetings_3GPP_SYNC/SA3",
+          "future_source_option": "keep-verbatim",
+          "host": "ftp.example.invalid",
+          "kind": "local",
+          "protocol": "ftp",
+          "tls": "none"
+        },
+        "sync": {
+          "lazy_drafts": true
+        },
+        "tracked_seed": [],
+        "ui": {
+          "bar_color": "#ffffff",
+          "default_mode": "auto",
+          "lineage_views": []
+        }
+      },
+      "public_json": {
+        "future_top_level": {
+          "nested": [
+            "keep",
+            "verbatim"
+          ]
+        },
+        "meeting": {
+          "days": [
+            "2026-11-09"
+          ],
+          "future_meeting_hint": {
+            "preserve": true
+          },
+          "hours": {
+            "end": "18:00",
+            "start": "09:00"
+          },
+          "id": "SA3#901",
+          "tdoc_series_prefix": "S3-26",
+          "timezone": "Europe/Prague",
+          "title": "SA3#901 Unknown Key Preservation Sample"
+        },
+        "meeting_tags": [
+          "SA3#901"
+        ],
+        "paths": {
+          "agenda_glob": "AgendaWithTdocAllocation_*.htm",
+          "drafts": "Inbox/Drafts",
+          "excel": "S3-26_meeting_allocation.xlsx",
+          "future_path_note": "keep-verbatim",
+          "inbox": "Inbox"
+        },
+        "poll": {
+          "auto_sync": true,
+          "backoff_max_s": 900,
+          "idle_interval_s": 600,
+          "jitter": 0.2,
+          "mail_interval_s": 120,
+          "meeting_interval_s": 45
+        },
+        "schema_version": 1,
+        "source": {
+          "base_path": "/Meetings_3GPP_SYNC/SA3",
+          "future_source_option": "keep-verbatim",
+          "host": "ftp.example.invalid",
+          "kind": "local",
+          "protocol": "ftp",
+          "tls": "none"
+        },
+        "sync": {
+          "lazy_drafts": true
+        },
+        "tracked_seed": [],
+        "ui": {
+          "bar_color": "#ffffff",
+          "default_mode": "auto",
+          "lineage_views": []
+        }
+      },
+      "warnings": [
+        "future_top_level: unknown key ignored",
+        "meeting.future_meeting_hint: unknown key ignored",
+        "source.future_source_option: unknown key ignored",
+        "paths.future_path_note: unknown key ignored"
+      ]
+    }
+  },
+  "legacy_folder": {
+    "config": {
+      "config_bytes_preserved": true,
+      "effective_policy": {
+        "agenda": {
+          "certified": true,
+          "column_aliases": {
+            "agenda": [
+              "agenda",
+              "agenda_item",
+              "agenda_no",
+              "agenda_number",
+              "agenda_point",
+              "ai"
+            ],
+            "avail": [
+              "avail",
+              "avail_",
+              "availability",
+              "available"
+            ],
+            "decision": [
+              "conclusion",
+              "decision",
+              "outcome",
+              "result",
+              "status",
+              "tdoc_status"
+            ],
+            "for_action": [
+              "action",
+              "for",
+              "for_action",
+              "for_action_information",
+              "for_decision",
+              "for_information",
+              "requested_action"
+            ],
+            "replaced_by": [
+              "replaced_by",
+              "replacedby",
+              "revised_to",
+              "revision_to",
+              "succeeded_by",
+              "superseded",
+              "superseded_by"
+            ],
+            "replaces": [
+              "baseline",
+              "is_revision_of",
+              "replaces",
+              "replaces_",
+              "replaces_baseline",
+              "revised_from",
+              "revision_of"
+            ],
+            "source": [
+              "company",
+              "from",
+              "originator",
+              "source",
+              "source_company",
+              "submitted_by"
+            ],
+            "tdoc": [
+              "doc",
+              "doc_number",
+              "document",
+              "document_no",
+              "document_number",
+              "tdoc",
+              "tdoc_no",
+              "tdoc_num",
+              "tdoc_number",
+              "temp_doc",
+              "temporary_doc_number",
+              "temporary_document"
+            ],
+            "title": [
+              "doc_title",
+              "document_title",
+              "name",
+              "title"
+            ],
+            "topic": [
+              "agenda_description",
+              "agenda_item_description",
+              "agenda_topic",
+              "section",
+              "subject",
+              "topic",
+              "topic_title"
+            ],
+            "treated": [
+              "handled",
+              "treated",
+              "treated_status"
+            ],
+            "type": [
+              "doc_type",
+              "document_type",
+              "type"
+            ],
+            "wdrn": [
+              "wdrawn",
+              "wdrn",
+              "withdrawn"
+            ]
+          },
+          "decisions": {
+            "aliases": {
+              "email approval": "email approval",
+              "email-approval": "email approval",
+              "not pursued": "not pursued",
+              "not treated": "not treated",
+              "not-pursued": "not pursued",
+              "not-treated": "not treated",
+              "replied to": "replied to",
+              "replied-to": "replied to"
+            },
+            "canonical": [
+              "not treated",
+              "email approval",
+              "replied to",
+              "not pursued"
+            ]
+          },
+          "excel": {
+            "consecutive_blank_rows": 100,
+            "header_search_rows": 40,
+            "max_rows": 50000,
+            "sheet_title_marker": "tdoc"
+          },
+          "fixed_columns": [
+            "agenda",
+            "topic",
+            "tdoc",
+            "title",
+            "source",
+            "type",
+            "for_action",
+            "avail",
+            "treated",
+            "decision",
+            "wdrn",
+            "replaced_by",
+            "replaces"
+          ],
+          "for_actions": {
+            "aliases": {
+              "agreement": "Agreement",
+              "approval": "Approval",
+              "decision": "Decision",
+              "discussion": "Discussion",
+              "endorsement": "Endorsement",
+              "information": "Information"
+            },
+            "canonical": [
+              "Approval",
+              "Agreement",
+              "Discussion",
+              "Endorsement",
+              "Decision",
+              "Information"
+            ]
+          },
+          "lineage": {
+            "decision": "decision",
+            "replaced_by": "replaced_by",
+            "replaces": "replaces",
+            "withdrawn": "wdrn"
+          },
+          "ls_similarity_margin": 0.1,
+          "ls_similarity_threshold": 0.45,
+          "types": {
+            "aliases": {
+              "agenda": "agenda",
+              "cr": "CR",
+              "discussion": "discussion",
+              "draft cr": "draftCR",
+              "draft tr": "draft TR",
+              "draft ts": "draft TS",
+              "draftcr": "draftCR",
+              "ls in": "LS in",
+              "ls out": "LS out",
+              "other": "other",
+              "pcr": "pCR",
+              "report": "report",
+              "sid new": "SID new",
+              "sid revised": "SID revised",
+              "wid new": "WID new",
+              "wid revised": "WID revised"
+            },
+            "canonical": [
+              "CR",
+              "pCR",
+              "draftCR",
+              "LS in",
+              "LS out",
+              "report",
+              "agenda",
+              "other",
+              "discussion",
+              "draft TS",
+              "draft TR",
+              "SID new",
+              "SID revised",
+              "WID new",
+              "WID revised"
+            ]
+          }
+        },
+        "identity": {
+          "accepted_tags": [
+            "SA3#900"
+          ],
+          "display_title": "SA3#900 Synthetic Fictional Meeting",
+          "meeting_id": "SA3#900",
+          "tag_match_mode": "first_detected"
+        },
+        "remote": {
+          "agenda_glob": "AgendaWithTdocAllocation_*.htm",
+          "base_path": "/Meetings_3GPP_SYNC/SA3",
+          "drafts": "Inbox/Drafts",
+          "excel": "S3-26_meeting_allocation.xlsx",
+          "inbox": "Inbox"
+        },
+        "tdoc": {
+          "case_insensitive": true,
+          "family": "S3",
+          "separators": {
+            "agenda": {
+              "dash": true,
+              "none": true,
+              "space": true,
+              "underscore": true
+            },
+            "filename_hint": {
+              "dash": true,
+              "none": true,
+              "space": true,
+              "underscore": true
+            },
+            "mail": {
+              "dash": true,
+              "none": true,
+              "space": true,
+              "underscore": true
+            },
+            "manual_link": {
+              "dash": true,
+              "none": true,
+              "space": true,
+              "underscore": true
+            },
+            "workbook": {
+              "dash": true,
+              "none": true,
+              "space": true,
+              "underscore": true
+            }
+          },
+          "serial_digits": 4,
+          "series_prefix": "S3-26",
+          "year_digits": 2
+        }
+      },
+      "file": "configs/minimal.json",
+      "meeting_tags_synthesized": [
+        "SA3#900"
+      ]
+    },
+    "database": {
+      "after": {
+        "foreign_key_violations": 0,
+        "integrity_check": "ok",
+        "rows": {
+          "artifact": [
+            {
+              "blob_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "endpoint_id": "ftp://ftp.example.invalid:21/Meetings_3GPP_SYNC/SA3",
+              "filename": "agenda_synthetic.htm",
+              "first_seen_at": "2026-10-16T10:00:00.000000Z",
+              "id": 1,
+              "is_ephemeral": 0,
+              "kind": "agenda",
+              "last_seen_at": "2026-10-16T10:00:00.000000Z",
+              "logical_path": "Inbox/agenda_synthetic.htm",
+              "raw_meta": null,
+              "remote_mtime": "2026-10-16T11:00:00.000Z",
+              "remote_size": 123,
+              "source_kind": "ftp",
+              "status": "present",
+              "tdoc_number": null
+            },
+            {
+              "blob_hash": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "endpoint_id": "ftp://ftp.example.invalid:21/Meetings_3GPP_SYNC/SA3",
+              "filename": "draft_S3-269001-r1.docx",
+              "first_seen_at": "2026-10-16T10:00:00.000000Z",
+              "id": 2,
+              "is_ephemeral": 0,
+              "kind": "working_draft",
+              "last_seen_at": "2026-10-16T10:00:00.000000Z",
+              "logical_path": "Inbox/Drafts/draft_S3-269001-r1.docx",
+              "raw_meta": null,
+              "remote_mtime": "2026-10-16T11:30:00.000Z",
+              "remote_size": 456,
+              "source_kind": "ftp",
+              "status": "present",
+              "tdoc_number": null
+            }
+          ],
+          "artifact_observation": [
+            {
+              "artifact_id": 1,
+              "blob_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "change_kind": "added",
+              "id": 1,
+              "observed_at": "2026-10-16T12:00:00.000Z",
+              "remote_mtime": null,
+              "remote_size": 123
+            }
+          ],
+          "assertion": [
+            {
+              "active": 1,
+              "confidence": 1.0,
+              "detail": "Synthetic lineage edge",
+              "id": 1,
+              "muted": 0,
+              "object_kind": "tdoc",
+              "object_ref": "S3-269001",
+              "observed_at": "2026-10-16T12:00:00.000Z",
+              "predicate": "revision_of",
+              "source": "agenda",
+              "source_ref": "agenda_synthetic.htm",
+              "subject_kind": "tdoc",
+              "subject_ref": "S3-269002",
+              "superseded_by": null,
+              "value": null,
+              "verified": 1
+            }
+          ],
+          "blob": [
+            {
+              "created_at": "2026-10-16T10:00:00.000000Z",
+              "hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "size": 123
+            },
+            {
+              "created_at": "2026-10-16T10:00:00.000000Z",
+              "hash": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "size": 456
+            }
+          ],
+          "conflict": [
+            {
+              "assertion_ids": "1",
+              "created_at": "2026-10-16T12:01:00.000Z",
+              "id": 1,
+              "predicate": "revision_of",
+              "resolution": null,
+              "resolved_at": null,
+              "status": "open",
+              "subject_ref": "S3-269002"
+            }
+          ],
+          "email": [
+            {
+              "agenda_item": null,
+              "body_blob_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "cc_addrs": null,
+              "date_utc": "2026-10-12T09:00:00.000000Z",
+              "from_addr": "Alice Example <alice@test.invalid>",
+              "id": 1,
+              "inference": "{\"synthetic\":true}",
+              "ingested_at": "2026-10-16T12:00:00.000Z",
+              "meeting_id": "SA3#900",
+              "message_id": "msg-sa3-900-001@mail.example.invalid",
+              "raw_blob_hash": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "subject": "[SA3#900][S3-269001] Draft CR on fictional API",
+              "thread_id": 1,
+              "to_addrs": "SA3 Delegates <delegates@example.invalid>"
+            }
+          ],
+          "email_fts": [
+            {
+              "body": "Synthetic fictional email body about S3-269002",
+              "message_id": "msg-sa3-900-001@mail.example.invalid"
+            }
+          ],
+          "email_mention": [
+            {
+              "confidence": 0.9,
+              "email_id": 1,
+              "scope": "subject",
+              "tdoc_number": "S3-269001"
+            }
+          ],
+          "hidden_node": [
+            {
+              "hidden_at": "2026-10-16T12:04:00.000Z",
+              "target_kind": "tdoc",
+              "target_ref": "S3-269002"
+            }
+          ],
+          "ingest_run": [
+            {
+              "content_hash": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+              "endpoint_id": "ftp://ftp.example.invalid:21/Meetings_3GPP_SYNC/SA3",
+              "fetched_at": "2026-10-16T12:00:00.000Z",
+              "id": 1,
+              "kind": "agenda",
+              "path": "/Inbox/agenda_synthetic.htm",
+              "row_count": 22,
+              "status": "ok"
+            }
+          ],
+          "meeting_meta": [
+            {
+              "key": "meeting_id",
+              "value": "SA3#900"
+            },
+            {
+              "key": "title",
+              "value": "SA3#900 Synthetic Fictional Meeting"
+            }
+          ],
+          "node_status": [
+            {
+              "status": "Clarify",
+              "target_kind": "tdoc",
+              "target_ref": "S3-269001",
+              "updated_at": "2026-10-16T12:02:00.000Z"
+            }
+          ],
+          "note": [
+            {
+              "author": "synthetic-operator",
+              "body": "Synthetic clarify note",
+              "created_at": "2026-10-16T12:02:00.000Z",
+              "id": 1,
+              "source": "user",
+              "target_kind": "tdoc",
+              "target_ref": "S3-269001",
+              "updated_at": "2026-10-16T12:02:00.000Z"
+            }
+          ],
+          "notification_seen": [
+            {
+              "ref": "conflict:1",
+              "seen_at": "2026-10-16T12:05:00.000Z"
+            }
+          ],
+          "remote_entry": [
+            {
+              "endpoint_id": "ftp://ftp.example.invalid:21/Meetings_3GPP_SYNC/SA3",
+              "fetch_state": "cached",
+              "first_seen_at": "2026-10-16T10:00:00.000000Z",
+              "last_blob_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "last_seen_at": "2026-10-16T10:00:00.000000Z",
+              "missing_since": null,
+              "mtime": "2026-10-16T11:00:00.000Z",
+              "name": "agenda_synthetic.htm",
+              "path": "/Inbox/",
+              "size": 123
+            }
+          ],
+          "schema_migration": [
+            {
+              "applied_at": "2026-10-16T10:00:01.000000Z",
+              "version": 1
+            },
+            {
+              "applied_at": "2026-10-16T10:00:02.000000Z",
+              "version": 2
+            },
+            {
+              "applied_at": "2026-10-16T10:00:03.000000Z",
+              "version": 3
+            },
+            {
+              "applied_at": "2026-10-16T10:00:04.000000Z",
+              "version": 4
+            },
+            {
+              "applied_at": "2026-10-16T10:00:05.000000Z",
+              "version": 5
+            },
+            {
+              "applied_at": "2026-10-16T10:00:06.000000Z",
+              "version": 6
+            },
+            {
+              "applied_at": "2026-10-16T10:00:07.000000Z",
+              "version": 7
+            }
+          ],
+          "sync_state": [
+            {
+              "endpoint_id": "ftp://ftp.example.invalid:21/Meetings_3GPP_SYNC/SA3",
+              "health": "ok",
+              "last_attempt_at": "2026-10-16T12:00:00.000Z",
+              "last_error": null,
+              "last_success_at": "2026-10-16T12:00:05.000Z",
+              "next_due_at": "2026-10-16T12:10:00.000Z",
+              "source_kind": "ftp"
+            }
+          ],
+          "tdoc": [
+            {
+              "agenda_item": "5.1",
+              "avail": 1,
+              "decision": "revised",
+              "first_seen_at": "2026-10-16T12:00:00.000Z",
+              "for_action": "Approval",
+              "is_provisional": 0,
+              "is_tracked": 1,
+              "last_seen_at": "2026-10-16T12:00:00.000Z",
+              "raw_meta": null,
+              "release": null,
+              "source": "Firma Alpha",
+              "state_source": "agenda",
+              "tdoc_number": "S3-269001",
+              "title": "Baseline CR on fictional interface",
+              "topic": "Synthetic security topics",
+              "treated": 1,
+              "treated_note": "Delegates to check the fictional LS.",
+              "type": "CR",
+              "wi_code": null
+            },
+            {
+              "agenda_item": "5.1",
+              "avail": 1,
+              "decision": "agreed",
+              "first_seen_at": "2026-10-16T12:00:00.000Z",
+              "for_action": "Decision",
+              "is_provisional": 0,
+              "is_tracked": 0,
+              "last_seen_at": "2026-10-16T12:00:00.000Z",
+              "raw_meta": null,
+              "release": null,
+              "source": "Firma Beta",
+              "state_source": "agenda",
+              "tdoc_number": "S3-269002",
+              "title": "Revision CR on fictional interface",
+              "topic": "Synthetic security topics",
+              "treated": 1,
+              "treated_note": null,
+              "type": "CR",
+              "wi_code": null
+            }
+          ],
+          "tdoc_fts": [
+            {
+              "tdoc_number": "S3-269001",
+              "title": "Baseline CR on fictional interface"
+            }
+          ],
+          "thread": [
+            {
+              "id": 1,
+              "normalized_subject": "fictional thread",
+              "root_message_id": "msg-sa3-900-001@mail.example.invalid"
+            }
+          ],
+          "tracked_tdoc": [
+            {
+              "added_at": "2026-10-16T12:00:00.000Z",
+              "added_by": "synthetic-operator",
+              "origin": "manual",
+              "tdoc_number": "S3-269001"
+            }
+          ],
+          "user_action": [
+            {
+              "action": "note.added",
+              "created_at": "2026-10-16T12:03:00.000Z",
+              "detail": "Synthetic action",
+              "id": 1,
+              "target_kind": "tdoc",
+              "target_ref": "S3-269001"
+            }
+          ]
+        },
+        "schema_migration": [
+          [
+            1,
+            "2026-10-16T10:00:01.000000Z"
+          ],
+          [
+            2,
+            "2026-10-16T10:00:02.000000Z"
+          ],
+          [
+            3,
+            "2026-10-16T10:00:03.000000Z"
+          ],
+          [
+            4,
+            "2026-10-16T10:00:04.000000Z"
+          ],
+          [
+            5,
+            "2026-10-16T10:00:05.000000Z"
+          ],
+          [
+            6,
+            "2026-10-16T10:00:06.000000Z"
+          ],
+          [
+            7,
+            "2026-10-16T10:00:07.000000Z"
+          ]
+        ],
+        "table_counts": {
+          "artifact": 2,
+          "artifact_observation": 1,
+          "assertion": 1,
+          "blob": 2,
+          "conflict": 1,
+          "email": 1,
+          "email_fts": 1,
+          "email_mention": 1,
+          "hidden_node": 1,
+          "ingest_run": 1,
+          "meeting_meta": 2,
+          "node_status": 1,
+          "note": 1,
+          "notification_seen": 1,
+          "remote_entry": 1,
+          "schema_migration": 7,
+          "sync_state": 1,
+          "tdoc": 2,
+          "tdoc_fts": 1,
+          "thread": 1,
+          "tracked_tdoc": 1,
+          "user_action": 1
+        },
+        "user_version": 7
+      },
+      "applied_migrations_after_open": [],
+      "before": {
+        "foreign_key_violations": 0,
+        "integrity_check": "ok",
+        "rows": {
+          "artifact": [
+            {
+              "blob_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "endpoint_id": "ftp://ftp.example.invalid:21/Meetings_3GPP_SYNC/SA3",
+              "filename": "agenda_synthetic.htm",
+              "first_seen_at": "2026-10-16T10:00:00.000000Z",
+              "id": 1,
+              "is_ephemeral": 0,
+              "kind": "agenda",
+              "last_seen_at": "2026-10-16T10:00:00.000000Z",
+              "logical_path": "Inbox/agenda_synthetic.htm",
+              "raw_meta": null,
+              "remote_mtime": "2026-10-16T11:00:00.000Z",
+              "remote_size": 123,
+              "source_kind": "ftp",
+              "status": "present",
+              "tdoc_number": null
+            },
+            {
+              "blob_hash": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "endpoint_id": "ftp://ftp.example.invalid:21/Meetings_3GPP_SYNC/SA3",
+              "filename": "draft_S3-269001-r1.docx",
+              "first_seen_at": "2026-10-16T10:00:00.000000Z",
+              "id": 2,
+              "is_ephemeral": 0,
+              "kind": "working_draft",
+              "last_seen_at": "2026-10-16T10:00:00.000000Z",
+              "logical_path": "Inbox/Drafts/draft_S3-269001-r1.docx",
+              "raw_meta": null,
+              "remote_mtime": "2026-10-16T11:30:00.000Z",
+              "remote_size": 456,
+              "source_kind": "ftp",
+              "status": "present",
+              "tdoc_number": null
+            }
+          ],
+          "artifact_observation": [
+            {
+              "artifact_id": 1,
+              "blob_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "change_kind": "added",
+              "id": 1,
+              "observed_at": "2026-10-16T12:00:00.000Z",
+              "remote_mtime": null,
+              "remote_size": 123
+            }
+          ],
+          "assertion": [
+            {
+              "active": 1,
+              "confidence": 1.0,
+              "detail": "Synthetic lineage edge",
+              "id": 1,
+              "muted": 0,
+              "object_kind": "tdoc",
+              "object_ref": "S3-269001",
+              "observed_at": "2026-10-16T12:00:00.000Z",
+              "predicate": "revision_of",
+              "source": "agenda",
+              "source_ref": "agenda_synthetic.htm",
+              "subject_kind": "tdoc",
+              "subject_ref": "S3-269002",
+              "superseded_by": null,
+              "value": null,
+              "verified": 1
+            }
+          ],
+          "blob": [
+            {
+              "created_at": "2026-10-16T10:00:00.000000Z",
+              "hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "size": 123
+            },
+            {
+              "created_at": "2026-10-16T10:00:00.000000Z",
+              "hash": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "size": 456
+            }
+          ],
+          "conflict": [
+            {
+              "assertion_ids": "1",
+              "created_at": "2026-10-16T12:01:00.000Z",
+              "id": 1,
+              "predicate": "revision_of",
+              "resolution": null,
+              "resolved_at": null,
+              "status": "open",
+              "subject_ref": "S3-269002"
+            }
+          ],
+          "email": [
+            {
+              "agenda_item": null,
+              "body_blob_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "cc_addrs": null,
+              "date_utc": "2026-10-12T09:00:00.000000Z",
+              "from_addr": "Alice Example <alice@test.invalid>",
+              "id": 1,
+              "inference": "{\"synthetic\":true}",
+              "ingested_at": "2026-10-16T12:00:00.000Z",
+              "meeting_id": "SA3#900",
+              "message_id": "msg-sa3-900-001@mail.example.invalid",
+              "raw_blob_hash": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "subject": "[SA3#900][S3-269001] Draft CR on fictional API",
+              "thread_id": 1,
+              "to_addrs": "SA3 Delegates <delegates@example.invalid>"
+            }
+          ],
+          "email_fts": [
+            {
+              "body": "Synthetic fictional email body about S3-269002",
+              "message_id": "msg-sa3-900-001@mail.example.invalid"
+            }
+          ],
+          "email_mention": [
+            {
+              "confidence": 0.9,
+              "email_id": 1,
+              "scope": "subject",
+              "tdoc_number": "S3-269001"
+            }
+          ],
+          "hidden_node": [
+            {
+              "hidden_at": "2026-10-16T12:04:00.000Z",
+              "target_kind": "tdoc",
+              "target_ref": "S3-269002"
+            }
+          ],
+          "ingest_run": [
+            {
+              "content_hash": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+              "endpoint_id": "ftp://ftp.example.invalid:21/Meetings_3GPP_SYNC/SA3",
+              "fetched_at": "2026-10-16T12:00:00.000Z",
+              "id": 1,
+              "kind": "agenda",
+              "path": "/Inbox/agenda_synthetic.htm",
+              "row_count": 22,
+              "status": "ok"
+            }
+          ],
+          "meeting_meta": [
+            {
+              "key": "meeting_id",
+              "value": "SA3#900"
+            },
+            {
+              "key": "title",
+              "value": "SA3#900 Synthetic Fictional Meeting"
+            }
+          ],
+          "node_status": [
+            {
+              "status": "Clarify",
+              "target_kind": "tdoc",
+              "target_ref": "S3-269001",
+              "updated_at": "2026-10-16T12:02:00.000Z"
+            }
+          ],
+          "note": [
+            {
+              "author": "synthetic-operator",
+              "body": "Synthetic clarify note",
+              "created_at": "2026-10-16T12:02:00.000Z",
+              "id": 1,
+              "source": "user",
+              "target_kind": "tdoc",
+              "target_ref": "S3-269001",
+              "updated_at": "2026-10-16T12:02:00.000Z"
+            }
+          ],
+          "notification_seen": [
+            {
+              "ref": "conflict:1",
+              "seen_at": "2026-10-16T12:05:00.000Z"
+            }
+          ],
+          "remote_entry": [
+            {
+              "endpoint_id": "ftp://ftp.example.invalid:21/Meetings_3GPP_SYNC/SA3",
+              "fetch_state": "cached",
+              "first_seen_at": "2026-10-16T10:00:00.000000Z",
+              "last_blob_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "last_seen_at": "2026-10-16T10:00:00.000000Z",
+              "missing_since": null,
+              "mtime": "2026-10-16T11:00:00.000Z",
+              "name": "agenda_synthetic.htm",
+              "path": "/Inbox/",
+              "size": 123
+            }
+          ],
+          "schema_migration": [
+            {
+              "applied_at": "2026-10-16T10:00:01.000000Z",
+              "version": 1
+            },
+            {
+              "applied_at": "2026-10-16T10:00:02.000000Z",
+              "version": 2
+            },
+            {
+              "applied_at": "2026-10-16T10:00:03.000000Z",
+              "version": 3
+            },
+            {
+              "applied_at": "2026-10-16T10:00:04.000000Z",
+              "version": 4
+            },
+            {
+              "applied_at": "2026-10-16T10:00:05.000000Z",
+              "version": 5
+            },
+            {
+              "applied_at": "2026-10-16T10:00:06.000000Z",
+              "version": 6
+            },
+            {
+              "applied_at": "2026-10-16T10:00:07.000000Z",
+              "version": 7
+            }
+          ],
+          "sync_state": [
+            {
+              "endpoint_id": "ftp://ftp.example.invalid:21/Meetings_3GPP_SYNC/SA3",
+              "health": "ok",
+              "last_attempt_at": "2026-10-16T12:00:00.000Z",
+              "last_error": null,
+              "last_success_at": "2026-10-16T12:00:05.000Z",
+              "next_due_at": "2026-10-16T12:10:00.000Z",
+              "source_kind": "ftp"
+            }
+          ],
+          "tdoc": [
+            {
+              "agenda_item": "5.1",
+              "avail": 1,
+              "decision": "revised",
+              "first_seen_at": "2026-10-16T12:00:00.000Z",
+              "for_action": "Approval",
+              "is_provisional": 0,
+              "is_tracked": 1,
+              "last_seen_at": "2026-10-16T12:00:00.000Z",
+              "raw_meta": null,
+              "release": null,
+              "source": "Firma Alpha",
+              "state_source": "agenda",
+              "tdoc_number": "S3-269001",
+              "title": "Baseline CR on fictional interface",
+              "topic": "Synthetic security topics",
+              "treated": 1,
+              "treated_note": "Delegates to check the fictional LS.",
+              "type": "CR",
+              "wi_code": null
+            },
+            {
+              "agenda_item": "5.1",
+              "avail": 1,
+              "decision": "agreed",
+              "first_seen_at": "2026-10-16T12:00:00.000Z",
+              "for_action": "Decision",
+              "is_provisional": 0,
+              "is_tracked": 0,
+              "last_seen_at": "2026-10-16T12:00:00.000Z",
+              "raw_meta": null,
+              "release": null,
+              "source": "Firma Beta",
+              "state_source": "agenda",
+              "tdoc_number": "S3-269002",
+              "title": "Revision CR on fictional interface",
+              "topic": "Synthetic security topics",
+              "treated": 1,
+              "treated_note": null,
+              "type": "CR",
+              "wi_code": null
+            }
+          ],
+          "tdoc_fts": [
+            {
+              "tdoc_number": "S3-269001",
+              "title": "Baseline CR on fictional interface"
+            }
+          ],
+          "thread": [
+            {
+              "id": 1,
+              "normalized_subject": "fictional thread",
+              "root_message_id": "msg-sa3-900-001@mail.example.invalid"
+            }
+          ],
+          "tracked_tdoc": [
+            {
+              "added_at": "2026-10-16T12:00:00.000Z",
+              "added_by": "synthetic-operator",
+              "origin": "manual",
+              "tdoc_number": "S3-269001"
+            }
+          ],
+          "user_action": [
+            {
+              "action": "note.added",
+              "created_at": "2026-10-16T12:03:00.000Z",
+              "detail": "Synthetic action",
+              "id": 1,
+              "target_kind": "tdoc",
+              "target_ref": "S3-269001"
+            }
+          ]
+        },
+        "schema_migration": [
+          [
+            1,
+            "2026-10-16T10:00:01.000000Z"
+          ],
+          [
+            2,
+            "2026-10-16T10:00:02.000000Z"
+          ],
+          [
+            3,
+            "2026-10-16T10:00:03.000000Z"
+          ],
+          [
+            4,
+            "2026-10-16T10:00:04.000000Z"
+          ],
+          [
+            5,
+            "2026-10-16T10:00:05.000000Z"
+          ],
+          [
+            6,
+            "2026-10-16T10:00:06.000000Z"
+          ],
+          [
+            7,
+            "2026-10-16T10:00:07.000000Z"
+          ]
+        ],
+        "table_counts": {
+          "artifact": 2,
+          "artifact_observation": 1,
+          "assertion": 1,
+          "blob": 2,
+          "conflict": 1,
+          "email": 1,
+          "email_fts": 1,
+          "email_mention": 1,
+          "hidden_node": 1,
+          "ingest_run": 1,
+          "meeting_meta": 2,
+          "node_status": 1,
+          "note": 1,
+          "notification_seen": 1,
+          "remote_entry": 1,
+          "schema_migration": 7,
+          "sync_state": 1,
+          "tdoc": 2,
+          "tdoc_fts": 1,
+          "thread": 1,
+          "tracked_tdoc": 1,
+          "user_action": 1
+        },
+        "user_version": 0
+      },
+      "data_rows_unchanged": true,
+      "migration_rows_unchanged": true,
+      "schema_tables_after": [
+        "artifact",
+        "artifact_observation",
+        "assertion",
+        "blob",
+        "conflict",
+        "email",
+        "email_mention",
+        "hidden_node",
+        "ingest_run",
+        "meeting_meta",
+        "node_status",
+        "note",
+        "notification_seen",
+        "remote_entry",
+        "sync_state",
+        "tdoc",
+        "thread",
+        "tracked_tdoc",
+        "user_action"
+      ],
+      "schema_tables_before": [
+        "artifact",
+        "artifact_observation",
+        "assertion",
+        "blob",
+        "conflict",
+        "email",
+        "email_mention",
+        "hidden_node",
+        "ingest_run",
+        "meeting_meta",
+        "node_status",
+        "note",
+        "notification_seen",
+        "remote_entry",
+        "sync_state",
+        "tdoc",
+        "thread",
+        "tracked_tdoc",
+        "user_action"
+      ]
+    },
+    "export_markdown": "# SA3#900 Synthetic Fictional Meeting\n\n- Meeting: `SA3#900`\n- Generated: 2026-10-16T12:00:00Z\n- Endpoint: `ftp://ftp.example.invalid:21/Meetings_3GPP_SYNC/SA3`\n- Last sync: 2026-10-16T12:00:05.000Z\n- Counts: 1 TDocs (tracked only), 1 tracked, 1 lineage edges\n\n## Summary\n\n| TDoc | Agenda | Type | State | Source | Notes | Tracked |\n|---|---|---|---|---|---|---|\n| S3-269001 | 5.1 | CR | revised | Firma Alpha | 1 | yes |\n\n## Lineage\n\n```mermaid\ngraph LR\n  T_S3_269001[\"S3-269001<br/>Baseline CR on fictional interface\"]\n  T_S3_269002[\"S3-269002<br/>Revision CR on fictional interface\"]\n  T_S3_269002 -->|revision_of| T_S3_269001\n```\n\n## S3-269001\n\n**Baseline CR on fictional interface**\n\n- Agenda: 5.1\n- Type: CR\n- State: revised\n- Status: Clarify\n- Source: Firma Alpha\n- For: Approval\n- Release / WI:  / \n- Meeting note: Delegates to check the fictional LS.\n\n### Timeline\n\n- 2026-10-12T09:00:00.000000Z · email: [SA3#900][S3-269001] Draft CR on fictional API — Alice Example <alice@test.invalid> (scope=subject, confidence=0.9)\n- 2026-10-16T12:00:00.000Z · discovered: S3-269001 first seen\n- 2026-10-16T12:02:00.000Z · note: Note — Synthetic clarify note\n\n### Artifacts\n\n_No cached artifacts._\n\n### Notes\n\n- Synthetic clarify note\n",
+    "fixture": {
+      "config": "fixtures/mirko/configs/minimal.json",
+      "database": "SyntheticMeetingDb seed (S6-05 support) upgraded/rewritten to legacy v7 metadata: user_version=0, schema_migration rows 1..=7 with fixed applied_at, deterministic endpoint/timestamp normalization"
+    },
+    "read_models": {
+      "lineage_active": {
+        "edges": [
+          {
+            "active": true,
+            "assertion_id": 1,
+            "assertion_source": "agenda",
+            "confidence": 1.0,
+            "detail": "Synthetic lineage edge",
+            "emails": [
+              {
+                "agenda_item": null,
+                "cc_addrs": null,
+                "date_utc": "2026-10-12T09:00:00.000000Z",
+                "from_addr": "Alice Example <alice@test.invalid>",
+                "id": 1,
+                "inference": {
+                  "synthetic": true
+                },
+                "ingested_at": "2026-10-16T12:00:00.000Z",
+                "meeting_id": "SA3#900",
+                "message_id": "msg-sa3-900-001@mail.example.invalid",
+                "subject": "[SA3#900][S3-269001] Draft CR on fictional API",
+                "thread_id": 1,
+                "to_addrs": "SA3 Delegates <delegates@example.invalid>"
+              }
+            ],
+            "kind": "revision_of",
+            "muted": false,
+            "observed_at": "2026-10-16T12:00:00.000Z",
+            "source": "S3-269002",
+            "source_ref": "agenda_synthetic.htm",
+            "target": "S3-269001",
+            "verified": true
+          }
+        ],
+        "nodes": [
+          {
+            "agenda_item": "5.1",
+            "artifact_id": null,
+            "attached_to": null,
+            "decision": "revised",
+            "first_seen_at": "2026-10-16T12:00:00.000Z",
+            "is_hidden": false,
+            "is_provisional": false,
+            "is_tracked": true,
+            "logical_path": null,
+            "node_kind": "tdoc",
+            "node_status": "Clarify",
+            "notes_count": 1,
+            "remote_mtime": null,
+            "source": "Firma Alpha",
+            "state_source": "agenda",
+            "status": null,
+            "tdoc_number": "S3-269001",
+            "title": "Baseline CR on fictional interface",
+            "topic": "Synthetic security topics",
+            "type": "CR"
+          },
+          {
+            "agenda_item": "5.1",
+            "artifact_id": null,
+            "attached_to": null,
+            "decision": "agreed",
+            "first_seen_at": "2026-10-16T12:00:00.000Z",
+            "is_hidden": true,
+            "is_provisional": false,
+            "is_tracked": false,
+            "logical_path": null,
+            "node_kind": "tdoc",
+            "node_status": null,
+            "notes_count": 0,
+            "remote_mtime": null,
+            "source": "Firma Beta",
+            "state_source": "agenda",
+            "status": null,
+            "tdoc_number": "S3-269002",
+            "title": "Revision CR on fictional interface",
+            "topic": "Synthetic security topics",
+            "type": "CR"
+          }
+        ]
+      },
+      "lineage_include_inactive": {
+        "edges": [
+          {
+            "active": true,
+            "assertion_id": 1,
+            "assertion_source": "agenda",
+            "confidence": 1.0,
+            "detail": "Synthetic lineage edge",
+            "emails": [
+              {
+                "agenda_item": null,
+                "cc_addrs": null,
+                "date_utc": "2026-10-12T09:00:00.000000Z",
+                "from_addr": "Alice Example <alice@test.invalid>",
+                "id": 1,
+                "inference": {
+                  "synthetic": true
+                },
+                "ingested_at": "2026-10-16T12:00:00.000Z",
+                "meeting_id": "SA3#900",
+                "message_id": "msg-sa3-900-001@mail.example.invalid",
+                "subject": "[SA3#900][S3-269001] Draft CR on fictional API",
+                "thread_id": 1,
+                "to_addrs": "SA3 Delegates <delegates@example.invalid>"
+              }
+            ],
+            "kind": "revision_of",
+            "muted": false,
+            "observed_at": "2026-10-16T12:00:00.000Z",
+            "source": "S3-269002",
+            "source_ref": "agenda_synthetic.htm",
+            "target": "S3-269001",
+            "verified": true
+          }
+        ],
+        "nodes": [
+          {
+            "agenda_item": "5.1",
+            "artifact_id": null,
+            "attached_to": null,
+            "decision": "revised",
+            "first_seen_at": "2026-10-16T12:00:00.000Z",
+            "is_hidden": false,
+            "is_provisional": false,
+            "is_tracked": true,
+            "logical_path": null,
+            "node_kind": "tdoc",
+            "node_status": "Clarify",
+            "notes_count": 1,
+            "remote_mtime": null,
+            "source": "Firma Alpha",
+            "state_source": "agenda",
+            "status": null,
+            "tdoc_number": "S3-269001",
+            "title": "Baseline CR on fictional interface",
+            "topic": "Synthetic security topics",
+            "type": "CR"
+          },
+          {
+            "agenda_item": "5.1",
+            "artifact_id": null,
+            "attached_to": null,
+            "decision": "agreed",
+            "first_seen_at": "2026-10-16T12:00:00.000Z",
+            "is_hidden": true,
+            "is_provisional": false,
+            "is_tracked": false,
+            "logical_path": null,
+            "node_kind": "tdoc",
+            "node_status": null,
+            "notes_count": 0,
+            "remote_mtime": null,
+            "source": "Firma Beta",
+            "state_source": "agenda",
+            "status": null,
+            "tdoc_number": "S3-269002",
+            "title": "Revision CR on fictional interface",
+            "topic": "Synthetic security topics",
+            "type": "CR"
+          }
+        ]
+      },
+      "mail": [
+        {
+          "agenda_item": null,
+          "cc_addrs": null,
+          "date_utc": "2026-10-12T09:00:00.000000Z",
+          "from_addr": "Alice Example <alice@test.invalid>",
+          "id": 1,
+          "inference": {
+            "synthetic": true
+          },
+          "ingested_at": "2026-10-16T12:00:00.000Z",
+          "meeting_id": "SA3#900",
+          "message_id": "msg-sa3-900-001@mail.example.invalid",
+          "subject": "[SA3#900][S3-269001] Draft CR on fictional API",
+          "thread_id": 1,
+          "to_addrs": "SA3 Delegates <delegates@example.invalid>"
+        }
+      ],
+      "sync_status": {
+        "artifacts": {
+          "failed": 0,
+          "missing": 0,
+          "other": 0,
+          "pending": 0,
+          "present": 2,
+          "total": 2
+        },
+        "counts": {
+          "artifacts": 2,
+          "emails": 1,
+          "open_conflicts": 1,
+          "tdocs": 2
+        },
+        "endpoint": "ftp://ftp.example.invalid:21/Meetings_3GPP_SYNC/SA3",
+        "endpoint_id": "ftp://ftp.example.invalid:21/Meetings_3GPP_SYNC/SA3",
+        "health": "ok",
+        "interval_s": 45,
+        "last_attempt_at": "2026-10-16T12:00:00.000Z",
+        "last_error": null,
+        "last_success_at": "2026-10-16T12:00:05.000Z",
+        "mail": {
+          "emails": 1,
+          "last_ingested_at": "2026-10-16T12:00:00.000Z",
+          "latest_email_date": "2026-10-12T09:00:00.000000Z",
+          "mentions": 1,
+          "threads": 1,
+          "with_agenda_item": 0
+        },
+        "mode": "meeting",
+        "next_due_at": "2026-10-16T12:10:00.000Z",
+        "refresh": {
+          "agenda": null,
+          "drafts": null,
+          "inbox": null,
+          "mail": "2026-10-16T12:00:00.000Z"
+        },
+        "remote_entries": {
+          "cached": 1,
+          "missing": 0,
+          "other": 0,
+          "pending": 0,
+          "total": 1
+        },
+        "server_time": "2026-10-16T12:00:00.000000Z",
+        "source_kind": "ftp",
+        "stale": false,
+        "states": [
+          {
+            "endpoint_id": "ftp://ftp.example.invalid:21/Meetings_3GPP_SYNC/SA3",
+            "health": "ok",
+            "last_attempt_at": "2026-10-16T12:00:00.000Z",
+            "last_error": null,
+            "last_success_at": "2026-10-16T12:00:05.000Z",
+            "next_due_at": "2026-10-16T12:10:00.000Z",
+            "source_kind": "ftp"
+          }
+        ]
+      },
+      "tdoc_detail_S3-269001": {
+        "agenda_item": "5.1",
+        "artifact_count": 0,
+        "artifacts": [],
+        "assertions": [],
+        "avail": true,
+        "decision": "revised",
+        "emails": [
+          {
+            "agenda_item": null,
+            "cc_addrs": null,
+            "date_utc": "2026-10-12T09:00:00.000000Z",
+            "from_addr": "Alice Example <alice@test.invalid>",
+            "id": 1,
+            "inference": {
+              "synthetic": true
+            },
+            "ingested_at": "2026-10-16T12:00:00.000Z",
+            "meeting_id": "SA3#900",
+            "message_id": "msg-sa3-900-001@mail.example.invalid",
+            "subject": "[SA3#900][S3-269001] Draft CR on fictional API",
+            "thread_id": 1,
+            "to_addrs": "SA3 Delegates <delegates@example.invalid>"
+          }
+        ],
+        "first_seen_at": "2026-10-16T12:00:00.000Z",
+        "for_action": "Approval",
+        "has_conflict": false,
+        "is_hidden": false,
+        "is_provisional": false,
+        "is_tracked": true,
+        "last_seen_at": "2026-10-16T12:00:00.000Z",
+        "mention_count": 1,
+        "merged_from": [],
+        "node_status": "Clarify",
+        "notes": [
+          {
+            "author": "synthetic-operator",
+            "body": "Synthetic clarify note",
+            "created_at": "2026-10-16T12:02:00.000Z",
+            "id": 1,
+            "source": "user",
+            "target_kind": "tdoc",
+            "target_ref": "S3-269001",
+            "updated_at": "2026-10-16T12:02:00.000Z"
+          }
+        ],
+        "notes_count": 1,
+        "raw_meta": null,
+        "release": null,
+        "source": "Firma Alpha",
+        "state_source": "agenda",
+        "tdoc_number": "S3-269001",
+        "title": "Baseline CR on fictional interface",
+        "topic": "Synthetic security topics",
+        "treated": true,
+        "treated_note": "Delegates to check the fictional LS.",
+        "type": "CR",
+        "wi_code": null
+      },
+      "tdocs": [
+        {
+          "agenda_item": "5.1",
+          "artifact_count": 0,
+          "avail": true,
+          "decision": "revised",
+          "first_seen_at": "2026-10-16T12:00:00.000Z",
+          "for_action": "Approval",
+          "has_conflict": false,
+          "is_provisional": false,
+          "is_tracked": true,
+          "last_seen_at": "2026-10-16T12:00:00.000Z",
+          "mention_count": 1,
+          "notes_count": 1,
+          "release": null,
+          "source": "Firma Alpha",
+          "state_source": "agenda",
+          "tdoc_number": "S3-269001",
+          "title": "Baseline CR on fictional interface",
+          "topic": "Synthetic security topics",
+          "treated": true,
+          "treated_note": "Delegates to check the fictional LS.",
+          "type": "CR",
+          "wi_code": null
+        },
+        {
+          "agenda_item": "5.1",
+          "artifact_count": 0,
+          "avail": true,
+          "decision": "agreed",
+          "first_seen_at": "2026-10-16T12:00:00.000Z",
+          "for_action": "Decision",
+          "has_conflict": true,
+          "is_provisional": false,
+          "is_tracked": false,
+          "last_seen_at": "2026-10-16T12:00:00.000Z",
+          "mention_count": 0,
+          "notes_count": 0,
+          "release": null,
+          "source": "Firma Beta",
+          "state_source": "agenda",
+          "tdoc_number": "S3-269002",
+          "title": "Revision CR on fictional interface",
+          "topic": "Synthetic security topics",
+          "treated": true,
+          "treated_note": null,
+          "type": "CR",
+          "wi_code": null
+        }
+      ],
+      "timeline_S3-269001": [
+        {
+          "artifact_id": null,
+          "detail": "Alice Example <alice@test.invalid> (scope=subject, confidence=0.9)",
+          "email_id": 1,
+          "ephemeral": false,
+          "kind": "email",
+          "occurred_at": "2026-10-12T09:00:00.000000Z",
+          "sequence": 0,
+          "source": "email",
+          "title": "[SA3#900][S3-269001] Draft CR on fictional API"
+        },
+        {
+          "artifact_id": null,
+          "detail": null,
+          "email_id": null,
+          "ephemeral": false,
+          "kind": "discovered",
+          "occurred_at": "2026-10-16T12:00:00.000Z",
+          "sequence": 1,
+          "source": "agenda",
+          "title": "S3-269001 first seen"
+        },
+        {
+          "artifact_id": null,
+          "detail": "Synthetic clarify note",
+          "email_id": null,
+          "ephemeral": false,
+          "kind": "note",
+          "occurred_at": "2026-10-16T12:02:00.000Z",
+          "sequence": 2,
+          "source": "user",
+          "title": "Note"
+        }
+      ]
+    }
+  },
+  "normalization": [
+    "schema_migration.applied_at fixed for the synthetic legacy DB fixture; user_version deliberately reset to 0 to exercise legacy adoption reconciliation",
+    "blob/remote_entry/artifact/ingest_run default or seeded endpoint/timestamp values normalized to the synthetic fixture constants",
+    "meeting.json files preserve unknown keys; legacy single-string lineage filters normalize to arrays; public JSON redacts source.password and source.password_env while normalized/persisted JSON retains them",
+    "no temporary directory paths, wall-clock timestamps or process identifiers are stored"
+  ],
+  "provenance": "Synthetic legacy v1 configs and synthetic v7 Mirko DB replay for S6-35; no legacy state, real meeting folder, login-gated content or private data.",
+  "schema_version": 1,
+  "synthetic": true
+}
