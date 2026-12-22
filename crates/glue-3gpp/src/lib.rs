@@ -3,6 +3,7 @@
 //! tolerant workbook reading and generic source splitting.
 
 pub mod catalog;
+pub mod downloader;
 pub mod filename;
 pub mod release;
 pub mod spec_ref;
