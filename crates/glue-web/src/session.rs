@@ -158,6 +158,7 @@ pub(crate) fn session_routes() -> Router<AppState> {
         .route("/api/artifacts/{artifact_id}", get(api_artifact_stream))
         .route("/api/artifacts/{artifact_id}/open", get(api_artifact_open))
         .route("/api/events", get(api_events))
+        .merge(crate::session_api::session_api_routes())
         .layer(DefaultBodyLimit::max(DEFAULT_MAX_UPLOAD_BYTES as usize))
 }
 
