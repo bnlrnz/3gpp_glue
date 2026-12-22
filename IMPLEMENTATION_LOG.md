@@ -442,8 +442,8 @@ for their specific Phase 6 prerequisites.
 | S7-24 | `glue meeting mail ...` CLI (sources/reload/scan/prune) | Phase 7 / S7-19, S7-18 | glue-cli | I-MAIL, I-SUPERVISOR | done (integrated 92edef8; task commit 6dba6da; 6 mail CLI tests; fmt/test/clippy pass) |
 | S7-25 | Shared/prefix-aware OpenAPI for Mirko sessions + SA3/MCP verification | Phase 7 / S6-30, S5-11, S7-12/13 | glue-web::openapi + session routes | I-OPENAPI, I-MIRKO | assigned (worktree /tmp/opencode/wt-s7-25, branch task/S7-25) |
 | S7-26 | NixOS supervisor/hub config/hardening/session survival + flake checks | Phase 7 / S7-01/11/19 | nix/module.nix, flake.nix | M-nix, I-SUPERVISOR | done (integrated a525851; task commit 7a8c20e; offline flake/module-eval/nixfmt pass) |
-| S7-27 | Process/integration tests: supervisor lifecycle + gateway/auth | Phase 7 / S7-06/08/11/12/13/23, S6-29 | glue-cli/tests + support | I-SUPERVISOR, I-GATEWAY, I-AUTH | assigned (worktree /tmp/opencode/wt-s7-27, branch task/S7-27) |
-| S7-28 | Integration tests: shared mail sources/reload/backfill/migration | Phase 7 / S7-15/17/18/19/21, S6-19, S7-27 | glue-cli/tests + fixtures | I-MAIL, G-MAIL | pending |
+| S7-27 | Process/integration tests: supervisor lifecycle + gateway/auth | Phase 7 / S7-06/08/11/12/13/23, S6-29 | glue-cli/tests + support | I-SUPERVISOR, I-GATEWAY, I-AUTH | done (integrated 6116bf1; task commit 01358a1; 3 process tests; fmt/test/clippy pass; SSE gateway fix cf3db85) |
+| S7-28 | Integration tests: shared mail sources/reload/backfill/migration | Phase 7 / S7-15/17/18/19/21, S6-19, S7-27 | glue-cli/tests + fixtures | I-MAIL, G-MAIL | assigned (worktree /tmp/opencode/wt-s7-28, branch task/S7-28) |
 | S7-29 | Phase 7 goldens + parity docs/manual-verification notes | Phase 7 / S7-02/15/17/21/28 | fixtures/mirko/phase7, docs/parity/MIRKO.md | G-MAIL, G-MIRKO, I-MAIL | pending |
 | S7-30 | Multi-session memory benchmark (supervisor/gateway/mail/session RSS) | Phase 7 / S7-11/17/21 | tests/meetings_memory_bench.rs, docs | B | done (integrated 0063749; task commit b2ee26c; 2 bench tests; release peak 9.63 MiB; fmt/test/clippy pass) |
 | S7-GATE | Phase 7 exit gate | Phase 7 / all above | verification only | fmt, clippy, tests, TS, offline Nix, integration/bench | pending |
@@ -1233,6 +1233,17 @@ production migration/cutover/archival work.
   and trigger in Settings tab, prefix-aware redirects/CSRF/auth, client
   unavailable degradation; 3 glue-meetings + 6 glue-web tests; fmt/test/
   clippy pass. S7-25 assigned in parallel with still-running S7-27.
+- S7-27 (6116bf1, task commit 01358a1): glue-cli supervisor serve runtime
+  loop wiring (startup reconcile_startup + periodic supervise_once via
+  spawn_blocking + clean shutdown), real process tests in
+  `tests/supervisor_process.rs` + reusable support fixture covering
+  create/auto_start/generated config/0600, gateway/login/CSRF/path cookie/
+  prefix UI, credential reset invalidation, lifecycle stop/start/restart/
+  delete/purge, crash backoff/restart, supervisor SIGTERM restart adoption,
+  process-group cleanup; 3 tests passed repeatedly; fmt/test/clippy pass.
+  Gateway SSE regression found and fixed in cf3db85 (keep upstream write half
+  open for streaming response; real axum/hyper SSE regression test added).
+  S7-28 assigned in parallel with still-running S7-25.
 - S7-21 (2e3a9e4, task commit 13aea55): session central mail consumer:
   `mail::consumer` CentralMailClient trait + bounded Unix HTTP client,
   CentralMailConsumer source selection/first-vs-any tag queries/per-tag
