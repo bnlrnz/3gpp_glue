@@ -7,6 +7,7 @@
 //! path resolution live in [`schema`], [`db`], [`snapshots`] and [`settings`].
 
 pub mod db;
+pub mod fetch;
 pub mod render;
 pub mod resolve;
 pub mod sa3;

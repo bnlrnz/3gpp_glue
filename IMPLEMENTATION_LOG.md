@@ -220,9 +220,9 @@ sidecar helpers) and `glue-core::sidecar`.
 | --- | --- | --- | --- | --- | --- |
 | P4-01 | Shared tolerant `.xlsx` workbook reader (`calamine`) | Phase 4 / P3-GATE | glue-3gpp::workbook + tests/fixtures | P, G-STATS/G-SA3 | done (integrated 3fbee97; task commit 64a89d4; 5 workbook tests; fmt/test/clippy pass) |
 | P4-02 | Stats canonical DB schema/migrations, snapshots/fetch log helpers, settings/paths | Phase 4 / P3-GATE | glue-stats::{db,schema,snapshots,settings}, glue-core config if needed | G-STATS, I-ARTIFACT | done (integrated 2db39d9; task commit 21401c8; 21 new Stats tests; fmt/test/clippy pass) |
-| P4-03 | Stats policy assets + resolution pipeline (country policy, v0/v1, review workflow) | Phase 4 / P4-02 | glue-stats::{policy,resolve} + assets + tests | P, G-STATS | pending |
+| P4-03 | Stats policy assets + resolution pipeline (country policy, v0/v1, review workflow) | Phase 4 / P4-02 | glue-stats::{policy,resolve} + assets + tests | P, G-STATS | assigned (worktree /tmp/opencode/glue-p4-03, branch p4-03) |
 | P4-04 | Stats source splitting/classification bridge (`split_sources`, institution/company key) | Phase 4 / P4-03 | glue-stats::resolve::source_bridge + tests | P, G-STATS | pending |
-| P4-05 | Portal client/pagination + immutable snapshots/fetch log (offline fakes) | Phase 4 / P4-02 | glue-stats::fetch + tests | G-STATS, M-network | pending |
+| P4-05 | Portal client/pagination + immutable snapshots/fetch log (offline fakes) | Phase 4 / P4-02 | glue-stats::fetch + tests | G-STATS, M-network | assigned (worktree /tmp/opencode/glue-p4-05, branch p4-05) |
 | P4-06 | Stats normalize/ingest snapshots -> canonical facts tables + atomic rebuild | Phase 4 / P4-02, P4-03 | glue-stats::ingest + tests | G-STATS | pending |
 | P4-07 | SA3 registry/selectors/workbook metrics incl uniform clean delegate/coop | Phase 4 / P4-01 | glue-stats::sa3::{meetings,selectors,metrics} + tests | P, G-STATS-EXPECTED-CHANGE | pending |
 | P4-08 | Renderer extensions: overlay positive series, per-frame order/scale, options, legacy sidecar builder | Phase 4 / S2-12 | glue-stats::render + tests | G-STATS | pending |
