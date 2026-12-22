@@ -423,8 +423,8 @@ for their specific Phase 6 prerequisites.
 | S7-05 | Dynamic gateway streaming reverse-proxy engine over Unix sockets | Phase 7 / none | glue-web::gateway | I-GATEWAY | done (integrated 0160ef6; task commit a382407; 10 gateway tests; fmt/test/clippy pass) |
 | S7-06 | Supervisor process lifecycle: spawn/stop/restart/adoption/backoff/failed/logs | Phase 7 / S7-01, S7-03 | glue-meetings::supervisor::lifecycle | I-SUPERVISOR | done (integrated 77a8973; task commit b8b95e1; 25 lifecycle tests; fmt/test/clippy pass) |
 | S7-07 | Trash/purge folder store + double-confirmation primitives | Phase 7 / S7-03 | glue-meetings::supervisor::trash | I-SUPERVISOR | done (integrated 6424767; task commit 19515d4; 13 trash/purge tests; fmt/test/clippy pass) |
-| S7-08 | Supervisor runtime/service facade + typed session admin operations | Phase 7 / S7-03..07, S6-01/02/26/27 | glue-meetings::supervisor::{runtime,api} | I-SUPERVISOR, I-AUTH | assigned (worktree /tmp/opencode/wt-s7-08, branch task/S7-08) |
-| S7-09 | Supervisor internal session-admin HTTP API + AppState wiring | Phase 7 / S7-08, S7-01 | glue-web::meetings_api, state/routes | I-SUPERVISOR, I-AUTH | pending |
+| S7-08 | Supervisor runtime/service facade + typed session admin operations | Phase 7 / S7-03..07, S6-01/02/26/27 | glue-meetings::supervisor::{runtime,api} | I-SUPERVISOR, I-AUTH | done (integrated a6a138b; task commit f76df4e; 14 runtime tests; fmt/test/clippy pass) |
+| S7-09 | Supervisor internal session-admin HTTP API + AppState wiring | Phase 7 / S7-08, S7-01 | glue-web::meetings_api, state/routes | I-SUPERVISOR, I-AUTH | assigned (worktree /tmp/opencode/wt-s7-09, branch task/S7-09) |
 | S7-10 | Hub operator session admin UI/API | Phase 7 / S7-09, S7-01 | glue-web hub_mirko routes/templates | I-SUPERVISOR, M | pending |
 | S7-11 | Session process entry + runtime config generation | Phase 7 / S7-08, S6-27/29 | glue-cli meeting runner, supervisor config gen | I-SUPERVISOR, I-MIRKO | pending |
 | S7-12 | Per-session auth, path-scoped cookies, prefix links, reset invalidation | Phase 7 / S6-29/30/33, S7-01/04/08/11 | glue-web auth/cookies/state/templates | I-AUTH, I-GATEWAY | pending |
@@ -1119,3 +1119,11 @@ production migration/cutover/archival work.
   apply_cursor_updates_tx + convenience apply, inode-based matching for
   loaded mbox cursors without breaking in-memory dev:inode behavior; 7 tests;
   fmt/test/clippy pass. S7-17 assigned in parallel with still-running S7-08.
+- S7-08 (a6a138b, task commit f76df4e): `supervisor::{runtime,api}`:
+  SupervisorRuntime from config/paths/parts with dir/path validation,
+  session-admin lock, reconcile/supervise/shutdown, injectable admin client/
+  pbkdf2/public base; typed create/list/get/status/logs/edit (atomic
+  config write + restart/rollback)/reset credential/lifecycle/delete/purge/
+  triggers/status summary; OTP-only results redacted, no secrets in events;
+  14 tests; fmt/test/clippy pass. S7-09 assigned in parallel with still-running
+  S7-17.
