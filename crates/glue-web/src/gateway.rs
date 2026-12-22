@@ -746,8 +746,6 @@ impl GatewayProxy {
             }
         };
         drop(body_fut);
-        let _ = write_half.shutdown().await;
-        drop(write_half);
         let (head, leftover) = match head_result {
             Ok(value) => value,
             Err(HeadError::Timeout) => {
@@ -773,6 +771,7 @@ impl GatewayProxy {
 
         let needs_pump = !no_body && !matches!(head.framing, UpstreamFraming::ContentLength(0));
         if !needs_pump {
+            drop(write_half);
             drop(read_half);
             drop(permit);
             return Ok(response);
@@ -784,6 +783,11 @@ impl GatewayProxy {
         let permit_for_task = permit;
         tokio::spawn(async move {
             let _permit = permit_for_task;
+            // Keep the request write half open until the response body stream
+            // completes. Shutting it down early sends a client half-close that
+            // HTTP/1.1 servers such as hyper interpret as a cancelled/aborted
+            // request, causing streaming responses (SSE) to end after headers.
+            let _write_half = write_half;
             let upstream = BufferedUpstream::new(read_half, leftover);
             pump_upstream_body(upstream, framing, sender, max_header_bytes).await;
         });

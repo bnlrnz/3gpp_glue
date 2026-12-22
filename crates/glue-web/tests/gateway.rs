@@ -1205,3 +1205,75 @@ async fn concurrency_limit_returns_503_and_releases_permit() {
     assert_eq!(status, StatusCode::OK);
     assert!(body.is_empty());
 }
+
+#[tokio::test]
+async fn sse_from_real_axum_hyper_upstream_is_not_cancelled_by_half_close() {
+    let dir = tempfile::tempdir().expect("tempdir");
+    let path = dir.path().join("axum.sock");
+    let started = Arc::new(Notify::new());
+    let release = Arc::new(Notify::new());
+    let started_handler = Arc::clone(&started);
+    let release_handler = Arc::clone(&release);
+    let app = axum::Router::new().route(
+        "/events",
+        axum::routing::get(move || {
+            let started = Arc::clone(&started_handler);
+            let release = Arc::clone(&release_handler);
+            async move {
+                let (sender, receiver) = mpsc::channel::<Result<Bytes, std::io::Error>>(4);
+                let _ = sender
+                    .send(Ok(Bytes::from_static(b"data: first\n\n")))
+                    .await;
+                started.notify_one();
+                tokio::spawn(async move {
+                    release.notified().await;
+                    let _ = sender
+                        .send(Ok(Bytes::from_static(b"data: second\n\n")))
+                        .await;
+                });
+                Response::builder()
+                    .status(StatusCode::OK)
+                    .header(header::CONTENT_TYPE, "text/event-stream")
+                    .header(header::CACHE_CONTROL, "no-cache")
+                    .body(Body::from_stream(ReceiverStream::new(receiver)))
+                    .expect("response")
+            }
+        }),
+    );
+    let listener = UnixListener::bind(&path).expect("bind axum unix listener");
+    let server = tokio::spawn(async move {
+        let _ = axum::serve(listener, app).await;
+    });
+
+    let response = default_proxy()
+        .forward(
+            request("GET", "/slug/events", &[], Body::empty()),
+            &path,
+            Some("/slug"),
+        )
+        .await;
+    assert_eq!(response.status(), StatusCode::OK);
+    assert_eq!(
+        response.headers().get(header::CONTENT_TYPE).unwrap(),
+        "text/event-stream"
+    );
+    assert_eq!(response.headers().get("x-accel-buffering").unwrap(), "no");
+    let mut body = response.into_body().into_data_stream();
+    let first = timeout(Duration::from_secs(2), body.next())
+        .await
+        .expect("first frame before release")
+        .expect("first item")
+        .expect("first chunk");
+    assert!(String::from_utf8_lossy(&first).contains("data: first"));
+    timeout(Duration::from_secs(2), started.notified())
+        .await
+        .expect("upstream started streaming");
+    release.notify_one();
+    let second = timeout(Duration::from_secs(2), body.next())
+        .await
+        .expect("second frame after release")
+        .expect("second item")
+        .expect("second chunk");
+    assert!(String::from_utf8_lossy(&second).contains("data: second"));
+    server.abort();
+}
