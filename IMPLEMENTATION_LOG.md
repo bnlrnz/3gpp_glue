@@ -427,8 +427,8 @@ for their specific Phase 6 prerequisites.
 | S7-09 | Supervisor internal session-admin HTTP API + AppState wiring | Phase 7 / S7-08, S7-01 | glue-web::meetings_api, state/routes | I-SUPERVISOR, I-AUTH | done (integrated 75858c4; task commit 85e09ac; 10 HTTP API tests; fmt/test/clippy pass) |
 | S7-10 | Hub operator session admin UI/API | Phase 7 / S7-09, S7-01 | glue-web hub_mirko routes/templates | I-SUPERVISOR, M | done (integrated 6d5a34b; task commit de6661f; 8 hub_mirko tests; fmt/test/clippy pass) |
 | S7-11 | Session process entry + runtime config generation | Phase 7 / S7-08, S6-27/29 | glue-cli meeting runner, supervisor config gen | I-SUPERVISOR, I-MIRKO | done (integrated 62a74d5; task commit a6821a7; 7 config-gen + 4 session-entry tests; fmt/test/clippy pass) |
-| S7-12 | Per-session auth, path-scoped cookies, prefix links, reset invalidation | Phase 7 / S6-29/30/33, S7-01/04/08/11 | glue-web auth/cookies/state/templates | I-AUTH, I-GATEWAY | assigned (worktree /tmp/opencode/wt-s7-12, branch task/S7-12) |
-| S7-13 | Supervisor public gateway router: dynamic slug lookup/404/SSE pass-through | Phase 7 / S7-05, S7-09, S7-03 | glue-web::supervisor routes/wiring | I-GATEWAY, I-AUTH | pending |
+| S7-12 | Per-session auth, path-scoped cookies, prefix links, reset invalidation | Phase 7 / S6-29/30/33, S7-01/04/08/11 | glue-web auth/cookies/state/templates | I-AUTH, I-GATEWAY | done (integrated 4140a68; task commit 251e78b; 5 session_auth tests; fmt/test/clippy pass) |
+| S7-13 | Supervisor public gateway router: dynamic slug lookup/404/SSE pass-through | Phase 7 / S7-05, S7-09, S7-03 | glue-web::supervisor routes/wiring | I-GATEWAY, I-AUTH | assigned (worktree /tmp/opencode/wt-s7-13, branch task/S7-13) |
 | S7-14 | Central mail store schema/migrations + content-addressed blobs + accounting | Phase 7 / S7-03 | glue-meetings::mail::{schema,blobs,store} | G-MAIL, I-MAIL | done (integrated b5e40fe; task commit 0449281; 11 mail store tests; fmt/test/clippy pass) |
 | S7-15 | Named mail source store + legacy mail settings migration | Phase 7 / S7-14, S6-01/02 | glue-meetings::mail::{sources,migration} | G-MAIL, G-MIRKO, I-MAIL | done (integrated ed67314; task commit 677cb81; 10 mail source tests; fmt/test/clippy pass) |
 | S7-16 | Mailbox reader + durable per-file cursors (mbox/EML/Thunderbird) | Phase 7 / S6-18, S7-14 | glue-meetings::mail::source | G-MAIL, I-MAIL | done (integrated 30ed22d; task commit 96c05b7; 7 durable cursor tests; fmt/test/clippy pass) |
@@ -1202,6 +1202,13 @@ production migration/cutover/archival work.
   assertions; flake module-eval fixture assertions for generated configs/
   hardening/timer/URL/invalid options; offline flake check + module-eval +
   nixfmt pass. S7-30 assigned in parallel with still-running S7-12.
+- S7-12 (4140a68, task commit 251e78b): per-session credential-hash auth
+  (PBKDF2 via S7-04, legacy [auth] fallback, redacted credential enum,
+  spawn_blocking verify, missing auth fail closed), path-scoped cookies
+  (/slug or /), prefix-aware SSR links/forms/assets/redirects/login/logout/
+  API hooks, hardened next-path validation/open-redirect protection,
+  credential-generation reset invalidation; 5 session_auth tests; web+cli
+  fmt/test/clippy pass. S7-13 assigned in parallel with still-running S7-30.
 - S7-21 (2e3a9e4, task commit 13aea55): session central mail consumer:
   `mail::consumer` CentralMailClient trait + bounded Unix HTTP client,
   CentralMailConsumer source selection/first-vs-any tag queries/per-tag
