@@ -12,9 +12,12 @@ name = "glue"
 path = "src/main.rs"
 
 [dependencies]
+chrono = { workspace = true }
 glue-core = { workspace = true }
 glue-scas = { workspace = true }
+glue-stats = { path = "../glue-stats" }
 glue-web = { workspace = true }
+serde = { workspace = true }
 serde_json = { workspace = true }
 tokio = { workspace = true }
 

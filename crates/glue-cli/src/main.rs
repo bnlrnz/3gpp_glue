@@ -1,10 +1,12 @@
 #![forbid(unsafe_code)]
 //! `glue` multi-role executable.
 //!
-//! Serves each role's HTTP app (`glue serve --role ...`) and runs SCAS typed
-//! operations (`glue scas ...`) through the SCAS role runtime so CLI mutations
-//! persist the same operations, events and update-log entries as the role
-//! process.
+//! Serves each role's HTTP app (`glue serve --role ...`) and runs SCAS/Stats
+//! typed operations (`glue scas ...`, `glue stats ...`) through the role
+//! runtimes so CLI mutations persist the same operations, events and state as
+//! the role process.
+
+mod stats;
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
@@ -31,7 +33,22 @@ const USAGE: &str = "usage: glue -c <config> serve --role <role>
        glue scas etsi [--db <db>] [--specs 028,029,...] [--latest-only] [--cache-dir <dir>] [--update-log <path>] [-c <config>]
        glue scas report [--db <db>] --verz-old <path> [--verz-new <path>] [--new-source latest|verzeichnisse] [--ais-pdf <path>] [--ais-version <v>] [--extra-old-dir <dir>] [--extra-new-dir <dir>] [--check-latest|--no-check-latest] --out <path> [--json <path>] [--update-log <path>] [-c <config>]
        glue scas ais-report-update [--db <db>] [--ais-dir <dir>] [--out-dir <dir>] [--ais-url <url>] [--verz-url <url>] [--refresh-verzeichnisse] [--download|--no-download] [--check-latest|--no-check-latest] [--extra-old-dir <dir>] [--extra-new-dir <dir>] [--update-log <path>] [-c <config>]
-       glue scas update (--config <path> | --db <db> --archive-dir <dir>) [--list <path>] [--etsi] [--specs ...] [--etsi-latest-only] [--etsi-cache-dir <dir>] [--update-log <path>]";
+       glue scas update (--config <path> | --db <db> --archive-dir <dir>) [--list <path>] [--etsi] [--specs ...] [--etsi-latest-only] [--etsi-cache-dir <dir>] [--update-log <path>]
+       glue stats status [--json] [-c <config>]
+       glue stats ingest [--raw <dir>] [--db <path>] [--json] [-c <config>]
+       glue stats resolve export [--out <path>] [--version <N>] [--min-attendance <N>] [--json] [-c <config>]
+       glue stats resolve apply [--decisions <path>] [--version <N>] [--json] [-c <config>]
+       glue stats fetch meetings [--start <S>] [--end <E>] [--refresh] [--user <name>] [--json] [-c <config>]
+       glue stats fetch participants [--all] [--refresh] [--user <name>] [--json] [-c <config>]
+       glue stats recipe <recipe-name> --params <JSON|@file> [--created-at <RFC3339>] [--json] [-c <config>]
+       glue stats plot [--variant clean|unclean|both] [--only <keys>] [--skip <keys>] [--dpi <N>] [--figsize WxH] [--source <preset|regex>] [--no-data] [--json] [-c <config>]
+       glue stats animate (--graph <chart> | <chart>) [--variant clean|unclean] [--source <preset|regex>] [--from <token>] [--to <token>] [--last <N>] [--step <N>] [--mode cumulative|single|auto] [--top <N>] [--min-value <N>] [--sort final|frame|name] [--scale fixed|frame] [--frame-duration <s>] [--fps <N>] [--hold-last <s>] [--hold-first <s>] [--dpi <N>] [--figsize WxH] [--no-loop] [--no-labels] [--title <text>] [--save-data] [--no-data] [--dry-run] [--json] [-c <config>]
+       glue stats single (--meeting <name> | <name>) [--source <preset|regex>] [--dpi <N>] [--json] [-c <config>]
+       glue stats all [--skip-countries] [--version <N>] [--basis owner|registration] [--presence registered|online|confirmed|confirmed_f2f] [--weighted] [--start <YYYY-MM-DD> --end <YYYY-MM-DD>] [--grain month|quarter|year] [--json] [-c <config>]
+       glue stats countries [--version <N>] [--basis owner|registration] [--presence registered|online|confirmed|confirmed_f2f] [--weighted] [--start <YYYY-MM-DD> --end <YYYY-MM-DD>] [--grain month|quarter|year] [--json] [-c <config>]
+       glue stats run [--no-fetch] [--raw <dir>] [--db <path>] [--user <name>] [--version <N>] [--basis owner|registration] [--presence registered|online|confirmed|confirmed_f2f] [--weighted] [--start <YYYY-MM-DD> --end <YYYY-MM-DD>] [--json] [-c <config>]
+       glue stats import <dir> [--label <label>] [--created-at <RFC3339>] [--json] [-c <config>]
+       glue stats prune --keep <N> [--json] [-c <config>]";
 
 const CLI_OPERATION_TIMEOUT: Duration = Duration::from_secs(7 * 24 * 60 * 60);
 
@@ -86,6 +103,9 @@ impl From<ScasOpsError> for CliError {
 
 fn run(args: impl IntoIterator<Item = String>) -> Result<(), CliError> {
     let args: Vec<String> = args.into_iter().collect();
+    if let Some(stats_args) = split_stats_args(&args) {
+        return stats::run_stats(&stats_args);
+    }
     if let Some(scas_args) = split_scas_args(&args) {
         return run_scas(&scas_args);
     }
@@ -102,6 +122,28 @@ fn run(args: impl IntoIterator<Item = String>) -> Result<(), CliError> {
         .build()
         .map_err(|error| CliError::Runtime(format!("failed to start async runtime: {error}")))?;
     runtime.block_on(serve(config))
+}
+
+/// Extracts Stats command arguments, also accepting a leading global config
+/// flag before `stats` (`glue -c <config> stats ...`).
+fn split_stats_args(args: &[String]) -> Option<Vec<String>> {
+    if args.first().map(String::as_str) == Some("stats") {
+        return Some(args[1..].to_vec());
+    }
+    if args.len() >= 3 && matches!(args[0].as_str(), "-c" | "--config") && args[2] == "stats" {
+        let mut out = vec![args[0].clone(), args[1].clone()];
+        out.extend_from_slice(&args[3..]);
+        return Some(out);
+    }
+    if args.len() >= 2 {
+        let first = &args[0];
+        if (first.starts_with("-c=") || first.starts_with("--config=")) && args[1] == "stats" {
+            let mut out = vec![args[0].clone()];
+            out.extend_from_slice(&args[2..]);
+            return Some(out);
+        }
+    }
+    None
 }
 
 /// Extracts SCAS command arguments, also accepting a leading global config
@@ -1394,5 +1436,680 @@ mod tests {
             split_scas_args(&args(&["serve", "--role", "scas", "-c", "x.toml"])),
             None
         );
+    }
+
+    // ----------------------------------------------------------------------
+    // `glue stats ...` argument parsing
+    // ----------------------------------------------------------------------
+
+    use crate::stats::{
+        parse_stats_args, StatsCommand, StatsCommon, StatsFetchMeetingsArgs,
+        StatsFetchParticipantsArgs, StatsImportArgs, StatsIngestArgs, StatsPruneArgs,
+        StatsRecipeArgs, StatsResolveApplyArgs, StatsResolveExportArgs, StatsRunArgs,
+        StatsStatusArgs,
+    };
+    use chrono::{DateTime, Utc};
+    use glue_stats::recipes::{
+        AnimationScaleOption, AnimationVariant, AttendanceRunParams, BasisOption, CountriesParams,
+        CountryPieParams, GrainOption, PlotVariant, PresenceOption, RolesPieParams, Sa3AllParams,
+        Sa3AnimateParams, Sa3PlotParams, Sa3SingleParams,
+    };
+    use glue_stats::sa3::{AnimationMode, AnimationSort};
+    use glue_stats::Recipe;
+
+    fn stats_utc(raw: &str) -> DateTime<Utc> {
+        DateTime::parse_from_rfc3339(raw)
+            .expect("valid timestamp")
+            .with_timezone(&Utc)
+    }
+
+    fn common(config: Option<&str>, json: bool) -> StatsCommon {
+        StatsCommon {
+            config: config.map(PathBuf::from),
+            json,
+        }
+    }
+
+    #[test]
+    fn split_stats_args_accepts_leading_config() {
+        assert_eq!(
+            split_stats_args(&args(&["stats", "status", "--json"])),
+            Some(args(&["status", "--json"]))
+        );
+        assert_eq!(
+            split_stats_args(&args(&["-c", "stats.toml", "stats", "status"])),
+            Some(args(&["-c", "stats.toml", "status"]))
+        );
+        assert_eq!(
+            split_stats_args(&args(&["--config", "stats.toml", "stats", "prune"])),
+            Some(args(&["--config", "stats.toml", "prune"]))
+        );
+        assert_eq!(
+            split_stats_args(&args(&["--config=stats.toml", "stats", "ingest"])),
+            Some(args(&["--config=stats.toml", "ingest"]))
+        );
+        assert_eq!(
+            split_stats_args(&args(&["-c=stats.toml", "stats", "ingest"])),
+            Some(args(&["-c=stats.toml", "ingest"]))
+        );
+        assert_eq!(
+            split_stats_args(&args(&["serve", "--role", "stats", "-c", "x.toml"])),
+            None
+        );
+    }
+
+    #[test]
+    fn parses_stats_status_ingest_resolve_import_and_prune() {
+        let status = parse_stats_args(args(&["-c", "stats.toml", "status", "--json"])).unwrap();
+        assert_eq!(
+            status,
+            StatsCommand::Status(StatsStatusArgs {
+                common: common(Some("stats.toml"), true),
+            })
+        );
+        let status_after =
+            parse_stats_args(args(&["status", "--config=stats.toml", "--json"])).unwrap();
+        assert_eq!(
+            status_after,
+            StatsCommand::Status(StatsStatusArgs {
+                common: common(Some("stats.toml"), true),
+            })
+        );
+
+        let ingest = parse_stats_args(args(&[
+            "ingest",
+            "--raw",
+            "raw",
+            "--db=/tmp/db.sqlite",
+            "--json",
+            "-c",
+            "stats.toml",
+        ]))
+        .unwrap();
+        assert_eq!(
+            ingest,
+            StatsCommand::Ingest(StatsIngestArgs {
+                common: common(Some("stats.toml"), true),
+                raw: Some(PathBuf::from("raw")),
+                db: Some(PathBuf::from("/tmp/db.sqlite")),
+            })
+        );
+
+        let export = parse_stats_args(args(&[
+            "resolve",
+            "export",
+            "--out",
+            "review.csv",
+            "--version",
+            "2",
+            "--min-attendance",
+            "3",
+            "-c",
+            "stats.toml",
+        ]))
+        .unwrap();
+        assert_eq!(
+            export,
+            StatsCommand::ResolveExport(StatsResolveExportArgs {
+                common: common(Some("stats.toml"), false),
+                out: Some(PathBuf::from("review.csv")),
+                version: 2,
+                min_attendance: 3,
+            })
+        );
+        let export_defaults =
+            parse_stats_args(args(&["resolve", "export", "-c", "stats.toml"])).unwrap();
+        assert_eq!(
+            export_defaults,
+            StatsCommand::ResolveExport(StatsResolveExportArgs {
+                common: common(Some("stats.toml"), false),
+                out: None,
+                version: 1,
+                min_attendance: 1,
+            })
+        );
+
+        let apply = parse_stats_args(args(&[
+            "resolve",
+            "--config=stats.toml",
+            "apply",
+            "--decisions",
+            "decisions.csv",
+            "--version",
+            "1",
+            "--json",
+        ]))
+        .unwrap();
+        assert_eq!(
+            apply,
+            StatsCommand::ResolveApply(StatsResolveApplyArgs {
+                common: common(Some("stats.toml"), true),
+                decisions: Some(PathBuf::from("decisions.csv")),
+                version: 1,
+            })
+        );
+
+        let import = parse_stats_args(args(&[
+            "import",
+            "legacy",
+            "--label",
+            "old",
+            "--created-at",
+            "2026-01-02T03:04:05Z",
+            "--json",
+            "-c",
+            "stats.toml",
+        ]))
+        .unwrap();
+        assert_eq!(
+            import,
+            StatsCommand::Import(StatsImportArgs {
+                common: common(Some("stats.toml"), true),
+                source: PathBuf::from("legacy"),
+                label: Some("old".to_owned()),
+                created_at: Some(stats_utc("2026-01-02T03:04:05Z")),
+            })
+        );
+
+        let prune = parse_stats_args(args(&["prune", "--keep=5", "-c", "stats.toml"])).unwrap();
+        assert_eq!(
+            prune,
+            StatsCommand::Prune(StatsPruneArgs {
+                common: common(Some("stats.toml"), false),
+                keep: 5,
+            })
+        );
+    }
+
+    #[test]
+    fn parses_stats_fetch_commands_without_password_flags() {
+        let meetings = parse_stats_args(args(&[
+            "fetch",
+            "meetings",
+            "--start",
+            "2024-01-01",
+            "--end=2024-02-01",
+            "--refresh",
+            "--user",
+            "alice",
+            "--json",
+            "-c",
+            "stats.toml",
+        ]))
+        .unwrap();
+        assert_eq!(
+            meetings,
+            StatsCommand::FetchMeetings(StatsFetchMeetingsArgs {
+                common: common(Some("stats.toml"), true),
+                start: "2024-01-01".to_owned(),
+                end: "2024-02-01".to_owned(),
+                refresh: true,
+                user: Some("alice".to_owned()),
+            })
+        );
+        let defaults = parse_stats_args(args(&["fetch", "meetings", "-c", "stats.toml"])).unwrap();
+        let StatsCommand::FetchMeetings(defaults) = defaults else {
+            panic!("expected fetch meetings");
+        };
+        assert_eq!(defaults.start, "2024-01-01 00:00:00");
+        assert_eq!(defaults.end, "2026-09-01 00:00:00");
+        assert!(!defaults.refresh);
+        assert!(defaults.user.is_none());
+
+        let participants = parse_stats_args(args(&[
+            "fetch",
+            "participants",
+            "--all",
+            "--refresh",
+            "--user=bob",
+            "-c",
+            "stats.toml",
+        ]))
+        .unwrap();
+        assert_eq!(
+            participants,
+            StatsCommand::FetchParticipants(StatsFetchParticipantsArgs {
+                common: common(Some("stats.toml"), false),
+                all: true,
+                refresh: true,
+                user: Some("bob".to_owned()),
+            })
+        );
+        assert!(matches!(
+            parse_stats_args(args(&[
+                "fetch",
+                "meetings",
+                "--password",
+                "secret",
+                "-c",
+                "stats.toml"
+            ])),
+            Err(CliError::Usage(_))
+        ));
+    }
+
+    #[test]
+    fn parses_stats_recipe_and_aliases_into_typed_recipes() {
+        let recipe = parse_stats_args(args(&[
+            "recipe",
+            "attendance.country_pie",
+            "--params",
+            r#"{"dpi":40,"figsize":"4x3","top":5}"#,
+            "--created-at",
+            "2026-03-01T00:00:00Z",
+            "-c",
+            "stats.toml",
+        ]))
+        .unwrap();
+        assert_eq!(
+            recipe,
+            StatsCommand::Recipe(StatsRecipeArgs {
+                common: common(Some("stats.toml"), false),
+                recipe: Recipe::CountryPie(CountryPieParams {
+                    dpi: 40,
+                    figsize: (4.0, 3.0),
+                    top: 5,
+                    ..CountryPieParams::default()
+                }),
+                created_at: Some(stats_utc("2026-03-01T00:00:00Z")),
+            })
+        );
+
+        let params_dir = tempfile::tempdir().unwrap();
+        let params_file = params_dir.path().join("params.json");
+        std::fs::write(
+            &params_file,
+            r#"{"recipe":"attendance.roles_pie","params":{"dpi":40}}"#,
+        )
+        .unwrap();
+        let from_file = parse_stats_args(args(&[
+            "recipe",
+            "attendance.roles_pie",
+            "--params",
+            &format!("@{}", params_file.display()),
+            "-c",
+            "stats.toml",
+        ]))
+        .unwrap();
+        let StatsCommand::Recipe(from_file) = from_file else {
+            panic!("expected recipe");
+        };
+        assert_eq!(
+            from_file.recipe,
+            Recipe::RolesPie(RolesPieParams {
+                dpi: 40,
+                ..RolesPieParams::default()
+            })
+        );
+
+        let plot = parse_stats_args(args(&[
+            "plot",
+            "--variant",
+            "clean",
+            "--only",
+            "wi,spec",
+            "--skip",
+            "spec",
+            "--dpi",
+            "40",
+            "--figsize",
+            "5x3",
+            "--source",
+            "huawei",
+            "--no-data",
+            "--top",
+            "9",
+            "-c",
+            "stats.toml",
+        ]))
+        .unwrap();
+        assert_eq!(
+            plot,
+            StatsCommand::Recipe(StatsRecipeArgs {
+                common: common(Some("stats.toml"), false),
+                recipe: Recipe::Sa3Plot(Sa3PlotParams {
+                    variant: PlotVariant::Clean,
+                    only: Some(vec!["spec".to_owned(), "wi".to_owned()]),
+                    skip: Some(vec!["spec".to_owned()]),
+                    dpi: 40,
+                    figsize: Some((5.0, 3.0)),
+                    source: "huawei".to_owned(),
+                    no_data: true,
+                }),
+                created_at: None,
+            })
+        );
+
+        let animate = parse_stats_args(args(&[
+            "animate",
+            "--graph",
+            "meetings",
+            "--variant",
+            "unclean",
+            "--source",
+            "bsi",
+            "--from",
+            "109",
+            "--to",
+            "111",
+            "--step",
+            "2",
+            "--mode",
+            "auto",
+            "--top",
+            "2",
+            "--min-value",
+            "1",
+            "--sort",
+            "name",
+            "--scale",
+            "frame",
+            "--fps",
+            "2",
+            "--hold-last",
+            "1.5",
+            "--hold-first",
+            "0.5",
+            "--dpi",
+            "40",
+            "--figsize",
+            "5x3.5",
+            "--no-loop",
+            "--no-labels",
+            "--title",
+            "Custom",
+            "--save-data",
+            "--no-data",
+            "--dry-run",
+            "--created-at",
+            "2026-01-01T00:00:00Z",
+            "-c",
+            "stats.toml",
+        ]))
+        .unwrap();
+        assert_eq!(
+            animate,
+            StatsCommand::Recipe(StatsRecipeArgs {
+                common: common(Some("stats.toml"), false),
+                recipe: Recipe::Sa3Animate(Sa3AnimateParams {
+                    graph: "meetings".to_owned(),
+                    variant: AnimationVariant::Unclean,
+                    source: "bsi".to_owned(),
+                    from: Some("109".to_owned()),
+                    to: Some("111".to_owned()),
+                    step: 2,
+                    mode: AnimationMode::Cumulative,
+                    top: 2,
+                    min_value: Some(1),
+                    sort: AnimationSort::Name,
+                    scale: AnimationScaleOption::Frame,
+                    fps: Some(2.0),
+                    hold_last: 1.5,
+                    hold_first: 0.5,
+                    dpi: 40,
+                    figsize: Some((5.0, 3.5)),
+                    no_loop: true,
+                    no_labels: true,
+                    title: Some("Custom".to_owned()),
+                    save_data: true,
+                    no_data: true,
+                    dry_run: true,
+                    ..Sa3AnimateParams::default()
+                }),
+                created_at: Some(stats_utc("2026-01-01T00:00:00Z")),
+            })
+        );
+        let animate_positional = parse_stats_args(args(&[
+            "animate",
+            "meetings",
+            "--dry-run",
+            "-c",
+            "stats.toml",
+        ]))
+        .unwrap();
+        let StatsCommand::Recipe(animate_positional) = animate_positional else {
+            panic!("expected animate recipe");
+        };
+        assert_eq!(animate_positional.recipe.recipe_name(), "sa3.animate");
+
+        let single = parse_stats_args(args(&[
+            "single",
+            "--meeting",
+            "TDoc_List_Meeting_SA3#109.xlsx",
+            "--source",
+            "huawei",
+            "--dpi",
+            "40",
+            "-c",
+            "stats.toml",
+        ]))
+        .unwrap();
+        assert_eq!(
+            single,
+            StatsCommand::Recipe(StatsRecipeArgs {
+                common: common(Some("stats.toml"), false),
+                recipe: Recipe::Sa3Single(Sa3SingleParams {
+                    meeting: "TDoc_List_Meeting_SA3#109.xlsx".to_owned(),
+                    dpi: 40,
+                    source: "huawei".to_owned(),
+                }),
+                created_at: None,
+            })
+        );
+        let single_positional = parse_stats_args(args(&[
+            "single",
+            "TDoc_List_Meeting_SA3#109.xlsx",
+            "-c",
+            "stats.toml",
+        ]))
+        .unwrap();
+        let StatsCommand::Recipe(single_positional) = single_positional else {
+            panic!("expected single recipe");
+        };
+        assert_eq!(single_positional.recipe.recipe_name(), "sa3.single");
+
+        let countries_params = CountriesParams {
+            version: 2,
+            basis: BasisOption::Registration,
+            presence: PresenceOption::Confirmed,
+            weighted: true,
+            grain: GrainOption::Year,
+            period: Some(("2024-01-01".to_owned(), "2024-12-31".to_owned())),
+        };
+        let all = parse_stats_args(args(&[
+            "all",
+            "--skip-countries",
+            "--version",
+            "2",
+            "--basis",
+            "registration",
+            "--presence",
+            "confirmed",
+            "--weighted",
+            "--start",
+            "2024-01-01",
+            "--end",
+            "2024-12-31",
+            "--grain",
+            "year",
+            "-c",
+            "stats.toml",
+        ]))
+        .unwrap();
+        assert_eq!(
+            all,
+            StatsCommand::Recipe(StatsRecipeArgs {
+                common: common(Some("stats.toml"), false),
+                recipe: Recipe::Sa3All(Sa3AllParams {
+                    skip_countries: true,
+                    countries: countries_params.clone(),
+                }),
+                created_at: None,
+            })
+        );
+
+        let countries = parse_stats_args(args(&[
+            "countries",
+            "--version",
+            "2",
+            "--basis",
+            "registration",
+            "--presence",
+            "confirmed",
+            "--weighted",
+            "--start",
+            "2024-01-01",
+            "--end",
+            "2024-12-31",
+            "--grain",
+            "year",
+            "-c",
+            "stats.toml",
+        ]))
+        .unwrap();
+        assert_eq!(
+            countries,
+            StatsCommand::Recipe(StatsRecipeArgs {
+                common: common(Some("stats.toml"), false),
+                recipe: Recipe::Countries(countries_params.clone()),
+                created_at: None,
+            })
+        );
+
+        let run = parse_stats_args(args(&[
+            "run",
+            "--no-fetch",
+            "--raw",
+            "raw",
+            "--db",
+            "db.sqlite",
+            "--user",
+            "alice",
+            "--version",
+            "2",
+            "--basis",
+            "registration",
+            "--presence",
+            "confirmed",
+            "--weighted",
+            "--start",
+            "2024-01-01",
+            "--end",
+            "2024-12-31",
+            "--created-at",
+            "2026-01-01T00:00:00Z",
+            "--json",
+            "-c",
+            "stats.toml",
+        ]))
+        .unwrap();
+        assert_eq!(
+            run,
+            StatsCommand::Run(StatsRunArgs {
+                common: common(Some("stats.toml"), true),
+                no_fetch: true,
+                raw: Some(PathBuf::from("raw")),
+                db: Some(PathBuf::from("db.sqlite")),
+                user: Some("alice".to_owned()),
+                recipe: Recipe::AttendanceRun(AttendanceRunParams {
+                    version: 2,
+                    basis: BasisOption::Registration,
+                    presence: PresenceOption::Confirmed,
+                    weighted: true,
+                    period: Some(("2024-01-01".to_owned(), "2024-12-31".to_owned())),
+                }),
+                created_at: Some(stats_utc("2026-01-01T00:00:00Z")),
+            })
+        );
+    }
+
+    #[test]
+    fn stats_parser_rejects_bad_arguments_and_unsupported_options() {
+        assert!(matches!(
+            parse_stats_args(args(&[])),
+            Err(CliError::Usage(_))
+        ));
+        assert!(matches!(
+            parse_stats_args(args(&["--help"])),
+            Err(CliError::Help)
+        ));
+        assert!(matches!(
+            parse_stats_args(args(&["plot", "--help"])),
+            Err(CliError::Help)
+        ));
+        assert!(matches!(
+            parse_stats_args(args(&["bogus"])),
+            Err(CliError::Usage(_))
+        ));
+        assert!(matches!(
+            parse_stats_args(args(&["status", "--unknown"])),
+            Err(CliError::Usage(_))
+        ));
+        assert!(matches!(
+            parse_stats_args(args(&["status", "-c", "a", "--config", "b"])),
+            Err(CliError::Usage(_))
+        ));
+        for bad in [
+            vec!["ingest", "--raw"],
+            vec!["ingest", "--raw="],
+            vec!["ingest", "--db", ""],
+            vec!["resolve", "bogus"],
+            vec!["resolve", "export", "--version", "-1"],
+            vec!["resolve", "export", "--version", "x"],
+            vec!["resolve", "apply", "--min-attendance", "1"],
+            vec!["fetch", "bogus"],
+            vec!["fetch", "meetings", "--start"],
+            vec!["fetch", "participants", "--password", "secret"],
+            vec!["recipe"],
+            vec!["recipe", "x"],
+            vec!["recipe", "x", "--params"],
+            vec!["recipe", "x", "--params", "{bad"],
+            vec!["recipe", "bogus", "--params", "{}"],
+            vec!["recipe", "x", "--params", "[]"],
+            vec!["recipe", "x", "--params", "{}", "extra"],
+            vec!["plot", "--variant", "bogus"],
+            vec!["plot", "--output-dir", "out"],
+            vec!["plot", "--only"],
+            vec!["animate"],
+            vec!["animate", "--graph", "bogus"],
+            vec![
+                "animate",
+                "--graph",
+                "meetings",
+                "--fps",
+                "2",
+                "--frame-duration",
+                "2",
+            ],
+            vec!["animate", "--graph", "meetings", "--unknown"],
+            vec!["single"],
+            vec!["single", "--meeting", "a", "--figsize", "4x3"],
+            vec!["countries", "--top", "5"],
+            vec!["countries", "--start", "2024-01-01"],
+            vec!["countries", "--basis", "bogus"],
+            vec!["countries", "--grain", "week"],
+            vec!["all", "--top", "5"],
+            vec!["run", "--top", "5"],
+            vec!["run", "--grain", "year"],
+            vec!["run", "--password", "secret"],
+            vec!["import"],
+            vec!["import", "dir", "--label"],
+            vec!["prune"],
+            vec!["prune", "--keep"],
+            vec!["prune", "--keep", "x"],
+            vec!["prune", "--keep", "-1"],
+        ] {
+            assert!(
+                matches!(parse_stats_args(args(&bad)), Err(CliError::Usage(_))),
+                "expected usage error for {bad:?}"
+            );
+        }
+        match parse_stats_args(args(&["countries", "--top", "5"])) {
+            Err(CliError::Usage(message)) => {
+                assert!(message.contains("unsupported option"), "{message}");
+                assert!(message.contains("--top"), "{message}");
+            }
+            other => panic!("expected unsupported option error, got {other:?}"),
+        }
     }
 }
