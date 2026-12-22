@@ -816,3 +816,149 @@ operator_credential = {{ env = "GLUE_OPERATOR_TOKEN" }}
         );
     }
 }
+
+fn minimal_sa3_toml(root: &Path, sa3_section: &str) -> String {
+    format!(
+        r#"
+role = "sa3"
+state_dir = "{}"
+public_listener = "{}"
+internal_listener = "{}"
+
+[auth]
+operator_credential = {{ env = "GLUE_TEST_OPERATOR" }}
+
+{sa3_section}
+"#,
+        root.join("state").display(),
+        root.join("run/public.sock").display(),
+        root.join("run/internal.sock").display()
+    )
+}
+
+#[test]
+fn sa3_config_is_optional_and_existing_paths_still_work() {
+    let dir = TempDir::new("sa3-defaults");
+
+    let without_section = minimal_sa3_toml(dir.path(), "");
+    let config = Config::from_toml_str(&without_section).expect("sa3 config without section");
+    assert_eq!(config.role, Role::Sa3);
+    assert!(config.sa3.is_none());
+
+    let workbooks = dir.path().join("custom-workbooks");
+    let downloads = dir.path().join("custom-downloads");
+    let paths_only = format!(
+        "[sa3]\nworkbooks_dir = \"{}\"\ndownloads_dir = \"{}\"\n",
+        workbooks.display(),
+        downloads.display()
+    );
+    let config = Config::from_toml_str(&minimal_sa3_toml(dir.path(), &paths_only))
+        .expect("sa3 config with only path overrides");
+    let sa3 = config.sa3.expect("sa3 section");
+    assert_eq!(sa3.workbooks_dir, Some(workbooks));
+    assert_eq!(sa3.downloads_dir, Some(downloads));
+    assert_eq!(sa3.ftp_server, None);
+    assert_eq!(sa3.ftp_port, None);
+    assert_eq!(sa3.base_path, None);
+    assert_eq!(sa3.sync_path, None);
+    assert_eq!(sa3.my_company, None);
+    assert_eq!(sa3.timeout_secs, None);
+}
+
+#[test]
+fn sa3_config_parses_all_optional_archive_and_client_settings() {
+    let dir = TempDir::new("sa3-settings");
+    let section = r#"
+[sa3]
+ftp_server = "ftp.example.org"
+ftp_port = 2121
+base_path = "/tsg_sa/WG3_Security/"
+sync_path = "/Meetings_3GPP_SYNC/SA3"
+my_company = "Example Corp"
+timeout_secs = 45
+"#;
+    let config = Config::from_toml_str(&minimal_sa3_toml(dir.path(), section))
+        .expect("valid sa3 archive settings");
+    let sa3 = config.sa3.expect("sa3 section");
+    assert_eq!(sa3.ftp_server.as_deref(), Some("ftp.example.org"));
+    assert_eq!(sa3.ftp_port, Some(2121));
+    assert_eq!(sa3.base_path.as_deref(), Some("/tsg_sa/WG3_Security/"));
+    assert_eq!(sa3.sync_path.as_deref(), Some("/Meetings_3GPP_SYNC/SA3"));
+    assert_eq!(sa3.my_company.as_deref(), Some("Example Corp"));
+    assert_eq!(sa3.timeout_secs, Some(45));
+}
+
+#[test]
+fn sa3_config_rejects_invalid_archive_and_client_settings() {
+    let dir = TempDir::new("sa3-invalid");
+
+    for (section, field, needle) in [
+        ("[sa3]\nftp_server = \"\"\n", "sa3.ftp_server", "empty"),
+        (
+            "[sa3]\nftp_server = \"ftp example.org\"\n",
+            "sa3.ftp_server",
+            "whitespace",
+        ),
+        (
+            "[sa3]\nftp_server = \"ftp.example.org/path\"\n",
+            "sa3.ftp_server",
+            "path separators",
+        ),
+        ("[sa3]\nftp_port = 0\n", "sa3.ftp_port", "zero"),
+        ("[sa3]\nbase_path = \"\"\n", "sa3.base_path", "empty"),
+        (
+            "[sa3]\nbase_path = \"tsg_sa/WG3_Security\"\n",
+            "sa3.base_path",
+            "start with `/`",
+        ),
+        (
+            "[sa3]\nbase_path = \"/tsg_sa/../secret\"\n",
+            "sa3.base_path",
+            "`..`",
+        ),
+        (
+            "[sa3]\nbase_path = \"/tsg_sa/WG3 Security\"\n",
+            "sa3.base_path",
+            "whitespace",
+        ),
+        ("[sa3]\nsync_path = \"\"\n", "sa3.sync_path", "empty"),
+        (
+            "[sa3]\nsync_path = \"Meetings_3GPP_SYNC/SA3\"\n",
+            "sa3.sync_path",
+            "start with `/`",
+        ),
+        (
+            "[sa3]\nsync_path = \"/Meetings/../SA3\"\n",
+            "sa3.sync_path",
+            "`..`",
+        ),
+        (
+            "[sa3]\nsync_path = \"/Meetings SA3\"\n",
+            "sa3.sync_path",
+            "whitespace",
+        ),
+        ("[sa3]\nmy_company = \"   \"\n", "sa3.my_company", "empty"),
+        (
+            "[sa3]\ntimeout_secs = 0\n",
+            "sa3.timeout_secs",
+            "greater than zero",
+        ),
+        (
+            "[sa3]\nworkbooks_dir = \"relative/workbooks\"\n",
+            "sa3.workbooks_dir",
+            "absolute",
+        ),
+    ] {
+        assert_validation_issue(
+            Config::from_toml_str(&minimal_sa3_toml(dir.path(), section)),
+            field,
+            needle,
+        );
+    }
+
+    let unknown = minimal_sa3_toml(dir.path(), "[sa3]\nunknown_setting = 1\n");
+    assert_parse_error(
+        Config::from_toml_str(&unknown),
+        &["unknown field", "unknown_setting"],
+    );
+}

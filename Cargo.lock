@@ -730,6 +730,14 @@ version = "0.1.0"
 [[package]]
 name = "glue-sa3"
 version = "0.1.0"
+dependencies = [
+ "chrono",
+ "glue-core",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "thiserror",
+]
 
 [[package]]
 name = "glue-scas"
