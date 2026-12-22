@@ -148,6 +148,60 @@
               }
             ];
           };
+          evalMirkoUrlSystem = lib.nixosSystem {
+            system = system;
+            modules = [
+              self.nixosModules.default
+              {
+                system.stateVersion = "24.11";
+                services.glue = {
+                  enable = true;
+                  hub = {
+                    enable = true;
+                    auth.operatorTokenFile = "/run/secrets/glue-hub-token";
+                    mirkoPublicUrl = "https://mirko.example.test/gateway";
+                    peers.supervisor = "/run/glue/custom-supervisor.sock";
+                  };
+                  meetingsSupervisor = {
+                    enable = true;
+                    auth.operatorTokenFile = "/run/secrets/glue-supervisor-token";
+                  };
+                };
+              }
+            ];
+          };
+          evalInvalidMeetingsSystem = lib.nixosSystem {
+            system = system;
+            modules = [
+              self.nixosModules.default
+              {
+                system.stateVersion = "24.11";
+                services.glue = {
+                  enable = true;
+                  hub = {
+                    enable = true;
+                    auth.operatorTokenFile = "/run/secrets/glue-hub-token";
+                    mirkoPublicUrl = "ftp://mirko.example.test";
+                  };
+                  meetingsSupervisor = {
+                    enable = true;
+                    auth.operatorTokenFile = "/run/secrets/glue-supervisor-token";
+                    trashDir = "relative/trash";
+                    logsDir = "/var/lib/glue/../logs";
+                    maxSessions = 0;
+                    restartBackoffBaseSecs = 10;
+                    restartBackoffMaxSecs = 5;
+                    maxRestartAttempts = 0;
+                    healthCheckIntervalSecs = 0;
+                    mailScanIntervalSecs = 0;
+                    gatewayMaxRequestBytes = 0;
+                    mailScan.interval = "";
+                    mailScan.randomizedDelaySec = "not-a-span";
+                  };
+                };
+              }
+            ];
+          };
           evalInvalidSa3System = lib.nixosSystem {
             system = system;
             modules = [
@@ -173,16 +227,27 @@
           evalConfig = evalSystem.config;
           etc = evalConfig.environment.etc;
           glueAssertions = evalConfig.services.glue._assertions;
+          supervisorService = evalConfig.systemd.services.glue-meetings-supervisor;
+          mailScanService = evalConfig.systemd.services.glue-meetings-mail-scan;
+          mailScanTimer = evalConfig.systemd.timers.glue-meetings-mail-scan;
+          mirkoUrlConfig = evalMirkoUrlSystem.config;
+          mirkoUrlEtc = mirkoUrlConfig.environment.etc;
+          mirkoUrlAssertions = mirkoUrlConfig.services.glue._assertions;
           fetchConfig = evalFetchSystem.config;
           fetchEtc = fetchConfig.environment.etc;
           fetchAssertions = fetchConfig.services.glue._assertions;
           fetchStatsService = fetchConfig.systemd.services.glue-stats;
           fetchService = fetchConfig.systemd.services.glue-stats-fetch;
           fetchTimer = fetchConfig.systemd.timers.glue-stats-fetch;
-          invalidSa3Assertions = evalInvalidSa3System.config.services.glue._assertions;
-          failedInvalidSa3Assertions = builtins.filter (
+          invalidMeetingsAssertions = evalInvalidMeetingsSystem.config.services.glue._assertions;
+          failedInvalidMeetingsAssertions = builtins.filter (
             assertion: !assertion.assertion
-          ) invalidSa3Assertions;
+          ) invalidMeetingsAssertions;
+          failedInvalidMeetingsMessages = lib.concatStringsSep "\n" (
+            map (assertion: assertion.message) failedInvalidMeetingsAssertions
+          );
+          invalidSa3Assertions = evalInvalidSa3System.config.services.glue._assertions;
+          failedInvalidSa3Assertions = builtins.filter (assertion: !assertion.assertion) invalidSa3Assertions;
           failedInvalidSa3Messages = lib.concatStringsSep "\n" (
             map (assertion: assertion.message) failedInvalidSa3Assertions
           );
@@ -194,6 +259,25 @@
             assert lib.assertMsg (lib.all (
               assertion: assertion.assertion
             ) fetchAssertions) "services.glue assertions failed in the stats-fetch module-eval fixture";
+            assert lib.assertMsg (lib.all (
+              assertion: assertion.assertion
+            ) mirkoUrlAssertions) "services.glue assertions failed in the Mirko URL module-eval fixture";
+            assert lib.assertMsg
+              (
+                builtins.length failedInvalidMeetingsAssertions == 11
+                && lib.hasInfix "relative/trash" failedInvalidMeetingsMessages
+                && lib.hasInfix "/var/lib/glue/../logs" failedInvalidMeetingsMessages
+                && lib.hasInfix "services.glue.meetingsSupervisor.maxSessions" failedInvalidMeetingsMessages
+                && lib.hasInfix "services.glue.meetingsSupervisor.restartBackoffMaxSecs" failedInvalidMeetingsMessages
+                && lib.hasInfix "services.glue.meetingsSupervisor.maxRestartAttempts" failedInvalidMeetingsMessages
+                && lib.hasInfix "services.glue.meetingsSupervisor.healthCheckIntervalSecs" failedInvalidMeetingsMessages
+                && lib.hasInfix "services.glue.meetingsSupervisor.mailScanIntervalSecs" failedInvalidMeetingsMessages
+                && lib.hasInfix "services.glue.meetingsSupervisor.gatewayMaxRequestBytes" failedInvalidMeetingsMessages
+                && lib.hasInfix "services.glue.meetingsSupervisor.mailScan.interval" failedInvalidMeetingsMessages
+                && lib.hasInfix "services.glue.meetingsSupervisor.mailScan.randomizedDelaySec" failedInvalidMeetingsMessages
+                && lib.hasInfix "services.glue.hub.mirkoPublicUrl" failedInvalidMeetingsMessages
+              )
+              "invalid meetings supervisor settings must fail eleven module assertions: ${failedInvalidMeetingsMessages}";
             assert lib.assertMsg (
               builtins.length failedInvalidSa3Assertions == 6
               && lib.hasInfix "services.glue.sa3.ftpServer" failedInvalidSa3Messages
@@ -230,6 +314,34 @@
                 sa3ReadWritePaths = lib.concatStringsSep " " (
                   evalConfig.systemd.services.glue-sa3.serviceConfig.ReadWritePaths
                 );
+                supervisorKillMode = supervisorService.serviceConfig.KillMode;
+                supervisorRestart = supervisorService.serviceConfig.Restart;
+                supervisorExecStart = builtins.unsafeDiscardStringContext supervisorService.serviceConfig.ExecStart;
+                supervisorHasGluePath = if builtins.elem glue (supervisorService.path or [ ]) then "1" else "0";
+                supervisorUser = supervisorService.serviceConfig.User;
+                supervisorGroup = supervisorService.serviceConfig.Group;
+                supervisorReadWritePaths = lib.concatStringsSep " " (
+                  supervisorService.serviceConfig.ReadWritePaths
+                );
+                mailScanScript = mailScanService.serviceConfig.ExecStart;
+                mailScanServiceUser = mailScanService.serviceConfig.User;
+                mailScanServiceGroup = mailScanService.serviceConfig.Group;
+                mailScanServiceType = mailScanService.serviceConfig.Type;
+                mailScanServicePrivateTmp = boolText mailScanService.serviceConfig.PrivateTmp;
+                mailScanServiceProtectHome = boolText mailScanService.serviceConfig.ProtectHome;
+                mailScanServiceProtectSystem = mailScanService.serviceConfig.ProtectSystem;
+                mailScanServiceNoNewPrivileges = boolText mailScanService.serviceConfig.NoNewPrivileges;
+                mailScanServiceReadWritePaths = lib.concatStringsSep " " (
+                  mailScanService.serviceConfig.ReadWritePaths
+                );
+                mailScanServiceEnvironment = lib.concatStringsSep " " (mailScanService.serviceConfig.Environment);
+                mailScanServiceHasEnvironmentFile =
+                  if mailScanService.serviceConfig ? EnvironmentFile then "1" else "0";
+                mailScanTimerOnCalendar = mailScanTimer.timerConfig.OnCalendar;
+                mailScanTimerPersistent = boolText mailScanTimer.timerConfig.Persistent;
+                mailScanTimerRandomizedDelaySec = mailScanTimer.timerConfig.RandomizedDelaySec;
+                mailScanTimerWantedBy = lib.concatStringsSep " " (mailScanTimer.wantedBy or [ ]);
+                mirkoUrlHubConfig = mirkoUrlEtc."glue/hub.toml".source;
 
                 fetchStatsConfig = fetchEtc."glue/stats.toml".source;
                 fetchServiceUnits = pkgs.writeText "glue-stats-fetch-service-units" (
@@ -246,16 +358,10 @@
                 fetchServiceProtectHome = boolText fetchService.serviceConfig.ProtectHome;
                 fetchServiceProtectSystem = fetchService.serviceConfig.ProtectSystem;
                 fetchServiceNoNewPrivileges = boolText fetchService.serviceConfig.NoNewPrivileges;
-                fetchServiceReadWritePaths = lib.concatStringsSep " " (
-                  fetchService.serviceConfig.ReadWritePaths
-                );
-                fetchServiceEnvironment = lib.concatStringsSep " " (
-                  fetchService.serviceConfig.Environment
-                );
-                fetchServiceHasEnvironmentFile =
-                  if fetchService.serviceConfig ? EnvironmentFile then "1" else "0";
-                fetchStatsRoleEnvironmentFile =
-                  fetchStatsService.serviceConfig.EnvironmentFile or "";
+                fetchServiceReadWritePaths = lib.concatStringsSep " " (fetchService.serviceConfig.ReadWritePaths);
+                fetchServiceEnvironment = lib.concatStringsSep " " (fetchService.serviceConfig.Environment);
+                fetchServiceHasEnvironmentFile = if fetchService.serviceConfig ? EnvironmentFile then "1" else "0";
+                fetchStatsRoleEnvironmentFile = fetchStatsService.serviceConfig.EnvironmentFile or "";
                 fetchTimerOnCalendar = fetchTimer.timerConfig.OnCalendar;
                 fetchTimerPersistent = boolText fetchTimer.timerConfig.Persistent;
                 fetchTimerRandomizedDelaySec = fetchTimer.timerConfig.RandomizedDelaySec;
@@ -273,6 +379,9 @@
                 cp "$tmpfilesRules" "$out/tmpfiles.rules"
                 cp "$serviceUnits" "$out/service-units"
                 cp "$timerUnits" "$out/timer-units"
+                mkdir -p "$out/mail-scan" "$out/mirko-url"
+                cp "$mailScanScript" "$out/mail-scan/script"
+                cp "$mirkoUrlHubConfig" "$out/mirko-url/hub.toml"
 
                 grep -Fxq 'glue-hub' "$out/service-units"
                 grep -Fxq 'glue-specs' "$out/service-units"
@@ -280,6 +389,8 @@
                 grep -Fxq 'glue-stats' "$out/service-units"
                 grep -Fxq 'glue-sa3' "$out/service-units"
                 grep -Fxq 'glue-meetings-supervisor' "$out/service-units"
+                grep -Fxq 'glue-meetings-mail-scan' "$out/service-units"
+                grep -Fxq 'glue-meetings-mail-scan' "$out/timer-units"
                 if grep -Fxq 'glue-hub-daily' "$out/service-units"; then
                   echo "daily service must be disabled by default" >&2
                   exit 1
@@ -319,6 +430,17 @@
                 grep -Fq 'label = "SA3#123"' "$out/hub.toml"
                 grep -Eq '^\[hub.peers\]$' "$out/hub.toml"
                 grep -Eq '^specs = "/run/glue/specs/internal.sock"$' "$out/hub.toml"
+                grep -Eq '^supervisor = "/run/glue/meetings-supervisor/internal.sock"$' "$out/hub.toml"
+                if grep -Eq '^mirko_public_url' "$out/hub.toml"; then
+                  echo "hub config must omit mirko_public_url by default" >&2
+                  exit 1
+                fi
+                grep -Eq '^mirko_public_url = "https://mirko.example.test/gateway"$' "$out/mirko-url/hub.toml"
+                grep -Eq '^supervisor = "/run/glue/custom-supervisor.sock"$' "$out/mirko-url/hub.toml"
+                if grep -Eq '^supervisor = "/run/glue/meetings-supervisor/internal.sock"$' "$out/mirko-url/hub.toml"; then
+                  echo "explicit hub.peers.supervisor override must be preserved" >&2
+                  exit 1
+                fi
                 grep -Eq 'GLUE_SPECS_OPERATOR_TOKEN' "$out/specs.toml"
                 grep -Eq '^public_listener = "127.0.0.1:18082"$' "$out/scas.toml"
                 grep -Eq 'GLUE_SA3_OPERATOR_TOKEN' "$out/sa3.toml"
@@ -346,6 +468,45 @@
                 grep -Eq '^state_dir = "/var/lib/glue/meetings"$' "$out/meetings-supervisor.toml"
                 grep -Eq '^public_listener = "unix:/run/glue/meetings-supervisor/public.sock"$' "$out/meetings-supervisor.toml"
                 grep -Eq '^\[meetings\]$' "$out/meetings-supervisor.toml"
+                grep -Eq '^sessions_dir = "/var/lib/glue/meetings/sessions"$' "$out/meetings-supervisor.toml"
+                grep -Eq '^mail_store_dir = "/var/lib/glue/meetings/mail"$' "$out/meetings-supervisor.toml"
+                grep -Eq '^registry_path = "/var/lib/glue/meetings/registry.sqlite"$' "$out/meetings-supervisor.toml"
+                grep -Eq '^trash_dir = "/var/lib/glue/meetings/trash"$' "$out/meetings-supervisor.toml"
+                grep -Eq '^logs_dir = "/var/lib/glue/meetings/logs"$' "$out/meetings-supervisor.toml"
+                grep -Eq '^locks_dir = "/var/lib/glue/meetings/locks"$' "$out/meetings-supervisor.toml"
+                grep -Eq '^max_sessions = 32$' "$out/meetings-supervisor.toml"
+                grep -Eq '^restart_backoff_base_secs = 2$' "$out/meetings-supervisor.toml"
+                grep -Eq '^restart_backoff_max_secs = 300$' "$out/meetings-supervisor.toml"
+                grep -Eq '^max_restart_attempts = 8$' "$out/meetings-supervisor.toml"
+                grep -Eq '^health_check_interval_secs = 10$' "$out/meetings-supervisor.toml"
+                grep -Eq '^mail_scan_interval_secs = 300$' "$out/meetings-supervisor.toml"
+                grep -Eq '^gateway_max_request_bytes = 1048576$' "$out/meetings-supervisor.toml"
+                if grep -Eq '^(session_id|session_slug|session_prefix|credential_hash|supervisor_socket|supervisor_mail_socket) =' "$out/meetings-supervisor.toml"; then
+                  echo "meetings supervisor config must not define per-session runtime settings" >&2
+                  exit 1
+                fi
+
+                test "$supervisorKillMode" = "process"
+                test "$supervisorRestart" = "always"
+                test "$supervisorUser" = "glue-meetings-supervisor"
+                test "$supervisorGroup" = "glue-meetings-supervisor"
+                test "$supervisorHasGluePath" = "1"
+                case "$supervisorExecStart" in
+                  */bin/glue\ -c\ /etc/glue/meetings-supervisor.toml\ serve\ --role\ meetings-supervisor) ;;
+                  *)
+                    echo "supervisor ExecStart must invoke the packaged glue binary with supervisor config" >&2
+                    exit 1
+                    ;;
+                esac
+                for path in /var/lib/glue/meetings /var/lib/glue/meetings/sessions /var/lib/glue/meetings/mail /var/lib/glue/meetings/trash /var/lib/glue/meetings/logs /var/lib/glue/meetings/locks /var/lib/glue/meetings/run /var/lib/glue/meetings/run/sessions /run/glue/meetings-supervisor; do
+                  case " $supervisorReadWritePaths " in
+                    *" $path "*) ;;
+                    *)
+                      echo "supervisor service cannot write $path: $supervisorReadWritePaths" >&2
+                      exit 1
+                      ;;
+                  esac
+                done
 
                 grep -Fxq 'd /var/lib/glue 0755 root root -' "$out/tmpfiles.rules"
                 grep -Fxq 'd /run/glue 0755 root root -' "$out/tmpfiles.rules"
@@ -357,6 +518,18 @@
                 grep -Fxq 'd /var/lib/glue/sa3/workbooks 0750 glue-sa3 glue-sa3 -' "$out/tmpfiles.rules"
                 grep -Fxq 'd /var/lib/glue/sa3/downloads 0750 glue-sa3 glue-sa3 -' "$out/tmpfiles.rules"
                 grep -Fxq 'd /run/glue/sa3 0750 glue-sa3 glue-sa3 -' "$out/tmpfiles.rules"
+                for dir in \
+                  /var/lib/glue/meetings \
+                  /var/lib/glue/meetings/sessions \
+                  /var/lib/glue/meetings/mail \
+                  /var/lib/glue/meetings/trash \
+                  /var/lib/glue/meetings/logs \
+                  /var/lib/glue/meetings/locks \
+                  /var/lib/glue/meetings/run \
+                  /var/lib/glue/meetings/run/sessions \
+                  /run/glue/meetings-supervisor; do
+                  grep -Fxq "d $dir 0750 glue-meetings-supervisor glue-meetings-supervisor -" "$out/tmpfiles.rules"
+                done
                 for path in /var/lib/glue/sa3 /var/lib/glue/sa3/workbooks /var/lib/glue/sa3/downloads /run/glue/sa3; do
                   case " $sa3ReadWritePaths " in
                     *" $path "*) ;;
@@ -365,6 +538,49 @@
                       exit 1
                       ;;
                   esac
+                done
+
+                test "$mailScanServiceUser" = "glue-meetings-supervisor"
+                test "$mailScanServiceGroup" = "glue-meetings-supervisor"
+                test "$mailScanServiceType" = "oneshot"
+                test "$mailScanServicePrivateTmp" = "true"
+                test "$mailScanServiceProtectHome" = "true"
+                test "$mailScanServiceProtectSystem" = "strict"
+                test "$mailScanServiceNoNewPrivileges" = "true"
+                test "$mailScanServiceHasEnvironmentFile" = "0"
+                test "$mailScanServiceEnvironment" = "HOME=/var/lib/glue/meetings"
+                for path in /run/glue/meetings-supervisor /var/lib/glue/meetings /var/lib/glue/meetings/trash /var/lib/glue/meetings/logs /var/lib/glue/meetings/locks /var/lib/glue/meetings/run/sessions; do
+                  case " $mailScanServiceReadWritePaths " in
+                    *" $path "*) ;;
+                    *)
+                      echo "mail scan service cannot access $path: $mailScanServiceReadWritePaths" >&2
+                      exit 1
+                      ;;
+                  esac
+                done
+                test "$mailScanTimerOnCalendar" = "*:0/5"
+                test "$mailScanTimerPersistent" = "true"
+                test "$mailScanTimerRandomizedDelaySec" = "30s"
+                case " $mailScanTimerWantedBy " in
+                  *" timers.target "*) ;;
+                  *)
+                    echo "mail scan timer must be wanted by timers.target" >&2
+                    exit 1
+                    ;;
+                esac
+
+                grep -Fq 'set -euo pipefail' "$out/mail-scan/script"
+                grep -Fq -- '--fail --silent --show-error' "$out/mail-scan/script"
+                grep -Fq -- '--unix-socket' "$out/mail-scan/script"
+                grep -Fq -- '/run/glue/meetings-supervisor/internal.sock' "$out/mail-scan/script"
+                grep -Fq -- "-X POST -H 'Content-Type: application/json' -d '{}'" "$out/mail-scan/script"
+                grep -Fq -- 'http://localhost/internal/v1/meetings/mail/scan' "$out/mail-scan/script"
+                test "$(grep -Fc '/bin/curl' "$out/mail-scan/script")" = "1"
+                for forbidden in /run/secrets /etc/glue systemctl sudo https:// 'glue meeting'; do
+                  if grep -Fq -- "$forbidden" "$out/mail-scan/script"; then
+                    echo "mail scan script must not reference $forbidden" >&2
+                    exit 1
+                  fi
                 done
 
                 mkdir -p "$out/stats-fetch"

@@ -17,6 +17,13 @@ let
   cfg = config.services.glue;
   tomlFormat = pkgs.formats.toml { };
 
+  # Supervisor runtime state/socket dirs. The supervisor state dir is fixed to
+  # `<stateDir>/meetings` per SPEC §6; S7-08 derives per-session sockets and
+  # generated runtime configs under `<state_dir>/run/sessions`.
+  supervisorStateDir = "${cfg.stateDir}/meetings";
+  supervisorRunDir = "${supervisorStateDir}/run";
+  supervisorRunSessionsDir = "${supervisorRunDir}/sessions";
+
   isSafeAbsolutePath =
     path: lib.isString path && lib.hasPrefix "/" path && !(lib.elem ".." (lib.splitString "/" path));
 
@@ -56,15 +63,11 @@ let
 
   isNonEmptySingleLine =
     value:
-    lib.isString value
-    && lib.strings.trim value != ""
-    && builtins.match "[^\r\n\t]+" value != null;
+    lib.isString value && lib.strings.trim value != "" && builtins.match "[^\r\n\t]+" value != null;
 
   isSa3Host =
     value:
-    lib.isString value
-    && value != ""
-    && builtins.match ".*[[:space:][:cntrl:]/\\\\].*" value == null;
+    lib.isString value && value != "" && builtins.match ".*[[:space:][:cntrl:]/\\\\].*" value == null;
 
   isSa3RemotePath =
     value:
@@ -77,10 +80,34 @@ let
   isSystemdTimeSpan =
     value:
     lib.isString value
-    && builtins.match
-      "[0-9]+(\\.[0-9]+)?(ns|us|ms|s|sec|m|min|h|hr|d|w|week)?( [0-9]+(\\.[0-9]+)?(ns|us|ms|s|sec|m|min|h|hr|d|w|week)?)*"
-      (lib.strings.trim value)
-      != null;
+    &&
+      builtins.match "[0-9]+(\\.[0-9]+)?(ns|us|ms|s|sec|m|min|h|hr|d|w|week)?( [0-9]+(\\.[0-9]+)?(ns|us|ms|s|sec|m|min|h|hr|d|w|week)?)*" (
+        lib.strings.trim value
+      ) != null;
+
+  isPublicUrl =
+    value:
+    let
+      trimmed = lib.strings.trim value;
+      badCharacters = builtins.match ".*[[:space:][:cntrl:]\\\\].*" trimmed != null;
+      schemeParts = lib.splitString "://" trimmed;
+      scheme = builtins.head schemeParts;
+      rest = lib.concatStringsSep "://" (lib.tail schemeParts);
+      authority = builtins.head (
+        lib.splitString "/" (builtins.head (lib.splitString "?" (builtins.head (lib.splitString "#" rest))))
+      );
+    in
+    lib.isString value
+    && trimmed != ""
+    && !badCharacters
+    && (
+      if lib.hasPrefix "/" trimmed then
+        !(lib.hasPrefix "//" trimmed) && !(lib.elem ".." (lib.splitString "/" trimmed))
+      else
+        lib.length schemeParts >= 2
+        && (lib.toLower scheme == "http" || lib.toLower scheme == "https")
+        && authority != ""
+    );
 
   isUnique = xs: lib.length (lib.unique xs) == lib.length xs;
 
@@ -218,7 +245,21 @@ let
           description = ''
             Optional Hub event-aggregation peers: source name -> absolute
             internal Unix socket path (for example
-            `specs = "/run/glue/specs/internal.sock"`).
+            `specs = "/run/glue/specs/internal.sock"`). When both the Hub and
+            `meetingsSupervisor` are enabled, `supervisor` is auto-wired to
+            the supervisor `internalListener` unless explicitly set here.
+          '';
+        };
+        mirkoPublicUrl = lib.mkOption {
+          type = lib.types.nullOr lib.types.str;
+          default = null;
+          description = ''
+            Optional public base URL (or absolute path prefix) of the Mirko
+            meetings supervisor gateway, generated as
+            `hub.mirko_public_url` for Hub share links. Accepts an absolute
+            `http://`/`https://` URL or an absolute path prefix starting with
+            `/` (no whitespace, control characters, backslashes or `..`
+            segments). Omitted by default.
           '';
         };
         daily = {
@@ -396,6 +437,96 @@ let
         registryPath = mkPathOption "Meetings supervisor session registry file." (
           "${config.services.glue.stateDir}/meetings/registry.sqlite"
         );
+        trashDir = mkPathOption "Meetings supervisor session trash/archive directory." (
+          "${config.services.glue.stateDir}/meetings/trash"
+        );
+        logsDir = mkPathOption "Meetings supervisor and session logs directory." (
+          "${config.services.glue.stateDir}/meetings/logs"
+        );
+        locksDir = mkPathOption "Meetings supervisor cross-process locks directory." (
+          "${config.services.glue.stateDir}/meetings/locks"
+        );
+        maxSessions = lib.mkOption {
+          type = lib.types.int;
+          default = 32;
+          description = ''
+            Maximum registered Mirko sessions (default 32, matching glue-core
+            `meetings.max_sessions`). Must be greater than zero. Sessions are
+            not declared in Nix config; they are created through the Hub and
+            supervised at runtime.
+          '';
+        };
+        restartBackoffBaseSecs = lib.mkOption {
+          type = lib.types.int;
+          default = 2;
+          description = "Initial session restart backoff delay in seconds (greater than zero).";
+        };
+        restartBackoffMaxSecs = lib.mkOption {
+          type = lib.types.int;
+          default = 300;
+          description = ''
+            Session restart backoff ceiling in seconds (greater than zero and
+            greater than or equal to `restartBackoffBaseSecs`).
+          '';
+        };
+        maxRestartAttempts = lib.mkOption {
+          type = lib.types.int;
+          default = 8;
+          description = "Restart attempts per session before reporting a failed state (greater than zero).";
+        };
+        healthCheckIntervalSecs = lib.mkOption {
+          type = lib.types.int;
+          default = 10;
+          description = "Supervisor session health-check interval in seconds (greater than zero).";
+        };
+        mailScanIntervalSecs = lib.mkOption {
+          type = lib.types.int;
+          default = 300;
+          description = ''
+            Supervisor central mail scan interval in seconds (greater than
+            zero). Keep `mailScan.interval` aligned with this value; the
+            default timer fires every five minutes (300 seconds).
+          '';
+        };
+        gatewayMaxRequestBytes = lib.mkOption {
+          type = lib.types.int;
+          default = 1048576;
+          description = "Public gateway request body limit in bytes (default 1 MiB, greater than zero).";
+        };
+        mailScan = {
+          enable = lib.mkOption {
+            type = lib.types.bool;
+            default = true;
+            description = ''
+              Enable the periodic Meetings supervisor central mail-scan systemd
+              timer (`glue-meetings-mail-scan`). The oneshot service is a thin
+              `curl` client of the supervisor internal API over its Unix socket
+              (`POST /internal/v1/meetings/mail/scan`). Defaults to true because
+              periodic shared mail ingestion is required when the supervisor is
+              enabled; the units are only generated when
+              `meetingsSupervisor.enable` is true. Set to false to rely solely
+              on manual/API-triggered scans.
+            '';
+          };
+          interval = lib.mkOption {
+            type = lib.types.str;
+            default = "*:0/5";
+            description = ''
+              systemd `OnCalendar` expression for the mail scan timer. Defaults
+              to every five minutes, matching `mailScanIntervalSecs = 300`.
+            '';
+          };
+          randomizedDelaySec = lib.mkOption {
+            type = lib.types.str;
+            default = "30s";
+            description = "Random delay added to the mail scan timer run.";
+          };
+          persistent = lib.mkOption {
+            type = lib.types.bool;
+            default = true;
+            description = "Run the mail scan timer after downtime if a trigger was missed.";
+          };
+        };
       };
   };
 
@@ -458,13 +589,26 @@ let
       authRequired = false;
       publicRequired = false;
       publicAllowed = true;
-      stateDir = "${cfg.stateDir}/meetings";
+      stateDir = supervisorStateDir;
     }
   ];
 
   enabledEntries = builtins.filter (entry: entry.cfg.enable) roleEntries;
   hubEntry = builtins.head (builtins.filter (entry: entry.key == "hub") roleEntries);
   statsEntry = builtins.head (builtins.filter (entry: entry.key == "stats") roleEntries);
+  meetingsSupervisorEntry = builtins.head (
+    builtins.filter (entry: entry.key == "meetingsSupervisor") roleEntries
+  );
+
+  # The Hub aggregates events from the supervisor when both roles are enabled.
+  # Explicit `hub.peers.supervisor` overrides are preserved.
+  effectiveHubPeers =
+    cfg.hub.peers
+    //
+      lib.optionalAttrs (cfg.hub.enable && cfg.meetingsSupervisor.enable && !(cfg.hub.peers ? supervisor))
+        {
+          supervisor = cfg.meetingsSupervisor.internalListener;
+        };
 
   roleManagedPaths =
     entry:
@@ -495,6 +639,11 @@ let
         cfg.meetingsSupervisor.sessionsDir
         cfg.meetingsSupervisor.mailStoreDir
         cfg.meetingsSupervisor.registryPath
+        cfg.meetingsSupervisor.trashDir
+        cfg.meetingsSupervisor.logsDir
+        cfg.meetingsSupervisor.locksDir
+        supervisorRunDir
+        supervisorRunSessionsDir
       ]
     else
       [ ];
@@ -522,6 +671,11 @@ let
       [
         cfg.meetingsSupervisor.sessionsDir
         cfg.meetingsSupervisor.mailStoreDir
+        cfg.meetingsSupervisor.trashDir
+        cfg.meetingsSupervisor.logsDir
+        cfg.meetingsSupervisor.locksDir
+        supervisorRunDir
+        supervisorRunSessionsDir
       ]
     else
       [ ];
@@ -594,18 +748,23 @@ let
     // lib.optionalAttrs entry.hasAuth (authConfig roleCfg.auth)
     // (
       if entry.key == "hub" then
-        lib.optionalAttrs (cfg.hub.meetingWindows != [ ] || cfg.hub.peers != { }) {
-          hub =
-            lib.optionalAttrs (cfg.hub.meetingWindows != [ ]) {
-              meeting_windows = map (window: {
-                inherit (window) label start end;
-                end_day_inclusive = window.endDayInclusive;
-              }) cfg.hub.meetingWindows;
-            }
-            // lib.optionalAttrs (cfg.hub.peers != { }) {
-              peers = cfg.hub.peers;
-            };
-        }
+        lib.optionalAttrs
+          (cfg.hub.meetingWindows != [ ] || effectiveHubPeers != { } || cfg.hub.mirkoPublicUrl != null)
+          {
+            hub =
+              lib.optionalAttrs (cfg.hub.meetingWindows != [ ]) {
+                meeting_windows = map (window: {
+                  inherit (window) label start end;
+                  end_day_inclusive = window.endDayInclusive;
+                }) cfg.hub.meetingWindows;
+              }
+              // lib.optionalAttrs (effectiveHubPeers != { }) {
+                peers = effectiveHubPeers;
+              }
+              // lib.optionalAttrs (cfg.hub.mirkoPublicUrl != null) {
+                mirko_public_url = cfg.hub.mirkoPublicUrl;
+              };
+          }
       else if entry.key == "specs" then
         {
           specs = {
@@ -648,6 +807,16 @@ let
             sessions_dir = cfg.meetingsSupervisor.sessionsDir;
             mail_store_dir = cfg.meetingsSupervisor.mailStoreDir;
             registry_path = cfg.meetingsSupervisor.registryPath;
+            trash_dir = cfg.meetingsSupervisor.trashDir;
+            logs_dir = cfg.meetingsSupervisor.logsDir;
+            locks_dir = cfg.meetingsSupervisor.locksDir;
+            max_sessions = cfg.meetingsSupervisor.maxSessions;
+            restart_backoff_base_secs = cfg.meetingsSupervisor.restartBackoffBaseSecs;
+            restart_backoff_max_secs = cfg.meetingsSupervisor.restartBackoffMaxSecs;
+            max_restart_attempts = cfg.meetingsSupervisor.maxRestartAttempts;
+            health_check_interval_secs = cfg.meetingsSupervisor.healthCheckIntervalSecs;
+            mail_scan_interval_secs = cfg.meetingsSupervisor.mailScanIntervalSecs;
+            gateway_max_request_bytes = cfg.meetingsSupervisor.gatewayMaxRequestBytes;
           };
         }
       else
@@ -808,9 +977,70 @@ let
         name != ""
         && lib.strings.toLower name != "hub"
         && builtins.match "[A-Za-z0-9_-]+" name != null
-        && isSafeAbsolutePath cfg.hub.peers.${name}
-      ) (builtins.attrNames cfg.hub.peers);
+        && isSafeAbsolutePath effectiveHubPeers.${name}
+      ) (builtins.attrNames effectiveHubPeers);
       message = "services.glue.hub.peers: names must be non-empty `[A-Za-z0-9_-]+` and not `hub`; paths must be absolute without `..`.";
+    }
+    {
+      assertion = cfg.hub.mirkoPublicUrl == null || isPublicUrl cfg.hub.mirkoPublicUrl;
+      message = "services.glue.hub.mirkoPublicUrl must be an absolute http(s) URL or an absolute path prefix starting with `/` without whitespace, control characters, backslashes or `..` segments.";
+    }
+    {
+      assertion = !cfg.meetingsSupervisor.enable || cfg.meetingsSupervisor.maxSessions > 0;
+      message = "services.glue.meetingsSupervisor.maxSessions must be greater than zero.";
+    }
+    {
+      assertion = !cfg.meetingsSupervisor.enable || cfg.meetingsSupervisor.restartBackoffBaseSecs > 0;
+      message = "services.glue.meetingsSupervisor.restartBackoffBaseSecs must be greater than zero.";
+    }
+    {
+      assertion =
+        !cfg.meetingsSupervisor.enable
+        || (
+          cfg.meetingsSupervisor.restartBackoffMaxSecs > 0
+          && cfg.meetingsSupervisor.restartBackoffMaxSecs >= cfg.meetingsSupervisor.restartBackoffBaseSecs
+        );
+      message = "services.glue.meetingsSupervisor.restartBackoffMaxSecs must be greater than zero and greater than or equal to restartBackoffBaseSecs.";
+    }
+    {
+      assertion = !cfg.meetingsSupervisor.enable || cfg.meetingsSupervisor.maxRestartAttempts > 0;
+      message = "services.glue.meetingsSupervisor.maxRestartAttempts must be greater than zero.";
+    }
+    {
+      assertion = !cfg.meetingsSupervisor.enable || cfg.meetingsSupervisor.healthCheckIntervalSecs > 0;
+      message = "services.glue.meetingsSupervisor.healthCheckIntervalSecs must be greater than zero.";
+    }
+    {
+      assertion = !cfg.meetingsSupervisor.enable || cfg.meetingsSupervisor.mailScanIntervalSecs > 0;
+      message = "services.glue.meetingsSupervisor.mailScanIntervalSecs must be greater than zero.";
+    }
+    {
+      assertion = !cfg.meetingsSupervisor.enable || cfg.meetingsSupervisor.gatewayMaxRequestBytes > 0;
+      message = "services.glue.meetingsSupervisor.gatewayMaxRequestBytes must be greater than zero.";
+    }
+    {
+      assertion =
+        !cfg.meetingsSupervisor.enable
+        || isUnique [
+          supervisorStateDir
+          cfg.meetingsSupervisor.sessionsDir
+          cfg.meetingsSupervisor.mailStoreDir
+          cfg.meetingsSupervisor.registryPath
+          cfg.meetingsSupervisor.trashDir
+          cfg.meetingsSupervisor.logsDir
+          cfg.meetingsSupervisor.locksDir
+          supervisorRunDir
+          supervisorRunSessionsDir
+        ];
+      message = "services.glue.meetingsSupervisor: state, session, mail, registry, trash, logs, locks and run paths must be distinct.";
+    }
+    {
+      assertion = isNonEmptySingleLine cfg.meetingsSupervisor.mailScan.interval;
+      message = "services.glue.meetingsSupervisor.mailScan.interval must be a non-empty single-line systemd OnCalendar expression.";
+    }
+    {
+      assertion = isSystemdTimeSpan cfg.meetingsSupervisor.mailScan.randomizedDelaySec;
+      message = "services.glue.meetingsSupervisor.mailScan.randomizedDelaySec must be a systemd time span such as `30s` or `1min`.";
     }
   ]
   ++ lib.concatMap pathAssertions enabledEntries;
@@ -858,11 +1088,21 @@ let
     wantedBy = [ "multi-user.target" ];
     after = [ "network-online.target" ];
     wants = [ "network-online.target" ];
-    serviceConfig = hardeningFor entry // {
-      ExecStart = "${cfg.package}/bin/glue -c /etc/glue/${entry.role}.toml serve --role ${entry.role}";
-      Restart = "always";
-      RestartSec = 3;
-    };
+    # The supervisor spawns `glue meeting --session ...` children via PATH; make
+    # the packaged binary available while sessions inherit the same user/env.
+    path = lib.optional (entry.key == "meetingsSupervisor") cfg.package;
+    serviceConfig =
+      hardeningFor entry
+      // {
+        ExecStart = "${cfg.package}/bin/glue -c /etc/glue/${entry.role}.toml serve --role ${entry.role}";
+        Restart = "always";
+        RestartSec = 3;
+      }
+      # Sessions run as supervisor-owned child processes and must survive a
+      # supervisor stop/restart for S7-08 reconciliation to adopt them.
+      // lib.optionalAttrs (entry.key == "meetingsSupervisor") {
+        KillMode = "process";
+      };
   };
 
   dailyService = lib.optionalAttrs (cfg.hub.enable && cfg.hub.daily.enable) {
@@ -933,6 +1173,51 @@ let
     };
   };
 
+  meetingsMailScanScript = pkgs.writeShellScript "glue-meetings-mail-scan" ''
+    set -euo pipefail
+    ${pkgs.curl}/bin/curl --fail --silent --show-error --unix-socket ${lib.escapeShellArg cfg.meetingsSupervisor.internalListener} -X POST -H 'Content-Type: application/json' -d '{}' http://localhost/internal/v1/meetings/mail/scan
+  '';
+
+  meetingsMailScanServiceConfig =
+    let
+      hardening = lib.removeAttrs (hardeningFor meetingsSupervisorEntry) [
+        "Environment"
+        "EnvironmentFile"
+      ];
+    in
+    hardening
+    // {
+      Type = "oneshot";
+      Restart = "no";
+      Environment = [ "HOME=${meetingsSupervisorEntry.stateDir}" ];
+      ExecStart = "${meetingsMailScanScript}";
+    };
+
+  meetingsMailScanService =
+    lib.optionalAttrs (cfg.meetingsSupervisor.enable && cfg.meetingsSupervisor.mailScan.enable)
+      {
+        glue-meetings-mail-scan = {
+          description = "Glue Meetings supervisor central mail scan";
+          after = [ "glue-meetings-supervisor.service" ];
+          wants = [ "glue-meetings-supervisor.service" ];
+          serviceConfig = meetingsMailScanServiceConfig;
+        };
+      };
+
+  meetingsMailScanTimer =
+    lib.optionalAttrs (cfg.meetingsSupervisor.enable && cfg.meetingsSupervisor.mailScan.enable)
+      {
+        glue-meetings-mail-scan = {
+          description = "Glue Meetings supervisor central mail scan timer";
+          wantedBy = [ "timers.target" ];
+          timerConfig = {
+            OnCalendar = cfg.meetingsSupervisor.mailScan.interval;
+            Persistent = cfg.meetingsSupervisor.mailScan.persistent;
+            RandomizedDelaySec = cfg.meetingsSupervisor.mailScan.randomizedDelaySec;
+          };
+        };
+      };
+
   roleTmpfiles =
     entry:
     map (dir: "d ${dir} 0750 ${entry.cfg.user} ${entry.cfg.group} -") (
@@ -988,14 +1273,15 @@ in
         lib.optional (cfg.enable && cfg.hub.enable && cfg.hub.daily.enable)
           "services.glue.hub.daily: Phase 0 placeholder; the `glue daily` subcommand is not implemented yet and the timer will fail until it lands."
         ++
-          lib.optional (
-            cfg.enable
-            && cfg.stats.enable
-            && cfg.stats.fetch.enable
-            && cfg.stats.extraEnvironmentFile == null
-            && !(cfg.stats.extraEnvironment ? GPPSTATS_USER)
-            && !(cfg.stats.extraEnvironment ? GPPSTATS_PASSWORD)
-          )
+          lib.optional
+            (
+              cfg.enable
+              && cfg.stats.enable
+              && cfg.stats.fetch.enable
+              && cfg.stats.extraEnvironmentFile == null
+              && !(cfg.stats.extraEnvironment ? GPPSTATS_USER)
+              && !(cfg.stats.extraEnvironment ? GPPSTATS_PASSWORD)
+            )
             "services.glue.stats.fetch: enabled without Stats portal credentials in stats.extraEnvironmentFile (`GPPSTATS_USER`/`GPPSTATS_PASSWORD`); fetch operations fail closed until the Stats role environment supplies them."
         ++
           lib.optional (!cfg.enable && lib.any (entry: entry.cfg.enable) roleEntries)
@@ -1049,9 +1335,10 @@ in
           }) enabledEntries
         )
         // dailyService
-        // statsFetchService;
+        // statsFetchService
+        // meetingsMailScanService;
 
-      systemd.timers = dailyTimer // statsFetchTimer;
+      systemd.timers = dailyTimer // statsFetchTimer // meetingsMailScanTimer;
     })
   ];
 }
