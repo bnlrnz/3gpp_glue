@@ -347,9 +347,9 @@ task}`, `glue-3gpp::{transport,workbook}`, `glue-web` auth/shell/SSE,
 | S6-12 | Agenda lineage/LS derivation, merge baseline/ambiguity/issues | Phase 6 / S6-01, S6-11 | glue-meetings::ingest::agenda_lineage | P, G-MIRKO | pending |
 | S6-13 | Agenda/Excel persistence: ingest runs, TDoc gap-fill/HTML precedence, assertions, conflicts | Phase 6 / S6-03, S6-11, S6-12 | glue-meetings::ingest::agenda | G-MIRKO | pending |
 | S6-14 | Excel allocation dialect parser over glue-3gpp::workbook | Phase 6 / S6-01, S6-11, S6-12 | glue-meetings::ingest::excel | G-MIRKO, P | pending |
-| S6-15 | Policy-driven filename hint parser, revisions/versions/hints/context short forms | Phase 6 / S6-01, S6-05 | glue-meetings::ingest::filename | P, G-MIRKO | assigned (worktree /tmp/opencode/wt-s6-15, branch task/S6-15) |
+| S6-15 | Policy-driven filename hint parser, revisions/versions/hints/context short forms | Phase 6 / S6-01, S6-05 | glue-meetings::ingest::filename | P, G-MIRKO | done (integrated 559d43c; task commit c47e739; 8 filename tests incl. corpus replay; fmt/test/clippy pass) |
 | S6-16 | Filename ingest: attach/provisional TDocs, ghost assertions, metadata, unfiled/discovery | Phase 6 / S6-03, S6-13, S6-15 | glue-meetings::ingest::filename_ingest | G-MIRKO | pending |
-| S6-17 | Mail subject/tag parser: all tags indexed, first-tag compatibility, agenda/TDoc/rev/hints | Phase 6 / S6-01, S6-05 | glue-meetings::ingest::mail_subject | P, G-MIRKO, G-MAIL | pending |
+| S6-17 | Mail subject/tag parser: all tags indexed, first-tag compatibility, agenda/TDoc/rev/hints | Phase 6 / S6-01, S6-05 | glue-meetings::ingest::mail_subject | P, G-MIRKO, G-MAIL | assigned (worktree /tmp/opencode/wt-s6-17, branch task/S6-17) |
 | S6-18 | Local mailbox reader mbox/EML/Thunderbird .sbd, .msf skip, incremental state, decoding | Phase 6 / S6-05 | glue-meetings::mail::source | G-MIRKO, G-MAIL | pending |
 | S6-19 | Session mail consumer/ingest: blobs, threading, mentions, tag scoping/prune, FTS, provisional TDocs | Phase 6 / S6-03, S6-04, S6-17, S6-18 | glue-meetings::mail::ingest | G-MIRKO, G-MAIL | pending |
 | S6-20 | Read models: TDoc list/detail, drafts, timeline, mail list/detail/FTS | Phase 6 / S6-03, S6-13, S6-16, S6-19 | glue-meetings::repository::tdocs | G-MIRKO, I-MIRKO | pending |
@@ -820,3 +820,11 @@ production migration/cutover/archival work.
   SyncScheduler success/failure state machine and persistence into
   manifest SyncState via connection helpers; 19 tests; fmt/test/clippy pass.
   S6-11/S6-15 assigned in parallel.
+- S6-15 (559d43c, task commit c47e739): `glue_meetings::ingest::filename`
+  policy-driven legacy filename parser (tiers 0–4, normalization, draft
+  prefix/canonical/hint-before-primary, attached/trailing revisions/versions,
+  hint phrases/kinds/separators/self-reference, shortcuts, malformed issues,
+  bare 4/6-digit expansion via policy/series prefix, SA2/custom-family
+  generalization) and serde `FilenameInfo`; replays all 25 corpus cases
+  plus tables; 8 tests; fmt/test/clippy pass. S6-17 assigned in parallel
+  with still-running S6-11.
