@@ -438,7 +438,7 @@ for their specific Phase 6 prerequisites.
 | S7-20 | Hub mail sources operator UI/API | Phase 7 / S7-19, S7-10 | glue-web hub mail routes/templates | I-MAIL, M | pending |
 | S7-21 | Session central mail consumer: backfill/first-tag compat/all-tag index/session cursors | Phase 7 / S6-17/19/27, S7-19 | glue-meetings::mail::consumer + session wiring | G-MAIL, G-MIRKO, I-MAIL | pending |
 | S7-22 | Session mail settings/UI: read-only global sources, selection/backfill status | Phase 7 / S7-21, S6-26/33 | glue-web session templates/routes | G-MIRKO, I-MAIL, I-AUTH | pending |
-| S7-23 | `glue meeting` session/admin CLI over supervisor API | Phase 7 / S7-09, S7-01 | glue-cli | I-SUPERVISOR | pending |
+| S7-23 | `glue meeting` session/admin CLI over supervisor API | Phase 7 / S7-09, S7-01 | glue-cli | I-SUPERVISOR | assigned (worktree /tmp/opencode/wt-s7-23, branch task/S7-23) |
 | S7-24 | `glue meeting mail ...` CLI (sources/reload/scan/prune) | Phase 7 / S7-19, S7-18 | glue-cli | I-MAIL, I-SUPERVISOR | pending |
 | S7-25 | Shared/prefix-aware OpenAPI for Mirko sessions + SA3/MCP verification | Phase 7 / S6-30, S5-11, S7-12/13 | glue-web::openapi + session routes | I-OPENAPI, I-MIRKO | pending |
 | S7-26 | NixOS supervisor/hub config/hardening/session survival + flake checks | Phase 7 / S7-01/11/19 | nix/module.nix, flake.nix | M-nix, I-SUPERVISOR | pending |
@@ -1165,4 +1165,6 @@ production migration/cutover/archival work.
   cross-source duplicate, sources.json manifest) and
   `fixtures/mirko/phase7` (legacy mail configs, migration/session/selection
   metadata, READMEs) plus 4 offline fixture validation tests; fmt/test/clippy
-  pass. S7-11 assigned in parallel with still-running S7-19.
+  pass. S7-11 assigned in parallel with still-running S7-19; S7-23 assigned
+  in parallel (S7-11 dispatch deferred until S7-19/S7-23 glue-cli conflict
+  clears).
