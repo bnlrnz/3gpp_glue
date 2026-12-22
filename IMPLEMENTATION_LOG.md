@@ -278,8 +278,8 @@ Legacy references: `/home/ben/Workspace/sa3_document_manager`
 | S5-04 | Index composition cache + manifest, conditional download, manual upload/selection | Phase 5 / S5-01..03 | glue-sa3::index_cache | I-SA3, G-SA3 | done (integrated 12e8d68; task commit f7d262d; 13 index cache tests; fmt/test/clippy pass) |
 | S5-05 | Filter AST + legacy parser (quoted keywords, boolean/simple/fallback/OR) + structured builder | Phase 5 / S5-01 | glue-sa3::filter::{ast,parse,builder} | P, G-SA3 | done (integrated e094ec5; task commit 4095380; 18 filter parser/builder tests; fmt/test/clippy pass) |
 | S5-06 | Filter evaluator + filter options JSON/order | Phase 5 / S5-03, S5-05 | glue-sa3::filter::{eval,options} | P, G-SA3 | done (integrated 2f9203a; task commit 9efb703; 9 evaluator tests; fmt/test/clippy pass) |
-| S5-07 | Contribution tables own/others/company/all, sorting, Markdown export | Phase 5 / S5-03 | glue-sa3::table | G-SA3 | assigned (worktree /tmp/opencode/wt-s5-07, branch task/S5-07) |
-| S5-08 | Document download selection/plan/execution with extension precedence and safety | Phase 5 / S5-02, S5-03 | glue-sa3::downloads | I-SA3 | pending |
+| S5-07 | Contribution tables own/others/company/all, sorting, Markdown export | Phase 5 / S5-03 | glue-sa3::table | G-SA3 | done (integrated 57682f4; task commit 09fa945; 14 table/Markdown tests; fmt/test/clippy pass) |
+| S5-08 | Document download selection/plan/execution with extension precedence and safety | Phase 5 / S5-02, S5-03 | glue-sa3::downloads | I-SA3 | assigned (worktree /tmp/opencode/wt-s5-08, branch task/S5-08) |
 | S5-09 | SA3 runtime/service facade + typed operations/status manifest/locks | Phase 5 / S5-02..08 | glue-sa3::{runtime,operations,status} | I-SA3, I-TASK, I-MANIFEST | pending |
 | S5-10 | Public legacy compatibility routes `/health`, `/api/status`, `/meetings`, `/filter_options`, `/table`, `/webui`, `/` | Phase 5 / S5-09 | glue-web sa3 routes/state/routes, glue-cli | I-SA3, I-MANIFEST | pending |
 | S5-11 | Typed `/api/v1` + internal API + OpenAPI JSON | Phase 5 / S5-09, S5-10 | glue-web sa3_api, routes, glue-sa3 api types | I-SA3, I-MANIFEST, I-OPENAPI | pending |
@@ -638,3 +638,10 @@ production migration/cutover/archival work.
   simple-OR/AND fallback chain, retained/ignored fields, tokenization-failure
   fallback, Python-regex limitation documented, order-preserving indices and
   options wrappers/JSON; 9 tests; fmt/test/clippy pass.
+- S5-07 (57682f4, task commit 09fa945): `glue_sa3::table` contribution
+  table selection (all/own/others/company case-insensitive Source rules),
+  legacy title/context rules, case-insensitive stable sorting with blanks
+  last, optional additive grouping (default legacy byte-identical), exact
+  legacy Markdown rendering (header/footer/columns/links/pipe escaping/blank
+  Comment+Status), injected timestamp/timezone, atomic path-safe save with
+  `{meeting}_table_{timestamp}.md`; 14 tests; fmt/test/clippy pass.
