@@ -27,6 +27,7 @@ use glue_scas::{ScasCounts, StatusSnapshot};
 use glue_specs::{
     CatalogStatus, DocumentsInput, FetchStatus, IndexStatus, SpecEntry, SpecsOpsError, SpecsRuntime,
 };
+use glue_stats::StatsRuntime;
 use serde::ser::SerializeMap;
 use serde::{Deserialize, Serialize, Serializer};
 use serde_json::{json, Map, Value};
@@ -1383,6 +1384,9 @@ pub fn internal_router(state: &AppState) -> Router {
     if state.role() == Role::Scas {
         router = router.merge(crate::scas_api::scas_internal_routes());
     }
+    if state.role() == Role::Stats {
+        router = router.merge(crate::stats_api::stats_internal_routes());
+    }
     router
         .with_state(state.clone())
         .layer(middleware::from_fn(security_headers))
@@ -1618,7 +1622,7 @@ pub fn build_role_app_with_specs(
     config: glue_core::config::Config,
     specs: Option<SpecsRuntime>,
 ) -> Result<RoleApp, crate::error::WebError> {
-    build_role_app_with_runtimes(config, specs, None)
+    build_role_app_with_runtimes(config, specs, None, None)
 }
 
 /// Like [`build_role_app`], with optional pre-resolved SCAS paths injected for
@@ -1628,18 +1632,30 @@ pub fn build_role_app_with_scas(
     config: glue_core::config::Config,
     scas_paths: impl Into<Option<glue_scas::ScasPaths>>,
 ) -> Result<RoleApp, crate::error::WebError> {
-    build_role_app_with_runtimes(config, None, scas_paths.into())
+    build_role_app_with_runtimes(config, None, scas_paths.into(), None)
+}
+
+/// Like [`build_role_app`], with an optional pre-built Stats runtime injected
+/// for embedding or tests. `None` assembles the Stats runtime from config and
+/// the process environment as usual; supplying a runtime for a non-Stats role
+/// is rejected.
+pub fn build_role_app_with_stats(
+    config: glue_core::config::Config,
+    stats: Option<StatsRuntime>,
+) -> Result<RoleApp, crate::error::WebError> {
+    build_role_app_with_runtimes(config, None, None, stats)
 }
 
 fn build_role_app_with_runtimes(
     config: glue_core::config::Config,
     specs: Option<SpecsRuntime>,
     scas_paths: Option<glue_scas::ScasPaths>,
+    stats: Option<StatsRuntime>,
 ) -> Result<RoleApp, crate::error::WebError> {
     config
         .validate()
         .map_err(|error| crate::error::WebError::InvalidConfig(error.to_string()))?;
-    let state = AppState::from_config_with_runtimes(config, specs, scas_paths)?;
+    let state = AppState::from_config_with_runtimes(config, specs, scas_paths, stats)?;
     let public = build_public_router(&state);
     let internal = internal_router(&state);
     Ok(RoleApp {

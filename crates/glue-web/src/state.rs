@@ -14,6 +14,7 @@ use glue_core::config::{AuthConfig, Config, Role};
 use glue_scas::operations::ScasRuntime;
 use glue_scas::ScasPaths;
 use glue_specs::{EnvMap, SpecsRuntime};
+use glue_stats::StatsRuntime;
 
 use crate::auth::constant_time_eq;
 use crate::error::WebError;
@@ -97,6 +98,7 @@ pub(crate) struct Inner {
     specs: Option<Arc<SpecsRuntime>>,
     scas: Option<Arc<ScasPaths>>,
     scas_runtime: Option<Arc<ScasRuntime>>,
+    stats: Option<Arc<StatsRuntime>>,
 }
 
 /// Cloneable shared state for all role routers.
@@ -114,7 +116,7 @@ impl AppState {
     /// `specs` the role runtime is assembled from config and the process
     /// environment.
     pub fn from_config(config: Config) -> Result<Self, WebError> {
-        Self::from_config_with_runtimes(config, None, None)
+        Self::from_config_with_runtimes(config, None, None, None)
     }
 
     /// Like [`Self::from_config`], with an optional pre-built Specs runtime
@@ -124,7 +126,7 @@ impl AppState {
         config: Config,
         specs: Option<SpecsRuntime>,
     ) -> Result<Self, WebError> {
-        Self::from_config_with_runtimes(config, specs, None)
+        Self::from_config_with_runtimes(config, specs, None, None)
     }
 
     /// Like [`Self::from_config`], with optional pre-resolved SCAS paths for
@@ -135,13 +137,25 @@ impl AppState {
         config: Config,
         scas_paths: impl Into<Option<ScasPaths>>,
     ) -> Result<Self, WebError> {
-        Self::from_config_with_runtimes(config, None, scas_paths.into())
+        Self::from_config_with_runtimes(config, None, scas_paths.into(), None)
+    }
+
+    /// Like [`Self::from_config`], with an optional pre-built Stats runtime
+    /// for embedding/tests. Passing `None` for role `stats` assembles the
+    /// runtime from config and the process environment (`GPPSTATS_*` legacy
+    /// fallbacks). Supplying a Stats runtime for any other role is rejected.
+    pub fn from_config_with_stats(
+        config: Config,
+        stats: Option<StatsRuntime>,
+    ) -> Result<Self, WebError> {
+        Self::from_config_with_runtimes(config, None, None, stats)
     }
 
     pub(crate) fn from_config_with_runtimes(
         config: Config,
         specs: Option<SpecsRuntime>,
         scas_paths: Option<ScasPaths>,
+        stats: Option<StatsRuntime>,
     ) -> Result<Self, WebError> {
         let credential = match &config.auth {
             Some(auth) => {
@@ -213,6 +227,22 @@ impl AppState {
             (None, None)
         };
 
+        let stats = if config.role == Role::Stats {
+            let runtime = match stats {
+                Some(runtime) => runtime,
+                None => StatsRuntime::from_config(&config)
+                    .map_err(|error| WebError::StatsRuntime(error.to_string()))?,
+            };
+            Some(Arc::new(runtime))
+        } else {
+            if stats.is_some() {
+                return Err(WebError::InvalidConfig(
+                    "a Stats runtime was supplied for a non-stats role".to_owned(),
+                ));
+            }
+            None
+        };
+
         Ok(Self {
             inner: Arc::new(Inner {
                 config,
@@ -222,6 +252,7 @@ impl AppState {
                 specs,
                 scas,
                 scas_runtime,
+                stats,
             }),
         })
     }
@@ -245,6 +276,12 @@ impl AppState {
     /// for the SCAS role.
     pub fn scas_runtime(&self) -> Option<&Arc<ScasRuntime>> {
         self.inner.scas_runtime.as_ref()
+    }
+
+    /// Stats role runtime (control store, immutable run store and typed
+    /// operations), present only for the Stats role.
+    pub fn stats_runtime(&self) -> Option<&Arc<StatsRuntime>> {
+        self.inner.stats.as_ref()
     }
 
     /// The role configuration used to build this state.

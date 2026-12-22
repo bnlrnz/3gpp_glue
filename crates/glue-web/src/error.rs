@@ -33,6 +33,9 @@ pub enum WebError {
     #[error("failed to initialize the SCAS runtime: {0}")]
     ScasRuntime(String),
 
+    #[error("failed to initialize the Stats runtime: {0}")]
+    StatsRuntime(String),
+
     #[error("failed to bind listener {spec}: {source}")]
     Bind {
         spec: String,
