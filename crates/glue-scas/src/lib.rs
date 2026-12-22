@@ -4,6 +4,7 @@
 pub mod ais;
 pub mod ais_ingest;
 pub mod compare;
+pub mod control;
 pub mod db;
 pub mod doc_convert;
 pub mod docx;
@@ -18,6 +19,7 @@ pub mod nesas;
 pub mod nesas_lookup;
 pub mod parser;
 pub mod pdf;
+pub mod rebuild;
 pub mod render;
 pub mod search;
 pub mod status;
