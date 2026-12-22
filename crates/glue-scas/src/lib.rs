@@ -1,12 +1,14 @@
 #![forbid(unsafe_code)]
 //! SCAS role: ingestion, document IR adapters, schema/query/diff, ETSI/AIS/NESAS.
 
+pub mod ais;
 pub mod db;
 pub mod edition;
 pub mod helpers;
 pub mod matrix;
 pub mod model;
 pub mod render;
+pub mod search;
 pub mod status;
 
 pub use db::{Capabilities, ScasDb, ScasError};
