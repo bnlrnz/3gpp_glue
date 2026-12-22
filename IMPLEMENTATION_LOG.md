@@ -343,8 +343,8 @@ task}`, `glue-3gpp::{transport,workbook}`, `glue-web` auth/shell/SSE,
 | S6-08 | Syncer eager/lazy drafts, single-download, artifact classification/upsert, observations, missing | Phase 6 / S6-02..04, S6-06, S6-07 | glue-meetings::sync | G-MIRKO | pending |
 | S6-09 | On-demand/lineage-neighbour fetch, precise mtime refresh, retry, fetch state | Phase 6 / S6-06..08 | glue-meetings::sync | G-MIRKO | pending |
 | S6-10 | Adaptive poll calculations, meeting-window timezone/lines, jitter/backoff, next-due | Phase 6 / S6-02 | glue-meetings::scheduler | G-MIRKO, P | done (integrated b129815; task commit 6e475f1; 19 scheduler tests; fmt/test/clippy pass) |
-| S6-11 | Agenda HTML parser: quirks/encoding/normalization, policy-driven columns/TDoc/aliases/rows | Phase 6 / S6-01, S6-05 | glue-meetings::ingest::agenda_html | P, G-MIRKO | assigned (worktree /tmp/opencode/wt-s6-11, branch task/S6-11) |
-| S6-12 | Agenda lineage/LS derivation, merge baseline/ambiguity/issues | Phase 6 / S6-01, S6-11 | glue-meetings::ingest::agenda_lineage | P, G-MIRKO | pending |
+| S6-11 | Agenda HTML parser: quirks/encoding/normalization, policy-driven columns/TDoc/aliases/rows | Phase 6 / S6-01, S6-05 | glue-meetings::ingest::agenda_html | P, G-MIRKO | done (integrated 59dc98f; task commit 23b35cc; 14 agenda HTML tests; fmt/test/clippy pass) |
+| S6-12 | Agenda lineage/LS derivation, merge baseline/ambiguity/issues | Phase 6 / S6-01, S6-11 | glue-meetings::ingest::agenda_lineage | P, G-MIRKO | assigned (worktree /tmp/opencode/wt-s6-12, branch task/S6-12) |
 | S6-13 | Agenda/Excel persistence: ingest runs, TDoc gap-fill/HTML precedence, assertions, conflicts | Phase 6 / S6-03, S6-11, S6-12 | glue-meetings::ingest::agenda | G-MIRKO | pending |
 | S6-14 | Excel allocation dialect parser over glue-3gpp::workbook | Phase 6 / S6-01, S6-11, S6-12 | glue-meetings::ingest::excel | G-MIRKO, P | pending |
 | S6-15 | Policy-driven filename hint parser, revisions/versions/hints/context short forms | Phase 6 / S6-01, S6-05 | glue-meetings::ingest::filename | P, G-MIRKO | done (integrated 559d43c; task commit c47e739; 8 filename tests incl. corpus replay; fmt/test/clippy pass) |
@@ -837,3 +837,11 @@ production migration/cutover/archival work.
   numbers), working/document revision and filename hints via S6-15, legacy
   inference object, serde; 10 tests incl. 13-message corpus subject replay;
   fmt/test/clippy pass. S6-18 assigned in parallel with still-running S6-11.
+- S6-11 (59dc98f, task commit 23b35cc): `glue_meetings::ingest::agenda_html`
+  policy-driven tolerant HTML parser (tag soup/misclosed TD/TH/header without
+  TR/entities/tooltips/encoding UTF-8/meta/cp1252 fallback), shared
+  `interpret_rows` with AgendaCell/MappedCell, normalization helpers,
+  vocabulary/column alias resolution via policy, continuation agenda/topic,
+  inferred_open issues, TDoc/zip anchor extraction via policy, raw maps,
+  timestamp extraction; 14 tests incl. synthetic fixture replay; fmt/test/
+  clippy pass. S6-12 assigned in parallel with still-running S6-18.
