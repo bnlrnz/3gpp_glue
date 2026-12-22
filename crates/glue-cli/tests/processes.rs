@@ -431,6 +431,49 @@ fn all_roles_start_and_report_health_and_manifests() {
 }
 
 #[test]
+fn stats_role_serves_internal_stats_status_without_public_listener() {
+    let fixture = RoleFixture::new(Role::Stats);
+    assert!(
+        fixture.public_socket.is_none(),
+        "Stats is internal-only and must not configure a public socket"
+    );
+    let process = RoleProcess::start(&fixture);
+    assert!(
+        process.public_socket.is_none(),
+        "Stats process must not expose a public listener"
+    );
+
+    let status = get(&process.internal_socket, "/internal/v1/stats/status");
+    assert_eq!(
+        status.status,
+        200,
+        "internal stats status failed: {}",
+        status.text()
+    );
+    let manifest = status.json();
+    assert_eq!(manifest["role"], "stats", "stats status role: {manifest}");
+    assert_eq!(manifest["name"], "Stats", "stats status name: {manifest}");
+    assert!(
+        manifest["health"]["ok"].is_boolean(),
+        "stats status health: {manifest}"
+    );
+    assert!(
+        manifest["health"]["detail"].is_string(),
+        "stats status health detail: {manifest}"
+    );
+    assert_eq!(
+        manifest["links"]["status"], "/internal/v1/stats/status",
+        "stats status link: {manifest}"
+    );
+    assert!(
+        manifest["capabilities"].is_array(),
+        "stats status capabilities: {manifest}"
+    );
+
+    process.shutdown();
+}
+
+#[test]
 fn supervisor_without_public_listener_runs_internal_only() {
     let fixture = RoleFixture::new(Role::MeetingsSupervisor).without_public();
     assert!(fixture.public_socket.is_none());

@@ -54,6 +54,20 @@ let
       (path != null && isSafeAbsolutePath path) || isLoopbackTcpListener value
     );
 
+  isNonEmptySingleLine =
+    value:
+    lib.isString value
+    && lib.strings.trim value != ""
+    && builtins.match "[^\r\n\t]+" value != null;
+
+  isSystemdTimeSpan =
+    value:
+    lib.isString value
+    && builtins.match
+      "[0-9]+(\\.[0-9]+)?(ns|us|ms|s|sec|m|min|h|hr|d|w|week)?( [0-9]+(\\.[0-9]+)?(ns|us|ms|s|sec|m|min|h|hr|d|w|week)?)*"
+      (lib.strings.trim value)
+      != null;
+
   isUnique = xs: lib.length (lib.unique xs) == lib.length xs;
 
   mkAuthOptions = {
@@ -264,6 +278,35 @@ let
         artifactsDir = mkPathOption "Stats chart/report artifacts directory." (
           "${config.services.glue.stateDir}/stats/artifacts"
         );
+        fetch = {
+          enable = lib.mkOption {
+            type = lib.types.bool;
+            default = false;
+            description = ''
+              Enable the weekly Stats portal fetch timer. When enabled, a
+              oneshot service calls the Stats internal API over its Unix socket
+              (`fetch/meetings`, `fetch/participants`, then `ingest`). Defaults
+              to false because portal credentials and network access are
+              deployment concerns, and fetch operations fail closed without
+              them.
+            '';
+          };
+          interval = lib.mkOption {
+            type = lib.types.str;
+            default = "Sun *-*-* 03:00:00";
+            description = "systemd `OnCalendar` expression for the Stats fetch timer.";
+          };
+          randomizedDelaySec = lib.mkOption {
+            type = lib.types.str;
+            default = "1h";
+            description = "Random delay added to the Stats fetch timer run.";
+          };
+          persistent = lib.mkOption {
+            type = lib.types.bool;
+            default = true;
+            description = "Run the Stats fetch timer after downtime if a trigger was missed.";
+          };
+        };
       };
 
     sa3 =
@@ -365,6 +408,7 @@ let
 
   enabledEntries = builtins.filter (entry: entry.cfg.enable) roleEntries;
   hubEntry = builtins.head (builtins.filter (entry: entry.key == "hub") roleEntries);
+  statsEntry = builtins.head (builtins.filter (entry: entry.key == "stats") roleEntries);
 
   roleManagedPaths =
     entry:
@@ -661,6 +705,18 @@ let
       message = "services.glue.hub.daily.enable requires services.glue.hub.enable.";
     }
     {
+      assertion = !cfg.stats.fetch.enable || cfg.stats.enable;
+      message = "services.glue.stats.fetch.enable requires services.glue.stats.enable.";
+    }
+    {
+      assertion = isNonEmptySingleLine cfg.stats.fetch.interval;
+      message = "services.glue.stats.fetch.interval must be a non-empty single-line systemd OnCalendar expression.";
+    }
+    {
+      assertion = isSystemdTimeSpan cfg.stats.fetch.randomizedDelaySec;
+      message = "services.glue.stats.fetch.randomizedDelaySec must be a systemd time span such as `1h` or `30min`.";
+    }
+    {
       assertion = lib.all (
         name:
         name != ""
@@ -748,6 +804,49 @@ let
     };
   };
 
+  statsFetchScript = pkgs.writeShellScript "glue-stats-fetch" ''
+    set -euo pipefail
+    ${pkgs.curl}/bin/curl --fail --silent --show-error --unix-socket ${lib.escapeShellArg cfg.stats.internalListener} -X POST -H 'Content-Type: application/json' -d '{}' http://localhost/internal/v1/stats/fetch/meetings
+    ${pkgs.curl}/bin/curl --fail --silent --show-error --unix-socket ${lib.escapeShellArg cfg.stats.internalListener} -X POST -H 'Content-Type: application/json' -d '{}' http://localhost/internal/v1/stats/fetch/participants
+    ${pkgs.curl}/bin/curl --fail --silent --show-error --unix-socket ${lib.escapeShellArg cfg.stats.internalListener} -X POST -H 'Content-Type: application/json' -d '{}' http://localhost/internal/v1/stats/ingest
+  '';
+
+  statsFetchServiceConfig =
+    let
+      hardening = lib.removeAttrs (hardeningFor statsEntry) [
+        "Environment"
+        "EnvironmentFile"
+      ];
+    in
+    hardening
+    // {
+      Type = "oneshot";
+      Restart = "no";
+      Environment = [ "HOME=${statsEntry.stateDir}" ];
+      ExecStart = "${statsFetchScript}";
+    };
+
+  statsFetchService = lib.optionalAttrs (cfg.stats.enable && cfg.stats.fetch.enable) {
+    glue-stats-fetch = {
+      description = "Glue Stats portal fetch and ingest";
+      after = [ "glue-stats.service" ];
+      wants = [ "glue-stats.service" ];
+      serviceConfig = statsFetchServiceConfig;
+    };
+  };
+
+  statsFetchTimer = lib.optionalAttrs (cfg.stats.enable && cfg.stats.fetch.enable) {
+    glue-stats-fetch = {
+      description = "Glue Stats portal fetch timer";
+      wantedBy = [ "timers.target" ];
+      timerConfig = {
+        OnCalendar = cfg.stats.fetch.interval;
+        Persistent = cfg.stats.fetch.persistent;
+        RandomizedDelaySec = cfg.stats.fetch.randomizedDelaySec;
+      };
+    };
+  };
+
   roleTmpfiles =
     entry:
     map (dir: "d ${dir} 0750 ${entry.cfg.user} ${entry.cfg.group} -") (
@@ -803,6 +902,16 @@ in
         lib.optional (cfg.enable && cfg.hub.enable && cfg.hub.daily.enable)
           "services.glue.hub.daily: Phase 0 placeholder; the `glue daily` subcommand is not implemented yet and the timer will fail until it lands."
         ++
+          lib.optional (
+            cfg.enable
+            && cfg.stats.enable
+            && cfg.stats.fetch.enable
+            && cfg.stats.extraEnvironmentFile == null
+            && !(cfg.stats.extraEnvironment ? GPPSTATS_USER)
+            && !(cfg.stats.extraEnvironment ? GPPSTATS_PASSWORD)
+          )
+            "services.glue.stats.fetch: enabled without Stats portal credentials in stats.extraEnvironmentFile (`GPPSTATS_USER`/`GPPSTATS_PASSWORD`); fetch operations fail closed until the Stats role environment supplies them."
+        ++
           lib.optional (!cfg.enable && lib.any (entry: entry.cfg.enable) roleEntries)
             "services.glue: role options are enabled but services.glue.enable is false; no Glue services will be configured.";
     }
@@ -853,9 +962,10 @@ in
             value = mkRoleService entry;
           }) enabledEntries
         )
-        // dailyService;
+        // dailyService
+        // statsFetchService;
 
-      systemd.timers = dailyTimer;
+      systemd.timers = dailyTimer // statsFetchTimer;
     })
   ];
 }
