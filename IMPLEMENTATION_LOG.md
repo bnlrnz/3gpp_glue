@@ -340,7 +340,7 @@ task}`, `glue-3gpp::{transport,workbook}`, `glue-web` auth/shell/SSE,
 | S6-05 | Synthetic Mirko fixture corpus + tests/support builders/golden harness | Phase 6 / none | fixtures/mirko, test support | G-MIRKO, P | done (integrated 433d9d1; task commit dd9a545; 8 fixture tests + ignored regenerator; fmt/test/clippy pass; orchestrator aligned config fixture root tags/policy and added S6-02 parser replay) |
 | S6-06 | Manifest diff, mtime precision rules, remote_entry/sync_state, missing retention | Phase 6 / S6-02..04 | glue-meetings::manifest | G-MIRKO | done (integrated 7b7b2da; task commit eeed921; 22 manifest tests; fmt/test/clippy pass) |
 | S6-07 | Meeting endpoint transport adapter over glue-3gpp::transport (fake/local tests, lftp boundary note) | Phase 6 / S6-02 | glue-meetings::transport | G-MIRKO, M-network | done (integrated e0819bd; task commit bf9626c; 10 transport tests; fmt/test/clippy pass; M-network/lftp deferred) |
-| S6-08 | Syncer eager/lazy drafts, single-download, artifact classification/upsert, observations, missing | Phase 6 / S6-02..04, S6-06, S6-07 | glue-meetings::sync | G-MIRKO | pending |
+| S6-08 | Syncer eager/lazy drafts, single-download, artifact classification/upsert, observations, missing | Phase 6 / S6-02..04, S6-06, S6-07 | glue-meetings::sync | G-MIRKO | assigned (worktree /tmp/opencode/wt-s6-08, branch task/S6-08) |
 | S6-09 | On-demand/lineage-neighbour fetch, precise mtime refresh, retry, fetch state | Phase 6 / S6-06..08 | glue-meetings::sync | G-MIRKO | pending |
 | S6-10 | Adaptive poll calculations, meeting-window timezone/lines, jitter/backoff, next-due | Phase 6 / S6-02 | glue-meetings::scheduler | G-MIRKO, P | done (integrated b129815; task commit 6e475f1; 19 scheduler tests; fmt/test/clippy pass) |
 | S6-11 | Agenda HTML parser: quirks/encoding/normalization, policy-driven columns/TDoc/aliases/rows | Phase 6 / S6-01, S6-05 | glue-meetings::ingest::agenda_html | P, G-MIRKO | done (integrated 59dc98f; task commit 23b35cc; 14 agenda HTML tests; fmt/test/clippy pass) |
@@ -351,7 +351,7 @@ task}`, `glue-3gpp::{transport,workbook}`, `glue-web` auth/shell/SSE,
 | S6-16 | Filename ingest: attach/provisional TDocs, ghost assertions, metadata, unfiled/discovery | Phase 6 / S6-03, S6-13, S6-15 | glue-meetings::ingest::filename_ingest | G-MIRKO | pending |
 | S6-17 | Mail subject/tag parser: all tags indexed, first-tag compatibility, agenda/TDoc/rev/hints | Phase 6 / S6-01, S6-05 | glue-meetings::ingest::mail_subject | P, G-MIRKO, G-MAIL | done (integrated f06d057; task commit 57cbb1f; 10 subject/corpus tests; fmt/test/clippy pass) |
 | S6-18 | Local mailbox reader mbox/EML/Thunderbird .sbd, .msf skip, incremental state, decoding | Phase 6 / S6-05 | glue-meetings::mail::source | G-MIRKO, G-MAIL | done (integrated 990c1bd; task commit 35c64d9; 11 mailbox reader tests; fmt/test/clippy pass) |
-| S6-19 | Session mail consumer/ingest: blobs, threading, mentions, tag scoping/prune, FTS, provisional TDocs | Phase 6 / S6-03, S6-04, S6-17, S6-18 | glue-meetings::mail::ingest | G-MIRKO, G-MAIL | assigned (worktree /tmp/opencode/wt-s6-19, branch task/S6-19) |
+| S6-19 | Session mail consumer/ingest: blobs, threading, mentions, tag scoping/prune, FTS, provisional TDocs | Phase 6 / S6-03, S6-04, S6-17, S6-18 | glue-meetings::mail::ingest | G-MIRKO, G-MAIL | done (integrated 81c9b6a; task commit c5d30d2; 9 mail ingest tests; fmt/test/clippy pass) |
 | S6-20 | Read models: TDoc list/detail, drafts, timeline, mail list/detail/FTS | Phase 6 / S6-03, S6-13, S6-16, S6-19 | glue-meetings::repository::tdocs | G-MIRKO, I-MIRKO | pending |
 | S6-21 | Lineage projection/read model: active/inactive/drafts/tracked, merge sources, edge emails | Phase 6 / S6-20 | glue-meetings::repository::lineage | G-MIRKO | pending |
 | S6-22 | Discovery, notifications, user-action log, sync-status read models | Phase 6 / S6-03, S6-08, S6-13, S6-16, S6-19 | glue-meetings::repository::collab | G-MIRKO, I-MIRKO | pending |
@@ -872,3 +872,13 @@ production migration/cutover/archival work.
   lineage columns via policy, shared interpret_rows, fixture replay +
   error/sheet/header tests; 15 tests; fmt/test/clippy pass. S6-13 assigned
   in parallel with still-running S6-19.
+- S6-19 (81c9b6a, task commit c5d30d2): `glue_meetings::mail::ingest`
+  session mail consumer: MailIngestor over MeetingFolder/MirkoDb/BlobStore/
+  policy, first-tag compatibility/AnyDetected scoping, raw/body blob copies,
+  Message-ID dedup/fallback, References/In-Reply-To + normalized-subject
+  threading, subject 0.9/body 0.5 mentions via policy Mail context,
+  provisional TDocs, email_fts indexing, durable cursor states in
+  meeting_meta atomically with DB rows, foreign prune preserving user/
+  tracked/artifacts/assertions/conflicts/notes/status/hidden; 9 fixture/
+  incremental/prune tests; fmt/test/clippy pass. S6-08 assigned in parallel
+  with still-running S6-13 (sync module stub added to lib.rs).

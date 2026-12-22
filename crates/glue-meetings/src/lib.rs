@@ -19,6 +19,7 @@ pub mod repository;
 pub mod runtime;
 pub mod scheduler;
 pub mod settings;
+pub mod sync;
 pub mod transport;
 
 pub use manifest::{
