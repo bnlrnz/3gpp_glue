@@ -605,6 +605,7 @@ name = "glue-cli"
 version = "0.1.0"
 dependencies = [
  "glue-core",
+ "glue-scas",
  "glue-web",
  "serde_json",
  "tempfile",
