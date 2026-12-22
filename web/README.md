@@ -82,7 +82,53 @@ data server-side without JavaScript. Use these hooks in Askama templates:
     `[data-sa3-download-count]` summary for enabled `[data-sa3-tdoc]` rows.
     Disabled rows are ignored.
 
-## Exported helpers (`web/src/helpers.ts`, `web/src/sa3.ts`, also on `window.Glue`)
+## Mirko lineage SVG island
+
+Mirko session pages render their layout geometry in Rust
+(`glue_meetings::lineage::layout::LineageLayout`) and expose it through
+server-rendered hooks; `web/src/mirko.ts` is the thin SVG/browser-interaction
+island. It never filters, chains drafts or lays out lanes in TypeScript.
+
+- `#lineageGraph[data-mirko-lineage]` carries `data-layout` (complete
+  `LineageLayout` JSON), `data-tabs` (`{views, active_id}` JSON),
+  `data-selected-tdoc`, `data-selected-draft` and (reserved for view switching)
+  `data-layout-api` / `data-tabs-api`. A session can also supply
+  `data-base-path` when mounted under a gateway prefix; without it the base
+  path is derived from a trailing-slash `location.pathname` (`/slug/` → `/slug`).
+- On successful render the island replaces the placeholder inside
+  `#lineageGraph` with a toolbar (view links from `data-tabs`, zoom controls and
+  a hover/focus status line), a viewBox-panned/zoomed SVG (agenda group boxes
+  and band labels, edges from Rust `EdgeGeometry` segments with arrow markers
+  and optional source-ref labels, mail envelopes with bulk count and expanded
+  markers, nodes with state bubble/classes/labels/badges/markers) and hides
+  `#lineageFallback[data-mirko-lineage-fallback]`. If layout JSON is missing or
+  malformed, or rendering throws, nothing is swapped or hidden and the no-JS
+  node/edge table fallback stays visible.
+- Nodes are focusable (`role="button"`, `tabindex="0"`, `aria-label`, `<title>`).
+  Click or Enter/Space navigates to the SSR detail URL
+  (`/?tab=lineage&tdoc=...` or `?draft=...`); the selected node carries
+  `selected`/`aria-current="true"`. Hover/focus updates the toolbar preview.
+- Drag pans the viewBox camera; Ctrl/Meta+wheel zooms at the pointer; the
+  toolbar has −/+ / Reset buttons. Zoom is clamped to 0.2–1.8 and pan to the
+  layout bounds. Agenda labels rescale with `min(1/zoom, 2.2)`.
+- Mail envelopes: hover/focus shows a tooltip preview (up to 4 subjects/senders);
+  a bulk envelope toggles stacked individual markers; a single mail opens an
+  accessible dialog with summary, an "Open in mail viewer" link to
+  `/?tab=mail&mail=<id>`, and an optional same-origin
+  `GET <base>/api/v1/mail/<id>` body fetch (Escape/backdrop/Close dismiss).
+- Existing SSR lineage view links stay normal navigation; the island renders
+  matching view links from `data-tabs` and does not intercept them.
+- SVG/HTML content is created with `createElementNS`/`createElement` and
+  `textContent`/attributes only (no `innerHTML`, no inline event handlers).
+  `initMirko(doc?)` returns a disposer that removes listeners and restores the
+  original host contents/fallback; `main.ts` wires it into `boot()`.
+
+Browser smoke (manual; no browser automation in this workspace): open a
+session lineage tab with JS enabled and confirm graph renders, node click opens
+detail, drag/zoom work, mail tooltip/expand/dialog open, and disabling JS keeps
+the fallback table and links usable.
+
+## Exported helpers (`web/src/helpers.ts`, `web/src/sa3.ts`, `web/src/mirko.ts`, also on `window.Glue`)
 
 - `formatLocalTimestamp(value, { timeZone? })` / `parseTimestampMs(value)`
 - `formatRelativeAge(value, nowMs?)`
@@ -96,3 +142,18 @@ data server-side without JavaScript. Use these hooks in Askama templates:
   `usesSa3BooleanPath(text)` / `buildSa3StructuredFilter(rows)`
 - `summarizeTdocSelection(items)` / `applyTdocSelectAll(items, checked)` /
   `initSa3(doc?)`
+- `parseMirkoLayout(raw)` / `parseMirkoTabs(raw)` / `clampZoom` /
+  `clampCamera` / `cameraViewBox` / `viewBoxAttribute` / `panCameraByPixels` /
+  `zoomCameraAt` / `zoomCameraByStep` / `zoomCameraByWheel` /
+  `agendaLabelScaleForZoom` / `agendaLabelTransform`
+- `edgePathFromGeometry(geometry)` / `buildNodeModel(node, options?)` /
+  `buildEdgeModel(edge)` / `buildAgendaGroupModels(layout, zoom)` /
+  `buildAgendaBandModels(layout)` / `buildMailMarkerModels(layout, expanded?)` /
+  `buildMailPreviewModel(mails, maxItems?)` / `buildGraphModel(layout, options?)`
+- `parseSelection(tdoc, draft)` / `isNodeSelected(node, selection)` /
+  `selectionForNode(node)` / `updateHoveredNode(current, next)` /
+  `isNodeHovered(id, hovered)` / `normalizeBasePath` /
+  `basePathFromLocation` / `nodeDetailHref(node, basePath?)` /
+  `mailDetailHref(id, basePath?)` / `mailApiUrl(id, basePath?)` /
+  `lineageViewHref(id, basePath?)` / `buildViewLinkModels(tabs, basePath?)` /
+  `initMirko(doc?)`
