@@ -1,0 +1,76 @@
+{
+  "schema_version": 1,
+  "synthetic": true,
+  "purpose": "G-STATS-EXPECTED-CHANGE: synthetic SA3 registry/workbooks with revised TDocs proving uniform clean revision filtering for delegate and coop, and documenting the legacy Python difference.",
+  "provenance": "Hand-authored synthetic G-STATS-EXPECTED-CHANGE fixture (P4-20b). No real portal/workbook/private data.",
+  "intentional_change_note": "SPEC §9.5 and PARITY.md deliberate change: every `clean` chart variant excludes revised TDocs, including delegate and coop; `unclean` includes revised TDocs everywhere. Legacy Python clean delegate counted all rows (no revision/source filtering) and clean coop counted selected-source rows including revised TDocs. The numeric legacy clean expectations below record that old behavior for documentation and are intentionally not asserted as desired output.",
+  "entries": [
+    {
+      "file": "TDoc_List_Meeting_SA3#109.xlsx",
+      "label": "SA3#109-Toulouse",
+      "date": "2022-11-14"
+    },
+    {
+      "file": "TDoc_List_Meeting_SA3#110.xlsx",
+      "label": "SA3#110-Athens",
+      "date": "2023-02-20"
+    }
+  ],
+  "workbooks": [
+    {
+      "file": "TDoc_List_Meeting_SA3#109.xlsx",
+      "rows": [
+        ["BSI (DE), Vivo", "33.501", "CR", "approved", "SCAS_5G", "A", "Joerg Andreas", "Title 501"],
+        ["BSI (DE), Nokia", "33.501", "CR", "approved", "SCAS_5G", "A", "Ben Lorenz", "Title 501"]
+      ]
+    },
+    {
+      "file": "TDoc_List_Meeting_SA3#110.xlsx",
+      "rows": [
+        ["BSI (DE)", "33.501", "CR", "revised", "SCAS_5G", "A", "Joerg Andreas", "Title 501"],
+        ["BSI (DE), Vivo", "33.501", "CR", "revised", "SCAS_5G", "A", "Lisanne Gebhardt", "Title 501"]
+      ]
+    }
+  ],
+  "expected_numeric": {
+    "clean": {
+      "delegate": {
+        "Joerg Andreas": 1,
+        "Ben Lorenz": 1,
+        "Michael Doubrava": 0,
+        "Andreas Pashalidis": 0,
+        "Lisanne Gebhardt": 0
+      },
+      "coop": {
+        "Nokia": 1,
+        "Vivo": 1
+      }
+    },
+    "unclean": {
+      "delegate": {
+        "Joerg Andreas": 2,
+        "Ben Lorenz": 1,
+        "Michael Doubrava": 0,
+        "Andreas Pashalidis": 0,
+        "Lisanne Gebhardt": 1
+      },
+      "coop": {
+        "Vivo": 2,
+        "Nokia": 1
+      }
+    },
+    "legacy_python_clean_documentation_only": {
+      "delegate": {
+        "Joerg Andreas": 2,
+        "Ben Lorenz": 1,
+        "Michael Doubrava": 0,
+        "Andreas Pashalidis": 0,
+        "Lisanne Gebhardt": 1
+      },
+      "coop": {
+        "Vivo": 2,
+        "Nokia": 1
+      }
+    }
+  }
+}
