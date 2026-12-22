@@ -431,8 +431,8 @@ for their specific Phase 6 prerequisites.
 | S7-13 | Supervisor public gateway router: dynamic slug lookup/404/SSE pass-through | Phase 7 / S7-05, S7-09, S7-03 | glue-web::supervisor routes/wiring | I-GATEWAY, I-AUTH | pending |
 | S7-14 | Central mail store schema/migrations + content-addressed blobs + accounting | Phase 7 / S7-03 | glue-meetings::mail::{schema,blobs,store} | G-MAIL, I-MAIL | done (integrated b5e40fe; task commit 0449281; 11 mail store tests; fmt/test/clippy pass) |
 | S7-15 | Named mail source store + legacy mail settings migration | Phase 7 / S7-14, S6-01/02 | glue-meetings::mail::{sources,migration} | G-MAIL, G-MIRKO, I-MAIL | done (integrated ed67314; task commit 677cb81; 10 mail source tests; fmt/test/clippy pass) |
-| S7-16 | Mailbox reader + durable per-file cursors (mbox/EML/Thunderbird) | Phase 7 / S6-18, S7-14 | glue-meetings::mail::source | G-MAIL, I-MAIL | assigned (worktree /tmp/opencode/wt-s7-16, branch task/S7-16) |
-| S7-17 | Central ingestion: parse-once MIME/metadata/threading/all tags/occurrences/atomic cursors | Phase 7 / S7-14..16, S6-17 | glue-meetings::mail::ingest | G-MAIL, I-MAIL | pending |
+| S7-16 | Mailbox reader + durable per-file cursors (mbox/EML/Thunderbird) | Phase 7 / S6-18, S7-14 | glue-meetings::mail::source | G-MAIL, I-MAIL | done (integrated 30ed22d; task commit 96c05b7; 7 durable cursor tests; fmt/test/clippy pass) |
+| S7-17 | Central ingestion: parse-once MIME/metadata/threading/all tags/occurrences/atomic cursors | Phase 7 / S7-14..16, S6-17 | glue-meetings::mail::ingest | G-MAIL, I-MAIL | assigned (worktree /tmp/opencode/wt-s7-17, branch task/S7-17) |
 | S7-18 | Central mail service: scan worker, source reload, health/storage, explicit prune | Phase 7 / S7-17, S7-03 | glue-meetings::mail::service | I-MAIL, G-MAIL | pending |
 | S7-19 | Supervisor internal mail API + blob streaming + state wiring | Phase 7 / S7-18, S7-09 | glue-web::meetings_mail_api | I-MAIL, G-MAIL | pending |
 | S7-20 | Hub mail sources operator UI/API | Phase 7 / S7-19, S7-10 | glue-web hub mail routes/templates | I-MAIL, M | pending |
@@ -1111,3 +1111,11 @@ production migration/cutover/archival work.
   missing path warning, atomic config update preserving unknown/legacy keys;
   10 tests; fmt/test/clippy pass. S7-16 assigned in parallel with still-running
   S7-08.
+- S7-16 (30ed22d, task commit 96c05b7): durable central cursor bridge in
+  `mail::source`: load per-file `mail_source_files` state into mbox/EML/
+  Thunderbird cursors, scan_durable_source returning pending cursor batch,
+  status/inode/prefix/offset/reached_eof/oversize round-trip, stale-row
+  cleanup with scan-limit protection, bounded errors, atomic
+  apply_cursor_updates_tx + convenience apply, inode-based matching for
+  loaded mbox cursors without breaking in-memory dev:inode behavior; 7 tests;
+  fmt/test/clippy pass. S7-17 assigned in parallel with still-running S7-08.
