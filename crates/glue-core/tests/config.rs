@@ -3,7 +3,13 @@ use std::path::{Path, PathBuf};
 use std::str::FromStr;
 use std::sync::atomic::{AtomicU64, Ordering};
 
-use glue_core::config::{Config, ConfigError, ListenerSpec, Role, SecretRef, WindowTime};
+use glue_core::config::{
+    Config, ConfigError, HubConfig, ListenerSpec, MeetingsConfig, MeetingsPaths, Role, SecretRef,
+    WindowTime, DEFAULT_GATEWAY_MAX_REQUEST_BYTES, DEFAULT_HEALTH_CHECK_INTERVAL_SECS,
+    DEFAULT_MAIL_SCAN_INTERVAL_SECS, DEFAULT_MAX_RESTART_ATTEMPTS, DEFAULT_MAX_SESSIONS,
+    DEFAULT_RESTART_BACKOFF_BASE_SECS, DEFAULT_RESTART_BACKOFF_MAX_SECS, MAX_CREDENTIAL_HASH_BYTES,
+    MAX_SESSION_ID_BYTES, MAX_SESSION_SLUG_BYTES,
+};
 
 static NEXT_TEMP_ID: AtomicU64 = AtomicU64::new(0);
 
@@ -961,4 +967,549 @@ fn sa3_config_rejects_invalid_archive_and_client_settings() {
         Config::from_toml_str(&unknown),
         &["unknown field", "unknown_setting"],
     );
+}
+
+fn meetings_role_toml(root: &Path, role: Role, meetings_section: &str) -> String {
+    format!(
+        r#"
+role = "{}"
+state_dir = "{}"
+internal_listener = "{}"
+
+{meetings_section}
+"#,
+        role.as_str(),
+        root.join("state").display(),
+        root.join("run/internal.sock").display()
+    )
+}
+
+#[test]
+fn meetings_config_defaults_and_canonical_paths() {
+    let dir = TempDir::new("meetings-defaults");
+    let state = dir.path().join("state");
+
+    let without_section = Config::from_toml_str(&meetings_role_toml(
+        dir.path(),
+        Role::MeetingsSupervisor,
+        "",
+    ))
+    .expect("supervisor config without [meetings]");
+    assert!(without_section.meetings.is_none());
+    let expected = MeetingsPaths {
+        state_dir: state.clone(),
+        sessions_dir: state.join("sessions"),
+        mail_store_dir: state.join("mail"),
+        registry_path: state.join("registry.sqlite"),
+        trash_dir: state.join("trash"),
+        logs_dir: state.join("logs"),
+        locks_dir: state.join("locks"),
+    };
+    assert_eq!(MeetingsPaths::from_config(&without_section), expected);
+    assert_eq!(MeetingsPaths::from_state_dir(&state), expected);
+    assert_eq!(MeetingsConfig::default().resolve_paths(&state), expected);
+
+    let empty_section = Config::from_toml_str(&meetings_role_toml(
+        dir.path(),
+        Role::MeetingsSupervisor,
+        "[meetings]\n",
+    ))
+    .expect("supervisor config with empty [meetings]");
+    let meetings = empty_section.meetings.as_ref().expect("meetings section");
+    assert_eq!(meetings, &MeetingsConfig::default());
+    assert_eq!(MeetingsPaths::from_config(&empty_section), expected);
+
+    let session_without_section =
+        Config::from_toml_str(&meetings_role_toml(dir.path(), Role::Session, ""))
+            .expect("session config without [meetings]");
+    assert_eq!(
+        MeetingsPaths::from_config(&session_without_section),
+        expected
+    );
+
+    assert_eq!(DEFAULT_MAX_SESSIONS, 32);
+    assert_eq!(DEFAULT_RESTART_BACKOFF_BASE_SECS, 2);
+    assert_eq!(DEFAULT_RESTART_BACKOFF_MAX_SECS, 300);
+    assert_eq!(DEFAULT_MAX_RESTART_ATTEMPTS, 8);
+    assert_eq!(DEFAULT_HEALTH_CHECK_INTERVAL_SECS, 10);
+    assert_eq!(DEFAULT_MAIL_SCAN_INTERVAL_SECS, 300);
+    assert_eq!(DEFAULT_GATEWAY_MAX_REQUEST_BYTES, 1024 * 1024);
+}
+
+#[test]
+fn meetings_config_parses_all_optional_fields_and_redacts_credential_hash() {
+    let dir = TempDir::new("meetings-full");
+    let state = dir.path().join("state");
+    let sessions_dir = dir.path().join("custom/sessions");
+    let mail_store_dir = dir.path().join("custom/mail");
+    let registry_path = dir.path().join("custom/registry.sqlite");
+    let trash_dir = dir.path().join("custom/trash");
+    let logs_dir = dir.path().join("custom/logs");
+    let locks_dir = dir.path().join("custom/locks");
+    let supervisor_socket = dir.path().join("run/supervisor.sock");
+    let supervisor_mail_socket = dir.path().join("run/supervisor-mail.sock");
+    let credential_hash = "argon2id$v=19$m=19456,t=2,p=1$c29tZXNhbHQ$c29tZWhhc2g";
+
+    let section = format!(
+        r#"
+[meetings]
+sessions_dir = "{}"
+mail_store_dir = "{}"
+registry_path = "{}"
+trash_dir = "{}"
+logs_dir = "{}"
+locks_dir = "{}"
+max_sessions = 12
+restart_backoff_base_secs = 3
+restart_backoff_max_secs = 60
+max_restart_attempts = 5
+health_check_interval_secs = 15
+mail_scan_interval_secs = 120
+gateway_max_request_bytes = 2097152
+session_id = "SA3#901"
+session_slug = "sa3-901"
+session_prefix = "/sa3-901"
+credential_hash = "{}"
+supervisor_socket = "{}"
+supervisor_mail_socket = "{}"
+"#,
+        sessions_dir.display(),
+        mail_store_dir.display(),
+        registry_path.display(),
+        trash_dir.display(),
+        logs_dir.display(),
+        locks_dir.display(),
+        credential_hash,
+        supervisor_socket.display(),
+        supervisor_mail_socket.display()
+    );
+
+    let config = Config::from_toml_str(&meetings_role_toml(dir.path(), Role::Session, &section))
+        .expect("valid full session [meetings] config");
+    assert_eq!(config.role, Role::Session);
+    let meetings = config.meetings.as_ref().expect("meetings section");
+    assert_eq!(meetings.sessions_dir.as_ref(), Some(&sessions_dir));
+    assert_eq!(meetings.mail_store_dir.as_ref(), Some(&mail_store_dir));
+    assert_eq!(meetings.registry_path.as_ref(), Some(&registry_path));
+    assert_eq!(meetings.trash_dir.as_ref(), Some(&trash_dir));
+    assert_eq!(meetings.logs_dir.as_ref(), Some(&logs_dir));
+    assert_eq!(meetings.locks_dir.as_ref(), Some(&locks_dir));
+    assert_eq!(meetings.max_sessions, Some(12));
+    assert_eq!(meetings.restart_backoff_base_secs, Some(3));
+    assert_eq!(meetings.restart_backoff_max_secs, Some(60));
+    assert_eq!(meetings.max_restart_attempts, Some(5));
+    assert_eq!(meetings.health_check_interval_secs, Some(15));
+    assert_eq!(meetings.mail_scan_interval_secs, Some(120));
+    assert_eq!(meetings.gateway_max_request_bytes, Some(2_097_152));
+    assert_eq!(meetings.session_id.as_deref(), Some("SA3#901"));
+    assert_eq!(meetings.session_slug.as_deref(), Some("sa3-901"));
+    assert_eq!(meetings.session_prefix.as_deref(), Some("/sa3-901"));
+    assert_eq!(meetings.credential_hash.as_deref(), Some(credential_hash));
+    assert_eq!(
+        meetings.supervisor_socket.as_ref(),
+        Some(&supervisor_socket)
+    );
+    assert_eq!(
+        meetings.supervisor_mail_socket.as_ref(),
+        Some(&supervisor_mail_socket)
+    );
+
+    let paths = MeetingsPaths::from_config(&config);
+    assert_eq!(paths.state_dir, state);
+    assert_eq!(paths.sessions_dir, sessions_dir);
+    assert_eq!(paths.mail_store_dir, mail_store_dir);
+    assert_eq!(paths.registry_path, registry_path);
+    assert_eq!(paths.trash_dir, trash_dir);
+    assert_eq!(paths.logs_dir, logs_dir);
+    assert_eq!(paths.locks_dir, locks_dir);
+
+    // The credential hash is never rendered in Debug output.
+    let config_debug = format!("{config:?}");
+    assert!(!config_debug.contains(credential_hash));
+    assert!(config_debug.contains("<redacted>"));
+    let meetings_debug = format!("{meetings:?}");
+    assert!(!meetings_debug.contains(credential_hash));
+    assert!(meetings_debug.contains("<redacted>"));
+
+    // The same full [meetings] section is valid for the supervisor role.
+    let supervisor = Config::from_toml_str(&meetings_role_toml(
+        dir.path(),
+        Role::MeetingsSupervisor,
+        &section,
+    ))
+    .expect("valid full supervisor [meetings] config");
+    assert_eq!(supervisor.meetings, config.meetings);
+}
+
+#[test]
+fn meetings_paths_apply_individual_overrides() {
+    let dir = TempDir::new("meetings-overrides");
+    let state = dir.path().join("state");
+    let trash_dir = dir.path().join("custom-trash");
+    let locks_dir = dir.path().join("custom-locks");
+    let section = format!(
+        "[meetings]\ntrash_dir = \"{}\"\nlocks_dir = \"{}\"\n",
+        trash_dir.display(),
+        locks_dir.display()
+    );
+    let config = Config::from_toml_str(&meetings_role_toml(
+        dir.path(),
+        Role::MeetingsSupervisor,
+        &section,
+    ))
+    .expect("valid partial path overrides");
+    let paths = MeetingsPaths::from_config(&config);
+    assert_eq!(paths.state_dir, state);
+    assert_eq!(paths.sessions_dir, state.join("sessions"));
+    assert_eq!(paths.mail_store_dir, state.join("mail"));
+    assert_eq!(paths.registry_path, state.join("registry.sqlite"));
+    assert_eq!(paths.trash_dir, trash_dir);
+    assert_eq!(paths.logs_dir, state.join("logs"));
+    assert_eq!(paths.locks_dir, locks_dir);
+}
+
+#[test]
+fn meetings_config_rejects_invalid_values() {
+    let dir = TempDir::new("meetings-invalid");
+    let long_id = "a".repeat(MAX_SESSION_ID_BYTES + 1);
+    let long_slug = "a".repeat(MAX_SESSION_SLUG_BYTES + 1);
+    let long_hash = "a".repeat(MAX_CREDENTIAL_HASH_BYTES + 1);
+
+    let cases: Vec<(String, &str, &str)> = vec![
+        (
+            "[meetings]\nmax_sessions = 0\n".to_owned(),
+            "meetings.max_sessions",
+            "greater than zero",
+        ),
+        (
+            "[meetings]\nrestart_backoff_base_secs = 0\n".to_owned(),
+            "meetings.restart_backoff_base_secs",
+            "greater than zero",
+        ),
+        (
+            "[meetings]\nrestart_backoff_max_secs = 0\n".to_owned(),
+            "meetings.restart_backoff_max_secs",
+            "greater than zero",
+        ),
+        (
+            "[meetings]\nrestart_backoff_base_secs = 10\nrestart_backoff_max_secs = 5\n".to_owned(),
+            "meetings.restart_backoff_max_secs",
+            "greater than or equal",
+        ),
+        (
+            "[meetings]\nrestart_backoff_base_secs = 500\n".to_owned(),
+            "meetings.restart_backoff_max_secs",
+            "greater than or equal",
+        ),
+        (
+            "[meetings]\nmax_restart_attempts = 0\n".to_owned(),
+            "meetings.max_restart_attempts",
+            "greater than zero",
+        ),
+        (
+            "[meetings]\nhealth_check_interval_secs = 0\n".to_owned(),
+            "meetings.health_check_interval_secs",
+            "greater than zero",
+        ),
+        (
+            "[meetings]\nmail_scan_interval_secs = 0\n".to_owned(),
+            "meetings.mail_scan_interval_secs",
+            "greater than zero",
+        ),
+        (
+            "[meetings]\ngateway_max_request_bytes = 0\n".to_owned(),
+            "meetings.gateway_max_request_bytes",
+            "greater than zero",
+        ),
+        (
+            "[meetings]\nsession_id = \"\"\n".to_owned(),
+            "meetings.session_id",
+            "empty",
+        ),
+        (
+            "[meetings]\nsession_id = \"SA3/901\"\n".to_owned(),
+            "meetings.session_id",
+            "only ASCII",
+        ),
+        (
+            "[meetings]\nsession_id = \"SA3 901\"\n".to_owned(),
+            "meetings.session_id",
+            "only ASCII",
+        ),
+        (
+            "[meetings]\nsession_id = \"SA3.901\"\n".to_owned(),
+            "meetings.session_id",
+            "only ASCII",
+        ),
+        (
+            "[meetings]\nsession_id = \"bad\\u0007id\"\n".to_owned(),
+            "meetings.session_id",
+            "only ASCII",
+        ),
+        (
+            format!("[meetings]\nsession_id = \"{long_id}\"\n"),
+            "meetings.session_id",
+            "at most",
+        ),
+        (
+            "[meetings]\nsession_slug = \"\"\n".to_owned(),
+            "meetings.session_slug",
+            "empty",
+        ),
+        (
+            "[meetings]\nsession_slug = \"sa3/901\"\n".to_owned(),
+            "meetings.session_slug",
+            "only ASCII",
+        ),
+        (
+            "[meetings]\nsession_slug = \"sa3 901\"\n".to_owned(),
+            "meetings.session_slug",
+            "only ASCII",
+        ),
+        (
+            "[meetings]\nsession_slug = \"sa3#901\"\n".to_owned(),
+            "meetings.session_slug",
+            "only ASCII",
+        ),
+        (
+            "[meetings]\nsession_slug = \"sa3.901\"\n".to_owned(),
+            "meetings.session_slug",
+            "only ASCII",
+        ),
+        (
+            format!("[meetings]\nsession_slug = \"{long_slug}\"\n"),
+            "meetings.session_slug",
+            "at most",
+        ),
+        (
+            "[meetings]\nsession_prefix = \"\"\n".to_owned(),
+            "meetings.session_prefix",
+            "empty",
+        ),
+        (
+            "[meetings]\nsession_prefix = \"sa3-901\"\n".to_owned(),
+            "meetings.session_prefix",
+            "start with `/`",
+        ),
+        (
+            "[meetings]\nsession_prefix = \"/\"\n".to_owned(),
+            "meetings.session_prefix",
+            "single path segment",
+        ),
+        (
+            "[meetings]\nsession_prefix = \"//sa3-901\"\n".to_owned(),
+            "meetings.session_prefix",
+            "single path segment",
+        ),
+        (
+            "[meetings]\nsession_prefix = \"/sa3/901\"\n".to_owned(),
+            "meetings.session_prefix",
+            "single path segment",
+        ),
+        (
+            "[meetings]\nsession_prefix = \"/../sa3\"\n".to_owned(),
+            "meetings.session_prefix",
+            "single path segment",
+        ),
+        (
+            "[meetings]\nsession_prefix = \"/..\"\n".to_owned(),
+            "meetings.session_prefix",
+            "only ASCII",
+        ),
+        (
+            "[meetings]\nsession_prefix = \"/sa3.901\"\n".to_owned(),
+            "meetings.session_prefix",
+            "only ASCII",
+        ),
+        (
+            "[meetings]\nsession_prefix = \"/sa3 901\"\n".to_owned(),
+            "meetings.session_prefix",
+            "only ASCII",
+        ),
+        (
+            "[meetings]\nsession_prefix = \"/sa3\\u0007\"\n".to_owned(),
+            "meetings.session_prefix",
+            "only ASCII",
+        ),
+        (
+            format!("[meetings]\nsession_prefix = \"/{long_slug}\"\n"),
+            "meetings.session_prefix",
+            "at most",
+        ),
+        (
+            "[meetings]\ncredential_hash = \"\"\n".to_owned(),
+            "meetings.credential_hash",
+            "empty",
+        ),
+        (
+            "[meetings]\ncredential_hash = \"hash with space\"\n".to_owned(),
+            "meetings.credential_hash",
+            "whitespace or control",
+        ),
+        (
+            "[meetings]\ncredential_hash = \"hash\\u0007value\"\n".to_owned(),
+            "meetings.credential_hash",
+            "whitespace or control",
+        ),
+        (
+            format!("[meetings]\ncredential_hash = \"{long_hash}\"\n"),
+            "meetings.credential_hash",
+            "at most",
+        ),
+        (
+            "[meetings]\nsupervisor_socket = \"\"\n".to_owned(),
+            "meetings.supervisor_socket",
+            "empty",
+        ),
+        (
+            "[meetings]\nsupervisor_socket = \"run/supervisor.sock\"\n".to_owned(),
+            "meetings.supervisor_socket",
+            "absolute",
+        ),
+        (
+            "[meetings]\nsupervisor_socket = \"127.0.0.1:7000\"\n".to_owned(),
+            "meetings.supervisor_socket",
+            "absolute",
+        ),
+        (
+            "[meetings]\nsupervisor_socket = \"/tmp/../supervisor.sock\"\n".to_owned(),
+            "meetings.supervisor_socket",
+            "`..`",
+        ),
+        (
+            "[meetings]\nsupervisor_mail_socket = \"\"\n".to_owned(),
+            "meetings.supervisor_mail_socket",
+            "empty",
+        ),
+        (
+            "[meetings]\nsupervisor_mail_socket = \"run/mail.sock\"\n".to_owned(),
+            "meetings.supervisor_mail_socket",
+            "absolute",
+        ),
+        (
+            "[meetings]\nsupervisor_mail_socket = \"127.0.0.1:7001\"\n".to_owned(),
+            "meetings.supervisor_mail_socket",
+            "absolute",
+        ),
+        (
+            "[meetings]\nsupervisor_mail_socket = \"/tmp/../mail.sock\"\n".to_owned(),
+            "meetings.supervisor_mail_socket",
+            "`..`",
+        ),
+        (
+            "[meetings]\ntrash_dir = \"relative/trash\"\n".to_owned(),
+            "meetings.trash_dir",
+            "absolute",
+        ),
+        (
+            "[meetings]\nlogs_dir = \"relative/logs\"\n".to_owned(),
+            "meetings.logs_dir",
+            "absolute",
+        ),
+        (
+            "[meetings]\nlocks_dir = \"relative/locks\"\n".to_owned(),
+            "meetings.locks_dir",
+            "absolute",
+        ),
+        (
+            "[meetings]\ntrash_dir = \"/tmp/../trash\"\n".to_owned(),
+            "meetings.trash_dir",
+            "`..`",
+        ),
+    ];
+
+    for (section, field, needle) in cases {
+        let toml = meetings_role_toml(dir.path(), Role::MeetingsSupervisor, &section);
+        let result = Config::from_toml_str(&toml);
+        assert_validation_issue(result, field, needle);
+    }
+
+    for section in [
+        "[meetings]\nmax_sessions = -1\n",
+        "[meetings]\nrestart_backoff_base_secs = -1\n",
+        "[meetings]\nrestart_backoff_max_secs = -1\n",
+        "[meetings]\nmax_restart_attempts = -1\n",
+        "[meetings]\nhealth_check_interval_secs = -1\n",
+        "[meetings]\nmail_scan_interval_secs = -1\n",
+        "[meetings]\ngateway_max_request_bytes = -1\n",
+    ] {
+        let toml = meetings_role_toml(dir.path(), Role::MeetingsSupervisor, section);
+        assert_parse_error(Config::from_toml_str(&toml), &[]);
+    }
+
+    let unknown = "[meetings]\nunknown_setting = 1\n";
+    assert_parse_error(
+        Config::from_toml_str(&meetings_role_toml(
+            dir.path(),
+            Role::MeetingsSupervisor,
+            unknown,
+        )),
+        &["unknown field", "unknown_setting"],
+    );
+}
+
+#[test]
+fn hub_mirko_public_url_and_supervisor_peer_are_optional_and_validated() {
+    let dir = TempDir::new("hub-mirko");
+    let base = minimal_hub_toml(dir.path());
+
+    let without = Config::from_toml_str(&base).expect("valid hub config without mirko URL");
+    assert!(without
+        .hub
+        .as_ref()
+        .is_none_or(|hub| hub.mirko_public_url.is_none()));
+    assert!(HubConfig::default().supervisor_socket().is_none());
+
+    for valid in [
+        "https://mirko.example/",
+        "http://127.0.0.1:8080/mirko",
+        "/mirko",
+        "/",
+    ] {
+        let config =
+            Config::from_toml_str(&format!("{base}\n[hub]\nmirko_public_url = {valid:?}\n"))
+                .unwrap_or_else(|error| {
+                    panic!("expected valid mirko_public_url {valid:?}: {error}")
+                });
+        let hub = config.hub.expect("hub section");
+        assert_eq!(hub.mirko_public_url.as_deref(), Some(valid));
+        assert_eq!(hub.supervisor_socket(), None);
+    }
+
+    for invalid in [
+        "",
+        "relative/path",
+        "//evil.example",
+        "/mirko/../evil",
+        "ftp://mirko.example",
+        "https://",
+        "https://mir ko.example",
+    ] {
+        let error =
+            Config::from_toml_str(&format!("{base}\n[hub]\nmirko_public_url = {invalid:?}\n"))
+                .expect_err("expected invalid mirko_public_url");
+        let issues = error.issues().expect("validation issues");
+        assert!(
+            issues
+                .iter()
+                .any(|issue| issue.field == "hub.mirko_public_url"),
+            "missing hub.mirko_public_url issue for {invalid:?}: {issues:?}"
+        );
+    }
+
+    let supervisor_socket = dir.path().join("run/supervisor.sock");
+    let with_peer = format!(
+        "{base}\n[hub]\nmirko_public_url = \"/mirko\"\n[hub.peers]\nsupervisor = \"{}\"\n",
+        supervisor_socket.display()
+    );
+    let config = Config::from_toml_str(&with_peer).expect("valid hub supervisor peer");
+    let hub = config.hub.expect("hub section");
+    assert_eq!(hub.supervisor_socket(), Some(&supervisor_socket));
+
+    let with_other_peer = format!(
+        "{base}\n[hub.peers]\nspecs = \"{}\"\n",
+        dir.path().join("run/specs.sock").display()
+    );
+    let config = Config::from_toml_str(&with_other_peer).expect("valid hub other peer");
+    assert_eq!(config.hub.expect("hub section").supervisor_socket(), None);
 }
