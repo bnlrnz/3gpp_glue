@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% block title %}{{ heading }} · Mail · {{ shell.role_name }} · Glue{% endblock %}
+{% block content %}
+  <div class="page-header">
+    <div>
+      <h1>{{ heading }}</h1>
+      <p class="muted">{% if dry_run %}dry run (no changes made){% else %}explicit orphan blob cleanup completed{% endif %}</p>
+    </div>
+  </div>
+
+  <section class="card stack" aria-labelledby="mail-orphans-result-heading">
+    <h2 id="mail-orphans-result-heading">Orphan blob prune report</h2>
+    {% if dry_run %}
+      <p class="notice" role="status">Dry run only: these are exact would-delete counts; nothing was deleted.</p>
+    {% else %}
+      <p class="notice" role="status">Orphan blob prune completed with explicit operator confirmation.</p>
+    {% endif %}
+    <dl class="meta-list">
+      <dt>Blobs deleted</dt><dd>{{ blobs_deleted }}</dd>
+      <dt>Bytes freed</dt><dd>{{ bytes_freed }}</dd>
+      <dt>Completed at</dt><dd>{{ completed_at }}</dd>
+    </dl>
+    {% if has_blob_errors %}
+      <h3>Blob errors</h3>
+      <ul>
+        {% for error in blob_errors %}
+          <li>{{ error }}</li>
+        {% endfor %}
+      </ul>
+      {% if blob_errors_truncated %}
+        <p class="muted">Showing first {{ blob_errors.len() }} of {{ blob_errors_total }} errors.</p>
+      {% endif %}
+    {% endif %}
+    {% if has_storage_error %}
+      <p class="notice notice-warn" role="alert">Storage report error: {{ storage_error }}</p>
+    {% endif %}
+    {% if has_storage %}
+      <h3>Remaining storage</h3>
+      <div class="table-wrap">
+        <table class="data-table">
+          <caption>Central mail storage after orphan blob prune</caption>
+          <thead>
+            <tr>
+              <th scope="col">Messages</th>
+              <th scope="col">Tags</th>
+              <th scope="col">Occurrences</th>
+              <th scope="col">Raw blobs</th>
+              <th scope="col">Body blobs</th>
+              <th scope="col">Raw bytes</th>
+              <th scope="col">Body bytes</th>
+              <th scope="col">Total blob bytes</th>
+              <th scope="col">Sources</th>
+              <th scope="col">Source files</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>{{ storage.messages }}</td>
+              <td>{{ storage.tags }}</td>
+              <td>{{ storage.occurrences }}</td>
+              <td>{{ storage.raw_blobs }}</td>
+              <td>{{ storage.body_blobs }}</td>
+              <td>{{ storage.raw_bytes }}</td>
+              <td>{{ storage.body_bytes }}</td>
+              <td>{{ storage.total_blob_bytes }}</td>
+              <td>{{ storage.sources }}</td>
+              <td>{{ storage.source_files }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    {% endif %}
+    <p><a href="/mail">Back to shared mail</a></p>
+  </section>
+{% endblock %}

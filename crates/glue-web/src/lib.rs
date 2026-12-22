@@ -15,6 +15,7 @@ mod cookies;
 pub mod error;
 pub mod gateway;
 pub mod hub;
+pub mod hub_mail;
 pub mod hub_mirko;
 pub mod internal_http;
 pub mod listener;

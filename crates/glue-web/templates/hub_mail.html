@@ -1,0 +1,406 @@
+{% extends "base.html" %}
+{% block title %}Mail · {{ shell.role_name }} · Glue{% endblock %}
+{% block content %}
+  <div class="page-header">
+    <div>
+      <h1>Shared mail</h1>
+      <p class="muted">
+        Central shared mail sources are owned by the Mirko supervisor. The Hub configures named
+        sources, triggers reloads/scans, verifies storage and runs explicit prunes only through the
+        supervisor internal API; it never reads or writes supervisor mail databases, blobs or
+        mailbox files directly.
+      </p>
+    </div>
+  </div>
+
+  {% if has_notice %}
+    <p class="notice" role="status">{{ notice }}</p>
+  {% endif %}
+
+  <section class="card stack" aria-labelledby="mail-health-heading">
+    <h2 id="mail-health-heading">Shared mail health</h2>
+    <div class="row">
+      {% if health.healthy %}
+        <span class="pill pill-ok">{{ health.status_text }}</span>
+      {% else %}
+        <span class="pill pill-warn">{{ health.status_text }}</span>
+      {% endif %}
+      {% if health.worker_running %}
+        <span class="pill pill-ok">worker running</span>
+      {% else %}
+        <span class="pill">worker stopped</span>
+      {% endif %}
+    </div>
+    {% if health.has_degraded_reasons %}
+      <h3>Degraded reasons</h3>
+      <ul>
+        {% for reason in health.degraded_reasons %}
+          <li>{{ reason }}</li>
+        {% endfor %}
+      </ul>
+    {% endif %}
+    {% if health.has_warnings %}
+      <h3>Warnings</h3>
+      <ul>
+        {% for warning in health.warnings %}
+          <li>{{ warning }}</li>
+        {% endfor %}
+      </ul>
+    {% endif %}
+    {% if health.has_health_errors %}
+      <h3>Health errors</h3>
+      <ul>
+        {% for error in health.health_errors %}
+          <li>{{ error }}</li>
+        {% endfor %}
+      </ul>
+    {% endif %}
+    <dl class="meta-list">
+      <dt>Store directory</dt><dd><code>{{ health.store_dir }}</code></dd>
+      <dt>Scan interval</dt><dd>{{ health.scan_interval_secs }} seconds</dd>
+      <dt>Worker</dt><dd>{% if health.worker_running %}running{% else %}stopped{% endif %}</dd>
+      <dt>Config revision</dt><dd>{% if health.has_config_revision %}<code>{{ health.config_revision }}</code>{% else %}—{% endif %}</dd>
+      <dt>Sources</dt><dd>{{ health.sources_enabled }} enabled of {{ health.sources_total }}</dd>
+      {% if health.has_failing_sources %}
+        <dt>Failing sources</dt><dd>{{ health.failing_sources }}</dd>
+      {% endif %}
+      <dt>Last cycle</dt>
+      <dd>
+        {% if health.has_last_cycle_at %}{{ health.last_cycle_at }}{% else %}—{% endif %}
+        {% if health.has_last_cycle_finished_at %} → {{ health.last_cycle_finished_at }}{% endif %}
+        {% if health.has_last_cycle_success %}
+          · {% if health.last_cycle_success %}success{% else %}failed{% endif %}
+        {% endif %}
+      </dd>
+      {% if health.has_last_cycle_error %}
+        <dt>Last cycle error</dt><dd>{{ health.last_cycle_error }}</dd>
+      {% endif %}
+      <dt>Last reload</dt>
+      <dd>
+        {% if health.has_last_reload_at %}{{ health.last_reload_at }}{% else %}—{% endif %}
+        {% if health.has_last_reload_changed %}
+          · {% if health.last_reload_changed %}changed{% else %}unchanged{% endif %}
+        {% endif %}
+      </dd>
+      {% if health.has_last_reload_error %}
+        <dt>Last reload error</dt><dd>{{ health.last_reload_error }}</dd>
+      {% endif %}
+      <dt>Last verification</dt>
+      <dd>
+        {% if health.has_last_verification %}
+          {{ health.last_verification.verified_at }} ·
+          {% if health.last_verification.healthy %}healthy{% else %}unhealthy{% endif %}
+        {% else %}
+          not run
+        {% endif %}
+      </dd>
+      {% if health.has_last_verification_error %}
+        <dt>Last verification error</dt><dd>{{ health.last_verification_error }}</dd>
+      {% endif %}
+      <dt>Checked at</dt><dd>{{ health.checked_at }}</dd>
+    </dl>
+
+    {% if health.has_storage %}
+      <div class="table-wrap">
+        <table class="data-table">
+          <caption>Central mail storage counts and bytes</caption>
+          <thead>
+            <tr>
+              <th scope="col">Messages</th>
+              <th scope="col">Tags</th>
+              <th scope="col">Occurrences</th>
+              <th scope="col">Raw blobs</th>
+              <th scope="col">Body blobs</th>
+              <th scope="col">Raw bytes</th>
+              <th scope="col">Body bytes</th>
+              <th scope="col">Total blob bytes</th>
+              <th scope="col">Sources</th>
+              <th scope="col">Source files</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>{{ health.storage.messages }}</td>
+              <td>{{ health.storage.tags }}</td>
+              <td>{{ health.storage.occurrences }}</td>
+              <td>{{ health.storage.raw_blobs }}</td>
+              <td>{{ health.storage.body_blobs }}</td>
+              <td>{{ health.storage.raw_bytes }}</td>
+              <td>{{ health.storage.body_bytes }}</td>
+              <td>{{ health.storage.total_blob_bytes }}</td>
+              <td>{{ health.storage.sources }}</td>
+              <td>{{ health.storage.source_files }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    {% endif %}
+
+    {% if health.has_blob_health %}
+      <div class="table-wrap">
+        <table class="data-table">
+          <caption>Blob health metadata (contents are hashed only by explicit storage verification)</caption>
+          <thead>
+            <tr>
+              <th scope="col">Contents verified</th>
+              <th scope="col">Referenced raw</th>
+              <th scope="col">Referenced body</th>
+              <th scope="col">Missing</th>
+              <th scope="col">Corrupt</th>
+              <th scope="col">Unreferenced</th>
+              <th scope="col">Unreferenced bytes</th>
+              <th scope="col">Stored files</th>
+              <th scope="col">Stored bytes</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>{% if health.blob_health.contents_verified %}yes{% else %}no{% endif %}</td>
+              <td>{{ health.blob_health.referenced_raw }}</td>
+              <td>{{ health.blob_health.referenced_body }}</td>
+              <td>{{ health.blob_health.missing }}</td>
+              <td>{% if health.blob_health.has_corrupt %}{{ health.blob_health.corrupt }}{% else %}not verified{% endif %}</td>
+              <td>{{ health.blob_health.unreferenced }}</td>
+              <td>{{ health.blob_health.unreferenced_bytes }}</td>
+              <td>{{ health.blob_health.stored_files }}</td>
+              <td>{{ health.blob_health.stored_bytes }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    {% endif %}
+
+    {% if health.has_last_verification %}
+      <h3>Last storage verification</h3>
+      <dl class="meta-list">
+        <dt>Verified at</dt><dd>{{ health.last_verification.verified_at }}</dd>
+        <dt>Healthy</dt><dd>{% if health.last_verification.healthy %}yes{% else %}no{% endif %}</dd>
+        <dt>Referenced raw blobs</dt><dd>{{ health.last_verification.referenced_raw }}</dd>
+        <dt>Referenced body blobs</dt><dd>{{ health.last_verification.referenced_body }}</dd>
+        <dt>Missing blobs</dt><dd>{{ health.last_verification.missing }}</dd>
+        <dt>Corrupt blobs</dt><dd>{{ health.last_verification.corrupt }}</dd>
+        <dt>Unreferenced blobs</dt><dd>{{ health.last_verification.unreferenced }}</dd>
+        <dt>Stored files</dt><dd>{{ health.last_verification.stored_files }}</dd>
+        <dt>Stored bytes</dt><dd>{{ health.last_verification.stored_bytes }}</dd>
+      </dl>
+    {% endif %}
+  </section>
+
+  <section class="card stack" aria-labelledby="mail-sources-heading">
+    <h2 id="mail-sources-heading">Named mail sources</h2>
+    <p class="muted">
+      Deleting a source removes only its configuration. Central messages, tags, occurrences,
+      blobs and per-file cursors are retained; existing sessions keep their mail. Retention is
+      indefinite by default and pruning is always explicit.
+    </p>
+    <dl class="meta-list">
+      <dt>Configuration revision</dt>
+      <dd>{% if mail_sources.has_config_revision %}<code>{{ mail_sources.config_revision }}</code>{% else %}—{% endif %}</dd>
+      <dt>Reloaded at</dt>
+      <dd>{% if mail_sources.has_reloaded_at %}{{ mail_sources.reloaded_at }}{% else %}—{% endif %}</dd>
+    </dl>
+    {% if mail_sources.has_sources %}
+      <div class="table-wrap">
+        <table class="data-table">
+          <caption>Configured central mail sources</caption>
+          <thead>
+            <tr>
+              <th scope="col">Name</th>
+              <th scope="col">Kind</th>
+              <th scope="col">Path</th>
+              <th scope="col">Enabled</th>
+              <th scope="col">Health</th>
+              <th scope="col">Last scan</th>
+              <th scope="col">Last success</th>
+              <th scope="col">Last error</th>
+              <th scope="col">Revision</th>
+              <th scope="col">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for source in mail_sources.sources %}
+              <tr>
+                <td><code>{{ source.name }}</code></td>
+                <td>{{ source.kind }}</td>
+                <td><code>{{ source.path }}</code></td>
+                <td>{% if source.enabled %}yes{% else %}no{% endif %}</td>
+                <td>
+                  {% if source.healthy %}
+                    <span class="pill pill-ok">healthy</span>
+                  {% else %}
+                    <span class="pill pill-warn">error</span>
+                  {% endif %}
+                </td>
+                <td>{% if source.has_last_scan_at %}{{ source.last_scan_at }}{% else %}—{% endif %}</td>
+                <td>{% if source.has_last_success_at %}{{ source.last_success_at }}{% else %}—{% endif %}</td>
+                <td>{% if source.has_last_error %}{{ source.last_error }}{% else %}—{% endif %}</td>
+                <td>{{ source.config_revision }}</td>
+                <td>
+                  <div class="row">
+                    <form method="post" action="{{ source.scan_action }}" class="inline-form">
+                      <input type="hidden" name="_csrf" value="{{ shell.csrf_token }}">
+                      <input type="hidden" name="source" value="{{ source.name }}">
+                      <button type="submit" class="btn btn-secondary btn-sm">Scan</button>
+                    </form>
+                    <form method="post" action="{{ source.toggle_action }}" class="inline-form">
+                      <input type="hidden" name="_csrf" value="{{ shell.csrf_token }}">
+                      <button type="submit" class="btn btn-secondary btn-sm">{{ source.toggle_label }}</button>
+                    </form>
+                    <form method="post" action="{{ source.delete_action }}" data-confirm="Delete mail source {{ source.name }}? Central messages, tags, occurrences, blobs and per-file cursors are retained." class="inline-form">
+                      <input type="hidden" name="_csrf" value="{{ shell.csrf_token }}">
+                      <button type="submit" class="btn btn-secondary btn-sm">Delete</button>
+                    </form>
+                  </div>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <p class="muted">No mail sources configured yet.</p>
+    {% endif %}
+  </section>
+
+  <section class="card stack" aria-labelledby="mail-add-heading">
+    <h2 id="mail-add-heading">Add mail source</h2>
+    <form method="post" action="/mail/sources" class="stack">
+      <input type="hidden" name="_csrf" value="{{ shell.csrf_token }}">
+      <div class="field">
+        <label for="mail-source-name">Source name</label>
+        <input id="mail-source-name" name="name" type="text" required autocomplete="off" placeholder="team-mailbox">
+      </div>
+      <div class="field">
+        <label for="mail-source-kind">Kind</label>
+        <select id="mail-source-kind" name="kind">
+          <option value="mbox">mbox</option>
+          <option value="eml">eml</option>
+          <option value="thunderbird">thunderbird</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="mail-source-path">Mailbox path</label>
+        <input id="mail-source-path" name="path" type="text" required autocomplete="off" placeholder="/var/mail/team.mbox">
+      </div>
+      <div class="field">
+        <label for="mail-source-enabled">
+          <input id="mail-source-enabled" name="enabled" type="checkbox" value="true" checked>
+          Enabled
+        </label>
+      </div>
+      <button type="submit" class="btn">Add source</button>
+    </form>
+  </section>
+
+  <section class="card stack" aria-labelledby="mail-edit-heading">
+    <h2 id="mail-edit-heading">Edit sources</h2>
+    {% if mail_sources.has_sources %}
+      {% for source in mail_sources.sources %}
+        <details class="stack">
+          <summary>Edit <code>{{ source.name }}</code></summary>
+          <form method="post" action="{{ source.edit_action }}" class="stack">
+            <input type="hidden" name="_csrf" value="{{ shell.csrf_token }}">
+            <p class="muted">Source name <code>{{ source.name }}</code> is immutable.</p>
+            <div class="field">
+              <label for="mail-edit-{{ source.name }}-kind">Kind for {{ source.name }}</label>
+              <select id="mail-edit-{{ source.name }}-kind" name="kind">
+                <option value="mbox"{% if source.is_mbox %} selected{% endif %}>mbox</option>
+                <option value="eml"{% if source.is_eml %} selected{% endif %}>eml</option>
+                <option value="thunderbird"{% if source.is_thunderbird %} selected{% endif %}>thunderbird</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="mail-edit-{{ source.name }}-path">Path for {{ source.name }}</label>
+              <input id="mail-edit-{{ source.name }}-path" name="path" type="text" value="{{ source.path }}" required autocomplete="off">
+            </div>
+            <div class="field">
+              <label for="mail-edit-{{ source.name }}-enabled">
+                <input id="mail-edit-{{ source.name }}-enabled" name="enabled" type="checkbox" value="true"{% if source.enabled %} checked{% endif %}>
+                Enabled
+              </label>
+            </div>
+            <button type="submit" class="btn">Save source</button>
+          </form>
+        </details>
+      {% endfor %}
+    {% else %}
+      <p class="muted">Add a source first to edit it.</p>
+    {% endif %}
+  </section>
+
+  <section class="card stack" aria-labelledby="mail-actions-heading">
+    <h2 id="mail-actions-heading">Reload, scan and storage actions</h2>
+    <div class="row">
+      <form method="post" action="/mail/reload" class="inline-form">
+        <input type="hidden" name="_csrf" value="{{ shell.csrf_token }}">
+        <button type="submit" class="btn btn-secondary">Reload sources</button>
+      </form>
+      <form method="post" action="/mail/scan" class="inline-form">
+        <input type="hidden" name="_csrf" value="{{ shell.csrf_token }}">
+        <button type="submit" class="btn btn-secondary">Scan all enabled sources</button>
+      </form>
+      <form method="post" action="/mail/verify-storage" data-confirm="Verify all referenced mail blobs? This hashes every blob and can be expensive." class="inline-form">
+        <input type="hidden" name="_csrf" value="{{ shell.csrf_token }}">
+        <button type="submit" class="btn btn-secondary">Verify storage</button>
+      </form>
+    </div>
+    <div class="row">
+      <form method="post" action="/mail/worker/start" class="inline-form">
+        <input type="hidden" name="_csrf" value="{{ shell.csrf_token }}">
+        <button type="submit" class="btn btn-secondary">Start worker</button>
+      </form>
+      <form method="post" action="/mail/worker/stop" data-confirm="Stop the mail scan worker?" class="inline-form">
+        <input type="hidden" name="_csrf" value="{{ shell.csrf_token }}">
+        <button type="submit" class="btn btn-secondary">Stop worker</button>
+      </form>
+    </div>
+  </section>
+
+  <section class="card stack" aria-labelledby="mail-prune-heading">
+    <h2 id="mail-prune-heading">Retention and explicit prune</h2>
+    <p>
+      Central mail is retained indefinitely by default. Scans and the background worker never prune
+      automatically. A prune only removes messages whose stored <code>ingested_at</code> is strictly
+      earlier than the cutoff; tags and occurrences cascade. Source configurations and per-file
+      cursors are retained, so a pruned message is not re-ingested while its cursor still covers it.
+      Explicit confirmation is required even for a dry run.
+    </p>
+    <form method="post" action="/mail/prune" data-confirm="Prune central mail older than the cutoff? A dry run only previews counts; a real prune deletes messages, tags, occurrences and unreferenced blobs." class="stack">
+      <input type="hidden" name="_csrf" value="{{ shell.csrf_token }}">
+      <div class="field">
+        <label for="mail-prune-cutoff">Cutoff (RFC 3339, for example 2026-01-01T00:00:00Z)</label>
+        <input id="mail-prune-cutoff" name="cutoff" type="text" required autocomplete="off" placeholder="2026-01-01T00:00:00Z">
+      </div>
+      <div class="field">
+        <label for="mail-prune-dry-run">
+          <input id="mail-prune-dry-run" name="dry_run" type="checkbox" value="true" checked>
+          Dry run (preview exact counts without deleting)
+        </label>
+      </div>
+      <div class="field">
+        <label for="mail-prune-confirm">
+          <input id="mail-prune-confirm" name="confirm" type="checkbox" value="true" required>
+          I explicitly confirm this prune action (required even for a dry run)
+        </label>
+      </div>
+      <button type="submit" class="btn">Prune messages</button>
+    </form>
+    <h3>Prune orphan blobs</h3>
+    <form method="post" action="/mail/prune/orphans" data-confirm="Prune unreferenced mail blobs?" class="stack">
+      <input type="hidden" name="_csrf" value="{{ shell.csrf_token }}">
+      <div class="field">
+        <label for="mail-orphans-dry-run">
+          <input id="mail-orphans-dry-run" name="dry_run" type="checkbox" value="true" checked>
+          Dry run (preview exact counts without deleting)
+        </label>
+      </div>
+      <div class="field">
+        <label for="mail-orphans-confirm">
+          <input id="mail-orphans-confirm" name="confirm" type="checkbox" value="true" required>
+          I explicitly confirm orphan blob cleanup (required even for a dry run)
+        </label>
+      </div>
+      <button type="submit" class="btn">Prune orphan blobs</button>
+    </form>
+  </section>
+{% endblock %}

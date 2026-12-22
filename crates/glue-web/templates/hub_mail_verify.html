@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+{% block title %}{{ heading }} · Mail · {{ shell.role_name }} · Glue{% endblock %}
+{% block content %}
+  <div class="page-header">
+    <div>
+      <h1>{{ heading }}</h1>
+      <p class="muted">Explicit full digest audit of referenced central mail blobs · verified at {{ verified_at }}</p>
+    </div>
+  </div>
+
+  <section class="card stack" aria-labelledby="mail-verify-result-heading">
+    <h2 id="mail-verify-result-heading">Verification report</h2>
+    <div class="row">
+      {% if healthy %}
+        <span class="pill pill-ok">healthy</span>
+      {% else %}
+        <span class="pill pill-warn">degraded</span>
+      {% endif %}
+    </div>
+    {% if has_storage %}
+      <h3>Storage</h3>
+      <div class="table-wrap">
+        <table class="data-table">
+          <caption>Central mail storage at verification time</caption>
+          <thead>
+            <tr>
+              <th scope="col">Messages</th>
+              <th scope="col">Tags</th>
+              <th scope="col">Occurrences</th>
+              <th scope="col">Raw blobs</th>
+              <th scope="col">Body blobs</th>
+              <th scope="col">Raw bytes</th>
+              <th scope="col">Body bytes</th>
+              <th scope="col">Total blob bytes</th>
+              <th scope="col">Sources</th>
+              <th scope="col">Source files</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>{{ storage.messages }}</td>
+              <td>{{ storage.tags }}</td>
+              <td>{{ storage.occurrences }}</td>
+              <td>{{ storage.raw_blobs }}</td>
+              <td>{{ storage.body_blobs }}</td>
+              <td>{{ storage.raw_bytes }}</td>
+              <td>{{ storage.body_bytes }}</td>
+              <td>{{ storage.total_blob_bytes }}</td>
+              <td>{{ storage.sources }}</td>
+              <td>{{ storage.source_files }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    {% endif %}
+    <h3>Blob verification</h3>
+    <dl class="meta-list">
+      <dt>Referenced raw blobs</dt><dd>{{ referenced_raw }}</dd>
+      <dt>Referenced body blobs</dt><dd>{{ referenced_body }}</dd>
+      <dt>Missing blobs</dt><dd>{{ missing_total }}</dd>
+      <dt>Corrupt blobs</dt><dd>{{ corrupt_total }}</dd>
+      <dt>Unreferenced blobs</dt><dd>{{ unreferenced_total }}</dd>
+      <dt>Stored files</dt><dd>{{ stored_files }}</dd>
+      <dt>Stored bytes</dt><dd>{{ stored_bytes }}</dd>
+    </dl>
+    {% if has_missing %}
+      <h4>Missing digests</h4>
+      <ul>
+        {% for digest in missing %}
+          <li><code>{{ digest }}</code></li>
+        {% endfor %}
+      </ul>
+      {% if missing_truncated %}
+        <p class="muted">Showing first {{ missing.len() }} of {{ missing_total }} missing digests.</p>
+      {% endif %}
+    {% endif %}
+    {% if has_corrupt %}
+      <h4>Corrupt digests</h4>
+      <ul>
+        {% for digest in corrupt %}
+          <li><code>{{ digest }}</code></li>
+        {% endfor %}
+      </ul>
+      {% if corrupt_truncated %}
+        <p class="muted">Showing first {{ corrupt.len() }} of {{ corrupt_total }} corrupt digests.</p>
+      {% endif %}
+    {% endif %}
+    {% if has_unreferenced %}
+      <h4>Unreferenced digests</h4>
+      <ul>
+        {% for digest in unreferenced %}
+          <li><code>{{ digest }}</code></li>
+        {% endfor %}
+      </ul>
+      {% if unreferenced_truncated %}
+        <p class="muted">Showing first {{ unreferenced.len() }} of {{ unreferenced_total }} unreferenced digests.</p>
+      {% endif %}
+    {% endif %}
+    <p><a href="/mail">Back to shared mail</a></p>
+  </section>
+{% endblock %}
