@@ -39,6 +39,9 @@ ureq = { version = "2.12", default-features = false, features = ["tls"] }
 rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
 webpki-roots = "0.26"
 url = "2"
+zip = { version = "9.10", default-features = false, features = ["deflate-flate2-zlib-rs"] }
+rustix = { version = "1", features = ["process"] }
+crc32fast = "1"
 tokio = { version = "1", features = ["rt-multi-thread", "macros", "net", "signal", "sync", "time", "io-util"] }
 tokio-stream = { version = "0.1", features = ["sync"] }
 tower = { version = "0.5", features = ["util"] }
