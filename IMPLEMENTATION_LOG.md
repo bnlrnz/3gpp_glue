@@ -355,8 +355,8 @@ task}`, `glue-3gpp::{transport,workbook}`, `glue-web` auth/shell/SSE,
 | S6-20 | Read models: TDoc list/detail, drafts, timeline, mail list/detail/FTS | Phase 6 / S6-03, S6-13, S6-16, S6-19 | glue-meetings::repository::tdocs | G-MIRKO, I-MIRKO | done (integrated 859283f; task commit 777d2f7; 8 read-model tests; fmt/test/clippy pass) |
 | S6-21 | Lineage projection/read model: active/inactive/drafts/tracked, merge sources, edge emails | Phase 6 / S6-20 | glue-meetings::repository::lineage | G-MIRKO | assigned (worktree /tmp/opencode/wt-s6-21, branch task/S6-21) |
 | S6-22 | Discovery, notifications, user-action log, sync-status read models | Phase 6 / S6-03, S6-08, S6-13, S6-16, S6-19 | glue-meetings::repository::collab | G-MIRKO, I-MIRKO | done (integrated 245c61e; task commit 183e524; 8 collab tests; fmt/test/clippy pass) |
-| S6-23 | User mutations: tracking component expansion, notes CRUD, status/hidden, notification seen, action log | Phase 6 / S6-03, S6-20..22 | glue-meetings::repository::mutations | G-MIRKO, I-MIRKO | assigned (worktree /tmp/opencode/wt-s6-23, branch task/S6-23) |
-| S6-24 | Assertions/manual links, assertion state, conflict resolve/mute/repair, discovery promotion | Phase 6 / S6-03, S6-13, S6-22, S6-23 | glue-meetings::repository::assertions | G-MIRKO, I-MIRKO | pending |
+| S6-23 | User mutations: tracking component expansion, notes CRUD, status/hidden, notification seen, action log | Phase 6 / S6-03, S6-20..22 | glue-meetings::repository::mutations | G-MIRKO, I-MIRKO | done (integrated 9f3de72; task commit eeaa9bc; 8 mutation tests; fmt/test/clippy pass) |
+| S6-24 | Assertions/manual links, assertion state, conflict resolve/mute/repair, discovery promotion | Phase 6 / S6-03, S6-13, S6-22, S6-23 | glue-meetings::repository::assertions | G-MIRKO, I-MIRKO | assigned (worktree /tmp/opencode/wt-s6-24, branch task/S6-24) |
 | S6-25 | Deterministic Markdown export options, finalize, latest-agenda reingest, mirror materialization | Phase 6 / S6-04, S6-13, S6-20, S6-21 | glue-meetings::export | G-MIRKO | pending |
 | S6-26 | Settings and lineage-views mutations, raw config preservation, password write-only/clear | Phase 6 / S6-02 | glue-meetings::{config,settings} | P, G-MIRKO, I-MIRKO | done (integrated bac6f4d; task commit 74a0500; 9 settings/lineage tests; fmt/test/clippy pass) |
 | S6-27 | Session runtime/service facade: sync worker cycle, operations, serialisation lock, events, health | Phase 6 / S6-08..10, S6-13, S6-14, S6-16, S6-19, S6-23..26 | glue-meetings::runtime | I-MIRKO, G-MIRKO | pending |
@@ -938,3 +938,10 @@ production migration/cutover/archival work.
   user_actions/log filters/order, sync_status legacy fields + all states/
   artifact/remote counts/mail summary; 3 unit + 8 integration tests;
   fmt/test/clippy pass. S6-21/S6-23 assigned in parallel.
+- S6-23 (9f3de72, task commit eeaa9bc): `glue_meetings::repository::mutations`
+  with savepoint transactions/audit: set_tracked active lineage component
+  expansion/selective untrack, notes add/update/delete validation/audit,
+  node status/hidden upsert/clear, mark_notifications_seen idempotent,
+  exported record_user_action; typed MutationError/NodeStatus/TrackResult;
+  8 tests; fmt/test/clippy pass. S6-24 assigned in parallel with still-running
+  S6-21.
