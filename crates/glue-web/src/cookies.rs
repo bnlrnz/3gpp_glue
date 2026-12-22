@@ -39,11 +39,24 @@ pub(crate) fn cookie_value(headers: &HeaderMap, name: &str) -> Option<String> {
     None
 }
 
-/// Builds a `Set-Cookie` value with `HttpOnly`, `SameSite=Lax`, `Path=/`,
-/// optional `Max-Age` and the configured `Secure` flag.
-pub(crate) fn set_cookie_value(state: &AppState, value: &str, max_age: Option<u64>) -> String {
+/// Cookie path currently used for direct session/role cookies.
+///
+/// The structured helper supports a future per-session prefix path (Phase 7
+/// S7-12); the Phase 6 direct runner serves at the root, so `Path=/`.
+pub(crate) fn cookie_path(_state: &AppState) -> &'static str {
+    "/"
+}
+
+/// Builds a `Set-Cookie` value for an explicit path with `HttpOnly`,
+/// `SameSite=Lax`, optional `Max-Age` and the configured `Secure` flag.
+pub(crate) fn set_cookie_value_for_path(
+    state: &AppState,
+    value: &str,
+    max_age: Option<u64>,
+    path: &str,
+) -> String {
     let (name, secure) = cookie_settings(state);
-    let mut output = format!("{name}={value}; Path=/; HttpOnly; SameSite=Lax");
+    let mut output = format!("{name}={value}; Path={path}; HttpOnly; SameSite=Lax");
     if let Some(max_age) = max_age {
         output.push_str("; Max-Age=");
         output.push_str(&max_age.to_string());
@@ -52,6 +65,13 @@ pub(crate) fn set_cookie_value(state: &AppState, value: &str, max_age: Option<u6
         output.push_str("; Secure");
     }
     output
+}
+
+/// Builds a `Set-Cookie` value with `HttpOnly`, `SameSite=Lax`, the configured
+/// cookie path, optional `Max-Age` and the configured `Secure` flag.
+pub(crate) fn set_cookie_value(state: &AppState, value: &str, max_age: Option<u64>) -> String {
+    let path = cookie_path(state);
+    set_cookie_value_for_path(state, value, max_age, path)
 }
 
 /// Appends a `Set-Cookie` header when the value is a valid header value.

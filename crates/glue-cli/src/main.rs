@@ -30,6 +30,7 @@ use glue_web::WebError;
 
 const USAGE: &str = "usage: glue -c <config> serve --role <role>
        glue serve --role <role> -c <config>
+       glue meeting --session <id> --config <session-config>
        glue scas ingest (-d <zip> | -f <dir>) [--db <db>] [--update-log <path>] [-c <config>]
        glue scas etsi [--db <db>] [--specs 028,029,...] [--latest-only] [--cache-dir <dir>] [--update-log <path>] [-c <config>]
        glue scas report [--db <db>] --verz-old <path> [--verz-new <path>] [--new-source latest|verzeichnisse] [--ais-pdf <path>] [--ais-version <v>] [--extra-old-dir <dir>] [--extra-new-dir <dir>] [--check-latest|--no-check-latest] --out <path> [--json <path>] [--update-log <path>] [-c <config>]
@@ -58,6 +59,12 @@ const CLI_OPERATION_TIMEOUT: Duration = Duration::from_secs(7 * 24 * 60 * 60);
 struct ServeArgs {
     config: PathBuf,
     role: Role,
+}
+
+#[derive(Debug, PartialEq, Eq)]
+struct MeetingArgs {
+    config: PathBuf,
+    session: String,
 }
 
 fn main() -> ExitCode {
@@ -113,6 +120,9 @@ fn run(args: impl IntoIterator<Item = String>) -> Result<(), CliError> {
     }
     if let Some(scas_args) = split_scas_args(&args) {
         return run_scas(&scas_args);
+    }
+    if let Some(meeting_args) = split_meeting_args(&args) {
+        return run_meeting(&meeting_args);
     }
     let parsed = parse_serve_args(args)?;
     let config = Config::load(&parsed.config).map_err(GlueError::from)?;
@@ -195,11 +205,136 @@ fn split_scas_args(args: &[String]) -> Option<Vec<String>> {
     None
 }
 
+/// Extracts `meeting` command arguments, also accepting a leading global
+/// config flag (`glue -c <session-config> meeting --session <id>`).
+fn split_meeting_args(args: &[String]) -> Option<Vec<String>> {
+    if args.first().map(String::as_str) == Some("meeting") {
+        return Some(args[1..].to_vec());
+    }
+    if args.len() >= 3 && matches!(args[0].as_str(), "-c" | "--config") && args[2] == "meeting" {
+        let mut out = vec![args[0].clone(), args[1].clone()];
+        out.extend_from_slice(&args[3..]);
+        return Some(out);
+    }
+    if args.len() >= 2 {
+        let first = &args[0];
+        if (first.starts_with("-c=") || first.starts_with("--config=")) && args[1] == "meeting" {
+            let mut out = vec![args[0].clone()];
+            out.extend_from_slice(&args[2..]);
+            return Some(out);
+        }
+    }
+    None
+}
+
+fn run_meeting(args: &[String]) -> Result<(), CliError> {
+    let parsed = parse_meeting_args(args.iter().cloned())?;
+    let config = Config::load(&parsed.config).map_err(GlueError::from)?;
+    if config.role != Role::Session {
+        return Err(CliError::Runtime(format!(
+            "config `{}` is for role `{}`, expected `session`",
+            parsed.config.display(),
+            config.role
+        )));
+    }
+    let runtime = tokio::runtime::Builder::new_multi_thread()
+        .enable_all()
+        .build()
+        .map_err(|error| CliError::Runtime(format!("failed to start async runtime: {error}")))?;
+    runtime.block_on(serve_config(config, Some(&parsed.session)))
+}
+
+fn parse_meeting_args(args: impl IntoIterator<Item = String>) -> Result<MeetingArgs, CliError> {
+    let mut args = args.into_iter();
+    let mut session: Option<String> = None;
+    let mut config: Option<PathBuf> = None;
+
+    while let Some(arg) = args.next() {
+        match arg.as_str() {
+            "-h" | "--help" => return Err(CliError::Help),
+            "-c" | "--config" => {
+                let value = args
+                    .next()
+                    .ok_or_else(|| CliError::Usage(format!("missing value for `{arg}`")))?;
+                set_config(&mut config, PathBuf::from(value))?;
+            }
+            "--session" => {
+                let value = args
+                    .next()
+                    .ok_or_else(|| CliError::Usage("missing value for `--session`".to_owned()))?;
+                set_session(&mut session, &value)?;
+            }
+            other if other.starts_with("--session=") => {
+                let value = &other[10..];
+                set_session(&mut session, value)?;
+            }
+            other if other.starts_with("-c=") => {
+                let value = &other[3..];
+                if value.is_empty() {
+                    return Err(CliError::Usage("missing value for `-c`".to_owned()));
+                }
+                set_config(&mut config, PathBuf::from(value))?;
+            }
+            other if other.starts_with("--config=") => {
+                let value = &other[9..];
+                if value.is_empty() {
+                    return Err(CliError::Usage("missing value for `--config`".to_owned()));
+                }
+                set_config(&mut config, PathBuf::from(value))?;
+            }
+            other if other.starts_with('-') => {
+                return Err(CliError::Usage(format!("unknown option `{other}`")));
+            }
+            other => {
+                return Err(CliError::Usage(format!("unexpected argument `{other}`")));
+            }
+        }
+    }
+
+    let session = session.ok_or_else(|| CliError::Usage("missing `--session <id>`".to_owned()))?;
+    let config = config.ok_or_else(|| CliError::Usage("missing `--config <path>`".to_owned()))?;
+    Ok(MeetingArgs { config, session })
+}
+
+fn validate_session_id(value: &str) -> Result<String, CliError> {
+    if value.trim().is_empty() {
+        return Err(CliError::Usage(
+            "`--session` id must not be empty".to_owned(),
+        ));
+    }
+    if value.chars().any(char::is_control) {
+        return Err(CliError::Usage(
+            "`--session` id must not contain control characters".to_owned(),
+        ));
+    }
+    if value.len() > 256 {
+        return Err(CliError::Usage(
+            "`--session` id must be at most 256 bytes".to_owned(),
+        ));
+    }
+    Ok(value.to_owned())
+}
+
+fn set_session(slot: &mut Option<String>, value: &str) -> Result<(), CliError> {
+    let value = validate_session_id(value)?;
+    if slot.replace(value).is_some() {
+        return Err(CliError::Usage(
+            "session flag specified more than once".to_owned(),
+        ));
+    }
+    Ok(())
+}
+
 async fn serve(config: Config) -> Result<(), CliError> {
+    serve_config(config, None).await
+}
+
+async fn serve_config(config: Config, session_id: Option<&str>) -> Result<(), CliError> {
     let role = config.role;
     let app = glue_web::build_role_app(config)?;
     let specs_runtime = app.state.specs_runtime().cloned();
     let scas_runtime = app.state.scas_runtime().cloned();
+    let session_runtime = app.state.session_runtime().cloned();
     let listeners = match bind_config_listeners(app.state.config()).await {
         Ok(listeners) => listeners,
         Err(error) => {
@@ -207,6 +342,9 @@ async fn serve(config: Config) -> Result<(), CliError> {
                 runtime.shutdown();
             }
             if let Some(runtime) = scas_runtime {
+                runtime.shutdown();
+            }
+            if let Some(runtime) = session_runtime {
                 runtime.shutdown();
             }
             return Err(error.into());
@@ -217,12 +355,21 @@ async fn serve(config: Config) -> Result<(), CliError> {
         .map(|address| address.to_string())
         .unwrap_or_else(|| "none".to_owned());
     let internal = listeners.internal_addr().to_string();
-    eprintln!("glue role={role} listening public={public} internal={internal}");
+    if let Some(session_id) = session_id {
+        eprintln!(
+            "glue meeting session={session_id} role={role} listening public={public} internal={internal}"
+        );
+    } else {
+        eprintln!("glue role={role} listening public={public} internal={internal}");
+    }
     let served = serve_bound_listeners(listeners, app, shutdown_signal()).await;
     if let Some(runtime) = specs_runtime {
         runtime.shutdown();
     }
     if let Some(runtime) = scas_runtime {
+        runtime.shutdown();
+    }
+    if let Some(runtime) = session_runtime {
         runtime.shutdown();
     }
     served?;
@@ -1557,6 +1704,118 @@ mod tests {
             split_stats_args(&args(&["serve", "--role", "stats", "-c", "x.toml"])),
             None
         );
+    }
+
+    #[test]
+    fn split_meeting_args_accepts_leading_config() {
+        assert_eq!(
+            split_meeting_args(&args(&[
+                "meeting",
+                "--session",
+                "SA3#900",
+                "--config",
+                "s.toml"
+            ])),
+            Some(args(&["--session", "SA3#900", "--config", "s.toml"]))
+        );
+        assert_eq!(
+            split_meeting_args(&args(&["-c", "s.toml", "meeting", "--session", "SA3#900"])),
+            Some(args(&["-c", "s.toml", "--session", "SA3#900"]))
+        );
+        assert_eq!(
+            split_meeting_args(&args(&[
+                "--config",
+                "s.toml",
+                "meeting",
+                "--session=SA3#900"
+            ])),
+            Some(args(&["--config", "s.toml", "--session=SA3#900"]))
+        );
+        assert_eq!(
+            split_meeting_args(&args(&["-c=s.toml", "meeting", "--session", "SA3#900"])),
+            Some(args(&["-c=s.toml", "--session", "SA3#900"]))
+        );
+        assert_eq!(
+            split_meeting_args(&args(&[
+                "--config=s.toml",
+                "meeting",
+                "--session",
+                "SA3#900"
+            ])),
+            Some(args(&["--config=s.toml", "--session", "SA3#900"]))
+        );
+        for other in [
+            vec!["serve", "--role", "session", "-c", "s.toml"],
+            vec!["mcp", "-c", "s.toml"],
+            vec!["-c", "s.toml", "stats", "status"],
+        ] {
+            assert_eq!(split_meeting_args(&args(&other)), None, "{other:?}");
+        }
+    }
+
+    #[test]
+    fn parses_meeting_command_args() {
+        for parsed in [
+            parse_meeting_args(args(&["--session", "SA3#900", "--config", "s.toml"])).unwrap(),
+            parse_meeting_args(args(&["--config", "s.toml", "--session=SA3#900"])).unwrap(),
+            parse_meeting_args(args(&["-c", "s.toml", "--session", "SA3#900"])).unwrap(),
+            parse_meeting_args(args(&["--session=SA3#900", "--config=s.toml"])).unwrap(),
+        ] {
+            assert_eq!(
+                parsed,
+                MeetingArgs {
+                    config: PathBuf::from("s.toml"),
+                    session: "SA3#900".to_owned(),
+                }
+            );
+        }
+        assert!(matches!(
+            parse_meeting_args(args(&["--session", "SA3#900"])),
+            Err(CliError::Usage(_))
+        ));
+        assert!(matches!(
+            parse_meeting_args(args(&["--config", "s.toml"])),
+            Err(CliError::Usage(_))
+        ));
+        assert!(matches!(
+            parse_meeting_args(args(&["--session", "", "--config", "s.toml"])),
+            Err(CliError::Usage(_))
+        ));
+        assert!(matches!(
+            parse_meeting_args(args(&[
+                "--session",
+                "a",
+                "--session",
+                "b",
+                "--config",
+                "s.toml"
+            ])),
+            Err(CliError::Usage(_))
+        ));
+        assert!(matches!(
+            parse_meeting_args(args(&[
+                "--session",
+                "SA3#900",
+                "--config",
+                "s.toml",
+                "extra"
+            ])),
+            Err(CliError::Usage(_))
+        ));
+        assert!(matches!(
+            parse_meeting_args(args(&[
+                "--session",
+                "SA3#900",
+                "--config",
+                "s.toml",
+                "--bogus"
+            ])),
+            Err(CliError::Usage(_))
+        ));
+        assert!(matches!(
+            parse_meeting_args(args(&["--help"])),
+            Err(CliError::Help)
+        ));
     }
 
     #[test]

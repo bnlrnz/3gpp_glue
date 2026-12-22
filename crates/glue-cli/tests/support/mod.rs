@@ -51,7 +51,10 @@ pub struct RoleFixture {
 
 impl RoleFixture {
     /// Creates a valid config for `role` with public/internal sockets and auth
-    /// for the public operator roles (Hub, Specs, SCAS, SA3).
+    /// for the public operator roles (Hub, Specs, SCAS, SA3) and the direct
+    /// Phase 6 session runner. For role `session`, `state_dir` is a synthetic
+    /// portable meeting folder (`meeting.json`, `mirko.sqlite` and layout)
+    /// backed by an empty local source directory.
     pub fn new(role: Role) -> Self {
         let dir = tempfile::tempdir().expect("create temp dir");
         let root = dir.path().to_path_buf();
@@ -66,9 +69,33 @@ impl RoleFixture {
             .then(|| root.join("run/public.sock"));
         let internal_socket = root.join("run/internal.sock");
         let secret_path = root.join("operator.token");
-        if role.requires_operator_auth() {
+        if role.requires_operator_auth() || role == Role::Session {
             fs::write(&secret_path, format!("{OPERATOR_TOKEN}\n"))
                 .expect("write operator token file");
+        }
+        if role == Role::Session {
+            let source_dir = root.join("source");
+            fs::create_dir_all(&source_dir).expect("create synthetic meeting source");
+            let meeting_config = serde_json::json!({
+                "schema_version": 1,
+                "meeting": {
+                    "id": "SA3#900",
+                    "title": "SA3#900 Synthetic Fictional Meeting",
+                    "timezone": "UTC",
+                    "days": ["2026-10-16"],
+                    "tdoc_series_prefix": "S3-26"
+                },
+                "source": {
+                    "kind": "local",
+                    "protocol": "ftp",
+                    "host": "local.invalid",
+                    "port": 21,
+                    "base_path": source_dir.to_string_lossy(),
+                    "username": "anonymous"
+                }
+            });
+            glue_meetings::folder::MeetingFolder::create(&state_dir, meeting_config)
+                .expect("create synthetic session meeting folder");
         }
         let logs_dir = root.join("logs");
         fs::create_dir_all(&logs_dir).expect("create log dir");
@@ -85,6 +112,11 @@ impl RoleFixture {
         };
         fixture.write_config();
         fixture
+    }
+
+    /// Temporary root directory containing the config, state, logs and sockets.
+    pub fn root(&self) -> &Path {
+        self._dir.path()
     }
 
     /// Removes the public listener (only valid for roles where it is optional,
@@ -115,7 +147,7 @@ impl RoleFixture {
         if let Some(public) = &self.public_socket {
             toml.push_str(&format!("public_listener = \"{}\"\n", public.display()));
         }
-        if self.role.requires_operator_auth() {
+        if self.role.requires_operator_auth() || self.role == Role::Session {
             toml.push_str(&format!(
                 "\n[auth]\noperator_credential = {{ file = \"{}\" }}\nsecure_cookie = false\n",
                 self.secret_path.display()
@@ -160,6 +192,30 @@ impl RoleProcess {
             .stderr(Stdio::from(stderr_file))
             .spawn()
             .unwrap_or_else(|error| panic!("spawn glue role {}: {error}", fixture.role));
+        Self {
+            role: fixture.role,
+            internal_socket: fixture.internal_socket.clone(),
+            public_socket: fixture.public_socket.clone(),
+            stderr_path,
+            child: Some(child),
+        }
+    }
+
+    /// Spawns the direct single-session CLI runner:
+    /// `glue meeting --session <id> --config <session-config>`.
+    pub fn spawn_meeting(fixture: &RoleFixture, session_id: &str) -> Self {
+        assert_eq!(fixture.role, Role::Session);
+        let sequence = LOG_SEQUENCE.fetch_add(1, Ordering::Relaxed);
+        let stderr_path = fixture.logs_dir.join(format!("glue-{sequence}.stderr.log"));
+        let stderr_file = File::create(&stderr_path).expect("create stderr log");
+        let child = Command::new(env!("CARGO_BIN_EXE_glue"))
+            .args(["meeting", "--session", session_id, "--config"])
+            .arg(&fixture.config_path)
+            .stdin(Stdio::null())
+            .stdout(Stdio::null())
+            .stderr(Stdio::from(stderr_file))
+            .spawn()
+            .expect("spawn glue meeting session runner");
         Self {
             role: fixture.role,
             internal_socket: fixture.internal_socket.clone(),

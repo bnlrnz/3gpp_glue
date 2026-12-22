@@ -22,6 +22,7 @@ pub mod sa3_api;
 pub mod scas;
 pub mod scas_api;
 pub mod security;
+pub mod session;
 pub mod state;
 pub mod stats_api;
 pub mod templates;
@@ -40,10 +41,10 @@ pub use listener::{
     BoundAddr, BoundListener, BoundListeners,
 };
 pub use routes::{
-    build_role_app, build_role_app_with_sa3, build_role_app_with_scas, build_role_app_with_specs,
-    build_role_app_with_stats, health_manifest, internal_router, status_manifest,
-    EventFeedResponse, HealthResponse, InternalEventsResponse, LegacyCapability, ManifestData,
-    ManifestHealth, ManifestLinks, OperationsResponse, RoleApp, SpecsHealthResponse,
+    build_role_app, build_role_app_with_sa3, build_role_app_with_scas, build_role_app_with_session,
+    build_role_app_with_specs, build_role_app_with_stats, health_manifest, internal_router,
+    status_manifest, EventFeedResponse, HealthResponse, InternalEventsResponse, LegacyCapability,
+    ManifestData, ManifestHealth, ManifestLinks, OperationsResponse, RoleApp, SpecsHealthResponse,
     SpecsManifestLinks, SpecsPublicStatus, SpecsSearchResponse, StatusManifest,
 };
 pub use state::{AppState, Session, SESSION_TTL_SECONDS};
