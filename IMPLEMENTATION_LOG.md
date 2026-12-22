@@ -237,9 +237,10 @@ sidecar helpers) and `glue-core::sidecar`.
 | P4-16b | Stats recipe-to-run executor wiring all chart/analytics renderers into immutable runs | Phase 4 / P4-15, P4-16a | glue-stats::recipes/runs executor + tests | I-ARTIFACT, G-STATS | done (integrated 2c0792f; task commit cd21aa5; 9 recipe tests; full workspace fmt/test/clippy pass) |
 | P4-17a | Stats runtime/service facade, typed operations, locks/events, status manifest | Phase 4 / P4-05, P4-06, P4-16a, P4-16b | glue-stats::{runtime,operations,status} + tests | I-ARTIFACT, I-TASK, I-MANIFEST | done (integrated fd2bda3; task commit 27f454f; 10 runtime tests; full workspace fmt/test/clippy pass) |
 | P4-17b | `glue stats` CLI subcommands over the Stats runtime | Phase 4 / P4-17a | glue-cli stats dispatch + tests | I-ARTIFACT, I-TASK | done (integrated b2eedd3; task commit ddf3b18; 14 unit + 9 stats CLI tests; full workspace fmt/test/clippy pass; orchestrator normalized glue-stats to workspace dependency) |
-| P4-18 | Stats internal API (`/internal/v1/stats/...`) + artifact streaming + AppState wiring | Phase 4 / P4-17a | glue-web stats routes/state + tests | I-ARTIFACT, I-MANIFEST | assigned (worktree /tmp/opencode/wt-p4-18, branch task/P4-18) |
-| P4-19 | Hub Analytics gallery (recipes, runs, manifests, downloads, visible ZIP, live status, Run) | Phase 4 / P4-18 | glue-web hub analytics routes/templates + tests | I-ARTIFACT, G-STATS | pending |
-| P4-20 | Nix Stats config/timer updates + Phase 4 goldens/parity docs/render benchmark/exit gate | Phase 4 / P4-01..19 | fixtures/stats, docs/parity/STATS.md, nix, tests | G-STATS, G-STATS-EXPECTED-CHANGE, I-ARTIFACT, B, gate | pending |
+| P4-18 | Stats internal API (`/internal/v1/stats/...`) + artifact streaming + AppState wiring | Phase 4 / P4-17a | glue-web stats routes/state + tests | I-ARTIFACT, I-MANIFEST | done (integrated 03ffbf1; task commit 0231c51; 6 stats API tests; full workspace fmt/test/clippy/TS pass; orchestrator normalized glue-stats workspace dependency) |
+| P4-19 | Hub Analytics gallery (recipes, runs, manifests, downloads, visible ZIP, live status, Run) | Phase 4 / P4-18 | glue-web hub analytics routes/templates + tests | I-ARTIFACT, G-STATS | assigned (worktree /tmp/opencode/wt-p4-19, branch task/P4-19) |
+| P4-20a | Nix Stats config/fetch timer + flake assertions/process checks | Phase 4 / P4-18 | nix/module.nix, flake.nix, tests | M-nix, I-ARTIFACT | assigned (worktree /tmp/opencode/wt-p4-20a, branch task/P4-20a) |
+| P4-20b | Phase 4 goldens/parity docs/render benchmark/exit gate | Phase 4 / P4-01..19, P4-20a | fixtures/stats, docs/parity/STATS.md, tests, benches | G-STATS, G-STATS-EXPECTED-CHANGE, B, gate | pending |
 
 ### Phase 4 assumptions / notes
 
@@ -478,3 +479,11 @@ production migration/cutover/archival work.
   switched glue-cli to `workspace = true`. Verification: cargo fmt --check,
   cargo test --workspace, cargo clippy --workspace --all-targets -- -D
   warnings pass (31 glue-cli tests).
+- P4-18 (03ffbf1, task commit 0231c51): Stats internal-only API under
+  `/internal/v1/stats/...` (status/health, recipes, runs/manifests/artifacts,
+  streaming artifact bytes with manifest media type, single/multi-run
+  deterministic visible bundle ZIP, recipe/import/prune/ingest/resolve/fetch
+  operations, operations/events), `AppState` StatsRuntime injection and
+  accessor, mounted only for Role::Stats internal router. 6 stats API tests;
+  full workspace fmt/test/clippy + web typecheck/test/build pass. P4-20 split
+  into P4-20a (Nix config/timer) and P4-20b (goldens/parity/benchmark/gate).
