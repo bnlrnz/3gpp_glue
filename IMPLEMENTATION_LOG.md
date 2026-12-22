@@ -174,7 +174,7 @@ Legacy references: `/home/ben/Workspace/scas_doc_processor`
 | ID | Title | Phase / deps | Crate / scope | Acceptance | Status |
 | --- | --- | --- | --- | --- | --- |
 | S3-01 | IR-based SCAS document parser (text_extr.SCAS_Parser semantics) | Phase 3 / S2-11 | glue-scas::parser + tests | G-SCAS, P | done (integrated 4a2c38b; task commit 924998e; 12 parser tests; fmt/test/clippy pass; legacy differential-checked 28 cases) |
-| S3-02 | SCAS DB schema/writer, doc metadata, append-only skip/refresh + MD5 test ids | Phase 3 / S3-01 | glue-scas::ingest + tests | G-SCAS | done (integrated 4b9d49e; task commit 9859c9b; 15 ingest tests; fmt/test/clippy pass) |
+| S3-02 | SCAS DB schema/writer, doc metadata, append-only skip/refresh + MD5 test ids | Phase 3 / S3-01 | glue-scas::ingest + tests | G-SCAS | done (integrated 204bc41; task commit 9859c9b; 15 ingest tests; fmt/test/clippy pass) |
 | S3-03 | SCAS debug table/test-stub/overview/details/AIS exports | Phase 3 / S3-01 | glue-scas::tables + tests | G-SCAS (debug exports) | pending |
 | S3-04 | SCAS ZIP/document ingestion pipeline (safe ZIP, selection, draft rename, `.doc` boundary, -d/-f) | Phase 3 / S3-01, S3-02, S2-11 | glue-scas::zip_ingest + tests | P, G-SCAS, M-doc | pending |
 | S3-05 | Atomic SCAS temp-DB rebuild/validate/backup + SCAS control DB/ops/events | Phase 3 / S3-02, P0-03 | glue-scas::{rebuild,control} + tests | I-TASK | pending |
