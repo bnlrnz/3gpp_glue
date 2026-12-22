@@ -12,8 +12,9 @@
 //!   (for example `contributions_per_WI_TDoc_List_Meeting_SA3#126.png`).
 //! - [`render_all_static`]: all seven static charts for both clean and
 //!   unclean variants with legacy `all` defaults (dpi 300, default figure
-//!   sizes, data sidecars enabled, `top = 15` ignored). Animations and
-//!   attendance/country outputs are rendered by later recipes.
+//!   sizes, data sidecars enabled, `top = 15` ignored). Animations live in
+//!   [`crate::sa3::animation`] (re-exported below); attendance/country
+//!   outputs are rendered by later recipes.
 //!
 //! No functions print to stdout/stderr, and writes are atomic through
 //! `glue_core::fs`/`StatsSidecar`.
@@ -32,6 +33,11 @@ use crate::sa3::static_charts::{
     StaticChartOutput, StaticChartRequest, StaticVariant, VariantSelection, DEFAULT_STATIC_DPI,
 };
 use crate::sa3::{Sa3Error, StaticChartError};
+
+pub use crate::sa3::animation::{
+    render_all_animations, render_all_animations_from_directory, render_animation,
+    render_animation_from_directory, AnimateOptions, AnimationError, AnimationOutput, DryRunInfo,
+};
 
 /// Options for the `plot` recipe (`PlotOptions` default mirrors the CLI
 /// `plot` parser defaults).

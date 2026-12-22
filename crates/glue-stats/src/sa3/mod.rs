@@ -22,6 +22,8 @@
 //! - [`static_charts`]: the seven static SA3 chart renderers built on the
 //!   P4-08 rendering API.
 //! - [`recipes`]: `plot`, `single` and static-`all` recipe orchestration.
+//! - [`animation`]: timeline frame building/preparation, `animate` and
+//!   animation-`all` recipes, deterministic GIF rendering and exact sidecars.
 //!
 //! # Intentional change: uniform clean revision filtering
 //!
@@ -48,6 +50,7 @@ use thiserror::Error;
 
 use crate::render::RenderError;
 
+pub mod animation;
 pub mod config;
 pub mod descriptions;
 pub mod meetings;
@@ -57,6 +60,16 @@ pub mod selectors;
 pub mod sidecar;
 pub mod static_charts;
 
+pub use animation::{
+    animation_final_values, animation_output_path, animation_scale_as_str, build_animation_sidecar,
+    build_frames, build_render_frames, build_rich_options, effective_min_value, frame_data_csv,
+    frame_data_rows, parse_animation_scale, parse_animation_variant, prepare_frames,
+    progress_label, render_all_animations, render_all_animations_from_directory, render_animation,
+    render_animation_from_directory, resolve_animation_title, validate_animation_options,
+    AnimateOptions, AnimationError, AnimationFrameData, AnimationMode, AnimationOutput,
+    AnimationSort, DryRunInfo, Frame, PreparedAnimation, ANIMATION_DATA_FORMAT, ANIMATION_KIND,
+    DEFAULT_ANIMATION_DPI, DEFAULT_ANIMATION_FIGSIZE,
+};
 pub use config::{
     compile_regex, resolve_source, validate_regex, ResolvedSource, BSI_SOURCE_REGEX, COOP_GROUPING,
     DELEGATES, HUAWEI_SOURCE_REGEX, SCAS_CONTRIBUTORS, SCAS_WI_REGEX, SOURCE_PRESETS,
