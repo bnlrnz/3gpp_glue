@@ -362,10 +362,10 @@ task}`, `glue-3gpp::{transport,workbook}`, `glue-web` auth/shell/SSE,
 | S6-27 | Session runtime/service facade: sync worker cycle, operations, serialisation lock, events, health | Phase 6 / S6-08..10, S6-13, S6-14, S6-16, S6-19, S6-23..26 | glue-meetings::runtime | I-MIRKO, G-MIRKO | done (integrated e92a43d; task commit 66ff034; 7 runtime tests; fmt/test/clippy pass) |
 | S6-28 | Artifact service: blob streaming metadata/read, safe materialization, allow-listed open, upload import | Phase 6 / S6-04, S6-25, S6-27 | glue-meetings::artifacts | G-MIRKO, I-MIRKO | done (integrated 2bf9736; task commit 248cfb0; 6 artifact tests; fmt/test/clippy pass) |
 | S6-29 | Session HTTP router: legacy /api compatibility, per-session auth/CSRF/prefix, live SSE, internal status, CLI runner | Phase 6 / S6-27, S6-28 | glue-web session module, glue-cli | I-MIRKO, I-AUTH | done (integrated 0905fe3; task commit 15b69b6; 6 session route + 3 session CLI tests; full workspace fmt/test/clippy pass) |
-| S6-30 | Typed /api/v1 models/routes + OpenAPI JSON document + schema/route tests | Phase 6 / S6-29 | glue-meetings::api, glue-web::openapi/session routes | I-MIRKO, I-OPENAPI | assigned (worktree /tmp/opencode/wt-s6-30, branch task/S6-30) |
+| S6-30 | Typed /api/v1 models/routes + OpenAPI JSON document + schema/route tests | Phase 6 / S6-29 | glue-meetings::api, glue-web::openapi/session routes | I-MIRKO, I-OPENAPI | done (integrated 05766b0; task commit bde7ce6; 7 session API tests; OpenAPI golden fixture; full workspace fmt/test/clippy pass) |
 | S6-31 | Rust lineage filter/topology: filters, draft chaining, email distribution, tracked/html-connected sets | Phase 6 / S6-21 | glue-meetings::lineage::filter | P, G-MIRKO | done (integrated 39e6eba; task commit 2e02e91; 17 filter/draft tests; fmt/test/clippy pass) |
 | S6-32 | Rust lineage layout geometry: Kahn depth, agenda bands/lanes, baseline lane, boxes, canvas bounds | Phase 6 / S6-31 | glue-meetings::lineage::layout | G-MIRKO, P | done (integrated 3bf793e; task commit 0007462; 13 layout tests; fmt/test/clippy pass) |
-| S6-33 | Askama session SSR shell/pages: tabs/filters, graph host, detail/draft/mail/conflict/notification/log panels, forms | Phase 6 / S6-27, S6-30..32 | glue-web templates/routes | I-MIRKO, M | pending |
+| S6-33 | Askama session SSR shell/pages: tabs/filters, graph host, detail/draft/mail/conflict/notification/log panels, forms | Phase 6 / S6-27, S6-30..32 | glue-web templates/routes | I-MIRKO, M | assigned (worktree /tmp/opencode/wt-s6-33, branch task/S6-33) |
 | S6-34 | Thin TS SVG island consuming Rust layout JSON + focused TS tests + browser smoke | Phase 6 / S6-32, S6-33 | web/src/mirko.ts, web/tests, web/dist | I-MIRKO, M | pending |
 | S6-35 | Phase 6 golden replay/parity docs/exit gate (legacy synthetic migration, export/lineage, SA3/SA2, local G-MAIL) | Phase 6 / S6-01..34 | fixtures/mirko, docs/parity/MIRKO.md, tests | G-MIRKO, P, I-MIRKO, G-MAIL, gate | pending |
 
@@ -1009,3 +1009,12 @@ production migration/cutover/archival work.
   helper; CLI `glue meeting --session <id> --config` runner + RoleFixture
   session folder/auth; 6 session route + 3 session CLI tests; full workspace
   fmt/test/clippy pass. S6-30 assigned.
+- S6-30 (05766b0, task commit bde7ce6): `glue_meetings::api` typed session
+  DTOs + `glue_web::session_api` authenticated `/api/v1` router (reads for
+  status/meeting/tdocs/drafts/timeline/lineage+layout/views/mail/discovery/
+  conflicts/log/notifications/sync-status/settings/artifacts/export, typed
+  mutations sync/fetch/track/assertions/conflicts/notes/status/hidden/
+  settings/views/excel/finalize/seen, artifact metadata/content/range/open,
+  SSE envelope) and deterministic OpenAPI 3.0.3 document with golden
+  fixture `fixtures/mirko/goldens/session_openapi.json`; 7 tests; full
+  workspace fmt/test/clippy pass. S6-33 assigned.
