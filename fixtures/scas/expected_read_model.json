@@ -1,0 +1,1008 @@
+{
+  "full": {
+    "ais": {
+      "ais_docs": [
+        {
+          "ais_date": "01.09.2026",
+          "ais_version": "9.9",
+          "ingested_at": "2026-09-01 00:00:00",
+          "sha256": "sha-ais-9-9",
+          "source_file": "AIS_N2_9_9.pdf"
+        },
+        {
+          "ais_date": "01.01.2026",
+          "ais_version": "9.8",
+          "ingested_at": "2026-01-01 00:00:00",
+          "sha256": "sha-ais-9-8",
+          "source_file": "AIS_N2_9_8.pdf"
+        }
+      ],
+      "ais_fields_R_1": [
+        {
+          "baseline_text": "Verify baseline authentication",
+          "field": "purpose",
+          "plain_text": "Verify baseline updated authentication",
+          "refined_text": "Verify updated authentication",
+          "refinement_id": "R_1"
+        },
+        {
+          "baseline_text": "TC_A",
+          "field": "test_name",
+          "plain_text": "TC_A",
+          "refined_text": "TC_A",
+          "refinement_id": "R_1"
+        }
+      ],
+      "ais_fields_R_2": [
+        {
+          "baseline_text": "Original control",
+          "field": "purpose",
+          "plain_text": "Original Updated control",
+          "refined_text": "Updated control",
+          "refinement_id": "R_2"
+        }
+      ],
+      "ais_links_9_8": [
+        {
+          "doc_id": "10000-h00",
+          "field_ratios": "{}",
+          "match_method": "test_name",
+          "match_ratio": 1.0,
+          "refinement_id": "R_OLD",
+          "test_id": "test-10000-h00-a"
+        }
+      ],
+      "ais_links_latest": [
+        {
+          "doc_id": "10000-j10",
+          "field_ratios": "{\"test_name\":1.0,\"purpose\":0.8}",
+          "match_method": "test_name",
+          "match_ratio": 1.0,
+          "refinement_id": "R_1",
+          "test_id": "test-10000-j10-a"
+        },
+        {
+          "doc_id": "10000-j10",
+          "field_ratios": "{\"purpose\":0.75}",
+          "match_method": "section",
+          "match_ratio": 0.75,
+          "refinement_id": "R_2",
+          "test_id": "test-10000-j10-c"
+        }
+      ],
+      "ais_refinements_9_8": [
+        {
+          "ais_version": "9.8",
+          "doc_number": "10000",
+          "occurrence": null,
+          "refinement_id": "R_OLD",
+          "section_nr": "4.1",
+          "section_title": "Authentication",
+          "sha256": "sha-ais-9-8",
+          "test_name": "TC_A",
+          "valid_as_of": ""
+        }
+      ],
+      "ais_refinements_for_doc_number_10000": [
+        {
+          "ais_version": "9.9",
+          "doc_number": "10000",
+          "occurrence": null,
+          "refinement_id": "R_1",
+          "section_nr": "4.1",
+          "section_title": "Authentication",
+          "sha256": "sha-ais-9-9",
+          "test_name": "TC_A",
+          "valid_as_of": "19.1.0"
+        },
+        {
+          "ais_version": "9.9",
+          "doc_number": "10000",
+          "occurrence": null,
+          "refinement_id": "R_2",
+          "section_nr": "4.3",
+          "section_title": "New control",
+          "sha256": "sha-ais-9-9",
+          "test_name": "TC_OTHER",
+          "valid_as_of": ""
+        }
+      ],
+      "ais_refinements_latest": [
+        {
+          "ais_version": "9.9",
+          "doc_number": "10000",
+          "occurrence": null,
+          "refinement_id": "R_1",
+          "section_nr": "4.1",
+          "section_title": "Authentication",
+          "sha256": "sha-ais-9-9",
+          "test_name": "TC_A",
+          "valid_as_of": "19.1.0"
+        },
+        {
+          "ais_version": "9.9",
+          "doc_number": "10000",
+          "occurrence": null,
+          "refinement_id": "R_2",
+          "section_nr": "4.3",
+          "section_title": "New control",
+          "sha256": "sha-ais-9-9",
+          "test_name": "TC_OTHER",
+          "valid_as_of": ""
+        }
+      ],
+      "ais_spans_R_1": [
+        {
+          "baseline_end": 15,
+          "baseline_start": 7,
+          "field": "purpose",
+          "kind": "strike",
+          "refinement_id": "R_1",
+          "seq_no": 1,
+          "text": "baseline",
+          "token_start": 1
+        },
+        {
+          "baseline_end": 0,
+          "baseline_start": 0,
+          "field": "purpose",
+          "kind": "underline",
+          "refinement_id": "R_1",
+          "seq_no": 2,
+          "text": "updated",
+          "token_start": 2
+        }
+      ],
+      "ais_spans_R_2": [
+        {
+          "baseline_end": 8,
+          "baseline_start": 0,
+          "field": "purpose",
+          "kind": "strike",
+          "refinement_id": "R_2",
+          "seq_no": 1,
+          "text": "Original",
+          "token_start": 0
+        },
+        {
+          "baseline_end": 0,
+          "baseline_start": 0,
+          "field": "purpose",
+          "kind": "underline",
+          "refinement_id": "R_2",
+          "seq_no": 2,
+          "text": "Updated",
+          "token_start": 1
+        }
+      ],
+      "latest_ais_version": [
+        "9.9",
+        "sha-ais-9-9"
+      ]
+    },
+    "capabilities": {
+      "has_ais_doc": true,
+      "has_ais_doc_ingested_at": true,
+      "has_ais_doc_sha256": true,
+      "has_ais_refinement": true,
+      "has_ais_refinement_field": true,
+      "has_ais_refinement_field_sha256": true,
+      "has_ais_refinement_link": true,
+      "has_ais_refinement_link_sha256": true,
+      "has_ais_refinement_sha256": true,
+      "has_ais_refinement_span": true,
+      "has_ais_refinement_span_sha256": true,
+      "has_ais_span_token_start": true,
+      "has_doc": true,
+      "has_field_ratios": true,
+      "has_sha256_columns": true,
+      "has_test": true,
+      "has_test_to_doc": true
+    },
+    "core": {
+      "counts": {
+        "ais_refinements": 3,
+        "documents": 10,
+        "links": 19,
+        "tests": 18
+      },
+      "documents": [
+        {
+          "doc_id": "10000-h00",
+          "doc_number": "10000",
+          "mid_v": 0,
+          "min_v": 0,
+          "nf_name": "TestNF",
+          "release": 17
+        },
+        {
+          "doc_id": "10000-h10",
+          "doc_number": "10000",
+          "mid_v": 1,
+          "min_v": 0,
+          "nf_name": "TestNF",
+          "release": 17
+        },
+        {
+          "doc_id": "10000-j00",
+          "doc_number": "10000",
+          "mid_v": 0,
+          "min_v": 0,
+          "nf_name": "TestNF",
+          "release": 19
+        },
+        {
+          "doc_id": "10000-j10",
+          "doc_number": "10000",
+          "mid_v": 1,
+          "min_v": 0,
+          "nf_name": "TestNF",
+          "release": 19
+        },
+        {
+          "doc_id": "10001-1-h00",
+          "doc_number": "10001-1",
+          "mid_v": 0,
+          "min_v": 0,
+          "nf_name": "PartNF",
+          "release": 17
+        },
+        {
+          "doc_id": "10001-f00",
+          "doc_number": "10001",
+          "mid_v": 0,
+          "min_v": 0,
+          "nf_name": "AlphaNF",
+          "release": 15
+        },
+        {
+          "doc_id": "10001-g10",
+          "doc_number": "10001",
+          "mid_v": 1,
+          "min_v": 0,
+          "nf_name": "AlphaNF",
+          "release": 16
+        },
+        {
+          "doc_id": "10001-h00",
+          "doc_number": "10001",
+          "mid_v": 0,
+          "min_v": 0,
+          "nf_name": "AlphaNF",
+          "release": 17
+        },
+        {
+          "doc_id": "20000-k00",
+          "doc_number": "20000",
+          "mid_v": 0,
+          "min_v": 0,
+          "nf_name": "ZetaNF",
+          "release": 20
+        },
+        {
+          "doc_id": "30000-i00",
+          "doc_number": "30000",
+          "mid_v": 0,
+          "min_v": 0,
+          "nf_name": "EmptyNF",
+          "release": 18
+        }
+      ],
+      "documents_by_number": {
+        "10000": [
+          {
+            "doc_id": "10000-h00",
+            "doc_number": "10000",
+            "mid_v": 0,
+            "min_v": 0,
+            "nf_name": "TestNF",
+            "release": 17
+          },
+          {
+            "doc_id": "10000-h10",
+            "doc_number": "10000",
+            "mid_v": 1,
+            "min_v": 0,
+            "nf_name": "TestNF",
+            "release": 17
+          },
+          {
+            "doc_id": "10000-j00",
+            "doc_number": "10000",
+            "mid_v": 0,
+            "min_v": 0,
+            "nf_name": "TestNF",
+            "release": 19
+          },
+          {
+            "doc_id": "10000-j10",
+            "doc_number": "10000",
+            "mid_v": 1,
+            "min_v": 0,
+            "nf_name": "TestNF",
+            "release": 19
+          }
+        ],
+        "10001": [
+          {
+            "doc_id": "10001-f00",
+            "doc_number": "10001",
+            "mid_v": 0,
+            "min_v": 0,
+            "nf_name": "AlphaNF",
+            "release": 15
+          },
+          {
+            "doc_id": "10001-g10",
+            "doc_number": "10001",
+            "mid_v": 1,
+            "min_v": 0,
+            "nf_name": "AlphaNF",
+            "release": 16
+          },
+          {
+            "doc_id": "10001-h00",
+            "doc_number": "10001",
+            "mid_v": 0,
+            "min_v": 0,
+            "nf_name": "AlphaNF",
+            "release": 17
+          }
+        ],
+        "10001-1": [
+          {
+            "doc_id": "10001-1-h00",
+            "doc_number": "10001-1",
+            "mid_v": 0,
+            "min_v": 0,
+            "nf_name": "PartNF",
+            "release": 17
+          }
+        ],
+        "20000": [
+          {
+            "doc_id": "20000-k00",
+            "doc_number": "20000",
+            "mid_v": 0,
+            "min_v": 0,
+            "nf_name": "ZetaNF",
+            "release": 20
+          }
+        ],
+        "30000": [
+          {
+            "doc_id": "30000-i00",
+            "doc_number": "30000",
+            "mid_v": 0,
+            "min_v": 0,
+            "nf_name": "EmptyNF",
+            "release": 18
+          }
+        ]
+      },
+      "families": [
+        {
+          "doc_number": "10000",
+          "nf_name": "TestNF"
+        },
+        {
+          "doc_number": "10001",
+          "nf_name": "AlphaNF"
+        },
+        {
+          "doc_number": "10001-1",
+          "nf_name": "PartNF"
+        },
+        {
+          "doc_number": "20000",
+          "nf_name": "ZetaNF"
+        },
+        {
+          "doc_number": "30000",
+          "nf_name": "EmptyNF"
+        }
+      ],
+      "test_count_by_doc": {
+        "10000-h00": 3,
+        "10000-h10": 3,
+        "10000-j00": 5,
+        "10000-j10": 3,
+        "10001-1-h00": 1,
+        "10001-f00": 1,
+        "10001-g10": 2,
+        "10001-h00": 1,
+        "20000-k00": 0,
+        "30000-i00": 0
+      },
+      "tests_for_doc": {
+        "10000-h00": [
+          {
+            "evidence_form": "Log",
+            "exec_steps": "Run authentication procedure",
+            "exp_results": "Authentication succeeds",
+            "pre_conditions": "UE registered",
+            "purpose": "Verify baseline authentication steps.",
+            "req_desc": "Requirement for **authentication** per TS 33.117.",
+            "req_name": "Authentication requirement",
+            "req_ref": "TS 33.501 §4.1",
+            "section_nr": "4.1",
+            "section_title": "Authentication",
+            "test_id": "test-10000-h00-a",
+            "test_name": "TC_A",
+            "threat_refs": "TR 33.926"
+          },
+          {
+            "evidence_form": "Capture",
+            "exec_steps": "Send integrity protected message",
+            "exp_results": "Integrity check passes",
+            "pre_conditions": "Security context exists",
+            "purpose": "Verify integrity baseline.",
+            "req_desc": "Requirement for integrity protection.",
+            "req_name": "Integrity requirement",
+            "req_ref": "TS 33.501 §4.2",
+            "section_nr": "4.2",
+            "section_title": "Integrity",
+            "test_id": "test-10000-tc-b",
+            "test_name": "TC_B",
+            "threat_refs": "TR 33.926"
+          },
+          {
+            "evidence_form": "",
+            "exec_steps": "Legacy step",
+            "exp_results": "Legacy result",
+            "pre_conditions": "Legacy setup",
+            "purpose": "Removed in h10.",
+            "req_desc": "Requirement removed in later edition.",
+            "req_name": "Removed requirement",
+            "req_ref": "TS 33.501 §4.4",
+            "section_nr": "4.4",
+            "section_title": "Removed control",
+            "test_id": "test-10000-h00-removed",
+            "test_name": "TC_REMOVED",
+            "threat_refs": "TR 33.926"
+          }
+        ],
+        "10000-h10": [
+          {
+            "evidence_form": "Log",
+            "exec_steps": "Run updated authentication procedure",
+            "exp_results": "Authentication succeeds with updated signalling",
+            "pre_conditions": "UE registered and provisioned",
+            "purpose": "Verify updated authentication steps with TS 33.117.",
+            "req_desc": "Updated requirement with `TS 33.117` markdown reference.",
+            "req_name": "Authentication requirement",
+            "req_ref": "TS 33.501 §4.1",
+            "section_nr": "4.1",
+            "section_title": "Authentication updated",
+            "test_id": "test-10000-h10-a",
+            "test_name": "TC_A",
+            "threat_refs": "TR 33.926"
+          },
+          {
+            "evidence_form": "Capture",
+            "exec_steps": "Send integrity protected message",
+            "exp_results": "Integrity check passes",
+            "pre_conditions": "Security context exists",
+            "purpose": "Verify integrity baseline.",
+            "req_desc": "Requirement for integrity protection.",
+            "req_name": "Integrity requirement",
+            "req_ref": "TS 33.501 §4.2",
+            "section_nr": "4.2",
+            "section_title": "Integrity",
+            "test_id": "test-10000-tc-b",
+            "test_name": "TC_B",
+            "threat_refs": "TR 33.926"
+          },
+          {
+            "evidence_form": "Screenshot",
+            "exec_steps": "Exercise new control",
+            "exp_results": "New control behaves as specified",
+            "pre_conditions": "New control enabled",
+            "purpose": "Added in h10.",
+            "req_desc": "Added requirement for new control.",
+            "req_name": "New control requirement",
+            "req_ref": "TS 33.501 §4.3",
+            "section_nr": "4.3",
+            "section_title": "New control",
+            "test_id": "test-10000-h10-c",
+            "test_name": "TC_C",
+            "threat_refs": "TR 33.926"
+          }
+        ],
+        "10000-j00": [
+          {
+            "evidence_form": "Log",
+            "exec_steps": "Run Rel-19 authentication procedure",
+            "exp_results": "Authentication succeeds in Rel-19",
+            "pre_conditions": "UE registered",
+            "purpose": "Rel-19 revision referencing TS 33.501.",
+            "req_desc": "Rel-19 requirement text.",
+            "req_name": "Authentication requirement",
+            "req_ref": "TS 33.501 §4.1",
+            "section_nr": "4.1",
+            "section_title": "Authentication",
+            "test_id": "test-10000-j00-a",
+            "test_name": "TC_A",
+            "threat_refs": "TR 33.926"
+          },
+          {
+            "evidence_form": "Log",
+            "exec_steps": "First occurrence step",
+            "exp_results": "First occurrence passes",
+            "pre_conditions": "Security context exists",
+            "purpose": "Verify first occurrence in 4.2.",
+            "req_desc": "First occurrence of section 4.2.",
+            "req_name": "Integrity occurrence one",
+            "req_ref": "TS 33.501 §4.2",
+            "section_nr": "4.2",
+            "section_title": "Integrity",
+            "test_id": "test-10000-j00-occ1",
+            "test_name": "TC_OCC_A",
+            "threat_refs": "TR 33.926"
+          },
+          {
+            "evidence_form": "Log",
+            "exec_steps": "Second occurrence step",
+            "exp_results": "Second occurrence passes",
+            "pre_conditions": "Security context exists",
+            "purpose": "Verify second occurrence in 4.2(2).",
+            "req_desc": "Second occurrence of section 4.2 via suffix.",
+            "req_name": "Integrity occurrence two",
+            "req_ref": "TS 33.501 §4.2",
+            "section_nr": "4.2(2)",
+            "section_title": "Integrity second",
+            "test_id": "test-10000-j00-occ2",
+            "test_name": "TC_OCC_B",
+            "threat_refs": "TR 33.926"
+          },
+          {
+            "evidence_form": "Capture",
+            "exec_steps": "Exercise Rel-19 new control",
+            "exp_results": "New control passes",
+            "pre_conditions": "New control enabled",
+            "purpose": "Rel-19 control text.",
+            "req_desc": "Rel-19 new control requirement.",
+            "req_name": "New control requirement",
+            "req_ref": "TS 33.501 §4.3",
+            "section_nr": "4.3",
+            "section_title": "New control",
+            "test_id": "test-10000-j00-c",
+            "test_name": "TC_C",
+            "threat_refs": "TR 33.926"
+          },
+          {
+            "evidence_form": null,
+            "exec_steps": "",
+            "exp_results": null,
+            "pre_conditions": null,
+            "purpose": "Minimal record.",
+            "req_desc": "Requirement with mostly empty optional fields.",
+            "req_name": "",
+            "req_ref": null,
+            "section_nr": "4.5",
+            "section_title": "Minimal fields",
+            "test_id": "test-10000-j00-min",
+            "test_name": "TC_MIN",
+            "threat_refs": null
+          }
+        ],
+        "10000-j10": [
+          {
+            "evidence_form": "Log",
+            "exec_steps": "Run Rel-19.1 authentication",
+            "exp_results": "Authentication succeeds in Rel-19.1",
+            "pre_conditions": "UE registered",
+            "purpose": "Rel-19.1 update with **bold** TS 33.117 reference.",
+            "req_desc": "Rel-19.1 requirement with **bold** and TS 33.117.",
+            "req_name": "Authentication requirement",
+            "req_ref": "TS 33.501 §4.1",
+            "section_nr": "4.1",
+            "section_title": "Authentication",
+            "test_id": "test-10000-j10-a",
+            "test_name": "TC_A",
+            "threat_refs": "TR 33.926"
+          },
+          {
+            "evidence_form": "Capture",
+            "exec_steps": "Exercise Rel-19.1 new control",
+            "exp_results": "New control passes in Rel-19.1",
+            "pre_conditions": "New control enabled",
+            "purpose": "Rel-19.1 control text with TS 33.117 and TS 33.501.",
+            "req_desc": "Rel-19.1 requirement referencing TS 33.117 and TS 33.501.",
+            "req_name": "New control requirement",
+            "req_ref": "TS 33.501 §4.3",
+            "section_nr": "4.3",
+            "section_title": "New control",
+            "test_id": "test-10000-j10-c",
+            "test_name": "TC_C",
+            "threat_refs": "TR 33.926"
+          },
+          {
+            "evidence_form": "Log + screenshot",
+            "exec_steps": "Exercise added control",
+            "exp_results": "Added control passes",
+            "pre_conditions": "Added control enabled",
+            "purpose": "Added in j10 referencing TS 33.117.",
+            "req_desc": "Added in j10.",
+            "req_name": "Added requirement",
+            "req_ref": "TS 33.501 §5.1",
+            "section_nr": "5.1",
+            "section_title": "Added control",
+            "test_id": "test-10000-j10-new",
+            "test_name": "TC_D",
+            "threat_refs": "TR 33.926"
+          }
+        ],
+        "10001-1-h00": [
+          {
+            "evidence_form": "Log",
+            "exec_steps": "Multipart step",
+            "exp_results": "Multipart passes",
+            "pre_conditions": "Multipart setup",
+            "purpose": "Multipart family purpose.",
+            "req_desc": "Multipart family requirement.",
+            "req_name": "Multipart requirement",
+            "req_ref": "TS 33.501 §2.1",
+            "section_nr": "2.1",
+            "section_title": "Multipart control",
+            "test_id": "test-10001-1-h00-a",
+            "test_name": "TC_PART",
+            "threat_refs": "TR 33.926"
+          }
+        ],
+        "10001-f00": [
+          {
+            "evidence_form": "Log",
+            "exec_steps": "Legacy step",
+            "exp_results": "Legacy passes",
+            "pre_conditions": "Legacy setup",
+            "purpose": "Rel-15 legacy purpose.",
+            "req_desc": "Legacy Rel-15 text.",
+            "req_name": "Legacy requirement",
+            "req_ref": "TS 33.501 §1.1",
+            "section_nr": "1.1",
+            "section_title": "Legacy control",
+            "test_id": "test-10001-f00-a",
+            "test_name": "TC_A",
+            "threat_refs": "TR 33.926"
+          }
+        ],
+        "10001-g10": [
+          {
+            "evidence_form": "Log",
+            "exec_steps": "Legacy step",
+            "exp_results": "Legacy passes",
+            "pre_conditions": "Legacy setup",
+            "purpose": "Rel-16 legacy purpose.",
+            "req_desc": "Legacy Rel-16 text.",
+            "req_name": "Legacy requirement",
+            "req_ref": "TS 33.501 §1.1",
+            "section_nr": "1.1",
+            "section_title": "Legacy control",
+            "test_id": "test-10001-g10-a",
+            "test_name": "TC_A",
+            "threat_refs": "TR 33.926"
+          },
+          {
+            "evidence_form": "Capture",
+            "exec_steps": "Second legacy step",
+            "exp_results": "Second legacy passes",
+            "pre_conditions": "Legacy setup",
+            "purpose": "Rel-16 second purpose.",
+            "req_desc": "Legacy Rel-16 second.",
+            "req_name": "Legacy second requirement",
+            "req_ref": "TS 33.501 §1.2",
+            "section_nr": "1.2",
+            "section_title": "Legacy second",
+            "test_id": "test-10001-g10-b",
+            "test_name": "TC_B",
+            "threat_refs": "TR 33.926"
+          }
+        ],
+        "10001-h00": [
+          {
+            "evidence_form": "Log",
+            "exec_steps": "Current step",
+            "exp_results": "Current passes",
+            "pre_conditions": "Current setup",
+            "purpose": "Rel-17 purpose referencing TS 33.117.",
+            "req_desc": "Rel-17 control referencing TS 33.117.",
+            "req_name": "Current requirement",
+            "req_ref": "TS 33.501 §1.1",
+            "section_nr": "1.1",
+            "section_title": "Current control",
+            "test_id": "test-10001-h00-a",
+            "test_name": "TC_A",
+            "threat_refs": "TR 33.926"
+          }
+        ],
+        "20000-k00": [],
+        "30000-i00": []
+      }
+    },
+    "status": {
+      "counts": {
+        "ais_refinements": 3,
+        "documents": 10,
+        "links": 19,
+        "tests": 18
+      },
+      "database_exists": true,
+      "health_detail": "database readable",
+      "health_ok": true,
+      "updated_at": "2026-12-22T00:00:00Z"
+    }
+  },
+  "no_ais": {
+    "ais": {
+      "ais_docs": [],
+      "ais_fields_R_1": [],
+      "ais_fields_R_2": [],
+      "ais_links_9_8": [],
+      "ais_links_latest": [],
+      "ais_refinements_9_8": [],
+      "ais_refinements_for_doc_number_10000": [],
+      "ais_refinements_latest": [],
+      "ais_spans_R_1": [],
+      "ais_spans_R_2": [],
+      "latest_ais_version": null
+    },
+    "capabilities": {
+      "has_ais_doc": false,
+      "has_ais_doc_ingested_at": false,
+      "has_ais_doc_sha256": false,
+      "has_ais_refinement": false,
+      "has_ais_refinement_field": false,
+      "has_ais_refinement_field_sha256": false,
+      "has_ais_refinement_link": false,
+      "has_ais_refinement_link_sha256": false,
+      "has_ais_refinement_sha256": false,
+      "has_ais_refinement_span": false,
+      "has_ais_refinement_span_sha256": false,
+      "has_ais_span_token_start": false,
+      "has_doc": true,
+      "has_field_ratios": false,
+      "has_sha256_columns": false,
+      "has_test": true,
+      "has_test_to_doc": true
+    },
+    "counts": {
+      "ais_refinements": 0,
+      "documents": 10,
+      "links": 19,
+      "tests": 18
+    },
+    "status": {
+      "counts": {
+        "ais_refinements": 0,
+        "documents": 10,
+        "links": 19,
+        "tests": 18
+      },
+      "database_exists": true,
+      "health_detail": "database readable",
+      "health_ok": true,
+      "updated_at": "2026-12-22T00:00:00Z"
+    }
+  },
+  "partial_ais": {
+    "ais": {
+      "ais_docs": [
+        {
+          "ais_date": "01.09.2026",
+          "ais_version": "9.9",
+          "ingested_at": null,
+          "sha256": "sha-ais-9-9",
+          "source_file": "AIS_N2_9_9.pdf"
+        },
+        {
+          "ais_date": "01.01.2026",
+          "ais_version": "9.8",
+          "ingested_at": null,
+          "sha256": "sha-ais-9-8",
+          "source_file": "AIS_N2_9_8.pdf"
+        }
+      ],
+      "ais_fields_R_1": [
+        {
+          "baseline_text": "Verify baseline authentication",
+          "field": "purpose",
+          "plain_text": "Verify baseline updated authentication",
+          "refined_text": "Verify updated authentication",
+          "refinement_id": "R_1"
+        },
+        {
+          "baseline_text": "TC_A",
+          "field": "test_name",
+          "plain_text": "TC_A",
+          "refined_text": "TC_A",
+          "refinement_id": "R_1"
+        }
+      ],
+      "ais_fields_R_2": [
+        {
+          "baseline_text": "Original control",
+          "field": "purpose",
+          "plain_text": "Original Updated control",
+          "refined_text": "Updated control",
+          "refinement_id": "R_2"
+        }
+      ],
+      "ais_links_9_8": [
+        {
+          "doc_id": "10000-h00",
+          "field_ratios": null,
+          "match_method": "test_name",
+          "match_ratio": 1.0,
+          "refinement_id": "R_OLD",
+          "test_id": "test-10000-h00-a"
+        }
+      ],
+      "ais_links_latest": [
+        {
+          "doc_id": "10000-j10",
+          "field_ratios": null,
+          "match_method": "test_name",
+          "match_ratio": 1.0,
+          "refinement_id": "R_1",
+          "test_id": "test-10000-j10-a"
+        },
+        {
+          "doc_id": "10000-j10",
+          "field_ratios": null,
+          "match_method": "section",
+          "match_ratio": 0.75,
+          "refinement_id": "R_2",
+          "test_id": "test-10000-j10-c"
+        }
+      ],
+      "ais_refinements_9_8": [
+        {
+          "ais_version": "9.8",
+          "doc_number": "10000",
+          "occurrence": null,
+          "refinement_id": "R_OLD",
+          "section_nr": "4.1",
+          "section_title": "Authentication",
+          "sha256": "sha-ais-9-8",
+          "test_name": "TC_A",
+          "valid_as_of": ""
+        }
+      ],
+      "ais_refinements_for_doc_number_10000": [
+        {
+          "ais_version": "9.9",
+          "doc_number": "10000",
+          "occurrence": null,
+          "refinement_id": "R_1",
+          "section_nr": "4.1",
+          "section_title": "Authentication",
+          "sha256": "sha-ais-9-9",
+          "test_name": "TC_A",
+          "valid_as_of": "19.1.0"
+        },
+        {
+          "ais_version": "9.9",
+          "doc_number": "10000",
+          "occurrence": null,
+          "refinement_id": "R_2",
+          "section_nr": "4.3",
+          "section_title": "New control",
+          "sha256": "sha-ais-9-9",
+          "test_name": "TC_OTHER",
+          "valid_as_of": ""
+        }
+      ],
+      "ais_refinements_latest": [
+        {
+          "ais_version": "9.9",
+          "doc_number": "10000",
+          "occurrence": null,
+          "refinement_id": "R_1",
+          "section_nr": "4.1",
+          "section_title": "Authentication",
+          "sha256": "sha-ais-9-9",
+          "test_name": "TC_A",
+          "valid_as_of": "19.1.0"
+        },
+        {
+          "ais_version": "9.9",
+          "doc_number": "10000",
+          "occurrence": null,
+          "refinement_id": "R_2",
+          "section_nr": "4.3",
+          "section_title": "New control",
+          "sha256": "sha-ais-9-9",
+          "test_name": "TC_OTHER",
+          "valid_as_of": ""
+        }
+      ],
+      "ais_spans_R_1": [
+        {
+          "baseline_end": 15,
+          "baseline_start": 7,
+          "field": "purpose",
+          "kind": "strike",
+          "refinement_id": "R_1",
+          "seq_no": 1,
+          "text": "baseline",
+          "token_start": null
+        },
+        {
+          "baseline_end": 0,
+          "baseline_start": 0,
+          "field": "purpose",
+          "kind": "underline",
+          "refinement_id": "R_1",
+          "seq_no": 2,
+          "text": "updated",
+          "token_start": null
+        }
+      ],
+      "ais_spans_R_2": [
+        {
+          "baseline_end": 8,
+          "baseline_start": 0,
+          "field": "purpose",
+          "kind": "strike",
+          "refinement_id": "R_2",
+          "seq_no": 1,
+          "text": "Original",
+          "token_start": null
+        },
+        {
+          "baseline_end": 0,
+          "baseline_start": 0,
+          "field": "purpose",
+          "kind": "underline",
+          "refinement_id": "R_2",
+          "seq_no": 2,
+          "text": "Updated",
+          "token_start": null
+        }
+      ],
+      "latest_ais_version": [
+        "9.9",
+        "sha-ais-9-9"
+      ]
+    },
+    "capabilities": {
+      "has_ais_doc": true,
+      "has_ais_doc_ingested_at": false,
+      "has_ais_doc_sha256": true,
+      "has_ais_refinement": true,
+      "has_ais_refinement_field": true,
+      "has_ais_refinement_field_sha256": true,
+      "has_ais_refinement_link": true,
+      "has_ais_refinement_link_sha256": true,
+      "has_ais_refinement_sha256": true,
+      "has_ais_refinement_span": true,
+      "has_ais_refinement_span_sha256": true,
+      "has_ais_span_token_start": false,
+      "has_doc": true,
+      "has_field_ratios": false,
+      "has_sha256_columns": true,
+      "has_test": true,
+      "has_test_to_doc": true
+    },
+    "counts": {
+      "ais_refinements": 3,
+      "documents": 10,
+      "links": 19,
+      "tests": 18
+    },
+    "status": {
+      "counts": {
+        "ais_refinements": 3,
+        "documents": 10,
+        "links": 19,
+        "tests": 18
+      },
+      "database_exists": true,
+      "health_detail": "database readable",
+      "health_ok": true,
+      "updated_at": "2026-12-22T00:00:00Z"
+    }
+  },
+  "schema_version": 1
+}
