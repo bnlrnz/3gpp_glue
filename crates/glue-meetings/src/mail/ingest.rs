@@ -75,8 +75,8 @@
 use std::path::Path;
 use std::sync::Arc;
 
-use chrono::Utc;
-use rusqlite::{params, Connection, OptionalExtension};
+use chrono::{DateTime, Utc};
+use rusqlite::{params, Connection, OptionalExtension, TransactionBehavior};
 use serde::{Deserialize, Serialize};
 use serde_json::json;
 use thiserror::Error;
@@ -85,12 +85,21 @@ use crate::blobs::{BlobError, BlobStore};
 use crate::config::{ConfigError, MailSettings};
 use crate::db::{MirkoDb, MirkoDbError};
 use crate::folder::{MeetingFolder, MeetingFolderError};
-use crate::ingest::mail_subject::parse_subject;
+use crate::ingest::mail_subject::{parse_subject, SubjectMeetingTag};
 use crate::mail::source::{
-    scan_source, EmlTreeState, MailScanOptions, MailSourceError, MailSourceKind, MailSourceState,
-    MailboxState, ParsedMailMessage,
+    apply_cursor_updates_tx, scan_durable_source, scan_source, CursorUpdateBatch,
+    DurableCursorError, DurableScanOutcome, EmlTreeState, MailScanOptions, MailSourceError,
+    MailSourceKind, MailSourceState, MailboxState, ParseStatus, ParsedMailMessage,
 };
-use crate::policy::{SessionPolicy, TextContext};
+use crate::mail::sources::{
+    get_source, list_enabled_sources, record_scan_result, resolve_session_sources, MailSource,
+    MailSourceError as SourceConfigError, ScanResultInput, MAX_SOURCE_ERROR_BYTES,
+};
+use crate::mail::store::{
+    tags_from_subject, CentralMailStore, MailStoreError, NewCentralMessage, NewMailTag,
+    PreparedCentralMessage,
+};
+use crate::policy::{find_meeting_tags, SessionPolicy, TextContext};
 
 /// Legacy-compatible `meeting_meta` key for the mbox source cursor.
 pub const MBOX_STATE_KEY: &str = "mail.mbox.state";
@@ -860,4 +869,577 @@ fn ensure_tdoc(
         params![tdoc_number, observed_at, raw_meta],
     )?;
     Ok(true)
+}
+
+// ---------------------------------------------------------------------------
+// Central shared mail ingestion (S7-17)
+// ---------------------------------------------------------------------------
+
+/// Maximum number of diagnostic strings retained in a
+/// [`CentralIngestResult`] or aggregate warning/error list.
+pub const MAX_RESULT_DIAGNOSTICS: usize = 64;
+/// Maximum UTF-8 bytes retained per diagnostic string in ingest results.
+pub const MAX_RESULT_DIAGNOSTIC_BYTES: usize = 1024;
+
+/// Typed errors from central shared mail ingestion.
+#[derive(Debug, Error)]
+pub enum CentralIngestError {
+    #[error(transparent)]
+    Store(#[from] MailStoreError),
+
+    #[error(transparent)]
+    Source(#[from] MailSourceError),
+
+    #[error(transparent)]
+    SourceConfig(#[from] SourceConfigError),
+
+    #[error(transparent)]
+    Cursor(#[from] DurableCursorError),
+
+    #[error(transparent)]
+    Sqlite(#[from] rusqlite::Error),
+
+    #[error("mail source not found: {name:?}")]
+    UnknownSource { name: String },
+
+    #[error("invalid timestamp {field}: {value:?}")]
+    InvalidTimestamp { field: &'static str, value: String },
+
+    #[error("source {source_name:?} ingest failed: {message}")]
+    Failed {
+        source_name: String,
+        message: String,
+    },
+}
+
+/// Per-source outcome of one central mail ingestion scan.
+///
+/// `success` is true when the scan and its atomic message/cursor transaction
+/// committed. Reader diagnostics (for example per-file oversize skips) are
+/// reported in `errors`/`warnings` and counts without turning a committed
+/// ingest into a failure; `cursor_updated` reports whether the cursor batch
+/// was committed with the scan.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct CentralIngestResult {
+    pub source_name: String,
+    pub kind: MailSourceKind,
+    pub path: String,
+    pub config_revision: i64,
+    /// Messages returned by the reader and offered to central storage.
+    pub examined: usize,
+    /// Alias of `examined` (messages seen in this scan).
+    pub messages_seen: usize,
+    /// Messages newly stored in `mail_messages`.
+    pub new_messages: usize,
+    /// Messages whose raw MIME SHA-256 was already stored (first ingest wins).
+    pub deduplicated_messages: usize,
+    /// Newly inserted source/file/message occurrences.
+    pub occurrences_added: usize,
+    /// Tag rows indexed for newly stored messages.
+    pub tags_indexed: usize,
+    /// Examined messages whose parse status is `recovered`.
+    pub recovered_messages: usize,
+    /// Reader-skipped oversize messages (also reported in `errors`).
+    pub skipped_messages: usize,
+    /// Trailing incomplete mbox messages deferred by the reader.
+    pub deferred_partial_messages: usize,
+    /// Files skipped unchanged by the reader.
+    pub unchanged_files: usize,
+    /// Files reset to offset 0 (truncation/rotation/prefix change), bounded.
+    pub reset_files: Vec<String>,
+    pub reset_file_count: usize,
+    /// Non-fatal scan warnings, bounded to [`MAX_RESULT_DIAGNOSTICS`].
+    pub warnings: Vec<String>,
+    pub warning_count: usize,
+    /// Scan errors/diagnostics (oversize skips, per-file read errors), bounded.
+    pub errors: Vec<String>,
+    pub error_count: usize,
+    /// True when the cursor batch was committed with the scan's messages.
+    pub cursor_updated: bool,
+    pub success: bool,
+}
+
+impl CentralIngestResult {
+    fn failed(source: &MailSource, error: &CentralIngestError) -> Self {
+        let message = bound_diagnostic(&error.to_string());
+        Self {
+            source_name: source.name.clone(),
+            kind: source.kind,
+            path: source.path.clone(),
+            config_revision: source.config_revision,
+            examined: 0,
+            messages_seen: 0,
+            new_messages: 0,
+            deduplicated_messages: 0,
+            occurrences_added: 0,
+            tags_indexed: 0,
+            recovered_messages: 0,
+            skipped_messages: 0,
+            deferred_partial_messages: 0,
+            unchanged_files: 0,
+            reset_files: Vec::new(),
+            reset_file_count: 0,
+            warnings: Vec::new(),
+            warning_count: 0,
+            errors: vec![message],
+            error_count: 1,
+            cursor_updated: false,
+            success: false,
+        }
+    }
+}
+
+/// Aggregate outcome of ingesting several named sources.
+///
+/// Results are ordered by source name ascending; per-source message order is
+/// the reader's deterministic file/offset order. Source failures are recorded
+/// as failed entries instead of aborting independent sources.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct CentralIngestBatch {
+    pub results: Vec<CentralIngestResult>,
+    pub sources_processed: usize,
+    pub sources_succeeded: usize,
+    pub sources_failed: usize,
+    pub examined: usize,
+    pub new_messages: usize,
+    pub deduplicated_messages: usize,
+    pub occurrences_added: usize,
+    pub tags_indexed: usize,
+    pub recovered_messages: usize,
+    pub skipped_messages: usize,
+    pub warning_count: usize,
+    pub error_count: usize,
+    pub warnings: Vec<String>,
+    pub errors: Vec<String>,
+    pub all_succeeded: bool,
+}
+
+impl Default for CentralIngestBatch {
+    fn default() -> Self {
+        Self {
+            results: Vec::new(),
+            sources_processed: 0,
+            sources_succeeded: 0,
+            sources_failed: 0,
+            examined: 0,
+            new_messages: 0,
+            deduplicated_messages: 0,
+            occurrences_added: 0,
+            tags_indexed: 0,
+            recovered_messages: 0,
+            skipped_messages: 0,
+            warning_count: 0,
+            error_count: 0,
+            warnings: Vec::new(),
+            errors: Vec::new(),
+            all_succeeded: true,
+        }
+    }
+}
+
+/// Alias for [`CentralIngestBatch`].
+pub type CentralIngestAggregate = CentralIngestBatch;
+
+impl CentralIngestBatch {
+    fn from_results(results: Vec<CentralIngestResult>) -> Self {
+        let mut batch = CentralIngestBatch {
+            results,
+            ..CentralIngestBatch::default()
+        };
+        for result in &batch.results {
+            batch.sources_processed += 1;
+            if result.success {
+                batch.sources_succeeded += 1;
+            } else {
+                batch.sources_failed += 1;
+            }
+            batch.examined += result.examined;
+            batch.new_messages += result.new_messages;
+            batch.deduplicated_messages += result.deduplicated_messages;
+            batch.occurrences_added += result.occurrences_added;
+            batch.tags_indexed += result.tags_indexed;
+            batch.recovered_messages += result.recovered_messages;
+            batch.skipped_messages += result.skipped_messages;
+            batch.warning_count += result.warning_count;
+            batch.error_count += result.error_count;
+            for warning in &result.warnings {
+                if batch.warnings.len() >= MAX_RESULT_DIAGNOSTICS {
+                    break;
+                }
+                batch.warnings.push(bound_diagnostic(&format!(
+                    "{}: {warning}",
+                    result.source_name
+                )));
+            }
+            for error in &result.errors {
+                if batch.errors.len() >= MAX_RESULT_DIAGNOSTICS {
+                    break;
+                }
+                batch.errors.push(bound_diagnostic(&format!(
+                    "{}: {error}",
+                    result.source_name
+                )));
+            }
+        }
+        batch.all_succeeded = batch.sources_failed == 0;
+        batch
+    }
+}
+
+/// Central shared mail ingestor (S7-17).
+///
+/// Parses each configured source once through the S7-16 durable reader,
+/// retains every parsable message centrally (tagged, untagged and
+/// foreign-tag), indexes every detected subject tag in ordinal order, and
+/// commits messages, tags, occurrences and per-file cursors in one
+/// `BEGIN IMMEDIATE` transaction after publishing content-addressed blobs.
+///
+/// The injected clock is called once per source ingest so all messages,
+/// occurrences, cursor rows and source health timestamps for that scan share
+/// the same RFC 3339 `now` value.
+#[derive(Clone)]
+pub struct CentralMailIngestor<'a> {
+    store: &'a CentralMailStore,
+    options: MailScanOptions,
+    clock: MailClock,
+}
+
+impl<'a> CentralMailIngestor<'a> {
+    /// Builds an ingestor over `store` with default scan options and the
+    /// system UTC clock.
+    pub fn new(store: &'a CentralMailStore) -> Self {
+        Self {
+            store,
+            options: MailScanOptions::default(),
+            clock: default_clock(),
+        }
+    }
+
+    /// Replaces the reader/parser bounds used by every scan.
+    pub fn with_options(mut self, options: MailScanOptions) -> Self {
+        self.options = options;
+        self
+    }
+
+    /// Provides a deterministic clock returning RFC 3339 timestamps. The
+    /// closure is called once per source ingest.
+    pub fn with_clock<F>(mut self, clock: F) -> Self
+    where
+        F: Fn() -> String + Send + Sync + 'static,
+    {
+        self.clock = Arc::new(clock);
+        self
+    }
+
+    pub fn store(&self) -> &'a CentralMailStore {
+        self.store
+    }
+
+    pub fn options(&self) -> &MailScanOptions {
+        &self.options
+    }
+
+    /// Ingests one source using the injected clock for `now`.
+    pub fn ingest_source(
+        &self,
+        source: &MailSource,
+    ) -> Result<CentralIngestResult, CentralIngestError> {
+        let now = (self.clock)();
+        self.ingest_source_at(source, &now)
+    }
+
+    /// Ingests one source with an explicit RFC 3339 `now` timestamp.
+    ///
+    /// Blobs are validated and published before the database transaction.
+    /// All message/tag/occurrence inserts and the S7-16 cursor batch are then
+    /// applied in one `BEGIN IMMEDIATE` transaction. Any failure rolls back
+    /// the database changes, records a bounded failure in source health when
+    /// possible, and returns a typed error; published but unreferenced blobs
+    /// may remain and are reported by [`CentralMailStore::verify_blobs`].
+    pub fn ingest_source_at(
+        &self,
+        source: &MailSource,
+        now: &str,
+    ) -> Result<CentralIngestResult, CentralIngestError> {
+        validate_ingest_timestamp("now", now)?;
+
+        let DurableScanOutcome {
+            mut outcome,
+            updates,
+        } = match scan_durable_source(self.store, source, &self.options, now) {
+            Ok(scan) => scan,
+            Err(error) => {
+                let error = central_error_from_cursor(error);
+                return Err(self.fail_source(source, now, error));
+            }
+        };
+
+        let parsed_messages = std::mem::take(&mut outcome.messages);
+        let messages_seen = parsed_messages.len();
+        let recovered_messages = parsed_messages
+            .iter()
+            .filter(|message| message.status == ParseStatus::Recovered)
+            .count();
+        let mut prepared = Vec::with_capacity(messages_seen);
+        for parsed in parsed_messages {
+            let tags = central_tags_from_subject(&parsed.subject);
+            let central = NewCentralMessage::from_parsed(
+                &parsed,
+                tags,
+                source.name.clone(),
+                parsed.source_file.clone(),
+                Some(parsed.source_key.clone()),
+                now,
+                now,
+            );
+            match self.store.prepare_message(central) {
+                Ok(message) => prepared.push(message),
+                Err(error) => {
+                    let error = CentralIngestError::Store(error);
+                    return Err(self.fail_source(source, now, error));
+                }
+            }
+        }
+
+        let counts = match self.persist_scan(source, prepared, &updates, now) {
+            Ok(counts) => counts,
+            Err(error) => return Err(self.fail_source(source, now, error)),
+        };
+
+        if let Err(error) =
+            record_scan_result(self.store, &source.name, &ScanResultInput::success(), now)
+        {
+            return Err(CentralIngestError::SourceConfig(error));
+        }
+
+        let warning_count = outcome.warnings.len();
+        let error_count = outcome.errors.len();
+        let reset_file_count = outcome.reset_files.len();
+        Ok(CentralIngestResult {
+            source_name: source.name.clone(),
+            kind: source.kind,
+            path: source.path.clone(),
+            config_revision: source.config_revision,
+            examined: messages_seen,
+            messages_seen,
+            new_messages: counts.new_messages,
+            deduplicated_messages: counts.deduplicated_messages,
+            occurrences_added: counts.occurrences_added,
+            tags_indexed: counts.tags_indexed,
+            recovered_messages,
+            skipped_messages: outcome.skipped_oversize_messages,
+            deferred_partial_messages: outcome.deferred_partial_messages,
+            unchanged_files: outcome.unchanged_files,
+            reset_files: bounded_diagnostics(&outcome.reset_files),
+            reset_file_count,
+            warnings: bounded_diagnostics(&outcome.warnings),
+            warning_count,
+            errors: bounded_diagnostics(&outcome.errors),
+            error_count,
+            cursor_updated: true,
+            success: true,
+        })
+    }
+
+    /// Ingests one configured source looked up by name.
+    ///
+    /// Explicitly named disabled sources are still ingested; automatic
+    /// ingestion helpers only process enabled sources.
+    pub fn ingest_named(&self, name: &str) -> Result<CentralIngestResult, CentralIngestError> {
+        let source =
+            get_source(self.store, name)?.ok_or_else(|| CentralIngestError::UnknownSource {
+                name: name.to_owned(),
+            })?;
+        self.ingest_source(&source)
+    }
+
+    /// Like [`Self::ingest_named`] with an explicit RFC 3339 timestamp.
+    pub fn ingest_named_at(
+        &self,
+        name: &str,
+        now: &str,
+    ) -> Result<CentralIngestResult, CentralIngestError> {
+        let source =
+            get_source(self.store, name)?.ok_or_else(|| CentralIngestError::UnknownSource {
+                name: name.to_owned(),
+            })?;
+        self.ingest_source_at(&source, now)
+    }
+
+    /// Ingests a list of sources in deterministic source-name order.
+    ///
+    /// Duplicate source names are processed once. Independent source failures
+    /// are converted into failed result entries (with bounded error text) and
+    /// never abort the remaining sources; source health is updated for both
+    /// successes and failures.
+    pub fn ingest_sources(&self, sources: &[MailSource]) -> CentralIngestBatch {
+        let mut ordered: Vec<&MailSource> = sources.iter().collect();
+        ordered.sort_by(|left, right| left.name.cmp(&right.name));
+        let mut seen = std::collections::BTreeSet::new();
+        ordered.retain(|source| seen.insert(source.name.as_str()));
+        let mut results = Vec::with_capacity(ordered.len());
+        for source in ordered {
+            let result = match self.ingest_source(source) {
+                Ok(result) => result,
+                Err(error) => CentralIngestResult::failed(source, &error),
+            };
+            results.push(result);
+        }
+        CentralIngestBatch::from_results(results)
+    }
+
+    /// Ingests every currently enabled source, ordered by source name.
+    ///
+    /// Fails only if the source list cannot be read; individual source
+    /// failures are recorded in the returned batch and do not stop others.
+    pub fn ingest_all_enabled(&self) -> Result<CentralIngestBatch, CentralIngestError> {
+        let sources = list_enabled_sources(self.store)?;
+        Ok(self.ingest_sources(&sources))
+    }
+
+    /// Resolves a session-style source selection (empty means all enabled
+    /// sources) and ingests the resolved sources in source-name order.
+    pub fn ingest_selection(
+        &self,
+        selection: &[String],
+    ) -> Result<CentralIngestBatch, CentralIngestError> {
+        let sources = resolve_session_sources(self.store, selection)?;
+        Ok(self.ingest_sources(&sources))
+    }
+
+    fn persist_scan(
+        &self,
+        source: &MailSource,
+        prepared: Vec<PreparedCentralMessage>,
+        updates: &CursorUpdateBatch,
+        now: &str,
+    ) -> Result<IngestCounts, CentralIngestError> {
+        let mut conn = self.store.connect_writable()?;
+        let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
+        let mut counts = IngestCounts::default();
+        for message in prepared {
+            let stored = self.store.insert_prepared_message_tx(&tx, message)?;
+            if stored.created {
+                counts.new_messages += 1;
+                counts.tags_indexed += stored.tags_count;
+            } else {
+                counts.deduplicated_messages += 1;
+            }
+            if stored.occurrence_created {
+                counts.occurrences_added += 1;
+            }
+        }
+        apply_cursor_updates_tx(&tx, &source.name, updates, now)?;
+        tx.commit()?;
+        Ok(counts)
+    }
+
+    fn fail_source(
+        &self,
+        source: &MailSource,
+        now: &str,
+        primary: CentralIngestError,
+    ) -> CentralIngestError {
+        let message = bound_error_text(&primary.to_string());
+        match record_scan_result(
+            self.store,
+            &source.name,
+            &ScanResultInput::failure(message),
+            now,
+        ) {
+            Ok(_) => primary,
+            Err(health_error) => CentralIngestError::Failed {
+                source_name: source.name.clone(),
+                message: format!("{primary}; failed to record scan health: {health_error}"),
+            },
+        }
+    }
+}
+
+#[derive(Default)]
+struct IngestCounts {
+    new_messages: usize,
+    deduplicated_messages: usize,
+    occurrences_added: usize,
+    tags_indexed: usize,
+}
+
+fn central_tags_from_subject(subject: &str) -> Vec<NewMailTag> {
+    let tags: Vec<SubjectMeetingTag> = find_meeting_tags(subject)
+        .into_iter()
+        .enumerate()
+        .map(|(ordinal, found)| SubjectMeetingTag {
+            raw: found.raw,
+            canonical: found.canonical,
+            ordinal,
+            start: found.start,
+            end: found.end,
+            first: ordinal == 0,
+        })
+        .collect();
+    tags_from_subject(&tags)
+}
+
+fn central_error_from_cursor(error: DurableCursorError) -> CentralIngestError {
+    match error {
+        DurableCursorError::Source(source) => CentralIngestError::Source(source),
+        DurableCursorError::Store(store) => CentralIngestError::Store(store),
+        other => CentralIngestError::Cursor(other),
+    }
+}
+
+fn validate_ingest_timestamp(field: &'static str, value: &str) -> Result<(), CentralIngestError> {
+    if value.is_empty()
+        || value.len() > 64
+        || value.contains('\0')
+        || DateTime::parse_from_rfc3339(value).is_err()
+    {
+        return Err(CentralIngestError::InvalidTimestamp {
+            field,
+            value: bound_diagnostic(value),
+        });
+    }
+    Ok(())
+}
+
+fn bound_text(text: &str, max_bytes: usize) -> String {
+    let sanitized: String = text
+        .chars()
+        .map(|ch| if ch == '\0' { ' ' } else { ch })
+        .collect();
+    let trimmed = sanitized.trim();
+    if trimmed.len() <= max_bytes {
+        return trimmed.to_owned();
+    }
+    let mut end = max_bytes;
+    while end > 0 && !trimmed.is_char_boundary(end) {
+        end -= 1;
+    }
+    trimmed[..end].to_owned()
+}
+
+fn bound_error_text(text: &str) -> String {
+    let bounded = bound_text(text, MAX_SOURCE_ERROR_BYTES);
+    if bounded.is_empty() {
+        "mail source ingest failed".to_owned()
+    } else {
+        bounded
+    }
+}
+
+fn bound_diagnostic(text: &str) -> String {
+    let bounded = bound_text(text, MAX_RESULT_DIAGNOSTIC_BYTES);
+    if bounded.is_empty() {
+        "mail scan diagnostic".to_owned()
+    } else {
+        bounded
+    }
+}
+
+fn bounded_diagnostics(items: &[String]) -> Vec<String> {
+    items
+        .iter()
+        .take(MAX_RESULT_DIAGNOSTICS)
+        .map(|item| bound_diagnostic(item))
+        .collect()
 }

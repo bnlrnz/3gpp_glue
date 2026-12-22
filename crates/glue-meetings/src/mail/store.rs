@@ -297,6 +297,68 @@ pub struct StoredMessage {
     pub tags_count: usize,
 }
 
+/// Result of storing one message occurrence inside a caller-owned transaction.
+///
+/// Like [`StoredMessage`], plus `occurrence_created` so batch ingestion can
+/// count only newly inserted source/file occurrences.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct StoredMessageTx {
+    /// `mail_messages.seq` (stable across deduplicated re-ingests).
+    pub seq: i64,
+    pub raw_sha256: String,
+    /// True when this call created the `mail_messages` row.
+    pub created: bool,
+    /// `mail_occurrences.seq` (existing or newly inserted).
+    pub occurrence_seq: i64,
+    /// True when this call created the `mail_occurrences` row.
+    pub occurrence_created: bool,
+    /// Total tag rows stored for the message.
+    pub tags_count: usize,
+}
+
+impl StoredMessageTx {
+    /// Drops the `occurrence_created` flag for the legacy [`StoredMessage`]
+    /// shape returned by [`CentralMailStore::insert_message`].
+    pub fn into_stored(self) -> StoredMessage {
+        StoredMessage {
+            seq: self.seq,
+            raw_sha256: self.raw_sha256,
+            created: self.created,
+            occurrence_seq: self.occurrence_seq,
+            tags_count: self.tags_count,
+        }
+    }
+}
+
+/// A validated central message whose raw/body blobs have already been
+/// published content-addressed, ready to insert inside a caller-owned
+/// transaction.
+///
+/// Raw MIME and body bytes are intentionally not retained here: only the
+/// verified digests and metadata needed by the database rows remain.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PreparedCentralMessage {
+    raw_sha256: String,
+    body_sha256: Option<String>,
+    message_id: Option<String>,
+    subject: Option<String>,
+    normalized_subject: Option<String>,
+    from_addr: Option<String>,
+    to_addrs: Option<String>,
+    cc_addrs: Option<String>,
+    date_utc: Option<String>,
+    references_json: String,
+    in_reply_to: Option<String>,
+    parse_status: String,
+    size_bytes: i64,
+    tags: Vec<NewMailTag>,
+    source_name: String,
+    file_key: String,
+    message_key: Option<String>,
+    discovered_at: String,
+    ingested_at: String,
+}
+
 /// Stored central message metadata (never raw MIME/body bytes).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct CentralMessage {
@@ -547,17 +609,90 @@ impl CentralMailStore {
         &self,
         message: NewCentralMessage,
     ) -> Result<StoredMessage, MailStoreError> {
+        let prepared = self.prepare_message(message)?;
+        let mut conn = self.connect_writable()?;
+        let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
+        let stored = self.insert_prepared_message_tx(&tx, prepared)?;
+        tx.commit()?;
+        Ok(stored.into_stored())
+    }
+
+    /// Validates a message and publishes its raw/body blobs content-addressed
+    /// without opening a database transaction.
+    ///
+    /// Intended for batch ingestion: prepare every message of a scan first
+    /// (publishing all blobs before the transaction), then insert all prepared
+    /// messages and cursor updates inside one caller-owned `BEGIN IMMEDIATE`
+    /// transaction via [`Self::insert_prepared_message_tx`]. A failure after
+    /// preparation can leave valid, unreferenced blobs on disk; the store's
+    /// [`Self::verify_blobs`] audit reports them.
+    pub fn prepare_message(
+        &self,
+        message: NewCentralMessage,
+    ) -> Result<PreparedCentralMessage, MailStoreError> {
         let validated = validate_new_message(&message)?;
         let stored_blobs = self
             .blobs
             .store_message_blobs(&message.raw_bytes, message.body_text.as_deref())?;
-        let raw_sha256 = stored_blobs.raw_sha256;
-        let body_sha256 = stored_blobs.body_sha256;
+        Ok(PreparedCentralMessage {
+            raw_sha256: stored_blobs.raw_sha256,
+            body_sha256: stored_blobs.body_sha256,
+            message_id: message.message_id,
+            subject: message.subject,
+            normalized_subject: message.normalized_subject,
+            from_addr: message.from_addr,
+            to_addrs: message.to_addrs,
+            cc_addrs: message.cc_addrs,
+            date_utc: message.date_utc,
+            references_json: validated.references_json,
+            in_reply_to: message.in_reply_to,
+            parse_status: message.parse_status,
+            size_bytes: validated.size_bytes,
+            tags: message.tags,
+            source_name: message.source_name,
+            file_key: message.file_key,
+            message_key: message.message_key,
+            discovered_at: message.discovered_at,
+            ingested_at: message.ingested_at,
+        })
+    }
 
-        let mut conn = self.connect_writable()?;
-        let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
+    /// Inserts one prepared message and its source occurrence on `conn`
+    /// without opening or committing a transaction.
+    ///
+    /// `conn` must already be inside a transaction (typically
+    /// `BEGIN IMMEDIATE`) owned by the caller. Dedup semantics match
+    /// [`Self::insert_message`]: existing message metadata/tags win, an
+    /// existing identical occurrence is reused, and `occurrence_created`
+    /// reports whether this call inserted a new occurrence row.
+    pub fn insert_prepared_message_tx(
+        &self,
+        conn: &Connection,
+        prepared: PreparedCentralMessage,
+    ) -> Result<StoredMessageTx, MailStoreError> {
+        let PreparedCentralMessage {
+            raw_sha256,
+            body_sha256,
+            message_id,
+            subject,
+            normalized_subject,
+            from_addr,
+            to_addrs,
+            cc_addrs,
+            date_utc,
+            references_json,
+            in_reply_to,
+            parse_status,
+            size_bytes,
+            tags,
+            source_name,
+            file_key,
+            message_key,
+            discovered_at,
+            ingested_at,
+        } = prepared;
 
-        let existing_seq: Option<i64> = tx
+        let existing_seq: Option<i64> = conn
             .query_row(
                 "SELECT seq FROM mail_messages WHERE raw_sha256 = ?1",
                 params![raw_sha256],
@@ -568,7 +703,7 @@ impl CentralMailStore {
         let (seq, created) = match existing_seq {
             Some(seq) => (seq, false),
             None => {
-                tx.execute(
+                conn.execute(
                     "INSERT INTO mail_messages (
                         raw_sha256, body_sha256, message_id, subject,
                         normalized_subject, from_addr, to_addrs, cc_addrs, date_utc,
@@ -577,28 +712,28 @@ impl CentralMailStore {
                     params![
                         raw_sha256,
                         body_sha256,
-                        message.message_id,
-                        message.subject,
-                        message.normalized_subject,
-                        message.from_addr,
-                        message.to_addrs,
-                        message.cc_addrs,
-                        message.date_utc,
-                        validated.references_json,
-                        message.in_reply_to,
-                        message.parse_status,
-                        validated.size_bytes,
-                        message.ingested_at,
+                        message_id,
+                        subject,
+                        normalized_subject,
+                        from_addr,
+                        to_addrs,
+                        cc_addrs,
+                        date_utc,
+                        references_json,
+                        in_reply_to,
+                        parse_status,
+                        size_bytes,
+                        ingested_at,
                     ],
                 )?;
-                let seq = tx.last_insert_rowid();
-                for tag in &message.tags {
+                let seq = conn.last_insert_rowid();
+                for tag in &tags {
                     let ordinal =
                         i64::try_from(tag.ordinal).map_err(|_| MailStoreError::Validation {
                             field: "tags.ordinal",
                             reason: "out of range",
                         })?;
-                    tx.execute(
+                    conn.execute(
                         "INSERT INTO mail_message_tags
                             (raw_sha256, tag_raw, tag_norm, ordinal, is_first)
                          VALUES (?1, ?2, ?3, ?4, ?5)",
@@ -615,7 +750,7 @@ impl CentralMailStore {
             }
         };
 
-        let existing_occurrence: Option<i64> = tx
+        let existing_occurrence: Option<i64> = conn
             .query_row(
                 "SELECT seq FROM mail_occurrences
                  WHERE source_name = ?1
@@ -624,35 +759,30 @@ impl CentralMailStore {
                    AND raw_sha256 = ?4
                  ORDER BY seq ASC
                  LIMIT 1",
-                params![
-                    message.source_name,
-                    message.file_key,
-                    message.message_key,
-                    raw_sha256
-                ],
+                params![source_name, file_key, message_key, raw_sha256],
                 |row| row.get(0),
             )
             .optional()?;
-        let occurrence_seq = match existing_occurrence {
-            Some(seq) => seq,
+        let (occurrence_seq, occurrence_created) = match existing_occurrence {
+            Some(seq) => (seq, false),
             None => {
-                tx.execute(
+                conn.execute(
                     "INSERT INTO mail_occurrences
                         (raw_sha256, source_name, file_key, message_key, discovered_at)
                      VALUES (?1, ?2, ?3, ?4, ?5)",
                     params![
                         raw_sha256,
-                        message.source_name,
-                        message.file_key,
-                        message.message_key,
-                        message.discovered_at
+                        source_name,
+                        file_key,
+                        message_key,
+                        discovered_at
                     ],
                 )?;
-                tx.last_insert_rowid()
+                (conn.last_insert_rowid(), true)
             }
         };
 
-        let tags_count: i64 = tx.query_row(
+        let tags_count: i64 = conn.query_row(
             "SELECT COUNT(*) FROM mail_message_tags WHERE raw_sha256 = ?1",
             params![raw_sha256],
             |row| row.get(0),
@@ -662,12 +792,12 @@ impl CentralMailStore {
             reason: "out of range",
         })?;
 
-        tx.commit()?;
-        Ok(StoredMessage {
+        Ok(StoredMessageTx {
             seq,
             raw_sha256,
             created,
             occurrence_seq,
+            occurrence_created,
             tags_count,
         })
     }
