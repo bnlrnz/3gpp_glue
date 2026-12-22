@@ -1,0 +1,46 @@
+{
+  "generated_at": "2026-01-01T00:00:00+00:00",
+  "source": "synthetic-fixture",
+  "series": [
+    "28",
+    "33"
+  ],
+  "specs": {
+    "28.541": {
+      "type": "TS",
+      "number": "28.541",
+      "title": "Management and orchestration – spécifications",
+      "series": "28"
+    },
+    "33.116": {
+      "type": "TS",
+      "number": "33.116",
+      "title": "Security assurance specification for network products",
+      "series": "33"
+    },
+    "33.129-1": {
+      "type": "TS",
+      "number": "33.129-1",
+      "title": "Multipart specification part one",
+      "series": "33"
+    },
+    "33.129-2": {
+      "type": "TR",
+      "number": "33.129-2",
+      "title": "Multipart specification part two",
+      "series": "33"
+    },
+    "33.328": {
+      "type": "TS",
+      "number": "33.328",
+      "title": "IP Multimedia Subsystem (IMS) media plane security",
+      "series": "33"
+    },
+    "33.511": {
+      "type": "TS",
+      "number": "33.511",
+      "title": "   ",
+      "series": "33"
+    }
+  }
+}

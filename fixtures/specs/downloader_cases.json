@@ -1,0 +1,386 @@
+{
+  "select_versions": [
+    {
+      "name": "suffix_filter_and_sort",
+      "filenames": [
+        "33117-h10.zip",
+        "33117-g00.zip",
+        "33117-h00.zip",
+        "README.txt"
+      ],
+      "major_versions": [],
+      "latest_only": false,
+      "suffix": ".zip",
+      "expected": [
+        "33117-g00.zip",
+        "33117-h00.zip",
+        "33117-h10.zip"
+      ]
+    },
+    {
+      "name": "latest_without_majors",
+      "filenames": [
+        "33117-g00.zip",
+        "33117-k20.zip",
+        "33117-h10.zip"
+      ],
+      "major_versions": [],
+      "latest_only": true,
+      "suffix": ".zip",
+      "expected": [
+        "33117-k20.zip"
+      ]
+    },
+    {
+      "name": "latest_without_majors_empty_input",
+      "filenames": [],
+      "major_versions": [],
+      "latest_only": true,
+      "suffix": ".zip",
+      "expected": []
+    },
+    {
+      "name": "major_filter_latest_request_order",
+      "filenames": [
+        "33117-g00.zip",
+        "33117-g10.zip",
+        "33117-h00.zip",
+        "33117-k20.zip"
+      ],
+      "major_versions": [
+        "h",
+        "g"
+      ],
+      "latest_only": true,
+      "suffix": ".zip",
+      "expected": [
+        "33117-h00.zip",
+        "33117-g10.zip"
+      ]
+    },
+    {
+      "name": "major_filter_all_versions_skip_missing",
+      "filenames": [
+        "33117-g00.zip",
+        "33117-g10.zip",
+        "33117-h00.zip",
+        "33117-k20.zip"
+      ],
+      "major_versions": [
+        "h",
+        "z",
+        "g"
+      ],
+      "latest_only": false,
+      "suffix": ".zip",
+      "expected": [
+        "33117-h00.zip",
+        "33117-g00.zip",
+        "33117-g10.zip"
+      ]
+    },
+    {
+      "name": "multipart_major_zero_all",
+      "filenames": [
+        "33129-1-000.zip",
+        "33129-1-010.zip",
+        "33129-1-j00.zip",
+        "33129-1-k10.zip"
+      ],
+      "major_versions": [
+        "0"
+      ],
+      "latest_only": false,
+      "suffix": ".zip",
+      "expected": [
+        "33129-1-000.zip",
+        "33129-1-010.zip"
+      ]
+    },
+    {
+      "name": "multipart_major_zero_latest",
+      "filenames": [
+        "33129-1-000.zip",
+        "33129-1-010.zip",
+        "33129-1-j00.zip",
+        "33129-1-k10.zip"
+      ],
+      "major_versions": [
+        "0"
+      ],
+      "latest_only": true,
+      "suffix": ".zip",
+      "expected": [
+        "33129-1-010.zip"
+      ]
+    },
+    {
+      "name": "case_insensitive_suffix_filter",
+      "filenames": [
+        "b.PDF",
+        "a.zip",
+        "c.ZIP",
+        "README"
+      ],
+      "major_versions": [],
+      "latest_only": false,
+      "suffix": ".pdf",
+      "expected": [
+        "b.PDF"
+      ]
+    }
+  ],
+  "select_downloads": [
+    {
+      "name": "pdf_replaces_same_version_archive",
+      "archive_filenames": [
+        "23502-k30.zip"
+      ],
+      "pdf_filenames": [
+        "23502-k30.pdf"
+      ],
+      "major_versions": [],
+      "latest_only": true,
+      "prefer_pdf": false,
+      "expected": [
+        "23502-k30.pdf"
+      ]
+    },
+    {
+      "name": "newer_archive_preserved_over_older_pdf",
+      "archive_filenames": [
+        "23502-k30.zip",
+        "23502-k40.zip"
+      ],
+      "pdf_filenames": [
+        "23502-k30.pdf"
+      ],
+      "major_versions": [],
+      "latest_only": true,
+      "prefer_pdf": false,
+      "expected": [
+        "23502-k40.zip"
+      ]
+    },
+    {
+      "name": "prefer_pdf_returns_matching_older_pdf",
+      "archive_filenames": [
+        "23502-k30.zip",
+        "23502-k40.zip"
+      ],
+      "pdf_filenames": [
+        "23502-k30.pdf"
+      ],
+      "major_versions": [],
+      "latest_only": true,
+      "prefer_pdf": true,
+      "expected": [
+        "23502-k30.pdf"
+      ]
+    },
+    {
+      "name": "prefer_pdf_falls_back_when_no_pdf_matches_major",
+      "archive_filenames": [
+        "23502-j90.zip",
+        "23502-k40.zip"
+      ],
+      "pdf_filenames": [
+        "23502-k30.pdf"
+      ],
+      "major_versions": [
+        "j"
+      ],
+      "latest_only": true,
+      "prefer_pdf": true,
+      "expected": [
+        "23502-j90.zip"
+      ]
+    },
+    {
+      "name": "multipart_shared_slot_pdf_wins",
+      "archive_filenames": [
+        "33129-1-000.zip",
+        "33129-1-010.zip"
+      ],
+      "pdf_filenames": [
+        "33129-1-010.pdf"
+      ],
+      "major_versions": [],
+      "latest_only": true,
+      "prefer_pdf": false,
+      "expected": [
+        "33129-1-010.pdf"
+      ]
+    },
+    {
+      "name": "multipart_all_versions_from_pdfs",
+      "archive_filenames": [
+        "33129-1-000.zip",
+        "33129-1-010.zip"
+      ],
+      "pdf_filenames": [
+        "33129-1-000.pdf",
+        "33129-1-010.pdf"
+      ],
+      "major_versions": [],
+      "latest_only": false,
+      "prefer_pdf": false,
+      "expected": [
+        "33129-1-000.pdf",
+        "33129-1-010.pdf"
+      ]
+    }
+  ],
+  "output_exists": [
+    {
+      "name": "missing_directory_returns_false",
+      "base_name": "33117-k20",
+      "files": [],
+      "extract": true,
+      "pdf": false,
+      "missing_dir": true,
+      "expected": false
+    },
+    {
+      "name": "empty_directory",
+      "base_name": "33117-k20",
+      "files": [],
+      "extract": false,
+      "pdf": false,
+      "expected": false
+    },
+    {
+      "name": "archive_zip_exists",
+      "base_name": "33117-k20",
+      "files": [
+        "33117-k20.zip"
+      ],
+      "extract": false,
+      "pdf": false,
+      "expected": true
+    },
+    {
+      "name": "zip_does_not_satisfy_extract",
+      "base_name": "33117-k20",
+      "files": [
+        "33117-k20.zip"
+      ],
+      "extract": true,
+      "pdf": false,
+      "expected": false
+    },
+    {
+      "name": "extracted_doc_exists",
+      "base_name": "33117-k20",
+      "files": [
+        "33117-k20.doc"
+      ],
+      "extract": true,
+      "pdf": false,
+      "expected": true
+    },
+    {
+      "name": "extracted_docx_exists",
+      "base_name": "33117-k20",
+      "files": [
+        "33117-k20.docx"
+      ],
+      "extract": true,
+      "pdf": false,
+      "expected": true
+    },
+    {
+      "name": "pdf_exists",
+      "base_name": "33117-k20",
+      "files": [
+        "33117-k20.pdf"
+      ],
+      "extract": false,
+      "pdf": true,
+      "expected": true
+    },
+    {
+      "name": "pdf_wins_over_extract_when_both_requested",
+      "base_name": "33117-k20",
+      "files": [
+        "33117-k20.pdf",
+        "33117-k20.docx"
+      ],
+      "extract": true,
+      "pdf": true,
+      "expected": true
+    },
+    {
+      "name": "pdf_does_not_satisfy_extract_mode",
+      "base_name": "33117-k20",
+      "files": [
+        "33117-k20.pdf"
+      ],
+      "extract": true,
+      "pdf": false,
+      "expected": false
+    },
+    {
+      "name": "document_suffix_is_not_a_document",
+      "base_name": "33117-k20",
+      "files": [
+        "33117-k20.document"
+      ],
+      "extract": true,
+      "pdf": false,
+      "expected": false
+    },
+    {
+      "name": "backup_suffix_is_not_a_document",
+      "base_name": "33117-k20",
+      "files": [
+        "33117-k20.docx.bak"
+      ],
+      "extract": true,
+      "pdf": false,
+      "expected": false
+    },
+    {
+      "name": "uppercase_prefix_is_not_matched_in_extract_mode",
+      "base_name": "33117-k20",
+      "files": [
+        "33117-k20.DOCX"
+      ],
+      "extract": true,
+      "pdf": false,
+      "expected": false
+    },
+    {
+      "name": "longer_basename_is_not_matched",
+      "base_name": "33117-k20",
+      "files": [
+        "33117-k200.docx"
+      ],
+      "extract": true,
+      "pdf": false,
+      "expected": false
+    },
+    {
+      "name": "unrelated_file_does_not_match",
+      "base_name": "33117-k20",
+      "files": [
+        "other.docx",
+        "33117-k20-annex.docx"
+      ],
+      "extract": true,
+      "pdf": false,
+      "expected": false
+    },
+    {
+      "name": "matching_file_among_unrelated_files",
+      "base_name": "33117-k20",
+      "files": [
+        "other.docx",
+        "33117-k20.docx"
+      ],
+      "extract": true,
+      "pdf": false,
+      "expected": true
+    }
+  ]
+}
