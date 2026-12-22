@@ -2573,3 +2573,79 @@ async fn sa3_ui_download_selected_uses_fake_transport_and_summary() {
     assert!(html.contains("No documents could be downloaded from FTP server"));
     assert!(!html.contains("data-sa3-download-summary"));
 }
+
+#[tokio::test]
+async fn sa3_ui_structured_builder_accepts_eight_rows() {
+    let fx = fixture();
+    let router = fx.router();
+    fx.runtime()
+        .select_meeting(MEETING, ts("2025-01-03T12:00:00Z"))
+        .expect("select fixture meeting");
+    let mut jar = CookieJar::default();
+    let csrf = login(&router, &mut jar).await;
+
+    // Conditions 0..6 match both S3-250001 and S3-250003; the eighth condition
+    // (index 7) narrows to S3-250001 only, proving all eight rows are parsed.
+    let rows = [
+        ("spec", "33.328"),
+        ("source", "BSI"),
+        ("type", "CR"),
+        ("release", "Rel-18"),
+        ("status", "available"),
+        ("agenda_desc", "Security"),
+        ("agenda", "6.1"),
+        ("title", "SCAS"),
+    ];
+    let mut pairs: Vec<(String, String)> = vec![
+        ("_csrf".to_owned(), csrf.clone()),
+        ("action".to_owned(), "apply_filter".to_owned()),
+        ("meeting".to_owned(), MEETING.to_owned()),
+        ("mode".to_owned(), "structured".to_owned()),
+    ];
+    for (index, (field, value)) in rows.iter().enumerate() {
+        pairs.push((format!("field_{index}"), (*field).to_owned()));
+        pairs.push((format!("value_{index}"), (*value).to_owned()));
+        if index + 1 < rows.len() {
+            pairs.push((format!("op_{index}"), "&".to_owned()));
+        }
+    }
+    let form: Vec<(&str, &str)> = pairs
+        .iter()
+        .map(|(key, value)| (key.as_str(), value.as_str()))
+        .collect();
+    let (status, headers, body) = send(
+        &router,
+        post_form_with_jar("/webui", &form_body(&form), &jar),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK);
+    assert_security_headers(&headers, "eight-row structured filter");
+    let html = String::from_utf8(body).expect("html");
+    assert_no_inline_assets(&html, "eight-row structured filter");
+    assert!(html.contains("Filter applied: 1 documents found"));
+    assert!(html.contains("Filtered Documents:</strong> 1"));
+    assert!(html.contains("name=\"tdoc\" value=\"S3-250001\""));
+    assert!(!html.contains("name=\"tdoc\" value=\"S3-250003\""));
+
+    let marker = "<code data-sa3-generated-filter>";
+    let start = html.find(marker).expect("generated filter hook") + marker.len();
+    let end = start + html[start..].find("</code>").expect("generated filter end");
+    let generated = &html[start..end];
+    for field in [
+        "spec=",
+        "source=",
+        "type=",
+        "release=",
+        "status=",
+        "agenda_desc=",
+        "agenda=",
+        "title=",
+    ] {
+        assert!(generated.contains(field), "missing {field} in {generated}");
+    }
+    assert_eq!(
+        generated.matches(" &amp; ").count(),
+        7,
+        "expected seven AND separators: {generated}"
+    );
+}

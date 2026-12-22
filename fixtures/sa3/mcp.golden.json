@@ -1,0 +1,233 @@
+{
+  "input_fixture": "fixtures/sa3/indexes/meeting_index_TSGS3_901_Synthetic.xlsx",
+  "normalization": {
+    "note": "The MCP table handler formats the current UTC time (legacy behavior); only that Generated on line is normalized, in both the compact JSON text and structuredContent. All other bytes are exact.",
+    "table_timestamp": "Generated on: <current-utc>"
+  },
+  "provenance": "JSON-RPC 2.0 MCP responses from the real Sa3ToolBackend over a temp runtime, fake transport and the synthetic TSGS3_901_Synthetic workbook.",
+  "responses": {
+    "fetch": {
+      "id": 5,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "text": "{\"id\":\"S3-260002\",\"title\":\"Firma Baseline TS 33.328 review\",\"text\":\"Meeting: TSGS3_901_Synthetic\\nTDoc: S3-260002\\nTitle: Firma Baseline TS 33.328 review\\nAgenda item: 6.1\\nAgenda item description: Security Assurance\\nSpec: TS 33.328\\nSource: Beta Systems, Firma Alpha\\nType: LS\\nRelease: Rel-19\\nCurrent Version: 2\\nRelated WIs: WI-QUANTUM, WI-CLOUD\\nTDoc Status: Revised\",\"url\":\"https://ftp.example.test/tsg_sa/WG3_Security/TSGS3_901_Synthetic/Docs/S3-260002.zip\",\"meeting\":\"TSGS3_901_Synthetic\",\"tdoc\":\"S3-260002\",\"source\":\"Beta Systems, Firma Alpha\",\"spec\":\"TS 33.328\",\"agenda_item\":\"6.1\",\"type\":\"LS\",\"agenda_description\":\"Security Assurance\",\"release\":\"Rel-19\",\"current_version\":\"2\",\"related_wis\":\"WI-QUANTUM, WI-CLOUD\",\"tdoc_status\":\"Revised\",\"artifact_available\":false,\"artifact_filename\":null,\"artifact_path\":null}",
+            "type": "text"
+          }
+        ],
+        "isError": false,
+        "structuredContent": {
+          "agenda_description": "Security Assurance",
+          "agenda_item": "6.1",
+          "artifact_available": false,
+          "artifact_filename": null,
+          "artifact_path": null,
+          "current_version": "2",
+          "id": "S3-260002",
+          "meeting": "TSGS3_901_Synthetic",
+          "related_wis": "WI-QUANTUM, WI-CLOUD",
+          "release": "Rel-19",
+          "source": "Beta Systems, Firma Alpha",
+          "spec": "TS 33.328",
+          "tdoc": "S3-260002",
+          "tdoc_status": "Revised",
+          "text": "Meeting: TSGS3_901_Synthetic\nTDoc: S3-260002\nTitle: Firma Baseline TS 33.328 review\nAgenda item: 6.1\nAgenda item description: Security Assurance\nSpec: TS 33.328\nSource: Beta Systems, Firma Alpha\nType: LS\nRelease: Rel-19\nCurrent Version: 2\nRelated WIs: WI-QUANTUM, WI-CLOUD\nTDoc Status: Revised",
+          "title": "Firma Baseline TS 33.328 review",
+          "type": "LS",
+          "url": "https://ftp.example.test/tsg_sa/WG3_Security/TSGS3_901_Synthetic/Docs/S3-260002.zip"
+        }
+      }
+    },
+    "meetings": {
+      "id": 2,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "text": "{\"meetings\":[\"TSGS3_902_Minimal\",\"TSGS3_901_Synthetic\"]}",
+            "type": "text"
+          }
+        ],
+        "isError": false,
+        "structuredContent": {
+          "meetings": [
+            "TSGS3_902_Minimal",
+            "TSGS3_901_Synthetic"
+          ]
+        }
+      }
+    },
+    "search": {
+      "id": 4,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "text": "{\"results\":[{\"id\":\"S3-260001\",\"title\":\"Post Quantum Security 33.501\",\"text\":\"Meeting: TSGS3_901_Synthetic\\nTDoc: S3-260001\\nTitle: Post Quantum Security 33.501\\nAgenda item: 6.1\\nAgenda item description: Security Assurance\\nSpec: 33.501\\nSource: Firma Alpha\\nType: CR\\nRelease: Rel-18\\nCurrent Version: 1\\nRelated WIs: WI-QUANTUM\\nTDoc Status: Agreed\",\"url\":\"https://ftp.example.test/tsg_sa/WG3_Security/TSGS3_901_Synthetic/Docs/S3-260001.zip\",\"meeting\":\"TSGS3_901_Synthetic\",\"tdoc\":\"S3-260001\",\"source\":\"Firma Alpha\",\"spec\":\" 33.501\",\"agenda_item\":\"6.1\",\"type\":\"CR\",\"release\":\"Rel-18\",\"current_version\":\"1\",\"related_wis\":\"WI-QUANTUM\",\"tdoc_status\":\"Agreed\"},{\"id\":\"S3-260002\",\"title\":\"Firma Baseline TS 33.328 review\",\"text\":\"Meeting: TSGS3_901_Synthetic\\nTDoc: S3-260002\\nTitle: Firma Baseline TS 33.328 review\\nAgenda item: 6.1\\nAgenda item description: Security Assurance\\nSpec: TS 33.328\\nSource: Beta Systems, Firma Alpha\\nType: LS\\nRelease: Rel-19\\nCurrent Version: 2\\nRelated WIs: WI-QUANTUM, WI-CLOUD\\nTDoc Status: Revised\",\"url\":\"https://ftp.example.test/tsg_sa/WG3_Security/TSGS3_901_Synthetic/Docs/S3-260002.zip\",\"meeting\":\"TSGS3_901_Synthetic\",\"tdoc\":\"S3-260002\",\"source\":\"Beta Systems, Firma Alpha\",\"spec\":\"TS 33.328\",\"agenda_item\":\"6.1\",\"type\":\"LS\",\"release\":\"Rel-19\",\"current_version\":\"2\",\"related_wis\":\"WI-QUANTUM, WI-CLOUD\",\"tdoc_status\":\"Revised\"}]}",
+            "type": "text"
+          }
+        ],
+        "isError": false,
+        "structuredContent": {
+          "results": [
+            {
+              "agenda_item": "6.1",
+              "current_version": "1",
+              "id": "S3-260001",
+              "meeting": "TSGS3_901_Synthetic",
+              "related_wis": "WI-QUANTUM",
+              "release": "Rel-18",
+              "source": "Firma Alpha",
+              "spec": " 33.501",
+              "tdoc": "S3-260001",
+              "tdoc_status": "Agreed",
+              "text": "Meeting: TSGS3_901_Synthetic\nTDoc: S3-260001\nTitle: Post Quantum Security 33.501\nAgenda item: 6.1\nAgenda item description: Security Assurance\nSpec: 33.501\nSource: Firma Alpha\nType: CR\nRelease: Rel-18\nCurrent Version: 1\nRelated WIs: WI-QUANTUM\nTDoc Status: Agreed",
+              "title": "Post Quantum Security 33.501",
+              "type": "CR",
+              "url": "https://ftp.example.test/tsg_sa/WG3_Security/TSGS3_901_Synthetic/Docs/S3-260001.zip"
+            },
+            {
+              "agenda_item": "6.1",
+              "current_version": "2",
+              "id": "S3-260002",
+              "meeting": "TSGS3_901_Synthetic",
+              "related_wis": "WI-QUANTUM, WI-CLOUD",
+              "release": "Rel-19",
+              "source": "Beta Systems, Firma Alpha",
+              "spec": "TS 33.328",
+              "tdoc": "S3-260002",
+              "tdoc_status": "Revised",
+              "text": "Meeting: TSGS3_901_Synthetic\nTDoc: S3-260002\nTitle: Firma Baseline TS 33.328 review\nAgenda item: 6.1\nAgenda item description: Security Assurance\nSpec: TS 33.328\nSource: Beta Systems, Firma Alpha\nType: LS\nRelease: Rel-19\nCurrent Version: 2\nRelated WIs: WI-QUANTUM, WI-CLOUD\nTDoc Status: Revised",
+              "title": "Firma Baseline TS 33.328 review",
+              "type": "LS",
+              "url": "https://ftp.example.test/tsg_sa/WG3_Security/TSGS3_901_Synthetic/Docs/S3-260002.zip"
+            }
+          ]
+        }
+      }
+    },
+    "table": {
+      "id": 3,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "text": "{\"table\":\"# Filtered Contributions - TSGS3_901_Synthetic\\n\\nGenerated on: <current-utc>\\nData source: 3GPP FTP Server (ftp.example.test)\\nFilter: source=\\\"Firma Alpha\\\"\\n\\nTotal contributions: 4\\n\\n| TDoc | Agenda item | Spec | Title | Source | Type | Agenda item description | Release | Current Version | Related WIs | TDoc Status | Comment | Status |\\n|------|------|------|------|------|------|------|------|------|------|------|------|------|\\n| [S3-260001](https://ftp.example.test/tsg_sa/WG3_Security/TSGS3_901_Synthetic/Docs/S3-260001.zip) | 6.1 |  33.501 | Post Quantum Security 33.501 | Firma Alpha | CR | Security Assurance | Rel-18 | 1 | WI-QUANTUM | Agreed |  |  |\\n| [S3-260002](https://ftp.example.test/tsg_sa/WG3_Security/TSGS3_901_Synthetic/Docs/S3-260002.zip) | 6.1 | TS 33.328 | Firma Baseline TS 33.328 review | Beta Systems, Firma Alpha | LS | Security Assurance | Rel-19 | 2 | WI-QUANTUM, WI-CLOUD | Revised |  |  |\\n| [S3-260010](https://ftp.example.test/tsg_sa/WG3_Security/TSGS3_901_Synthetic/Docs/S3-260010.zip) | 9.1 | 33.999 | Case Mixed TITLE | Firma Alpha | CR | Post Quantum | Rel-20 | 1 | WI-QUANTUM | Noted |  |  |\\n| [S3-260009](https://ftp.example.test/tsg_sa/WG3_Security/TSGS3_901_Synthetic/Docs/S3-260009.zip) |  | 33.501 | Quoted, comma title and more | Delta Telecom, Firma Alpha | LS | Multi word quoted topic | Rel-18 | 2 | WI-QUANTUM | Agreed |  |  |\\n\"}",
+            "type": "text"
+          }
+        ],
+        "isError": false,
+        "structuredContent": {
+          "table": "# Filtered Contributions - TSGS3_901_Synthetic\n\nGenerated on: <current-utc>\nData source: 3GPP FTP Server (ftp.example.test)\nFilter: source=\"Firma Alpha\"\n\nTotal contributions: 4\n\n| TDoc | Agenda item | Spec | Title | Source | Type | Agenda item description | Release | Current Version | Related WIs | TDoc Status | Comment | Status |\n|------|------|------|------|------|------|------|------|------|------|------|------|------|\n| [S3-260001](https://ftp.example.test/tsg_sa/WG3_Security/TSGS3_901_Synthetic/Docs/S3-260001.zip) | 6.1 |  33.501 | Post Quantum Security 33.501 | Firma Alpha | CR | Security Assurance | Rel-18 | 1 | WI-QUANTUM | Agreed |  |  |\n| [S3-260002](https://ftp.example.test/tsg_sa/WG3_Security/TSGS3_901_Synthetic/Docs/S3-260002.zip) | 6.1 | TS 33.328 | Firma Baseline TS 33.328 review | Beta Systems, Firma Alpha | LS | Security Assurance | Rel-19 | 2 | WI-QUANTUM, WI-CLOUD | Revised |  |  |\n| [S3-260010](https://ftp.example.test/tsg_sa/WG3_Security/TSGS3_901_Synthetic/Docs/S3-260010.zip) | 9.1 | 33.999 | Case Mixed TITLE | Firma Alpha | CR | Post Quantum | Rel-20 | 1 | WI-QUANTUM | Noted |  |  |\n| [S3-260009](https://ftp.example.test/tsg_sa/WG3_Security/TSGS3_901_Synthetic/Docs/S3-260009.zip) |  | 33.501 | Quoted, comma title and more | Delta Telecom, Firma Alpha | LS | Multi word quoted topic | Rel-18 | 2 | WI-QUANTUM | Agreed |  |  |\n"
+        }
+      }
+    },
+    "tools_list": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "tools": [
+          {
+            "description": "List all available 3GPP SA3 meetings.\n\nReturns meeting names and numbers from the SA3 meeting archive cache or remote listing (GET /meetings equivalent).\nUse the returned meeting name/number for subsequent filters and table queries.\n\nExample usage:\n• \"Show me all SA3 meetings\"\n• \"List available meetings\"\n\nOptional arguments: limit (integer >= 0, default 20; 0 returns all) and refresh (boolean, default false) to refresh the archive listing first.",
+            "inputSchema": {
+              "additionalProperties": false,
+              "properties": {
+                "limit": {
+                  "default": 20,
+                  "description": "Maximum number of meetings to return (0 returns all; default 20).",
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                "refresh": {
+                  "default": false,
+                  "description": "Refresh the meeting list from the archive before returning it.",
+                  "type": "boolean"
+                }
+              },
+              "type": "object"
+            },
+            "name": "meetings"
+          },
+          {
+            "description": "Generate a markdown table of filtered 3GPP SA3 meeting documents.\nUsage: Provide a meeting number (e.g., 124) or full meeting folder name and a filter using the advanced SA3 filter syntax.\nEnhanced Boolean Filtering Examples:\n• Simple: title=SCAS,Nokia agenda_desc=\"Security Assurance\"\n• Boolean AND: title=SCAS & source=Nokia\n• Complex: title=\"Machine Learning\" | agenda_desc=\"Network Slicing\" & source=Nokia\n• agenda=1,2,3\n• type=CR,LS,discussion\n• release=Rel-18,Rel-19\nBoolean Operators:\n• & (AND): title=SCAS & source=Nokia\n• | (OR): title=SCAS | agenda_desc=\"Security Assurance\"\n• ~ (NOT): source=~Femto\nFilters cannot use brackets or parentheses. Be redundant, if necessary and write out all the statements.\nFilter keywords after the = are case insensitive.\nUse quotes for multi-word values (e.g. title=\"Security Assurance\").\ne.g. not possible: (title=SCAS | title=FEMTO) & source=bsi\nshould be: title=SCAS & source=bsi | title=FEMTO & source=bsi\nReturns a markdown table as plain text in JSON {\"table\": \"...\"}.",
+            "inputSchema": {
+              "additionalProperties": false,
+              "properties": {
+                "filter": {
+                  "default": "",
+                  "description": "Legacy SA3 filter expression; an empty filter matches all documents.",
+                  "type": "string"
+                },
+                "meeting_number": {
+                  "description": "SA3 meeting number (e.g. 124) or full meeting folder name (e.g. TSGS3_124_...).",
+                  "minimum": 0,
+                  "type": [
+                    "integer",
+                    "string"
+                  ]
+                }
+              },
+              "required": [
+                "meeting_number"
+              ],
+              "type": "object"
+            },
+            "name": "table"
+          },
+          {
+            "description": "Search SA3 meeting TDoc metadata in the selected meeting or an explicitly named cached meeting index (no network access).\nMatches case-insensitively across TDoc, title, source, spec, agenda, related WIs, type, release and status fields.\nReturns {\"results\": [...]} with the legacy id, title, text and url keys plus TDoc metadata, ordered deterministically and limited to 1..100 results (default 20).",
+            "inputSchema": {
+              "additionalProperties": false,
+              "properties": {
+                "limit": {
+                  "default": 20,
+                  "description": "Maximum number of results to return (1-100, default 20).",
+                  "maximum": 100,
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                "meeting": {
+                  "description": "Optional meeting identifier (number or folder name); searches only the selected or cached index and never contacts the network.",
+                  "type": "string"
+                },
+                "query": {
+                  "description": "Case-insensitive text to search for.",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "query"
+              ],
+              "type": "object"
+            },
+            "name": "search"
+          },
+          {
+            "description": "Fetch one SA3 TDoc metadata record by id from the selected meeting or an explicitly named cached meeting index (no network access).\nReturns the TDoc id, title, metadata text, public HTTPS URL, TDoc metadata and local artifact availability.",
+            "inputSchema": {
+              "additionalProperties": false,
+              "properties": {
+                "id": {
+                  "description": "TDoc id to fetch (matched case-insensitively after trimming).",
+                  "type": "string"
+                },
+                "meeting": {
+                  "description": "Optional meeting identifier (number or folder name); uses only the selected or cached index and never contacts the network.",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id"
+              ],
+              "type": "object"
+            },
+            "name": "fetch"
+          }
+        ]
+      }
+    }
+  },
+  "schema_version": 1,
+  "synthetic": true
+}

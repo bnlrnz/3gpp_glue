@@ -1,0 +1,305 @@
+{
+  "provenance": "Synthetic SA3 meeting-index workbooks authored for S5-17 golden replay; all meetings, TDocs, companies, titles and values are fictional.",
+  "schema_version": 1,
+  "synthetic": true,
+  "workbooks": [
+    {
+      "filter_options": {
+        "agenda": [
+          " 7.2 ",
+          "6.1",
+          "7.2",
+          "8.1",
+          "9.1"
+        ],
+        "agenda_desc": [
+          "Cloud Security",
+          "Machine Learning",
+          "Multi word quoted topic",
+          "Network Slicing & Isolation",
+          "Post Quantum",
+          "Security Assurance",
+          "Security Assurance | roadmap"
+        ],
+        "release": [
+          "Rel-17",
+          "Rel-18",
+          "Rel-19",
+          "Rel-20"
+        ],
+        "source": [
+          "Beta Systems",
+          "Beta Systems, Firma Alpha",
+          "Delta Telecom",
+          "Delta Telecom, Firma Alpha",
+          "Firma Alpha",
+          "Gamma Labs",
+          "Gamma Labs, Beta Systems"
+        ],
+        "spec": [
+          " 24.501",
+          " 33.501",
+          "24.501",
+          "33.128",
+          "33.501",
+          "33.999",
+          "TS 33.328"
+        ],
+        "status": [
+          "Agreed",
+          "Noted",
+          "Revised",
+          "withdrawn"
+        ],
+        "title": [
+          "Use: title=keyword1,keyword2 or title=\"multi word keyword\""
+        ],
+        "type": [
+          "CR",
+          "LS",
+          "discussion",
+          "report"
+        ],
+        "wi": [
+          "WI-CLOUD",
+          "WI-ML",
+          "WI-ML, WI-CLOUD",
+          "WI-QUANTUM",
+          "WI-QUANTUM, WI-CLOUD"
+        ]
+      },
+      "filter_options_json": "{\"agenda\":[\" 7.2 \",\"6.1\",\"7.2\",\"8.1\",\"9.1\"],\"agenda_desc\":[\"Cloud Security\",\"Machine Learning\",\"Multi word quoted topic\",\"Network Slicing & Isolation\",\"Post Quantum\",\"Security Assurance\",\"Security Assurance | roadmap\"],\"source\":[\"Beta Systems\",\"Beta Systems, Firma Alpha\",\"Delta Telecom\",\"Delta Telecom, Firma Alpha\",\"Firma Alpha\",\"Gamma Labs\",\"Gamma Labs, Beta Systems\"],\"type\":[\"CR\",\"LS\",\"discussion\",\"report\"],\"release\":[\"Rel-17\",\"Rel-18\",\"Rel-19\",\"Rel-20\"],\"spec\":[\" 24.501\",\" 33.501\",\"24.501\",\"33.128\",\"33.501\",\"33.999\",\"TS 33.328\"],\"status\":[\"Agreed\",\"Noted\",\"Revised\",\"withdrawn\"],\"wi\":[\"WI-CLOUD\",\"WI-ML\",\"WI-ML, WI-CLOUD\",\"WI-QUANTUM\",\"WI-QUANTUM, WI-CLOUD\"],\"title\":[\"Use: title=keyword1,keyword2 or title=\\\"multi word keyword\\\"\"]}",
+      "fixture": "fixtures/sa3/indexes/meeting_index_TSGS3_901_Synthetic.xlsx",
+      "headers": [
+        "TDoc",
+        "Agenda item",
+        "Spec",
+        "Title",
+        "Source",
+        "Type",
+        "Agenda item description",
+        "Release",
+        "Current Version",
+        "Related WIs",
+        "TDoc Status",
+        "Extra Notes"
+      ],
+      "row_count": 10,
+      "rows": [
+        {
+          "Agenda item": "6.1",
+          "Agenda item description": "Security Assurance",
+          "Comment": "",
+          "Current Version": "1",
+          "Related WIs": "WI-QUANTUM",
+          "Release": "Rel-18",
+          "Source": "Firma Alpha",
+          "Spec": " 33.501",
+          "Status": "",
+          "TDoc": "S3-260001",
+          "TDoc Status": "Agreed",
+          "Title": "Post Quantum Security 33.501",
+          "Type": "CR"
+        },
+        {
+          "Agenda item": "6.1",
+          "Agenda item description": "Security Assurance",
+          "Comment": "",
+          "Current Version": "2",
+          "Related WIs": "WI-QUANTUM, WI-CLOUD",
+          "Release": "Rel-19",
+          "Source": "Beta Systems, Firma Alpha",
+          "Spec": "TS 33.328",
+          "Status": "",
+          "TDoc": "S3-260002",
+          "TDoc Status": "Revised",
+          "Title": "Firma Baseline TS 33.328 review",
+          "Type": "LS"
+        },
+        {
+          "Agenda item": "6.1",
+          "Agenda item description": "Cloud Security",
+          "Comment": "",
+          "Current Version": "1",
+          "Related WIs": "WI-CLOUD",
+          "Release": "Rel-18",
+          "Source": "Gamma Labs",
+          "Spec": "33.501",
+          "Status": "",
+          "TDoc": "S3-260003",
+          "TDoc Status": "Agreed",
+          "Title": "Cloud isolation notes 24.501",
+          "Type": "CR"
+        },
+        {
+          "Agenda item": "7.2",
+          "Agenda item description": "Network Slicing & Isolation",
+          "Comment": "",
+          "Current Version": "",
+          "Related WIs": "",
+          "Release": "Rel-19",
+          "Source": "Delta Telecom",
+          "Spec": "33.999",
+          "Status": "",
+          "TDoc": "S3-260004",
+          "TDoc Status": "Noted",
+          "Title": "Draft without spec marker",
+          "Type": "discussion"
+        },
+        {
+          "Agenda item": " 7.2 ",
+          "Agenda item description": "Machine Learning",
+          "Comment": "",
+          "Current Version": "1",
+          "Related WIs": "WI-ML",
+          "Release": "Rel-17",
+          "Source": "",
+          "Spec": "",
+          "Status": "",
+          "TDoc": "S3-260005",
+          "TDoc Status": "withdrawn",
+          "Title": "No spec marker in this title",
+          "Type": "report"
+        },
+        {
+          "Agenda item": "7.2",
+          "Agenda item description": "Machine Learning",
+          "Comment": "",
+          "Current Version": "3",
+          "Related WIs": "WI-ML, WI-CLOUD",
+          "Release": "Rel-18",
+          "Source": "Beta Systems",
+          "Spec": " 24.501",
+          "Status": "",
+          "TDoc": "S3-260006",
+          "TDoc Status": "Agreed",
+          "Title": "Runs 24.501 smoothly",
+          "Type": "CR"
+        },
+        {
+          "Agenda item": "8.1",
+          "Agenda item description": "Security Assurance | roadmap",
+          "Comment": "",
+          "Current Version": "1",
+          "Related WIs": "WI-CLOUD",
+          "Release": "Rel-20",
+          "Source": "Gamma Labs, Beta Systems",
+          "Spec": "33.128",
+          "Status": "",
+          "TDoc": "S3-260007",
+          "TDoc Status": "Revised",
+          "Title": "R&D security | pipe case",
+          "Type": "CR"
+        },
+        {
+          "Agenda item": "8.1",
+          "Agenda item description": "",
+          "Comment": "",
+          "Current Version": "",
+          "Related WIs": "",
+          "Release": "",
+          "Source": "",
+          "Spec": "24.501",
+          "Status": "",
+          "TDoc": "S3-260008",
+          "TDoc Status": "",
+          "Title": "Empty optional values",
+          "Type": ""
+        },
+        {
+          "Agenda item": "",
+          "Agenda item description": "Multi word quoted topic",
+          "Comment": "",
+          "Current Version": "2",
+          "Related WIs": "WI-QUANTUM",
+          "Release": "Rel-18",
+          "Source": "Delta Telecom, Firma Alpha",
+          "Spec": "33.501",
+          "Status": "",
+          "TDoc": "S3-260009",
+          "TDoc Status": "Agreed",
+          "Title": "Quoted, comma title and more",
+          "Type": "LS"
+        },
+        {
+          "Agenda item": "9.1",
+          "Agenda item description": "Post Quantum",
+          "Comment": "",
+          "Current Version": "1",
+          "Related WIs": "WI-QUANTUM",
+          "Release": "Rel-20",
+          "Source": "Firma Alpha",
+          "Spec": "33.999",
+          "Status": "",
+          "TDoc": "S3-260010",
+          "TDoc Status": "Noted",
+          "Title": "Case Mixed TITLE",
+          "Type": "CR"
+        }
+      ],
+      "sheet_name": "TDoc_List"
+    },
+    {
+      "filter_options": {
+        "agenda": [],
+        "agenda_desc": [],
+        "release": [],
+        "source": [
+          "Firma Alpha",
+          "Gamma Labs"
+        ],
+        "spec": [
+          "33.128"
+        ],
+        "status": [],
+        "title": [
+          "Use: title=keyword1,keyword2 or title=\"multi word keyword\""
+        ],
+        "type": [],
+        "wi": []
+      },
+      "filter_options_json": "{\"agenda\":[],\"agenda_desc\":[],\"source\":[\"Firma Alpha\",\"Gamma Labs\"],\"type\":[],\"release\":[],\"spec\":[\"33.128\"],\"status\":[],\"wi\":[],\"title\":[\"Use: title=keyword1,keyword2 or title=\\\"multi word keyword\\\"\"]}",
+      "fixture": "fixtures/sa3/indexes/meeting_index_TSGS3_902_Minimal.xlsx",
+      "headers": [
+        "TDoc",
+        "Title",
+        "Spec",
+        "Source"
+      ],
+      "row_count": 2,
+      "rows": [
+        {
+          "Agenda item": "",
+          "Agenda item description": "",
+          "Comment": "",
+          "Current Version": "",
+          "Related WIs": "",
+          "Release": "",
+          "Source": "Gamma Labs",
+          "Spec": "33.128",
+          "Status": "",
+          "TDoc": "S3-260101",
+          "TDoc Status": "",
+          "Title": "Minimal workbook sample",
+          "Type": ""
+        },
+        {
+          "Agenda item": "",
+          "Agenda item description": "",
+          "Comment": "",
+          "Current Version": "",
+          "Related WIs": "",
+          "Release": "",
+          "Source": "Firma Alpha",
+          "Spec": "",
+          "Status": "",
+          "TDoc": "S3-260102",
+          "TDoc Status": "",
+          "Title": "Blank optional sample",
+          "Type": ""
+        }
+      ],
+      "sheet_name": "TDoc_List"
+    }
+  ]
+}

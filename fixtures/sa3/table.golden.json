@@ -1,0 +1,233 @@
+{
+  "cases": [
+    {
+      "columns": [
+        "TDoc",
+        "Agenda item",
+        "Spec",
+        "Title",
+        "Source",
+        "Type",
+        "Agenda item description",
+        "Release",
+        "Current Version",
+        "Related WIs",
+        "TDoc Status"
+      ],
+      "filter_params": null,
+      "generated_at": "2026-12-22T23:45:09+02:00",
+      "group_by": null,
+      "markdown": "# All Contributions - TSGS3_901_Synthetic\n\nGenerated on: 2026-12-22 23:45:09\nData source: 3GPP FTP Server (ftp.3gpp.org)\nFilter: None\n\nTotal contributions: 10\n\n| TDoc | Agenda item | Spec | Title | Source | Type | Agenda item description | Release | Current Version | Related WIs | TDoc Status | Comment | Status |\n|------|------|------|------|------|------|------|------|------|------|------|------|------|\n| [S3-260005](https://ftp.3gpp.org/tsg_sa/WG3_Security/TSGS3_901_Synthetic/Docs/S3-260005.zip) |  7.2  |  | No spec marker in this title |  | report | Machine Learning | Rel-17 | 1 | WI-ML | withdrawn |  |  |\n| [S3-260001](https://ftp.3gpp.org/tsg_sa/WG3_Security/TSGS3_901_Synthetic/Docs/S3-260001.zip) | 6.1 |  33.501 | Post Quantum Security 33.501 | Firma Alpha | CR | Security Assurance | Rel-18 | 1 | WI-QUANTUM | Agreed |  |  |\n| [S3-260003](https://ftp.3gpp.org/tsg_sa/WG3_Security/TSGS3_901_Synthetic/Docs/S3-260003.zip) | 6.1 | 33.501 | Cloud isolation notes 24.501 | Gamma Labs | CR | Cloud Security | Rel-18 | 1 | WI-CLOUD | Agreed |  |  |\n| [S3-260002](https://ftp.3gpp.org/tsg_sa/WG3_Security/TSGS3_901_Synthetic/Docs/S3-260002.zip) | 6.1 | TS 33.328 | Firma Baseline TS 33.328 review | Beta Systems, Firma Alpha | LS | Security Assurance | Rel-19 | 2 | WI-QUANTUM, WI-CLOUD | Revised |  |  |\n| [S3-260006](https://ftp.3gpp.org/tsg_sa/WG3_Security/TSGS3_901_Synthetic/Docs/S3-260006.zip) | 7.2 |  24.501 | Runs 24.501 smoothly | Beta Systems | CR | Machine Learning | Rel-18 | 3 | WI-ML, WI-CLOUD | Agreed |  |  |\n| [S3-260004](https://ftp.3gpp.org/tsg_sa/WG3_Security/TSGS3_901_Synthetic/Docs/S3-260004.zip) | 7.2 | 33.999 | Draft without spec marker | Delta Telecom | discussion | Network Slicing & Isolation | Rel-19 |  |  | Noted |  |  |\n| [S3-260008](https://ftp.3gpp.org/tsg_sa/WG3_Security/TSGS3_901_Synthetic/Docs/S3-260008.zip) | 8.1 | 24.501 | Empty optional values |  |  |  |  |  |  |  |  |  |\n| [S3-260007](https://ftp.3gpp.org/tsg_sa/WG3_Security/TSGS3_901_Synthetic/Docs/S3-260007.zip) | 8.1 | 33.128 | R&D security \\| pipe case | Gamma Labs, Beta Systems | CR | Security Assurance \\| roadmap | Rel-20 | 1 | WI-CLOUD | Revised |  |  |\n| [S3-260010](https://ftp.3gpp.org/tsg_sa/WG3_Security/TSGS3_901_Synthetic/Docs/S3-260010.zip) | 9.1 | 33.999 | Case Mixed TITLE | Firma Alpha | CR | Post Quantum | Rel-20 | 1 | WI-QUANTUM | Noted |  |  |\n| [S3-260009](https://ftp.3gpp.org/tsg_sa/WG3_Security/TSGS3_901_Synthetic/Docs/S3-260009.zip) |  | 33.501 | Quoted, comma title and more | Delta Telecom, Firma Alpha | LS | Multi word quoted topic | Rel-18 | 2 | WI-QUANTUM | Agreed |  |  |\n",
+      "meeting": "TSGS3_901_Synthetic",
+      "name": "all_default",
+      "tdocs": [
+        "S3-260005",
+        "S3-260001",
+        "S3-260003",
+        "S3-260002",
+        "S3-260006",
+        "S3-260004",
+        "S3-260008",
+        "S3-260007",
+        "S3-260010",
+        "S3-260009"
+      ],
+      "title": "All Contributions",
+      "total_contributions": 10
+    },
+    {
+      "columns": [
+        "TDoc",
+        "Agenda item",
+        "Spec",
+        "Title",
+        "Source",
+        "Type",
+        "Agenda item description",
+        "Release",
+        "Current Version",
+        "Related WIs",
+        "TDoc Status"
+      ],
+      "filter_params": null,
+      "generated_at": "2026-12-22T23:45:09+02:00",
+      "group_by": null,
+      "markdown": "# Firma Alpha Contributions - TSGS3_901_Synthetic\n\nGenerated on: 2026-12-22 23:45:09\nData source: 3GPP FTP Server (ftp.3gpp.org)\nFilter: None\n\nTotal contributions: 4\n\n| TDoc | Agenda item | Spec | Title | Source | Type | Agenda item description | Release | Current Version | Related WIs | TDoc Status | Comment | Status |\n|------|------|------|------|------|------|------|------|------|------|------|------|------|\n| [S3-260001](https://ftp.3gpp.org/tsg_sa/WG3_Security/TSGS3_901_Synthetic/Docs/S3-260001.zip) | 6.1 |  33.501 | Post Quantum Security 33.501 | Firma Alpha | CR | Security Assurance | Rel-18 | 1 | WI-QUANTUM | Agreed |  |  |\n| [S3-260002](https://ftp.3gpp.org/tsg_sa/WG3_Security/TSGS3_901_Synthetic/Docs/S3-260002.zip) | 6.1 | TS 33.328 | Firma Baseline TS 33.328 review | Beta Systems, Firma Alpha | LS | Security Assurance | Rel-19 | 2 | WI-QUANTUM, WI-CLOUD | Revised |  |  |\n| [S3-260010](https://ftp.3gpp.org/tsg_sa/WG3_Security/TSGS3_901_Synthetic/Docs/S3-260010.zip) | 9.1 | 33.999 | Case Mixed TITLE | Firma Alpha | CR | Post Quantum | Rel-20 | 1 | WI-QUANTUM | Noted |  |  |\n| [S3-260009](https://ftp.3gpp.org/tsg_sa/WG3_Security/TSGS3_901_Synthetic/Docs/S3-260009.zip) |  | 33.501 | Quoted, comma title and more | Delta Telecom, Firma Alpha | LS | Multi word quoted topic | Rel-18 | 2 | WI-QUANTUM | Agreed |  |  |\n",
+      "meeting": "TSGS3_901_Synthetic",
+      "name": "own",
+      "tdocs": [
+        "S3-260001",
+        "S3-260002",
+        "S3-260010",
+        "S3-260009"
+      ],
+      "title": "Firma Alpha Contributions",
+      "total_contributions": 4
+    },
+    {
+      "columns": [
+        "TDoc",
+        "Agenda item",
+        "Spec",
+        "Title",
+        "Source",
+        "Type",
+        "Agenda item description",
+        "Release",
+        "Current Version",
+        "Related WIs",
+        "TDoc Status"
+      ],
+      "filter_params": null,
+      "generated_at": "2026-12-22T23:45:09+02:00",
+      "group_by": null,
+      "markdown": "# Other Contributions (excluding Firma Alpha) - TSGS3_901_Synthetic\n\nGenerated on: 2026-12-22 23:45:09\nData source: 3GPP FTP Server (ftp.3gpp.org)\nFilter: None\n\nTotal contributions: 6\n\n| TDoc | Agenda item | Spec | Title | Source | Type | Agenda item description | Release | Current Version | Related WIs | TDoc Status | Comment | Status |\n|------|------|------|------|------|------|------|------|------|------|------|------|------|\n| [S3-260005](https://ftp.3gpp.org/tsg_sa/WG3_Security/TSGS3_901_Synthetic/Docs/S3-260005.zip) |  7.2  |  | No spec marker in this title |  | report | Machine Learning | Rel-17 | 1 | WI-ML | withdrawn |  |  |\n| [S3-260003](https://ftp.3gpp.org/tsg_sa/WG3_Security/TSGS3_901_Synthetic/Docs/S3-260003.zip) | 6.1 | 33.501 | Cloud isolation notes 24.501 | Gamma Labs | CR | Cloud Security | Rel-18 | 1 | WI-CLOUD | Agreed |  |  |\n| [S3-260006](https://ftp.3gpp.org/tsg_sa/WG3_Security/TSGS3_901_Synthetic/Docs/S3-260006.zip) | 7.2 |  24.501 | Runs 24.501 smoothly | Beta Systems | CR | Machine Learning | Rel-18 | 3 | WI-ML, WI-CLOUD | Agreed |  |  |\n| [S3-260004](https://ftp.3gpp.org/tsg_sa/WG3_Security/TSGS3_901_Synthetic/Docs/S3-260004.zip) | 7.2 | 33.999 | Draft without spec marker | Delta Telecom | discussion | Network Slicing & Isolation | Rel-19 |  |  | Noted |  |  |\n| [S3-260008](https://ftp.3gpp.org/tsg_sa/WG3_Security/TSGS3_901_Synthetic/Docs/S3-260008.zip) | 8.1 | 24.501 | Empty optional values |  |  |  |  |  |  |  |  |  |\n| [S3-260007](https://ftp.3gpp.org/tsg_sa/WG3_Security/TSGS3_901_Synthetic/Docs/S3-260007.zip) | 8.1 | 33.128 | R&D security \\| pipe case | Gamma Labs, Beta Systems | CR | Security Assurance \\| roadmap | Rel-20 | 1 | WI-CLOUD | Revised |  |  |\n",
+      "meeting": "TSGS3_901_Synthetic",
+      "name": "others",
+      "tdocs": [
+        "S3-260005",
+        "S3-260003",
+        "S3-260006",
+        "S3-260004",
+        "S3-260008",
+        "S3-260007"
+      ],
+      "title": "Other Contributions (excluding Firma Alpha)",
+      "total_contributions": 6
+    },
+    {
+      "columns": [
+        "TDoc",
+        "Agenda item",
+        "Spec",
+        "Title",
+        "Source",
+        "Type",
+        "Agenda item description",
+        "Release",
+        "Current Version",
+        "Related WIs",
+        "TDoc Status"
+      ],
+      "filter_params": null,
+      "generated_at": "2026-12-22T23:45:09+02:00",
+      "group_by": null,
+      "markdown": "# gamma labs Contributions - TSGS3_901_Synthetic\n\nGenerated on: 2026-12-22 23:45:09\nData source: 3GPP FTP Server (ftp.3gpp.org)\nFilter: None\n\nTotal contributions: 2\n\n| TDoc | Agenda item | Spec | Title | Source | Type | Agenda item description | Release | Current Version | Related WIs | TDoc Status | Comment | Status |\n|------|------|------|------|------|------|------|------|------|------|------|------|------|\n| [S3-260003](https://ftp.3gpp.org/tsg_sa/WG3_Security/TSGS3_901_Synthetic/Docs/S3-260003.zip) | 6.1 | 33.501 | Cloud isolation notes 24.501 | Gamma Labs | CR | Cloud Security | Rel-18 | 1 | WI-CLOUD | Agreed |  |  |\n| [S3-260007](https://ftp.3gpp.org/tsg_sa/WG3_Security/TSGS3_901_Synthetic/Docs/S3-260007.zip) | 8.1 | 33.128 | R&D security \\| pipe case | Gamma Labs, Beta Systems | CR | Security Assurance \\| roadmap | Rel-20 | 1 | WI-CLOUD | Revised |  |  |\n",
+      "meeting": "TSGS3_901_Synthetic",
+      "name": "company_gamma",
+      "tdocs": [
+        "S3-260003",
+        "S3-260007"
+      ],
+      "title": "gamma labs Contributions",
+      "total_contributions": 2
+    },
+    {
+      "columns": [
+        "TDoc",
+        "Agenda item",
+        "Spec",
+        "Title",
+        "Source",
+        "Type",
+        "Agenda item description",
+        "Release",
+        "Current Version",
+        "Related WIs",
+        "TDoc Status"
+      ],
+      "filter_params": "type=CR | source=\"Firma Alpha\"",
+      "generated_at": "2026-12-22T23:45:09+02:00",
+      "group_by": null,
+      "markdown": "# Filtered Contributions - TSGS3_901_Synthetic\n\nGenerated on: 2026-12-22 23:45:09\nData source: 3GPP FTP Server (ftp.3gpp.org)\nFilter: type=CR | source=\"Firma Alpha\"\n\nTotal contributions: 7\n\n| TDoc | Agenda item | Spec | Title | Source | Type | Agenda item description | Release | Current Version | Related WIs | TDoc Status | Comment | Status |\n|------|------|------|------|------|------|------|------|------|------|------|------|------|\n| [S3-260001](https://ftp.3gpp.org/tsg_sa/WG3_Security/TSGS3_901_Synthetic/Docs/S3-260001.zip) | 6.1 |  33.501 | Post Quantum Security 33.501 | Firma Alpha | CR | Security Assurance | Rel-18 | 1 | WI-QUANTUM | Agreed |  |  |\n| [S3-260003](https://ftp.3gpp.org/tsg_sa/WG3_Security/TSGS3_901_Synthetic/Docs/S3-260003.zip) | 6.1 | 33.501 | Cloud isolation notes 24.501 | Gamma Labs | CR | Cloud Security | Rel-18 | 1 | WI-CLOUD | Agreed |  |  |\n| [S3-260002](https://ftp.3gpp.org/tsg_sa/WG3_Security/TSGS3_901_Synthetic/Docs/S3-260002.zip) | 6.1 | TS 33.328 | Firma Baseline TS 33.328 review | Beta Systems, Firma Alpha | LS | Security Assurance | Rel-19 | 2 | WI-QUANTUM, WI-CLOUD | Revised |  |  |\n| [S3-260006](https://ftp.3gpp.org/tsg_sa/WG3_Security/TSGS3_901_Synthetic/Docs/S3-260006.zip) | 7.2 |  24.501 | Runs 24.501 smoothly | Beta Systems | CR | Machine Learning | Rel-18 | 3 | WI-ML, WI-CLOUD | Agreed |  |  |\n| [S3-260007](https://ftp.3gpp.org/tsg_sa/WG3_Security/TSGS3_901_Synthetic/Docs/S3-260007.zip) | 8.1 | 33.128 | R&D security \\| pipe case | Gamma Labs, Beta Systems | CR | Security Assurance \\| roadmap | Rel-20 | 1 | WI-CLOUD | Revised |  |  |\n| [S3-260010](https://ftp.3gpp.org/tsg_sa/WG3_Security/TSGS3_901_Synthetic/Docs/S3-260010.zip) | 9.1 | 33.999 | Case Mixed TITLE | Firma Alpha | CR | Post Quantum | Rel-20 | 1 | WI-QUANTUM | Noted |  |  |\n| [S3-260009](https://ftp.3gpp.org/tsg_sa/WG3_Security/TSGS3_901_Synthetic/Docs/S3-260009.zip) |  | 33.501 | Quoted, comma title and more | Delta Telecom, Firma Alpha | LS | Multi word quoted topic | Rel-18 | 2 | WI-QUANTUM | Agreed |  |  |\n",
+      "meeting": "TSGS3_901_Synthetic",
+      "name": "filtered_context",
+      "tdocs": [
+        "S3-260001",
+        "S3-260003",
+        "S3-260002",
+        "S3-260006",
+        "S3-260007",
+        "S3-260010",
+        "S3-260009"
+      ],
+      "title": "Filtered Contributions",
+      "total_contributions": 7
+    },
+    {
+      "columns": [
+        "TDoc",
+        "Agenda item",
+        "Spec",
+        "Title",
+        "Source",
+        "Type",
+        "Agenda item description",
+        "Release",
+        "Current Version",
+        "Related WIs",
+        "TDoc Status"
+      ],
+      "filter_params": null,
+      "generated_at": "2026-12-22T23:45:09+02:00",
+      "group_by": null,
+      "markdown": "# All Contributions - TSGS3_901_Synthetic\n\nGenerated on: 2026-12-22 23:45:09\nData source: 3GPP FTP Server (ftp.3gpp.org)\nFilter: None\n\nTotal contributions: 10\n\n| TDoc | Agenda item | Spec | Title | Source | Type | Agenda item description | Release | Current Version | Related WIs | TDoc Status | Comment | Status |\n|------|------|------|------|------|------|------|------|------|------|------|------|------|\n| [S3-260010](https://ftp.3gpp.org/tsg_sa/WG3_Security/TSGS3_901_Synthetic/Docs/S3-260010.zip) | 9.1 | 33.999 | Case Mixed TITLE | Firma Alpha | CR | Post Quantum | Rel-20 | 1 | WI-QUANTUM | Noted |  |  |\n| [S3-260008](https://ftp.3gpp.org/tsg_sa/WG3_Security/TSGS3_901_Synthetic/Docs/S3-260008.zip) | 8.1 | 24.501 | Empty optional values |  |  |  |  |  |  |  |  |  |\n| [S3-260007](https://ftp.3gpp.org/tsg_sa/WG3_Security/TSGS3_901_Synthetic/Docs/S3-260007.zip) | 8.1 | 33.128 | R&D security \\| pipe case | Gamma Labs, Beta Systems | CR | Security Assurance \\| roadmap | Rel-20 | 1 | WI-CLOUD | Revised |  |  |\n| [S3-260006](https://ftp.3gpp.org/tsg_sa/WG3_Security/TSGS3_901_Synthetic/Docs/S3-260006.zip) | 7.2 |  24.501 | Runs 24.501 smoothly | Beta Systems | CR | Machine Learning | Rel-18 | 3 | WI-ML, WI-CLOUD | Agreed |  |  |\n| [S3-260004](https://ftp.3gpp.org/tsg_sa/WG3_Security/TSGS3_901_Synthetic/Docs/S3-260004.zip) | 7.2 | 33.999 | Draft without spec marker | Delta Telecom | discussion | Network Slicing & Isolation | Rel-19 |  |  | Noted |  |  |\n| [S3-260001](https://ftp.3gpp.org/tsg_sa/WG3_Security/TSGS3_901_Synthetic/Docs/S3-260001.zip) | 6.1 |  33.501 | Post Quantum Security 33.501 | Firma Alpha | CR | Security Assurance | Rel-18 | 1 | WI-QUANTUM | Agreed |  |  |\n| [S3-260003](https://ftp.3gpp.org/tsg_sa/WG3_Security/TSGS3_901_Synthetic/Docs/S3-260003.zip) | 6.1 | 33.501 | Cloud isolation notes 24.501 | Gamma Labs | CR | Cloud Security | Rel-18 | 1 | WI-CLOUD | Agreed |  |  |\n| [S3-260002](https://ftp.3gpp.org/tsg_sa/WG3_Security/TSGS3_901_Synthetic/Docs/S3-260002.zip) | 6.1 | TS 33.328 | Firma Baseline TS 33.328 review | Beta Systems, Firma Alpha | LS | Security Assurance | Rel-19 | 2 | WI-QUANTUM, WI-CLOUD | Revised |  |  |\n| [S3-260005](https://ftp.3gpp.org/tsg_sa/WG3_Security/TSGS3_901_Synthetic/Docs/S3-260005.zip) |  7.2  |  | No spec marker in this title |  | report | Machine Learning | Rel-17 | 1 | WI-ML | withdrawn |  |  |\n| [S3-260009](https://ftp.3gpp.org/tsg_sa/WG3_Security/TSGS3_901_Synthetic/Docs/S3-260009.zip) |  | 33.501 | Quoted, comma title and more | Delta Telecom, Firma Alpha | LS | Multi word quoted topic | Rel-18 | 2 | WI-QUANTUM | Agreed |  |  |\n",
+      "meeting": "TSGS3_901_Synthetic",
+      "name": "sorted_desc_blanks_last",
+      "tdocs": [
+        "S3-260010",
+        "S3-260008",
+        "S3-260007",
+        "S3-260006",
+        "S3-260004",
+        "S3-260001",
+        "S3-260003",
+        "S3-260002",
+        "S3-260005",
+        "S3-260009"
+      ],
+      "title": "All Contributions",
+      "total_contributions": 10
+    },
+    {
+      "columns": [
+        "TDoc",
+        "Agenda item",
+        "Spec",
+        "Title",
+        "Source",
+        "Type",
+        "Agenda item description",
+        "Release",
+        "Current Version",
+        "Related WIs",
+        "TDoc Status"
+      ],
+      "filter_params": null,
+      "generated_at": "2026-12-22T23:45:09+02:00",
+      "group_by": "Release",
+      "markdown": "# All Contributions - TSGS3_901_Synthetic\n\nGenerated on: 2026-12-22 23:45:09\nData source: 3GPP FTP Server (ftp.3gpp.org)\nFilter: None\n\nTotal contributions: 10\n\n## Release: Rel-17\n\n| TDoc | Agenda item | Spec | Title | Source | Type | Agenda item description | Release | Current Version | Related WIs | TDoc Status | Comment | Status |\n|------|------|------|------|------|------|------|------|------|------|------|------|------|\n| [S3-260005](https://ftp.3gpp.org/tsg_sa/WG3_Security/TSGS3_901_Synthetic/Docs/S3-260005.zip) |  7.2  |  | No spec marker in this title |  | report | Machine Learning | Rel-17 | 1 | WI-ML | withdrawn |  |  |\n\n## Release: Rel-18\n\n| TDoc | Agenda item | Spec | Title | Source | Type | Agenda item description | Release | Current Version | Related WIs | TDoc Status | Comment | Status |\n|------|------|------|------|------|------|------|------|------|------|------|------|------|\n| [S3-260001](https://ftp.3gpp.org/tsg_sa/WG3_Security/TSGS3_901_Synthetic/Docs/S3-260001.zip) | 6.1 |  33.501 | Post Quantum Security 33.501 | Firma Alpha | CR | Security Assurance | Rel-18 | 1 | WI-QUANTUM | Agreed |  |  |\n| [S3-260003](https://ftp.3gpp.org/tsg_sa/WG3_Security/TSGS3_901_Synthetic/Docs/S3-260003.zip) | 6.1 | 33.501 | Cloud isolation notes 24.501 | Gamma Labs | CR | Cloud Security | Rel-18 | 1 | WI-CLOUD | Agreed |  |  |\n| [S3-260006](https://ftp.3gpp.org/tsg_sa/WG3_Security/TSGS3_901_Synthetic/Docs/S3-260006.zip) | 7.2 |  24.501 | Runs 24.501 smoothly | Beta Systems | CR | Machine Learning | Rel-18 | 3 | WI-ML, WI-CLOUD | Agreed |  |  |\n| [S3-260009](https://ftp.3gpp.org/tsg_sa/WG3_Security/TSGS3_901_Synthetic/Docs/S3-260009.zip) |  | 33.501 | Quoted, comma title and more | Delta Telecom, Firma Alpha | LS | Multi word quoted topic | Rel-18 | 2 | WI-QUANTUM | Agreed |  |  |\n\n## Release: Rel-19\n\n| TDoc | Agenda item | Spec | Title | Source | Type | Agenda item description | Release | Current Version | Related WIs | TDoc Status | Comment | Status |\n|------|------|------|------|------|------|------|------|------|------|------|------|------|\n| [S3-260002](https://ftp.3gpp.org/tsg_sa/WG3_Security/TSGS3_901_Synthetic/Docs/S3-260002.zip) | 6.1 | TS 33.328 | Firma Baseline TS 33.328 review | Beta Systems, Firma Alpha | LS | Security Assurance | Rel-19 | 2 | WI-QUANTUM, WI-CLOUD | Revised |  |  |\n| [S3-260004](https://ftp.3gpp.org/tsg_sa/WG3_Security/TSGS3_901_Synthetic/Docs/S3-260004.zip) | 7.2 | 33.999 | Draft without spec marker | Delta Telecom | discussion | Network Slicing & Isolation | Rel-19 |  |  | Noted |  |  |\n\n## Release: Rel-20\n\n| TDoc | Agenda item | Spec | Title | Source | Type | Agenda item description | Release | Current Version | Related WIs | TDoc Status | Comment | Status |\n|------|------|------|------|------|------|------|------|------|------|------|------|------|\n| [S3-260007](https://ftp.3gpp.org/tsg_sa/WG3_Security/TSGS3_901_Synthetic/Docs/S3-260007.zip) | 8.1 | 33.128 | R&D security \\| pipe case | Gamma Labs, Beta Systems | CR | Security Assurance \\| roadmap | Rel-20 | 1 | WI-CLOUD | Revised |  |  |\n| [S3-260010](https://ftp.3gpp.org/tsg_sa/WG3_Security/TSGS3_901_Synthetic/Docs/S3-260010.zip) | 9.1 | 33.999 | Case Mixed TITLE | Firma Alpha | CR | Post Quantum | Rel-20 | 1 | WI-QUANTUM | Noted |  |  |\n\n## Release: (blank)\n\n| TDoc | Agenda item | Spec | Title | Source | Type | Agenda item description | Release | Current Version | Related WIs | TDoc Status | Comment | Status |\n|------|------|------|------|------|------|------|------|------|------|------|------|------|\n| [S3-260008](https://ftp.3gpp.org/tsg_sa/WG3_Security/TSGS3_901_Synthetic/Docs/S3-260008.zip) | 8.1 | 24.501 | Empty optional values |  |  |  |  |  |  |  |  |  |\n",
+      "meeting": "TSGS3_901_Synthetic",
+      "name": "grouped_by_release",
+      "tdocs": [
+        "S3-260005",
+        "S3-260001",
+        "S3-260003",
+        "S3-260002",
+        "S3-260006",
+        "S3-260004",
+        "S3-260008",
+        "S3-260007",
+        "S3-260010",
+        "S3-260009"
+      ],
+      "title": "All Contributions",
+      "total_contributions": 10
+    }
+  ],
+  "input_fixture": "fixtures/sa3/indexes/meeting_index_TSGS3_901_Synthetic.xlsx",
+  "my_company": "Firma Alpha",
+  "provenance": "Contribution-table replay over the synthetic index fixture with fixed injected timestamp 2026-12-22T23:45:09+02:00 and fictional company Firma Alpha.",
+  "schema_version": 1,
+  "synthetic": true
+}
