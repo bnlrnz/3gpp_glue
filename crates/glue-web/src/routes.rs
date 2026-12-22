@@ -1721,6 +1721,36 @@ fn hub_routes() -> Router<AppState> {
             "/meetings/sessions/{id_or_slug}/export",
             post(crate::hub_mirko::meetings_export),
         )
+        .route("/mail", get(crate::hub_mail::mail_page))
+        .route("/mail/sources", post(crate::hub_mail::mail_add_source))
+        .route(
+            "/mail/sources/{name}/edit",
+            post(crate::hub_mail::mail_edit_source),
+        )
+        .route(
+            "/mail/sources/{name}/toggle",
+            post(crate::hub_mail::mail_toggle_source),
+        )
+        .route(
+            "/mail/sources/{name}/delete",
+            post(crate::hub_mail::mail_delete_source),
+        )
+        .route("/mail/reload", post(crate::hub_mail::mail_reload))
+        .route("/mail/scan", post(crate::hub_mail::mail_scan))
+        .route(
+            "/mail/verify-storage",
+            post(crate::hub_mail::mail_verify_storage),
+        )
+        .route("/mail/prune", post(crate::hub_mail::mail_prune))
+        .route(
+            "/mail/prune/orphans",
+            post(crate::hub_mail::mail_prune_orphans),
+        )
+        .route(
+            "/mail/worker/start",
+            post(crate::hub_mail::mail_worker_start),
+        )
+        .route("/mail/worker/stop", post(crate::hub_mail::mail_worker_stop))
         .route(
             "/api/v1/meetings/status",
             get(crate::hub_mirko::api_meetings_status),
@@ -1783,6 +1813,51 @@ fn hub_routes() -> Router<AppState> {
         .route(
             "/api/v1/meetings/sessions/{id_or_slug}/export",
             post(crate::hub_mirko::api_meetings_export),
+        )
+        .route("/api/v1/mail/health", get(crate::hub_mail::api_mail_health))
+        .route(
+            "/api/v1/mail/sources",
+            get(crate::hub_mail::api_mail_list_sources).post(crate::hub_mail::api_mail_add_source),
+        )
+        .route(
+            "/api/v1/mail/sources/{name}",
+            get(crate::hub_mail::api_mail_get_source)
+                .patch(crate::hub_mail::api_mail_update_source)
+                .delete(crate::hub_mail::api_mail_delete_source),
+        )
+        .route(
+            "/api/v1/mail/sources/{name}/files",
+            get(crate::hub_mail::api_mail_source_files),
+        )
+        .route(
+            "/api/v1/mail/reload",
+            post(crate::hub_mail::api_mail_reload),
+        )
+        .route("/api/v1/mail/scan", post(crate::hub_mail::api_mail_scan))
+        .route(
+            "/api/v1/mail/messages",
+            get(crate::hub_mail::api_mail_list_messages),
+        )
+        .route(
+            "/api/v1/mail/messages/{seq}",
+            get(crate::hub_mail::api_mail_get_message),
+        )
+        .route(
+            "/api/v1/mail/verify-storage",
+            post(crate::hub_mail::api_mail_verify_storage),
+        )
+        .route("/api/v1/mail/prune", post(crate::hub_mail::api_mail_prune))
+        .route(
+            "/api/v1/mail/prune/orphans",
+            post(crate::hub_mail::api_mail_prune_orphans),
+        )
+        .route(
+            "/api/v1/mail/worker/start",
+            post(crate::hub_mail::api_mail_worker_start),
+        )
+        .route(
+            "/api/v1/mail/worker/stop",
+            post(crate::hub_mail::api_mail_worker_stop),
         )
         .route("/api/v1/events", get(hub_events_feed))
         .route("/api/v1/events/stream", get(hub_events_stream))
