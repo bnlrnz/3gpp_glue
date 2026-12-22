@@ -4,11 +4,15 @@
 pub mod ais;
 pub mod compare;
 pub mod db;
+pub mod doc_convert;
+pub mod docx;
 pub mod edition;
 pub mod export;
 pub mod helpers;
+pub mod ir;
 pub mod matrix;
 pub mod model;
+pub mod pdf;
 pub mod render;
 pub mod search;
 pub mod status;
@@ -41,3 +45,17 @@ pub use status::{
     StatusSnapshot,
 };
 pub use updates::{read_update_log, update_log_lines, DEFAULT_UPDATE_LOG_LINES};
+
+pub use doc_convert::{
+    convert_doc_to_docx, find_executable_in_path, soffice_docx_args, validate_legacy_doc_path,
+    DocConvertError, DocxConverter, SofficeDocxConverter, MAX_CONVERTER_OUTPUT_BYTES,
+};
+pub use docx::{parse_docx, parse_docx_file, parse_docx_with_limits, DocxLimits};
+pub use ir::{
+    ais_field_from_tokens, classify_token_marks, collapse_ws, extract_heading_number,
+    extract_verzeichnisse_versions, finalize_ir, is_preamble_label, plain_runs, split_label_value,
+    AisFieldText, AisMarkedSpan, DocumentIr, DocumentMetadata, ExtractedField, IrBlock, IrError,
+    IrRange, IrResult, IrSpan, IrTableCell, IrTableRow, PositionedLine, PositionedToken,
+    RulingLine, RulingMark, VerzeichnisseRow, IR_SCHEMA_VERSION, KNOWN_FIELD_LABELS,
+};
+pub use pdf::{parse_pdf, parse_pdf_file, parse_pdf_with_limits, PdfLimits};

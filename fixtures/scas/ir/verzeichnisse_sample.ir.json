@@ -1,0 +1,299 @@
+{
+  "schema_version": 1,
+  "metadata": {
+    "title": null,
+    "section_count": 2,
+    "page_count": 1
+  },
+  "blocks": [
+    {
+      "type": "paragraph",
+      "text": "TS 33.999 99.9.9",
+      "style": null,
+      "label": null,
+      "value": null,
+      "runs": [
+        {
+          "text": "TS 33.999 99.9.9",
+          "bold": false,
+          "italic": false,
+          "underline": false,
+          "strike": false,
+          "style": null
+        }
+      ],
+      "range": {
+        "start": 0,
+        "end": 16,
+        "page": 1
+      }
+    },
+    {
+      "type": "heading",
+      "level": 4,
+      "text": "3.1.2.5.5 Technische Spezifikationen",
+      "number": "3.1.2.5.5",
+      "range": {
+        "start": 17,
+        "end": 53,
+        "page": 1
+      }
+    },
+    {
+      "type": "paragraph",
+      "text": "TS 33.117 20.1.0",
+      "style": null,
+      "label": null,
+      "value": null,
+      "runs": [
+        {
+          "text": "TS 33.117 20.1.0",
+          "bold": false,
+          "italic": false,
+          "underline": false,
+          "strike": false,
+          "style": null
+        }
+      ],
+      "range": {
+        "start": 54,
+        "end": 70,
+        "page": 1
+      }
+    },
+    {
+      "type": "paragraph",
+      "text": "TS 33.501 20.3.0",
+      "style": null,
+      "label": null,
+      "value": null,
+      "runs": [
+        {
+          "text": "TS 33.501 20.3.0",
+          "bold": false,
+          "italic": false,
+          "underline": false,
+          "strike": false,
+          "style": null
+        }
+      ],
+      "range": {
+        "start": 71,
+        "end": 87,
+        "page": 1
+      }
+    },
+    {
+      "type": "paragraph",
+      "text": "NFV-SEC 028 5.1.1",
+      "style": null,
+      "label": null,
+      "value": null,
+      "runs": [
+        {
+          "text": "NFV-SEC 028 5.1.1",
+          "bold": false,
+          "italic": false,
+          "underline": false,
+          "strike": false,
+          "style": null
+        }
+      ],
+      "range": {
+        "start": 88,
+        "end": 105,
+        "page": 1
+      }
+    },
+    {
+      "type": "paragraph",
+      "text": "TR 33.926 19.0.0",
+      "style": null,
+      "label": null,
+      "value": null,
+      "runs": [
+        {
+          "text": "TR 33.926 19.0.0",
+          "bold": false,
+          "italic": false,
+          "underline": false,
+          "strike": false,
+          "style": null
+        }
+      ],
+      "range": {
+        "start": 106,
+        "end": 122,
+        "page": 1
+      }
+    },
+    {
+      "type": "heading",
+      "level": 4,
+      "text": "3.1.3 Verzeichnis",
+      "number": "3.1.3",
+      "range": {
+        "start": 123,
+        "end": 140,
+        "page": 1
+      }
+    },
+    {
+      "type": "paragraph",
+      "text": "TS 33.888 88.8.8",
+      "style": null,
+      "label": null,
+      "value": null,
+      "runs": [
+        {
+          "text": "TS 33.888 88.8.8",
+          "bold": false,
+          "italic": false,
+          "underline": false,
+          "strike": false,
+          "style": null
+        }
+      ],
+      "range": {
+        "start": 141,
+        "end": 157,
+        "page": 1
+      }
+    }
+  ],
+  "tokens": [
+    {
+      "text": "TS 33.999 99.9.9",
+      "x": 72.0,
+      "y": 787.8,
+      "width": 88.0,
+      "height": 11.0,
+      "page": 1,
+      "font": "Times-Roman",
+      "font_size": 11.0,
+      "mark": null
+    },
+    {
+      "text": "3.1.2.5.5 Technische Spezifikationen",
+      "x": 72.0,
+      "y": 757.6,
+      "width": 216.0,
+      "height": 12.0,
+      "page": 1,
+      "font": "Helvetica",
+      "font_size": 12.0,
+      "mark": null
+    },
+    {
+      "text": "TS 33.117",
+      "x": 72.0,
+      "y": 717.8,
+      "width": 49.5,
+      "height": 11.0,
+      "page": 1,
+      "font": "Times-Roman",
+      "font_size": 11.0,
+      "mark": null
+    },
+    {
+      "text": "20.1.0",
+      "x": 260.0,
+      "y": 717.8,
+      "width": 33.0,
+      "height": 11.0,
+      "page": 1,
+      "font": "Times-Roman",
+      "font_size": 11.0,
+      "mark": null
+    },
+    {
+      "text": "TS 33.501",
+      "x": 72.0,
+      "y": 697.8,
+      "width": 49.5,
+      "height": 11.0,
+      "page": 1,
+      "font": "Times-Roman",
+      "font_size": 11.0,
+      "mark": null
+    },
+    {
+      "text": "20.3.0",
+      "x": 260.0,
+      "y": 697.8,
+      "width": 33.0,
+      "height": 11.0,
+      "page": 1,
+      "font": "Times-Roman",
+      "font_size": 11.0,
+      "mark": null
+    },
+    {
+      "text": "NFV-SEC 028",
+      "x": 72.0,
+      "y": 677.8,
+      "width": 60.5,
+      "height": 11.0,
+      "page": 1,
+      "font": "Times-Roman",
+      "font_size": 11.0,
+      "mark": null
+    },
+    {
+      "text": "5.1.1",
+      "x": 260.0,
+      "y": 677.8,
+      "width": 27.5,
+      "height": 11.0,
+      "page": 1,
+      "font": "Times-Roman",
+      "font_size": 11.0,
+      "mark": null
+    },
+    {
+      "text": "TR 33.926",
+      "x": 72.0,
+      "y": 657.8,
+      "width": 49.5,
+      "height": 11.0,
+      "page": 1,
+      "font": "Times-Roman",
+      "font_size": 11.0,
+      "mark": null
+    },
+    {
+      "text": "19.0.0",
+      "x": 260.0,
+      "y": 657.8,
+      "width": 33.0,
+      "height": 11.0,
+      "page": 1,
+      "font": "Times-Roman",
+      "font_size": 11.0,
+      "mark": null
+    },
+    {
+      "text": "3.1.3 Verzeichnis",
+      "x": 72.0,
+      "y": 557.6,
+      "width": 102.0,
+      "height": 12.0,
+      "page": 1,
+      "font": "Helvetica",
+      "font_size": 12.0,
+      "mark": null
+    },
+    {
+      "text": "TS 33.888 88.8.8",
+      "x": 72.0,
+      "y": 527.8,
+      "width": 88.0,
+      "height": 11.0,
+      "page": 1,
+      "font": "Times-Roman",
+      "font_size": 11.0,
+      "mark": null
+    }
+  ],
+  "rulings": []
+}

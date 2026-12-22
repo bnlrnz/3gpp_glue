@@ -1,0 +1,308 @@
+{
+  "schema_version": 1,
+  "metadata": {
+    "title": "Synthetic SCAS DOCX Sample",
+    "section_count": 2,
+    "page_count": 2
+  },
+  "blocks": [
+    {
+      "type": "heading",
+      "level": 1,
+      "text": "SCAS Synthetic DOCX Sample",
+      "number": null,
+      "range": {
+        "start": 0,
+        "end": 26,
+        "page": 1
+      }
+    },
+    {
+      "type": "heading",
+      "level": 1,
+      "text": "4.2.1 Integrity verification",
+      "number": "4.2.1",
+      "range": {
+        "start": 27,
+        "end": 55,
+        "page": 1
+      }
+    },
+    {
+      "type": "paragraph",
+      "text": "Requirement Name: Integrity verification",
+      "style": null,
+      "label": "Requirement Name",
+      "value": "Integrity verification",
+      "runs": [
+        {
+          "text": "Requirement Name: ",
+          "bold": false,
+          "italic": false,
+          "underline": false,
+          "strike": false,
+          "style": null
+        },
+        {
+          "text": "Integrity verification",
+          "bold": true,
+          "italic": false,
+          "underline": false,
+          "strike": false,
+          "style": null
+        }
+      ],
+      "range": {
+        "start": 56,
+        "end": 96,
+        "page": 1
+      }
+    },
+    {
+      "type": "paragraph",
+      "text": "Requirement Reference: TS 33.117 [1], clause 4.2",
+      "style": null,
+      "label": "Requirement Reference",
+      "value": "TS 33.117 [1], clause 4.2",
+      "runs": [
+        {
+          "text": "Requirement Reference: TS 33.117 [1], clause 4.2",
+          "bold": false,
+          "italic": false,
+          "underline": false,
+          "strike": false,
+          "style": null
+        }
+      ],
+      "range": {
+        "start": 97,
+        "end": 145,
+        "page": 1
+      }
+    },
+    {
+      "type": "paragraph",
+      "text": "Test Name: TC_INTEGRITY",
+      "style": null,
+      "label": "Test Name",
+      "value": "TC_INTEGRITY",
+      "runs": [
+        {
+          "text": "Test Name: ",
+          "bold": false,
+          "italic": true,
+          "underline": false,
+          "strike": false,
+          "style": null
+        },
+        {
+          "text": "TC_INTEGRITY",
+          "bold": false,
+          "italic": false,
+          "underline": false,
+          "strike": false,
+          "style": null
+        }
+      ],
+      "range": {
+        "start": 146,
+        "end": 169,
+        "page": 1
+      }
+    },
+    {
+      "type": "paragraph",
+      "text": "Purpose: Verify the old and refined behavior.",
+      "style": "Normal",
+      "label": "Purpose",
+      "value": "Verify the old and refined behavior.",
+      "runs": [
+        {
+          "text": "Purpose: Verify the ",
+          "bold": false,
+          "italic": false,
+          "underline": false,
+          "strike": false,
+          "style": null
+        },
+        {
+          "text": "old",
+          "bold": false,
+          "italic": false,
+          "underline": false,
+          "strike": true,
+          "style": null
+        },
+        {
+          "text": " and ",
+          "bold": false,
+          "italic": false,
+          "underline": false,
+          "strike": false,
+          "style": null
+        },
+        {
+          "text": "refined",
+          "bold": false,
+          "italic": false,
+          "underline": true,
+          "strike": false,
+          "style": null
+        },
+        {
+          "text": " behavior.",
+          "bold": false,
+          "italic": false,
+          "underline": false,
+          "strike": false,
+          "style": null
+        }
+      ],
+      "range": {
+        "start": 170,
+        "end": 215,
+        "page": 1
+      }
+    },
+    {
+      "type": "paragraph",
+      "text": "Execution Steps: 1) Run the check.",
+      "style": null,
+      "label": "Execution Steps",
+      "value": "1) Run the check.",
+      "runs": [
+        {
+          "text": "Execution Steps: 1) Run the check.",
+          "bold": false,
+          "italic": false,
+          "underline": false,
+          "strike": false,
+          "style": null
+        }
+      ],
+      "range": {
+        "start": 216,
+        "end": 250,
+        "page": 1
+      }
+    },
+    {
+      "type": "page_break",
+      "page": 2
+    },
+    {
+      "type": "paragraph",
+      "text": "Expected Results: The check passes.",
+      "style": null,
+      "label": "Expected Results",
+      "value": "The check passes.",
+      "runs": [
+        {
+          "text": "Expected Results: The check passes.",
+          "bold": false,
+          "italic": false,
+          "underline": false,
+          "strike": false,
+          "style": null
+        }
+      ],
+      "range": {
+        "start": 251,
+        "end": 286,
+        "page": 2
+      }
+    },
+    {
+      "type": "table",
+      "rows": [
+        {
+          "cells": [
+            {
+              "text": "Section",
+              "label": null,
+              "value": null,
+              "row": 0,
+              "col": 0
+            },
+            {
+              "text": "Test Case",
+              "label": null,
+              "value": null,
+              "row": 0,
+              "col": 1
+            },
+            {
+              "text": "Purpose",
+              "label": null,
+              "value": null,
+              "row": 0,
+              "col": 2
+            }
+          ]
+        },
+        {
+          "cells": [
+            {
+              "text": "4.2.1",
+              "label": null,
+              "value": null,
+              "row": 1,
+              "col": 0
+            },
+            {
+              "text": "TC_INTEGRITY",
+              "label": null,
+              "value": null,
+              "row": 1,
+              "col": 1
+            },
+            {
+              "text": "Purpose: Verify integrity",
+              "label": "Purpose",
+              "value": "Verify integrity",
+              "row": 1,
+              "col": 2
+            }
+          ]
+        }
+      ],
+      "range": {
+        "start": 287,
+        "end": 365,
+        "page": 2
+      }
+    },
+    {
+      "type": "paragraph",
+      "text": "Expected format of evidence: Screenshot",
+      "style": null,
+      "label": "Expected format of evidence",
+      "value": "Screenshot",
+      "runs": [
+        {
+          "text": "Expected format of evidence: ",
+          "bold": false,
+          "italic": false,
+          "underline": false,
+          "strike": false,
+          "style": null
+        },
+        {
+          "text": "Screenshot",
+          "bold": true,
+          "italic": true,
+          "underline": false,
+          "strike": false,
+          "style": null
+        }
+      ],
+      "range": {
+        "start": 366,
+        "end": 405,
+        "page": 2
+      }
+    }
+  ],
+  "tokens": [],
+  "rulings": []
+}

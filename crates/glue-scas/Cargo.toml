@@ -10,12 +10,17 @@ workspace = true
 [dependencies]
 chrono = { workspace = true }
 glue-core = { workspace = true }
+lopdf = { workspace = true }
 pulldown-cmark = { workspace = true }
+quick-xml = { workspace = true }
 regex = { workspace = true }
 rusqlite = { workspace = true }
+rustix = { workspace = true }
 serde = { workspace = true }
+tempfile = { workspace = true }
 thiserror = { workspace = true }
+url = { workspace = true }
+zip = { workspace = true }
 
 [dev-dependencies]
 serde_json = { workspace = true }
-tempfile = { workspace = true }

@@ -1,0 +1,508 @@
+{
+  "schema_version": 1,
+  "metadata": {
+    "title": null,
+    "section_count": 5,
+    "page_count": 1
+  },
+  "blocks": [
+    {
+      "type": "heading",
+      "level": 1,
+      "text": "4 Catalogue of security requirements",
+      "number": "4",
+      "range": {
+        "start": 0,
+        "end": 36,
+        "page": 1
+      }
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "4.1 Introduction",
+      "number": "4.1",
+      "range": {
+        "start": 37,
+        "end": 53,
+        "page": 1
+      }
+    },
+    {
+      "type": "heading",
+      "level": 3,
+      "text": "4.2.2 Security functional requirements",
+      "number": "4.2.2",
+      "range": {
+        "start": 54,
+        "end": 92,
+        "page": 1
+      }
+    },
+    {
+      "type": "heading",
+      "level": 4,
+      "text": "4.2.2.1 Verification of image integrity",
+      "number": "4.2.2.1",
+      "range": {
+        "start": 93,
+        "end": 132,
+        "page": 1
+      }
+    },
+    {
+      "type": "paragraph",
+      "text": "Requirement Name: Verification of VM software image integrity and authenticity",
+      "style": null,
+      "label": "Requirement Name",
+      "value": "Verification of VM software image integrity and authenticity",
+      "runs": [
+        {
+          "text": "Requirement Name: Verification of VM software image integrity and authenticity",
+          "bold": false,
+          "italic": false,
+          "underline": false,
+          "strike": false,
+          "style": null
+        }
+      ],
+      "range": {
+        "start": 133,
+        "end": 211,
+        "page": 1
+      }
+    },
+    {
+      "type": "paragraph",
+      "text": "Requirement Reference: ETSI GS NFV-IFA 010 [2], clause 8.5",
+      "style": null,
+      "label": "Requirement Reference",
+      "value": "ETSI GS NFV-IFA 010 [2], clause 8.5",
+      "runs": [
+        {
+          "text": "Requirement Reference: ETSI GS NFV-IFA 010 [2], clause 8.5",
+          "bold": false,
+          "italic": false,
+          "underline": false,
+          "strike": false,
+          "style": null
+        }
+      ],
+      "range": {
+        "start": 212,
+        "end": 270,
+        "page": 1
+      }
+    },
+    {
+      "type": "paragraph",
+      "text": "Threat Reference: ETSI GS NFV-SEC 028 [1], clause B.3.4.1",
+      "style": null,
+      "label": "Threat Reference",
+      "value": "ETSI GS NFV-SEC 028 [1], clause B.3.4.1",
+      "runs": [
+        {
+          "text": "Threat Reference: ETSI GS NFV-SEC 028 [1], clause B.3.4.1",
+          "bold": false,
+          "italic": false,
+          "underline": false,
+          "strike": false,
+          "style": null
+        }
+      ],
+      "range": {
+        "start": 271,
+        "end": 328,
+        "page": 1
+      }
+    },
+    {
+      "type": "paragraph",
+      "text": "Test Name: TC_VERIFY_IMAGE",
+      "style": null,
+      "label": "Test Name",
+      "value": "TC_VERIFY_IMAGE",
+      "runs": [
+        {
+          "text": "Test Name: TC_VERIFY_IMAGE",
+          "bold": false,
+          "italic": false,
+          "underline": false,
+          "strike": false,
+          "style": null
+        }
+      ],
+      "range": {
+        "start": 329,
+        "end": 355,
+        "page": 1
+      }
+    },
+    {
+      "type": "paragraph",
+      "text": "Purpose: To test image verification.",
+      "style": null,
+      "label": "Purpose",
+      "value": "To test image verification.",
+      "runs": [
+        {
+          "text": "Purpose: To test image verification.",
+          "bold": false,
+          "italic": false,
+          "underline": false,
+          "strike": false,
+          "style": null
+        }
+      ],
+      "range": {
+        "start": 356,
+        "end": 392,
+        "page": 1
+      }
+    },
+    {
+      "type": "paragraph",
+      "text": "Execution Steps: 1) Execution of the verification tool.",
+      "style": null,
+      "label": "Execution Steps",
+      "value": "1) Execution of the verification tool.",
+      "runs": [
+        {
+          "text": "Execution Steps: 1) Execution of the verification tool.",
+          "bold": false,
+          "italic": false,
+          "underline": false,
+          "strike": false,
+          "style": null
+        }
+      ],
+      "range": {
+        "start": 393,
+        "end": 448,
+        "page": 1
+      }
+    },
+    {
+      "type": "paragraph",
+      "text": "Expected Results: The image is verified.",
+      "style": null,
+      "label": "Expected Results",
+      "value": "The image is verified.",
+      "runs": [
+        {
+          "text": "Expected Results: The image is verified.",
+          "bold": false,
+          "italic": false,
+          "underline": false,
+          "strike": false,
+          "style": null
+        }
+      ],
+      "range": {
+        "start": 449,
+        "end": 489,
+        "page": 1
+      }
+    },
+    {
+      "type": "paragraph",
+      "text": "Expected format of evidence: Screenshot.",
+      "style": null,
+      "label": "Expected format of evidence",
+      "value": "Screenshot.",
+      "runs": [
+        {
+          "text": "Expected format of evidence: Screenshot.",
+          "bold": false,
+          "italic": false,
+          "underline": false,
+          "strike": false,
+          "style": null
+        }
+      ],
+      "range": {
+        "start": 490,
+        "end": 530,
+        "page": 1
+      }
+    },
+    {
+      "type": "heading",
+      "level": 5,
+      "text": "Annex A (informative): Generic VIM class description",
+      "number": null,
+      "range": {
+        "start": 531,
+        "end": 583,
+        "page": 1
+      }
+    }
+  ],
+  "tokens": [
+    {
+      "text": "ETSI GS NFV-SEC 029 V5.3.1 (2025-08)",
+      "x": 72.0,
+      "y": 798.2,
+      "width": 162.0,
+      "height": 9.0,
+      "page": 1,
+      "font": "Helvetica-Bold",
+      "font_size": 9.0,
+      "mark": null
+    },
+    {
+      "text": "7",
+      "x": 72.0,
+      "y": 38.2,
+      "width": 4.5,
+      "height": 9.0,
+      "page": 1,
+      "font": "Helvetica-Bold",
+      "font_size": 9.0,
+      "mark": null
+    },
+    {
+      "text": "4",
+      "x": 72.0,
+      "y": 746.4,
+      "width": 9.0,
+      "height": 18.0,
+      "page": 1,
+      "font": "Helvetica",
+      "font_size": 18.0,
+      "mark": null
+    },
+    {
+      "text": "Catalogue of security requirements",
+      "x": 72.0,
+      "y": 726.4,
+      "width": 306.0,
+      "height": 18.0,
+      "page": 1,
+      "font": "Helvetica",
+      "font_size": 18.0,
+      "mark": null
+    },
+    {
+      "text": "4.1 Introduction",
+      "x": 72.0,
+      "y": 696.8,
+      "width": 128.0,
+      "height": 16.0,
+      "page": 1,
+      "font": "Helvetica",
+      "font_size": 16.0,
+      "mark": null
+    },
+    {
+      "text": "4.2.2 Security functional requirements",
+      "x": 72.0,
+      "y": 667.2,
+      "width": 266.0,
+      "height": 14.0,
+      "page": 1,
+      "font": "Helvetica",
+      "font_size": 14.0,
+      "mark": null
+    },
+    {
+      "text": "4.2.2.1 Verification of image integrity",
+      "x": 72.0,
+      "y": 637.6,
+      "width": 234.0,
+      "height": 12.0,
+      "page": 1,
+      "font": "Helvetica",
+      "font_size": 12.0,
+      "mark": null
+    },
+    {
+      "text": "Requirement Name: Verification of VM software image",
+      "x": 72.0,
+      "y": 608.0,
+      "width": 255.0,
+      "height": 10.0,
+      "page": 1,
+      "font": "Times-Roman",
+      "font_size": 10.0,
+      "mark": null
+    },
+    {
+      "text": "integrity and authenticity",
+      "x": 72.0,
+      "y": 588.0,
+      "width": 130.0,
+      "height": 10.0,
+      "page": 1,
+      "font": "Times-Roman",
+      "font_size": 10.0,
+      "mark": null
+    },
+    {
+      "text": "Requirement Reference: ETSI GS NFV-IFA 010 [2], clause 8.5",
+      "x": 72.0,
+      "y": 568.0,
+      "width": 290.0,
+      "height": 10.0,
+      "page": 1,
+      "font": "Times-Roman",
+      "font_size": 10.0,
+      "mark": null
+    },
+    {
+      "text": "Threat Reference: ETSI GS NFV-SEC 028 [1], clause B.3.4.1",
+      "x": 72.0,
+      "y": 548.0,
+      "width": 285.0,
+      "height": 10.0,
+      "page": 1,
+      "font": "Times-Roman",
+      "font_size": 10.0,
+      "mark": null
+    },
+    {
+      "text": "Test case:",
+      "x": 72.0,
+      "y": 528.0,
+      "width": 50.0,
+      "height": 10.0,
+      "page": 1,
+      "font": "Times-Roman",
+      "font_size": 10.0,
+      "mark": null
+    },
+    {
+      "text": "Test Name:",
+      "x": 72.0,
+      "y": 508.0,
+      "width": 50.0,
+      "height": 10.0,
+      "page": 1,
+      "font": "Times-Roman",
+      "font_size": 10.0,
+      "mark": null
+    },
+    {
+      "text": "TC_VERIFY_IMAGE",
+      "x": 72.0,
+      "y": 488.0,
+      "width": 75.0,
+      "height": 10.0,
+      "page": 1,
+      "font": "Times-Roman",
+      "font_size": 10.0,
+      "mark": null
+    },
+    {
+      "text": "Purpose:",
+      "x": 72.0,
+      "y": 468.0,
+      "width": 40.0,
+      "height": 10.0,
+      "page": 1,
+      "font": "Times-Roman",
+      "font_size": 10.0,
+      "mark": null
+    },
+    {
+      "text": "To test image verification.",
+      "x": 72.0,
+      "y": 448.0,
+      "width": 135.0,
+      "height": 10.0,
+      "page": 1,
+      "font": "Times-Roman",
+      "font_size": 10.0,
+      "mark": null
+    },
+    {
+      "text": "Procedure and execution steps:",
+      "x": 72.0,
+      "y": 428.0,
+      "width": 150.0,
+      "height": 10.0,
+      "page": 1,
+      "font": "Times-Roman",
+      "font_size": 10.0,
+      "mark": null
+    },
+    {
+      "text": "Execution Steps:",
+      "x": 72.0,
+      "y": 408.0,
+      "width": 80.0,
+      "height": 10.0,
+      "page": 1,
+      "font": "Times-Roman",
+      "font_size": 10.0,
+      "mark": null
+    },
+    {
+      "text": "1) Execution of the verification tool.",
+      "x": 72.0,
+      "y": 388.0,
+      "width": 190.0,
+      "height": 10.0,
+      "page": 1,
+      "font": "Times-Roman",
+      "font_size": 10.0,
+      "mark": null
+    },
+    {
+      "text": "Expected Results:",
+      "x": 72.0,
+      "y": 368.0,
+      "width": 85.0,
+      "height": 10.0,
+      "page": 1,
+      "font": "Times-Roman",
+      "font_size": 10.0,
+      "mark": null
+    },
+    {
+      "text": "The image is verified.",
+      "x": 72.0,
+      "y": 348.0,
+      "width": 110.0,
+      "height": 10.0,
+      "page": 1,
+      "font": "Times-Roman",
+      "font_size": 10.0,
+      "mark": null
+    },
+    {
+      "text": "Expected format of evidence:",
+      "x": 72.0,
+      "y": 328.0,
+      "width": 140.0,
+      "height": 10.0,
+      "page": 1,
+      "font": "Times-Roman",
+      "font_size": 10.0,
+      "mark": null
+    },
+    {
+      "text": "Screenshot.",
+      "x": 72.0,
+      "y": 308.0,
+      "width": 55.0,
+      "height": 10.0,
+      "page": 1,
+      "font": "Times-Roman",
+      "font_size": 10.0,
+      "mark": null
+    },
+    {
+      "text": "Annex A (informative): Generic VIM class description",
+      "x": 72.0,
+      "y": 246.8,
+      "width": 416.0,
+      "height": 16.0,
+      "page": 1,
+      "font": "Helvetica",
+      "font_size": 16.0,
+      "mark": null
+    }
+  ],
+  "rulings": []
+}
