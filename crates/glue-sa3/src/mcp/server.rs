@@ -59,8 +59,8 @@ pub trait McpToolBackend: Send + Sync {
 
 /// Backend with no tools (`tools/list` returns `[]`, every call is unknown).
 ///
-/// Used by S5-14 `glue mcp` until S5-15 registers the real `meetings`,
-/// `table`, `search` and `fetch` tools.
+/// Kept as a neutral empty backend for tests and callers that do not need the
+/// SA3 tools; `glue mcp` uses [`crate::mcp::Sa3ToolBackend`].
 #[derive(Debug, Clone, Copy, Default)]
 pub struct EmptyToolBackend;
 

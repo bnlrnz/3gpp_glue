@@ -5,10 +5,9 @@
 //! (`127.0.0.1:<port>` or `[::1]:<port>`) and serves `POST /mcp` (with `POST /`
 //! as an alias) and `GET /health`. No default TCP listener is bound.
 //!
-//! Tool implementations live behind `glue_sa3::mcp::McpToolBackend`; S5-14
-//! wires an empty registry so `tools/list` returns `[]` and `tools/call`
-//! returns `-32602` until S5-15 registers `meetings`, `table`, `search` and
-//! `fetch`.
+//! Tool implementations come from `glue_sa3::mcp::Sa3ToolBackend`, which
+//! registers the real `meetings`, `table`, `search` and `fetch` tools over the
+//! SA3 runtime typed operations.
 
 use std::io::{self, BufRead, Write};
 use std::net::{IpAddr, Ipv4Addr, Ipv6Addr, SocketAddr};
@@ -22,10 +21,7 @@ use axum::routing::{get, post};
 use axum::Router;
 use glue_core::config::{Config, Role};
 use glue_core::GlueError;
-use glue_sa3::mcp::{
-    parse_error_response, McpServer, McpToolBackend, McpToolError, ToolCallResult, ToolDefinition,
-    ToolRegistry,
-};
+use glue_sa3::mcp::{parse_error_response, McpServer, Sa3ToolBackend};
 use glue_sa3::runtime::Sa3Runtime;
 use serde_json::Value;
 
@@ -148,41 +144,6 @@ pub(crate) fn parse_mcp_args(args: impl IntoIterator<Item = String>) -> Result<M
 }
 
 // --------------------------------------------------------------------------
-// tool backend seam
-// --------------------------------------------------------------------------
-
-/// S5-14 placeholder backend wired to the SA3 runtime.
-///
-/// The registry is intentionally empty until S5-15 registers the real
-/// `meetings`, `table`, `search` and `fetch` tools against `runtime` typed
-/// operations. The protocol core and transports do not change when those
-/// tools are added.
-struct Sa3McpBackend {
-    #[allow(dead_code)] // S5-15 tool handlers call the SA3 runtime typed operations.
-    runtime: Sa3Runtime,
-    tools: ToolRegistry,
-}
-
-impl Sa3McpBackend {
-    fn new(runtime: Sa3Runtime) -> Self {
-        Self {
-            runtime,
-            tools: ToolRegistry::new(),
-        }
-    }
-}
-
-impl McpToolBackend for Sa3McpBackend {
-    fn list_tools(&self) -> Vec<ToolDefinition> {
-        self.tools.list_tools()
-    }
-
-    fn call_tool(&self, name: &str, arguments: &Value) -> Result<ToolCallResult, McpToolError> {
-        self.tools.call_tool(name, arguments)
-    }
-}
-
-// --------------------------------------------------------------------------
 // execution
 // --------------------------------------------------------------------------
 
@@ -198,7 +159,7 @@ pub(crate) fn run_mcp(args: &[String]) -> Result<(), CliError> {
     }
     let runtime =
         Sa3Runtime::from_config(&config).map_err(|error| CliError::Runtime(error.to_string()))?;
-    let server = McpServer::new(Sa3McpBackend::new(runtime));
+    let server = McpServer::new(Sa3ToolBackend::new(runtime));
     match parsed.http {
         None => run_stdio(&server),
         Some(addr) => {

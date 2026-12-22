@@ -421,6 +421,7 @@ fn mcp_stdio_serves_json_rpc_and_keeps_stdout_clean() {
         json!({ "jsonrpc": "2.0", "id": 3, "method": "tools/list" }),
         json!({ "jsonrpc": "2.0", "id": 4, "method": "tools/call", "params": { "name": "search", "arguments": { "query": "x" } } }),
         json!({ "jsonrpc": "2.0", "id": 5, "method": "does/not/exist" }),
+        json!({ "jsonrpc": "2.0", "id": 6, "method": "tools/call", "params": { "name": "no-such-tool", "arguments": {} } }),
     ];
     for request in &requests {
         writeln!(stdin, "{request}").expect("write request");
@@ -446,10 +447,11 @@ fn mcp_stdio_serves_json_rpc_and_keeps_stdout_clean() {
         "stdio mode wrote stderr: {stderr_text:?}"
     );
 
-    // Five responses: ping, tools/list, tools/call error, unknown method,
-    // parse error. The notification and blank line produce no output.
+    // Six responses: ping, tools/list, tools/call tool result, unknown
+    // method, unknown tool and parse error. The notification and blank line
+    // produce no output.
     let lines: Vec<&str> = remaining.lines().collect();
-    assert_eq!(lines.len(), 5, "unexpected stdout lines: {lines:?}");
+    assert_eq!(lines.len(), 6, "unexpected stdout lines: {lines:?}");
     let parsed: Vec<Value> = lines
         .iter()
         .map(|line| {
@@ -464,16 +466,37 @@ fn mcp_stdio_serves_json_rpc_and_keeps_stdout_clean() {
     assert_eq!(parsed[0]["result"], json!({}));
 
     assert_eq!(parsed[1]["id"], 3);
-    assert_eq!(parsed[1]["result"], json!({ "tools": [] }));
+    let tool_names: Vec<&str> = parsed[1]["result"]["tools"]
+        .as_array()
+        .expect("tools array")
+        .iter()
+        .map(|tool| tool["name"].as_str().expect("tool name"))
+        .collect();
+    assert_eq!(tool_names, vec!["meetings", "table", "search", "fetch"]);
 
+    // Real `search` with no selected meeting returns a tool-level error.
     assert_eq!(parsed[2]["id"], 4);
-    assert_eq!(parsed[2]["error"]["code"], -32602);
+    assert!(parsed[2].get("error").is_none());
+    assert_eq!(parsed[2]["result"]["isError"], true);
+    let search_error: Value = serde_json::from_str(
+        parsed[2]["result"]["content"][0]["text"]
+            .as_str()
+            .expect("text"),
+    )
+    .expect("search error JSON");
+    assert!(search_error["error"]
+        .as_str()
+        .expect("error")
+        .contains("no meeting is selected"));
 
     assert_eq!(parsed[3]["id"], 5);
     assert_eq!(parsed[3]["error"]["code"], -32601);
 
-    assert_eq!(parsed[4]["id"], Value::Null);
-    assert_eq!(parsed[4]["error"]["code"], -32700);
+    assert_eq!(parsed[4]["id"], 6);
+    assert_eq!(parsed[4]["error"]["code"], -32602);
+
+    assert_eq!(parsed[5]["id"], Value::Null);
+    assert_eq!(parsed[5]["error"]["code"], -32700);
     assert!(!remaining.contains("listening"));
 }
 
@@ -575,7 +598,33 @@ fn mcp_http_serves_loopback_json_rpc_and_shuts_down_cleanly() {
         http_request(port, "POST", "/mcp", list.to_string().as_bytes()).expect("POST tools/list");
     assert_eq!(status, 200);
     let response: Value = serde_json::from_slice(&body).expect("tools/list JSON");
-    assert_eq!(response["result"], json!({ "tools": [] }));
+    let tool_names: Vec<&str> = response["result"]["tools"]
+        .as_array()
+        .expect("tools array")
+        .iter()
+        .map(|tool| tool["name"].as_str().expect("tool name"))
+        .collect();
+    assert_eq!(tool_names, vec!["meetings", "table", "search", "fetch"]);
+
+    // HTTP tool calls use the same real backend and return a tool-level error
+    // when no meeting is selected (no network access).
+    let search_call = json!({
+        "jsonrpc": "2.0",
+        "id": 10,
+        "method": "tools/call",
+        "params": { "name": "search", "arguments": { "query": "x" } }
+    });
+    let (status, body) = http_request(port, "POST", "/mcp", search_call.to_string().as_bytes())
+        .expect("POST tools/call search");
+    assert_eq!(status, 200);
+    let response: Value = serde_json::from_slice(&body).expect("tools/call JSON");
+    assert_eq!(response["id"], 10);
+    assert!(response.get("error").is_none());
+    assert_eq!(response["result"]["isError"], true);
+    assert!(response["result"]["content"][0]["text"]
+        .as_str()
+        .expect("text")
+        .contains("no meeting is selected"));
 
     let status = guard.terminate();
     assert!(status.success(), "HTTP mcp exited with {status}");
