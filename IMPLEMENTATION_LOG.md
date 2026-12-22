@@ -429,8 +429,8 @@ for their specific Phase 6 prerequisites.
 | S7-11 | Session process entry + runtime config generation | Phase 7 / S7-08, S6-27/29 | glue-cli meeting runner, supervisor config gen | I-SUPERVISOR, I-MIRKO | pending |
 | S7-12 | Per-session auth, path-scoped cookies, prefix links, reset invalidation | Phase 7 / S6-29/30/33, S7-01/04/08/11 | glue-web auth/cookies/state/templates | I-AUTH, I-GATEWAY | pending |
 | S7-13 | Supervisor public gateway router: dynamic slug lookup/404/SSE pass-through | Phase 7 / S7-05, S7-09, S7-03 | glue-web::supervisor routes/wiring | I-GATEWAY, I-AUTH | pending |
-| S7-14 | Central mail store schema/migrations + content-addressed blobs + accounting | Phase 7 / S7-03 | glue-meetings::mail::{schema,blobs,store} | G-MAIL, I-MAIL | assigned (worktree /tmp/opencode/wt-s7-14, branch task/S7-14) |
-| S7-15 | Named mail source store + legacy mail settings migration | Phase 7 / S7-14, S6-01/02 | glue-meetings::mail::{sources,migration} | G-MAIL, G-MIRKO, I-MAIL | pending |
+| S7-14 | Central mail store schema/migrations + content-addressed blobs + accounting | Phase 7 / S7-03 | glue-meetings::mail::{schema,blobs,store} | G-MAIL, I-MAIL | done (integrated b5e40fe; task commit 0449281; 11 mail store tests; fmt/test/clippy pass) |
+| S7-15 | Named mail source store + legacy mail settings migration | Phase 7 / S7-14, S6-01/02 | glue-meetings::mail::{sources,migration} | G-MAIL, G-MIRKO, I-MAIL | assigned (worktree /tmp/opencode/wt-s7-15, branch task/S7-15) |
 | S7-16 | Mailbox reader + durable per-file cursors (mbox/EML/Thunderbird) | Phase 7 / S6-18, S7-14 | glue-meetings::mail::source | G-MAIL, I-MAIL | pending |
 | S7-17 | Central ingestion: parse-once MIME/metadata/threading/all tags/occurrences/atomic cursors | Phase 7 / S7-14..16, S6-17 | glue-meetings::mail::ingest | G-MAIL, I-MAIL | pending |
 | S7-18 | Central mail service: scan worker, source reload, health/storage, explicit prune | Phase 7 / S7-17, S7-03 | glue-meetings::mail::service | I-MAIL, G-MAIL | pending |
@@ -1076,3 +1076,21 @@ production migration/cutover/archival work.
   multiple Set-Cookie preservation, client-disconnect upstream abort,
   400/413/502/503/504 generic errors; 10 fake-upstream tests; fmt/test/
   clippy pass. S7-07 assigned.
+- S7-07 (6424767, task commit 19515d4): `glue_meetings::supervisor::trash`
+  TrashStore over sessions/trash roots/registry: validation/containment/
+  symlink rejection, optional stop hook, atomic timestamped rename with
+  collision suffix/cross-device error/rollback on registry failure, registry
+  trash state/event; purge only trashed with exact slug confirmation,
+  bounded safe recursive deletion (symlinks unlinked not followed), missing
+  folder warning, folder-before-registry ordering, credential cascade/event,
+  central/sibling dirs untouched; 13 tests; fmt/test/clippy pass. S7-14
+  assigned in parallel with still-running S7-06.
+- S7-14 (b5e40fe, task commit 0449281): `glue_meetings::mail::{schema,blobs,store}`
+  central mail DB at mail_store_dir/mail.sqlite (embedded migration v1,
+  mail_sources/source_files/messages/message_tags/occurrences tables/indexes/
+  FK/checks, WAL/FK/read-only helpers), MailBlobStore over BlobStore
+  (raw/body dedup, verified reads/audit), CentralMailStore insert_message
+  with hash validation/blobs-before-DB/dedup/idempotent occurrences/all tags
+  first-flag validation, query helpers by tag/occurrence cursor/source/
+  message, source-file state, storage report/blob verification; 11 tests;
+  fmt/test/clippy pass. S7-15 assigned in parallel with still-running S7-06.
