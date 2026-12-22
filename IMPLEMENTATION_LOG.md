@@ -350,8 +350,8 @@ task}`, `glue-3gpp::{transport,workbook}`, `glue-web` auth/shell/SSE,
 | S6-15 | Policy-driven filename hint parser, revisions/versions/hints/context short forms | Phase 6 / S6-01, S6-05 | glue-meetings::ingest::filename | P, G-MIRKO | done (integrated 559d43c; task commit c47e739; 8 filename tests incl. corpus replay; fmt/test/clippy pass) |
 | S6-16 | Filename ingest: attach/provisional TDocs, ghost assertions, metadata, unfiled/discovery | Phase 6 / S6-03, S6-13, S6-15 | glue-meetings::ingest::filename_ingest | G-MIRKO | pending |
 | S6-17 | Mail subject/tag parser: all tags indexed, first-tag compatibility, agenda/TDoc/rev/hints | Phase 6 / S6-01, S6-05 | glue-meetings::ingest::mail_subject | P, G-MIRKO, G-MAIL | done (integrated f06d057; task commit 57cbb1f; 10 subject/corpus tests; fmt/test/clippy pass) |
-| S6-18 | Local mailbox reader mbox/EML/Thunderbird .sbd, .msf skip, incremental state, decoding | Phase 6 / S6-05 | glue-meetings::mail::source | G-MIRKO, G-MAIL | assigned (worktree /tmp/opencode/wt-s6-18, branch task/S6-18) |
-| S6-19 | Session mail consumer/ingest: blobs, threading, mentions, tag scoping/prune, FTS, provisional TDocs | Phase 6 / S6-03, S6-04, S6-17, S6-18 | glue-meetings::mail::ingest | G-MIRKO, G-MAIL | pending |
+| S6-18 | Local mailbox reader mbox/EML/Thunderbird .sbd, .msf skip, incremental state, decoding | Phase 6 / S6-05 | glue-meetings::mail::source | G-MIRKO, G-MAIL | done (integrated 990c1bd; task commit 35c64d9; 11 mailbox reader tests; fmt/test/clippy pass) |
+| S6-19 | Session mail consumer/ingest: blobs, threading, mentions, tag scoping/prune, FTS, provisional TDocs | Phase 6 / S6-03, S6-04, S6-17, S6-18 | glue-meetings::mail::ingest | G-MIRKO, G-MAIL | assigned (worktree /tmp/opencode/wt-s6-19, branch task/S6-19) |
 | S6-20 | Read models: TDoc list/detail, drafts, timeline, mail list/detail/FTS | Phase 6 / S6-03, S6-13, S6-16, S6-19 | glue-meetings::repository::tdocs | G-MIRKO, I-MIRKO | pending |
 | S6-21 | Lineage projection/read model: active/inactive/drafts/tracked, merge sources, edge emails | Phase 6 / S6-20 | glue-meetings::repository::lineage | G-MIRKO | pending |
 | S6-22 | Discovery, notifications, user-action log, sync-status read models | Phase 6 / S6-03, S6-08, S6-13, S6-16, S6-19 | glue-meetings::repository::collab | G-MIRKO, I-MIRKO | pending |
@@ -854,3 +854,13 @@ production migration/cutover/archival work.
   enrich/parse_agenda_with_lineage APIs merging inferred_open + lineage
   issues; 11 tests incl. fixture replay (9 edges/5 issues); fmt/test/clippy
   pass. S6-14 assigned in parallel with still-running S6-18.
+- S6-18 (990c1bd, task commit 35c64d9): `glue_meetings::mail::source`
+  local mailbox reader: mbox file/tree + Thunderbird `.sbd` recursion with
+  `.msf`/hidden skip, EML file/tree, pure-Rust RFC2047/Q-B/QP/base64/
+  charset/HTML-strip/multipart/address/date/Message-ID/References parsing
+  with bounded limits and malformed recovery, normalized Raw/ParsedMailMessage
+  boundary with raw hashes/attachments metadata, serde MailSourceState
+  cursors (mbox file identity/prefix hash/complete-message offset, partial
+  tail deferral, append/truncate/rotation reset; EML tree size/mtime/hash)
+  and scan APIs; 11 fixture/incremental/decoder tests; fmt/test/clippy pass.
+  S6-19 assigned in parallel with still-running S6-14.
