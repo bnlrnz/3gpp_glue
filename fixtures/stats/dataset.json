@@ -1,0 +1,106 @@
+{
+  "schema_version": 1,
+  "synthetic": true,
+  "provenance": "Hand-authored synthetic 3GPP Glue Stats corpus (P4-20b). All organisation, person, country, meeting and TDoc values are fictional placeholders; no real portal exports, workbooks, legacy caches, databases or private data are included.",
+  "sa3": {
+    "entries": [
+      {
+        "file": "TDoc_List_Meeting_SA3#109.xlsx",
+        "label": "SA3#109-Toulouse",
+        "date": "2022-11-14"
+      },
+      {
+        "file": "TDoc_List_Meeting_SA3#110.xlsx",
+        "label": "SA3#110-Athens",
+        "date": "2023-02-20"
+      },
+      {
+        "file": "TDoc_List_Meeting_SA3#111.xlsx",
+        "label": "SA3#111-Berlin",
+        "date": null
+      }
+    ],
+    "workbooks": [
+      {
+        "file": "TDoc_List_Meeting_SA3#109.xlsx",
+        "rows": [
+          ["BSI (DE)", "33.501", "CR", "approved", "SCAS_5G", "A", "Ben Lorenz", "Title 501"],
+          ["BSI (DE), Vivo", "33.501", "CR", "revised", "SCAS_5G", "A", "Joerg Andreas", "Title 501"],
+          ["BSI (DE), Nokia", "33.226", "CR", "agreed", "FS_SEC", "B", "Ben Lorenz", "Coop Nokia"],
+          ["Huawei", "33.501", "CR", "approved", "SCAS_5G", "A", "Other", "Huawei doc"],
+          ["BSI (DE), Nokia Shanghai Bell", "33.501", "CR", "merged", "SCAS_5G_Maint", "C", "Michael Doubrava", "Coop NSB"]
+        ]
+      },
+      {
+        "file": "TDoc_List_Meeting_SA3#110.xlsx",
+        "rows": [
+          ["BSI (DE)", "33.501", "CR", "approved", "SCAS_5G", "A", "Ben Lorenz", "Title 501"],
+          ["BSI (DE), vivo", "33.117", "CR", "agreed", "FS_SEC", "B", "Ben Lorenz", "Title 117"],
+          ["Huawei", "33.117", "CR", "approved", "SCAS_5G_Maint", "A", "Other", "Huawei doc"],
+          ["Nokia", "33.501", "CR", "approved", "SCAS_5G", "C", "Other", "Nokia doc"]
+        ]
+      },
+      {
+        "file": "TDoc_List_Meeting_SA3#111.xlsx",
+        "rows": [
+          ["BSI (DE)", "33.501", "CR", "approved", "SCAS_5G", "A", "Ben Lorenz", "Title 501"],
+          ["BSI (DE)", "33.226", "CR", "revised", "SCAS_5G", "A", "Lisanne Gebhardt", "Title 226"],
+          ["BSI (DE), Vivo", "33.226", "CR", "agreed", "FS_SEC", "B", "Joerg Andreas", "Title 226"],
+          ["Huawei", "33.501", "CR", "merged", "SCAS_5G", "B", "Other", "Huawei doc"]
+        ]
+      }
+    ]
+  },
+  "attendance_db": {
+    "meetings": [
+      {"meeting_id": 1, "group_code": "SA3", "start_date": "2024-01-15", "cancelled": 0, "weight": 1.0},
+      {"meeting_id": 2, "group_code": "SA3", "start_date": "2024-04-10", "cancelled": 0, "weight": 0.5},
+      {"meeting_id": 3, "group_code": "RAN2", "start_date": "2024-05-20", "cancelled": 1, "weight": 1.0},
+      {"meeting_id": 4, "group_code": "RAN2", "start_date": "2024-10-01", "cancelled": 0, "weight": 1.0},
+      {"meeting_id": 5, "group_code": "CT4", "start_date": "2025-02-01", "cancelled": 0, "weight": 1.0}
+    ],
+    "persons": [
+      {"person_id": 1, "display": "Person One"},
+      {"person_id": 2, "display": "Person Two"},
+      {"person_id": 3, "display": "Person Three"},
+      {"person_id": 4, "display": "Person Four"},
+      {"person_id": 5, "display": "Person Five"},
+      {"person_id": 6, "display": "Person Six"},
+      {"person_id": 7, "display": "Person Seven"}
+    ],
+    "orgs": [
+      {"org_id": 1, "canonical_name": "Alpha"},
+      {"org_id": 2, "canonical_name": "Beta"},
+      {"org_id": 3, "canonical_name": "Gamma"},
+      {"org_id": 4, "canonical_name": "Delta"}
+    ],
+    "ownership": [
+      {"org_id": 1, "version": 1, "registration_country": "SWEDEN", "owner_country": "SWEDEN"},
+      {"org_id": 2, "version": 1, "registration_country": "GERMANY", "owner_country": "FRANCE"},
+      {"org_id": 3, "version": 1, "registration_country": null, "owner_country": "TAIWAN"},
+      {"org_id": 4, "version": 1, "registration_country": "FRANCE", "owner_country": "SWEDEN"},
+      {"org_id": 1, "version": 2, "registration_country": "NORWAY", "owner_country": "SWEDEN"},
+      {"org_id": 2, "version": 2, "registration_country": "GERMANY", "owner_country": "FRANCE"},
+      {"org_id": 3, "version": 2, "registration_country": null, "owner_country": "TAIWAN"},
+      {"org_id": 4, "version": 2, "registration_country": "FRANCE", "owner_country": "SWEDEN"}
+    ],
+    "attendance": [
+      {"participant_id": 1, "person_id": 1, "meeting_id": 1, "org_id": 1, "role_class": "chair", "presence_type": 2, "presence_confirmed": 1, "registration_country": "SWEDEN", "legacy_owner_country": "SWEDEN"},
+      {"participant_id": 2, "person_id": 2, "meeting_id": 1, "org_id": 2, "role_class": "delegate", "presence_type": 2, "presence_confirmed": 1, "registration_country": "FRANCE", "legacy_owner_country": "GERMANY"},
+      {"participant_id": 3, "person_id": 3, "meeting_id": 1, "org_id": 3, "role_class": "delegate", "presence_type": 2, "presence_confirmed": 1, "registration_country": "TAIWAN", "legacy_owner_country": null},
+      {"participant_id": 4, "person_id": 4, "meeting_id": 1, "org_id": 4, "role_class": "vice_chair", "presence_type": 2, "presence_confirmed": 1, "registration_country": "TAIWAN", "legacy_owner_country": "FRANCE"},
+      {"participant_id": 5, "person_id": 1, "meeting_id": 2, "org_id": 1, "role_class": "delegate", "presence_type": 1, "presence_confirmed": 1, "registration_country": "TAIWAN", "legacy_owner_country": "SWEDEN"},
+      {"participant_id": 6, "person_id": 2, "meeting_id": 2, "org_id": 2, "role_class": "chair", "presence_type": 2, "presence_confirmed": 0, "registration_country": "FRANCE", "legacy_owner_country": "GERMANY"},
+      {"participant_id": 7, "person_id": 4, "meeting_id": 2, "org_id": 4, "role_class": "vice_chair", "presence_type": 2, "presence_confirmed": 1, "registration_country": "SWEDEN", "legacy_owner_country": "FRANCE"},
+      {"participant_id": 8, "person_id": 5, "meeting_id": 2, "org_id": 1, "role_class": "delegate", "presence_type": 2, "presence_confirmed": 1, "registration_country": "SWEDEN", "legacy_owner_country": "SWEDEN"},
+      {"participant_id": 9, "person_id": 1, "meeting_id": 3, "org_id": 1, "role_class": "delegate", "presence_type": 2, "presence_confirmed": 1, "registration_country": "SWEDEN", "legacy_owner_country": "SWEDEN"},
+      {"participant_id": 10, "person_id": 1, "meeting_id": 4, "org_id": 1, "role_class": "chair", "presence_type": 2, "presence_confirmed": 1, "registration_country": "SWEDEN", "legacy_owner_country": "SWEDEN"},
+      {"participant_id": 11, "person_id": 3, "meeting_id": 4, "org_id": 3, "role_class": "delegate", "presence_type": 2, "presence_confirmed": 1, "registration_country": "TAIWAN", "legacy_owner_country": null},
+      {"participant_id": 12, "person_id": 6, "meeting_id": 4, "org_id": 2, "role_class": "delegate", "presence_type": 2, "presence_confirmed": 1, "registration_country": "SWEDEN", "legacy_owner_country": "GERMANY"},
+      {"participant_id": 13, "person_id": 1, "meeting_id": 5, "org_id": 1, "role_class": "delegate", "presence_type": 2, "presence_confirmed": 1, "registration_country": "SWEDEN", "legacy_owner_country": "SWEDEN"},
+      {"participant_id": 14, "person_id": 7, "meeting_id": 5, "org_id": 4, "role_class": "delegate", "presence_type": 2, "presence_confirmed": 1, "registration_country": "FRANCE", "legacy_owner_country": "FRANCE"},
+      {"participant_id": 15, "person_id": 3, "meeting_id": 5, "org_id": 3, "role_class": "subgroup_chair", "presence_type": 2, "presence_confirmed": 1, "registration_country": "TAIWAN", "legacy_owner_country": null},
+      {"participant_id": 16, "person_id": 2, "meeting_id": 5, "org_id": 2, "role_class": "vice_chair", "presence_type": 2, "presence_confirmed": 1, "registration_country": "FRANCE", "legacy_owner_country": "GERMANY"}
+    ]
+  }
+}
