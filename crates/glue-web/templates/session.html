@@ -829,6 +829,184 @@
       </form>
     </section>
 
+    <section class="card stack" aria-labelledby="shared-mail-heading">
+      <h2 id="shared-mail-heading">Shared mail</h2>
+      <p class="muted">
+        Central shared mail is owned by the Mirko supervisor. Global sources are read-only for this
+        session: the operator manages them in Hub <code>/mail</code> or through the CLI. Colleagues
+        cannot edit or delete global sources, and deleting a session never deletes central mail.
+      </p>
+
+      {% if shared_mail.has_selection_warnings %}
+        <div class="notice notice-warn" role="status">
+          <p>Selection warnings</p>
+          <ul>
+            {% for warning in shared_mail.selection_warnings %}
+              <li>{{ warning }}</li>
+            {% endfor %}
+          </ul>
+        </div>
+      {% endif %}
+
+      <h3>Global sources (read-only)</h3>
+      {% if shared_mail.client_available %}
+        {% if shared_mail.has_sources %}
+          <div class="table-wrap">
+            <table class="data-table">
+              <caption>Read-only global shared mail sources managed by the supervisor</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Name</th>
+                  <th scope="col">Kind</th>
+                  <th scope="col">Path</th>
+                  <th scope="col">Enabled</th>
+                  <th scope="col">Health</th>
+                  <th scope="col">Last scan</th>
+                  <th scope="col">Last success</th>
+                  <th scope="col">Last error</th>
+                  <th scope="col">Revision</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for source in shared_mail.sources %}
+                  <tr>
+                    <td><code>{{ source.name }}</code>{% if source.configured %} <span class="pill">session selection</span>{% endif %}</td>
+                    <td>{{ source.kind }}</td>
+                    <td><code>{{ source.path }}</code></td>
+                    <td>{% if source.enabled %}yes{% else %}no (disabled){% endif %}</td>
+                    <td>
+                      {% if source.healthy %}
+                        <span class="pill pill-ok">healthy</span>
+                      {% else %}
+                        <span class="pill pill-warn">error</span>
+                      {% endif %}
+                    </td>
+                    <td>{% if source.has_last_scan_at %}{{ source.last_scan_at }}{% else %}—{% endif %}</td>
+                    <td>{% if source.has_last_success_at %}{{ source.last_success_at }}{% else %}—{% endif %}</td>
+                    <td>{% if source.has_last_error %}{{ source.last_error }}{% else %}—{% endif %}</td>
+                    <td>{{ source.config_revision }}</td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        {% else %}
+          <p class="muted">No global shared mail sources are configured. The default selection consumes all enabled sources once the operator adds them.</p>
+        {% endif %}
+      {% else %}
+        <p class="notice notice-warn" role="status">{{ shared_mail.client_error }}</p>
+      {% endif %}
+
+      <h3>Session source selection</h3>
+      <p class="muted">
+        Empty selection means all currently enabled global sources (default), including sources
+        added later. Choosing only selected sources backfills from the central store for the new
+        selection without rescanning any mailbox.
+      </p>
+      <p class="muted">Configured selection: <strong>{{ shared_mail.configured_selection_text }}</strong> · Effective sources: <strong>{{ shared_mail.selected_sources_text }}</strong></p>
+      {% if shared_mail.client_available %}
+        <form method="post" action="{{ shell.prefix }}/ui/mail-settings" class="stack" aria-label="Shared mail source selection">
+          <input type="hidden" name="_csrf" value="{{ shell.csrf_token }}">
+          <input type="hidden" name="return_tab" value="{{ return_tab }}">
+          <input type="hidden" name="return_tdoc" value="{{ return_tdoc }}">
+          <input type="hidden" name="return_draft" value="{{ return_draft }}">
+          <input type="hidden" name="return_mail" value="{{ return_mail }}">
+          <input type="hidden" name="return_view" value="{{ return_view }}">
+          <input type="hidden" name="mail_settings_form" value="1">
+          <fieldset>
+            <legend>Selection mode</legend>
+            <label><input type="radio" name="selection_mode" value="all"{% if shared_mail.default_all %} checked{% endif %}> All enabled global sources (default)</label>
+            <label><input type="radio" name="selection_mode" value="selected"{% if !shared_mail.default_all %} checked{% endif %}> Only the checked sources</label>
+          </fieldset>
+          {% if shared_mail.has_sources %}
+            <fieldset>
+              <legend>Global sources</legend>
+              {% for source in shared_mail.sources %}
+                <label>
+                  <input type="checkbox" name="mail_sources" value="{{ source.name }}"{% if source.checked %} checked{% endif %}>
+                  <code>{{ source.name }}</code> ({{ source.kind }}{% if !source.enabled %}, disabled{% endif %})
+                  {% if source.configured %}<span class="pill">configured</span>{% endif %}
+                </label>
+              {% endfor %}
+            </fieldset>
+          {% else %}
+            <p class="muted">No global sources are available to select; saving the default selection keeps all currently enabled sources.</p>
+          {% endif %}
+          <div class="row">
+            <button type="submit">Save shared mail selection</button>
+          </div>
+        </form>
+      {% else %}
+        <p class="muted">Source selection cannot be changed while central shared mail is unavailable.</p>
+      {% endif %}
+
+      <h3>Backfill and cursor status</h3>
+      {% if shared_mail.has_cursor_error %}
+        <p class="notice notice-warn" role="status">{{ shared_mail.cursor_error }}</p>
+      {% endif %}
+      {% if shared_mail.has_cursor %}
+        <dl class="meta-list">
+          <dt>Match mode</dt>
+          <dd><code>{{ shared_mail.cursor_mode }}</code> — {{ shared_mail.cursor_mode_label }}</dd>
+          <dt>Cursor selection</dt><dd>{{ shared_mail.cursor_selection_sources }}</dd>
+          <dt>Last resolved sources</dt><dd>{{ shared_mail.cursor_selected_sources }}</dd>
+          <dt>Last run</dt>
+          <dd>{% if shared_mail.has_last_run_at %}<time datetime="{{ shared_mail.last_run_at_raw }}" data-timestamp="{{ shared_mail.last_run_at_raw }}">{{ shared_mail.last_run_at_display }}</time>{% else %}—{% endif %}</dd>
+          <dt>Cursor schema version</dt><dd>{{ shared_mail.cursor_version }}</dd>
+          <dt>Selection fingerprint</dt><dd><code>{{ shared_mail.cursor_fingerprint }}</code></dd>
+        </dl>
+        {% if shared_mail.has_cursor_rows %}
+          <div class="table-wrap">
+            <table class="data-table">
+              <caption>Durable per-tag central mail occurrence cursors</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Accepted tag</th>
+                  <th scope="col">Last processed occurrence</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for row in shared_mail.cursor_rows %}
+                  <tr>
+                    <td><code>{{ row.tag }}</code></td>
+                    <td>{{ row.cursor }}</td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        {% endif %}
+      {% else %}
+        <p class="muted">
+          No stored central-mail cursor state yet. The first central mail sync or backfill imports
+          historical messages matching this session's accepted meeting tags; a new session starts
+          at occurrence cursor 0.
+        </p>
+      {% endif %}
+      {% if shared_mail.client_available %}
+        <form method="post" action="{{ shell.prefix }}/ui/mail-backfill" class="stack" data-confirm="Trigger central shared mail backfill for this session?">
+          <input type="hidden" name="_csrf" value="{{ shell.csrf_token }}">
+          <input type="hidden" name="return_tab" value="{{ return_tab }}">
+          <input type="hidden" name="return_tdoc" value="{{ return_tdoc }}">
+          <input type="hidden" name="return_draft" value="{{ return_draft }}">
+          <input type="hidden" name="return_mail" value="{{ return_mail }}">
+          <input type="hidden" name="return_view" value="{{ return_view }}">
+          <p class="muted">
+            Backfills historical central mail matching this session's accepted meeting tags.
+            Existing session emails are skipped, cursors are durable, and central mail is never modified.
+          </p>
+          <div class="row">
+            <button type="submit">Run central mail backfill</button>
+          </div>
+        </form>
+      {% else %}
+        <p class="muted">Central mail backfill is unavailable while the supervisor mail API is not reachable.</p>
+        <div class="row">
+          <button type="submit" disabled>Run central mail backfill</button>
+        </div>
+      {% endif %}
+    </section>
+
     <section class="card stack" aria-labelledby="workbook-heading">
       <h2 id="workbook-heading">Allocation workbook</h2>
       <p class="muted">Current: <code>{{ settings.excel }}</code></p>
