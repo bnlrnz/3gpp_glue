@@ -5,6 +5,7 @@ pub mod ais;
 pub mod compare;
 pub mod db;
 pub mod edition;
+pub mod export;
 pub mod helpers;
 pub mod matrix;
 pub mod model;
