@@ -440,7 +440,7 @@ for their specific Phase 6 prerequisites.
 | S7-22 | Session mail settings/UI: read-only global sources, selection/backfill status | Phase 7 / S7-21, S6-26/33 | glue-web session templates/routes | G-MIRKO, I-MAIL, I-AUTH | done (integrated a8d3e54; task commit 140ba4b; 3+6 session mail tests; fmt/test/clippy pass) |
 | S7-23 | `glue meeting` session/admin CLI over supervisor API | Phase 7 / S7-09, S7-01 | glue-cli | I-SUPERVISOR | done (integrated c1d9c48; task commit cc0dadf; 15 meeting CLI tests; fmt/test/clippy pass) |
 | S7-24 | `glue meeting mail ...` CLI (sources/reload/scan/prune) | Phase 7 / S7-19, S7-18 | glue-cli | I-MAIL, I-SUPERVISOR | done (integrated 92edef8; task commit 6dba6da; 6 mail CLI tests; fmt/test/clippy pass) |
-| S7-25 | Shared/prefix-aware OpenAPI for Mirko sessions + SA3/MCP verification | Phase 7 / S6-30, S5-11, S7-12/13 | glue-web::openapi + session routes | I-OPENAPI, I-MIRKO | assigned (worktree /tmp/opencode/wt-s7-25, branch task/S7-25) |
+| S7-25 | Shared/prefix-aware OpenAPI for Mirko sessions + SA3/MCP verification | Phase 7 / S6-30, S5-11, S7-12/13 | glue-web::openapi + session routes | I-OPENAPI, I-MIRKO | done (integrated 0df2f98; task commit c89b853; prefix-aware OpenAPI + SA3/MCP verification; 17 openapi tests; fmt/test/clippy pass) |
 | S7-26 | NixOS supervisor/hub config/hardening/session survival + flake checks | Phase 7 / S7-01/11/19 | nix/module.nix, flake.nix | M-nix, I-SUPERVISOR | done (integrated a525851; task commit 7a8c20e; offline flake/module-eval/nixfmt pass) |
 | S7-27 | Process/integration tests: supervisor lifecycle + gateway/auth | Phase 7 / S7-06/08/11/12/13/23, S6-29 | glue-cli/tests + support | I-SUPERVISOR, I-GATEWAY, I-AUTH | done (integrated 6116bf1; task commit 01358a1; 3 process tests; fmt/test/clippy pass; SSE gateway fix cf3db85) |
 | S7-28 | Integration tests: shared mail sources/reload/backfill/migration | Phase 7 / S7-15/17/18/19/21, S6-19, S7-27 | glue-cli/tests + fixtures | I-MAIL, G-MAIL | assigned (worktree /tmp/opencode/wt-s7-28, branch task/S7-28) |
@@ -1244,6 +1244,13 @@ production migration/cutover/archival work.
   Gateway SSE regression found and fixed in cf3db85 (keep upstream write half
   open for streaming response; real axum/hyper SSE regression test added).
   S7-28 assigned in parallel with still-running S7-25.
+- S7-25 (0df2f98, task commit c89b853): shared `glue-web::openapi` prefix/
+  validator helpers; prefix-aware session OpenAPI servers/x-gateway-prefix/
+  x-session-auth/cookie metadata/cache keyed by prefix+cookie; documented
+  S7-22 mail settings/backfill routes/schemas; SA3 x-mcp-tools derived from
+  real MCP tool definitions with result schemas; regenerated session/SA3
+  goldens; prefix/cache/validator and SA3/MCP consistency tests; 17 tests;
+  web+cli fmt/test/clippy pass. S7-28 still running; S7-29 next.
 - S7-21 (2e3a9e4, task commit 13aea55): session central mail consumer:
   `mail::consumer` CentralMailClient trait + bounded Unix HTTP client,
   CentralMailConsumer source selection/first-vs-any tag queries/per-tag
