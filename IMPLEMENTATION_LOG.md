@@ -288,7 +288,8 @@ Legacy references: `/home/ben/Workspace/sa3_document_manager`
 | S5-14 | MCP protocol/transport core in `glue mcp` (stdio default, loopback-only `--http 127.0.0.1:5555`) | Phase 5 / S5-01, S5-09 | glue-sa3::mcp, glue-cli mcp, CLI args | I-MCP | done (integrated b7a2e80; task commit 874e3c1; 9 protocol + 5 CLI tests; fmt/test/clippy pass; orchestrator normalized glue-sa3 workspace dep) |
 | S5-15 | MCP tools over real typed operations (`meetings`, `table`, `search`, `fetch`) | Phase 5 / S5-09, S5-14 (OpenAPI schema cross-check in S5-17) | glue-sa3::mcp::tools / glue-cli | I-MCP | done (integrated 529c6d6; task commit 23b6dd2; 5 library + 2 CLI tool tests; fmt/test/clippy pass) |
 | S5-16 | Nix SA3 config + process tests + docs (retire Tkinter/dummy MCP references) | Phase 5 / S5-01, S5-10, S5-14 | nix/module.nix, flake.nix, glue-cli tests, docs | M-nix, I-MCP, I-SA3 | done (integrated cd5722a; task commit f02003c; cargo test/clippy glue-cli + nix module-eval build + flake check offline no-build/full offline pass; SA3 process test added) |
-| S5-17 | Phase 5 fixtures/goldens/parity docs/benchmark/exit gate | Phase 5 / S5-01..16 | fixtures/sa3, tests, docs/parity/SA3.md | P, G-SA3, I-SA3, I-MCP, B, M, gate | assigned (worktree /tmp/opencode/wt-s5-17, branch task/S5-17) |
+| S5-17 | Phase 5 fixtures/goldens/parity docs/benchmark/exit gate | Phase 5 / S5-01..16 | fixtures/sa3, tests, docs/parity/SA3.md | P, G-SA3, I-SA3, I-MCP, B, M, gate | done (integrated e718302; task commit b9abf0c; 7 golden tests + 8-row builder test; bench baseline 3.93 MiB/heavy peak 71.23 MiB; docs/parity/SA3.md; full fmt/test/clippy/TS/nix offline pass) |
+| S5-GATE | Phase 5 exit gate | Phase 5 / all above | verification only | fmt, clippy, tests, TS, offline Nix, goldens, benchmark | done (2026-12-22: cargo fmt --check, cargo test --workspace, cargo clippy -D warnings, web typecheck/test/build, nix module-eval + flake check offline all pass; M-network/M/real-index/browser/staging checks remain not run per docs/parity/SA3.md) |
 
 ### Phase 5 planning notes / assumptions to resolve
 
@@ -482,22 +483,23 @@ for their specific Phase 6 prerequisites.
 
 ## Run status / resumable next steps
 
-Phases 0–4 are complete with exit gates recorded above
-(`docs/parity/{SPECS,SCAS,STATS}.md`). All integrated workspace tests, clippy,
-fmt, web checks and offline Nix checks pass. Phase 4 completed tasks:
-P4-01..P4-20b (including split P4-16a/b, P4-17a/b, P4-20a/b); key integrated
-commits are in the Phase 4 table and integration log. Phase 4 intentional
-change (uniform clean revision filtering for delegate/coop) is pinned by
-`fixtures/stats/expected_change.golden.json`. Known documented assumption:
-Stats portal credentials support env/config secret files only (no OS keyring
-fallback); needs acceptance or wording correction before cutover.
+Phases 0–5 are complete with exit gates recorded above
+(`docs/parity/{SPECS,SCAS,STATS,SA3}.md`). All integrated workspace tests,
+clippy, fmt, web checks and offline Nix checks pass. Phase 5 completed tasks:
+S5-01..S5-17 (including final goldens/benchmark/parity docs at b9abf0c);
+key integrated commits are in the Phase 5 table and integration log.
+Documented SA3 deviations/assumptions: Tkinter replaced by unified web UI;
+real MCP tools + stdio default/loopback-only HTTP (dummy MCP retired);
+public `/api/status` legacy six-key shape vs generic internal manifest;
+version 0.1.0 vs legacy 1.2; process-local selected meeting; open GET/table
+vs operator+CSRF mutations; preserved legacy filter quirks/Python regex
+limitations; 8-row structured builder capacity.
 
-Phase 5 (SA3 Document Manager and MCP) task graph is recorded above as
-S5-01..S5-17. Next unblocked task: S5-01 (SA3 config/paths/models/status
-types), followed by parallel S5-02/S5-03/S5-05 and then the remaining SA3
-modules/API/UI/MCP tasks. Phase 6 (Mirko single-session parity) task graph is
-recorded above as S6-01..S6-35; Phase 7 task graph still needs detailed
-decomposition when reached.
+Phase 6 (Mirko single-session parity) task graph is recorded above as
+S6-01..S6-35. Next unblocked foundation tasks: S6-01 (four-part session
+policy), S6-03 (Mirko schema/migrations + legacy adoption), S6-04 (blob
+store), S6-05 (synthetic fixtures), then S6-02/S6-06.. etc. Phase 7
+(collaboration/shared mail) task graph is recorded above as S7-01..S7-30.
 
 Manual/network gates remain deferred by safety rules: live 3GPP/ETSI/BSI/
 portal/SMTP connectivity checks, NixOS staging deployment, real-document
@@ -739,3 +741,13 @@ production migration/cutover/archival work.
   integration fix: `WEBUI_INITIAL_FILTER_ROWS=3`/`WEBUI_MAX_FILTER_ROWS=8`,
   server parses all 8 rows while initial render stays 3; glue-web sa3_routes
   tests + clippy pass. S5-17 final gate assigned.
+- S5-17 (e718302, task commit b9abf0c): synthetic `fixtures/sa3/` corpus
+  (two deterministic xlsx indexes + workbook/filter/table/manifests/
+  downloads/mcp/openapi goldens + README provenance), `phase5_goldens.rs`
+  (7 replay tests + ignored regeneration), normalized OpenAPI golden test +
+  8-row structured builder test, `examples/sa3_bench.rs` (baseline 3.93 MiB
+  ≤50, heavy peak 71.23 MiB ≤300 on 10k-row synthetic index),
+  `docs/parity/SA3.md` mapping all rows with deviations/manual gaps. Full
+  gate passed: cargo fmt/test/clippy, web typecheck/test/build, nix
+  module-eval + offline flake check (full offline build passed in task
+  session). Phase 5 exit gate complete.
