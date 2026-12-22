@@ -1,0 +1,84 @@
+{
+  "generated_at": "test",
+  "inputs": {
+    "verz_old": "<TMP>/ais/Verzeichnisse.pdf",
+    "verz_new": null,
+    "new_source": "latest",
+    "ais_version": "9.9"
+  },
+  "specs": [
+    {
+      "key": "TS 33.999",
+      "doc_number": "33.999",
+      "db_doc_number": "33999",
+      "old_ver": "19.1.0",
+      "new_ver": "19.2.0",
+      "old_doc": "33999-j10",
+      "new_doc": "33999-j20",
+      "status": "updated",
+      "changed": 1,
+      "added": 0,
+      "removed": 0,
+      "unchanged": 1
+    },
+    {
+      "key": "TS 33.117",
+      "doc_number": "33.117",
+      "db_doc_number": "33117",
+      "old_ver": "20.1.0",
+      "new_ver": "",
+      "old_doc": null,
+      "new_doc": null,
+      "status": "no DB ingestion (version only)",
+      "changed": 0,
+      "added": 0,
+      "removed": 0,
+      "unchanged": 0
+    }
+  ],
+  "refinements": [
+    {
+      "refinement_id": "R_33.999_4.2.9.1",
+      "doc_number": "33.999",
+      "db_doc_number": "33999",
+      "section_nr": "4.2.9.1",
+      "test_name": "TC_FANCY",
+      "valid_as_of": "19.1.0",
+      "old_ver": "19.1.0",
+      "new_ver": "19.2.0",
+      "old_doc": "33999-j10",
+      "new_doc": "33999-j20",
+      "baseline_changed": true,
+      "changed_fields": [
+        "purpose",
+        "exec_steps"
+      ],
+      "verdict": "covered_identical",
+      "truncated": false,
+      "spans": [
+        {
+          "field": "purpose",
+          "kind": "strike",
+          "text": "old thing",
+          "verdict": "covered_identical"
+        },
+        {
+          "field": "purpose",
+          "kind": "underline",
+          "text": "extra thing",
+          "verdict": "unaffected"
+        }
+      ]
+    }
+  ],
+  "non_scas": [
+    {
+      "key": "TS 33.117",
+      "old_ver": "20.1.0",
+      "new_ver": "",
+      "change_history": [],
+      "diff": null
+    }
+  ],
+  "warnings": []
+}

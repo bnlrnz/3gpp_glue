@@ -1,0 +1,348 @@
+{
+  "database": {
+    "ais_doc": [
+      {
+        "ais_date": "01.01.2030",
+        "ais_version": "9.9",
+        "sha256": "7685b3054dc1b51323151e9d79acf021c6db03996838df202932765e84ffd5a1",
+        "source_file": "<TMP>/ais/AIS_N2.pdf"
+      }
+    ],
+    "ais_doc_columns": [
+      "ais_version",
+      "ais_date",
+      "source_file",
+      "sha256",
+      "ingested_at"
+    ],
+    "ais_refinement": [
+      {
+        "ais_version": "9.9",
+        "doc_number": "33.999",
+        "occurrence": null,
+        "refinement_id": "R_33.999_4.2.9.1",
+        "section_nr": "4.2.9.1",
+        "section_title": "Fancy things",
+        "sha256": "7685b3054dc1b51323151e9d79acf021c6db03996838df202932765e84ffd5a1",
+        "test_name": "TC_FANCY",
+        "valid_as_of": "19.1.0"
+      }
+    ],
+    "ais_refinement_field": [
+      {
+        "ais_version": "9.9",
+        "baseline_text": "Screenshot.",
+        "field": "evidence_form",
+        "plain_text": "Screenshot.",
+        "refined_text": "Screenshot.",
+        "refinement_id": "R_33.999_4.2.9.1",
+        "sha256": "7685b3054dc1b51323151e9d79acf021c6db03996838df202932765e84ffd5a1"
+      },
+      {
+        "ais_version": "9.9",
+        "baseline_text": "1) Do the step.",
+        "field": "exec_steps",
+        "plain_text": "1) Do the step.",
+        "refined_text": "1) Do the step.",
+        "refinement_id": "R_33.999_4.2.9.1",
+        "sha256": "7685b3054dc1b51323151e9d79acf021c6db03996838df202932765e84ffd5a1"
+      },
+      {
+        "ais_version": "9.9",
+        "baseline_text": "It works.",
+        "field": "exp_results",
+        "plain_text": "It works.",
+        "refined_text": "It works.",
+        "refinement_id": "R_33.999_4.2.9.1",
+        "sha256": "7685b3054dc1b51323151e9d79acf021c6db03996838df202932765e84ffd5a1"
+      },
+      {
+        "ais_version": "9.9",
+        "baseline_text": "None.",
+        "field": "pre_conditions",
+        "plain_text": "None.",
+        "refined_text": "None.",
+        "refinement_id": "R_33.999_4.2.9.1",
+        "sha256": "7685b3054dc1b51323151e9d79acf021c6db03996838df202932765e84ffd5a1"
+      },
+      {
+        "ais_version": "9.9",
+        "baseline_text": "Verify the old thing works and the helps.",
+        "field": "purpose",
+        "plain_text": "Verify the old thing works and the extra thing helps.",
+        "refined_text": "Verify the works and the extra thing helps.",
+        "refinement_id": "R_33.999_4.2.9.1",
+        "sha256": "7685b3054dc1b51323151e9d79acf021c6db03996838df202932765e84ffd5a1"
+      },
+      {
+        "ais_version": "9.9",
+        "baseline_text": "TC_FANCY",
+        "field": "test_name",
+        "plain_text": "TC_FANCY",
+        "refined_text": "TC_FANCY",
+        "refinement_id": "R_33.999_4.2.9.1",
+        "sha256": "7685b3054dc1b51323151e9d79acf021c6db03996838df202932765e84ffd5a1"
+      }
+    ],
+    "ais_refinement_link": [
+      {
+        "ais_version": "9.9",
+        "doc_id": "33999-j10",
+        "field_ratios": "{\"evidence_form\": 1.0, \"exec_steps\": 1.0, \"exp_results\": 1.0, \"pre_conditions\": 1.0, \"purpose\": 0.8723404255319149, \"test_name\": 1.0}",
+        "match_method": "valid_as_of=19.1.0; test_name",
+        "match_ratio": 0.979,
+        "refinement_id": "R_33.999_4.2.9.1",
+        "sha256": "7685b3054dc1b51323151e9d79acf021c6db03996838df202932765e84ffd5a1",
+        "test_id": "325f8d018663142bb0dfb9564aeb78dd"
+      }
+    ],
+    "ais_refinement_span": [
+      {
+        "ais_version": "9.9",
+        "baseline_end": 20,
+        "baseline_start": 11,
+        "field": "purpose",
+        "kind": "strike",
+        "refinement_id": "R_33.999_4.2.9.1",
+        "seq_no": 1,
+        "sha256": "7685b3054dc1b51323151e9d79acf021c6db03996838df202932765e84ffd5a1",
+        "text": "old thing",
+        "token_start": 2
+      },
+      {
+        "ais_version": "9.9",
+        "baseline_end": 35,
+        "baseline_start": 35,
+        "field": "purpose",
+        "kind": "underline",
+        "refinement_id": "R_33.999_4.2.9.1",
+        "seq_no": 2,
+        "sha256": "7685b3054dc1b51323151e9d79acf021c6db03996838df202932765e84ffd5a1",
+        "text": "extra thing",
+        "token_start": 7
+      }
+    ],
+    "core": {
+      "doc": [
+        {
+          "doc_id": "33999-j10",
+          "doc_number": "33999",
+          "mid_v": "1",
+          "min_v": "0",
+          "nf_name": "",
+          "release": 19
+        },
+        {
+          "doc_id": "33999-j20",
+          "doc_number": "33999",
+          "mid_v": "2",
+          "min_v": "0",
+          "nf_name": "",
+          "release": 19
+        }
+      ],
+      "test": [
+        {
+          "evidence_form": "Screenshot.",
+          "exec_steps": "1) Do the refined step.",
+          "exp_results": "It works.",
+          "pre_conditions": "None.",
+          "purpose": "Verify the extra thing helps after refinement.",
+          "req_desc": "Synthetic requirement description.",
+          "req_name": "Synthetic requirement",
+          "req_ref": "TS 33.999 [1], clause 4.2",
+          "section_nr": "4.2.9.1",
+          "section_title": "Fancy things",
+          "test_id": "089438d48f9758950075eb30d6d30c89",
+          "test_name": "TC_FANCY",
+          "threat_refs": "Synthetic threat"
+        },
+        {
+          "evidence_form": "Screenshot.",
+          "exec_steps": "1) Do the step.",
+          "exp_results": "It works.",
+          "pre_conditions": "None.",
+          "purpose": "Verify the old thing works and the extra thing helps.",
+          "req_desc": "Synthetic requirement description.",
+          "req_name": "Synthetic requirement",
+          "req_ref": "TS 33.999 [1], clause 4.2",
+          "section_nr": "4.2.9.1",
+          "section_title": "Fancy things",
+          "test_id": "325f8d018663142bb0dfb9564aeb78dd",
+          "test_name": "TC_FANCY",
+          "threat_refs": "Synthetic threat"
+        },
+        {
+          "evidence_form": "Screenshot.",
+          "exec_steps": "1) Do other step.",
+          "exp_results": "It works.",
+          "pre_conditions": "None.",
+          "purpose": "Verify the other old thing.",
+          "req_desc": "Synthetic requirement description.",
+          "req_name": "Synthetic requirement",
+          "req_ref": "TS 33.999 [1], clause 4.2",
+          "section_nr": "4.2.9.2",
+          "section_title": "Other things",
+          "test_id": "dc35b123dff9b114a02218e1943c1d78",
+          "test_name": "TC_OTHER",
+          "threat_refs": "Synthetic threat"
+        }
+      ],
+      "test_to_doc": [
+        {
+          "doc_id": "33999-j10",
+          "test_id": "325f8d018663142bb0dfb9564aeb78dd"
+        },
+        {
+          "doc_id": "33999-j10",
+          "test_id": "dc35b123dff9b114a02218e1943c1d78"
+        },
+        {
+          "doc_id": "33999-j20",
+          "test_id": "089438d48f9758950075eb30d6d30c89"
+        },
+        {
+          "doc_id": "33999-j20",
+          "test_id": "dc35b123dff9b114a02218e1943c1d78"
+        }
+      ]
+    }
+  },
+  "inputs": {
+    "ais_pdf": "in-test synthetic AIS N2 PDF (phase3_goldens::synthetic_ais_pdf_bytes)",
+    "verzeichnisse_pdf": "in-test synthetic Verzeichnisse PDF (phase3_goldens::synthetic_verzeichnisse_pdf_bytes)"
+  },
+  "latest_json": {
+    "generated_at": "test",
+    "inputs": {
+      "ais_version": "9.9",
+      "new_source": "latest",
+      "verz_new": null,
+      "verz_old": "<TMP>/ais/Verzeichnisse.pdf"
+    },
+    "non_scas": [
+      {
+        "change_history": [],
+        "diff": null,
+        "key": "TS 33.117",
+        "new_ver": "",
+        "old_ver": "20.1.0"
+      }
+    ],
+    "refinements": [
+      {
+        "baseline_changed": true,
+        "changed_fields": [
+          "purpose",
+          "exec_steps"
+        ],
+        "db_doc_number": "33999",
+        "doc_number": "33.999",
+        "new_doc": "33999-j20",
+        "new_ver": "19.2.0",
+        "old_doc": "33999-j10",
+        "old_ver": "19.1.0",
+        "refinement_id": "R_33.999_4.2.9.1",
+        "section_nr": "4.2.9.1",
+        "spans": [
+          {
+            "field": "purpose",
+            "kind": "strike",
+            "text": "old thing",
+            "verdict": "covered_identical"
+          },
+          {
+            "field": "purpose",
+            "kind": "underline",
+            "text": "extra thing",
+            "verdict": "unaffected"
+          }
+        ],
+        "test_name": "TC_FANCY",
+        "truncated": false,
+        "valid_as_of": "19.1.0",
+        "verdict": "covered_identical"
+      }
+    ],
+    "specs": [
+      {
+        "added": 0,
+        "changed": 1,
+        "db_doc_number": "33999",
+        "doc_number": "33.999",
+        "key": "TS 33.999",
+        "new_doc": "33999-j20",
+        "new_ver": "19.2.0",
+        "old_doc": "33999-j10",
+        "old_ver": "19.1.0",
+        "removed": 0,
+        "status": "updated",
+        "unchanged": 1
+      },
+      {
+        "added": 0,
+        "changed": 0,
+        "db_doc_number": "33117",
+        "doc_number": "33.117",
+        "key": "TS 33.117",
+        "new_doc": null,
+        "new_ver": "",
+        "old_doc": null,
+        "old_ver": "20.1.0",
+        "removed": 0,
+        "status": "no DB ingestion (version only)",
+        "unchanged": 0
+      }
+    ],
+    "warnings": []
+  },
+  "normalization": "Temporary directory paths are replaced with <TMP>; latest.json has no trailing newline by legacy contract.",
+  "outcome": {
+    "ais_snapshot": {
+      "changed": null,
+      "downloaded": false,
+      "kept_existing": true,
+      "label": "AIS N2",
+      "sha256": "7685b3054dc1b51323151e9d79acf021c6db03996838df202932765e84ffd5a1",
+      "warning": null
+    },
+    "ais_version": "9.9",
+    "download": false,
+    "logs": [
+      {
+        "level": "info",
+        "message": "report: <TMP>/reports/latest.md + <TMP>/reports/latest.json"
+      },
+      {
+        "level": "info",
+        "message": "AIS 9.9 refinements=1 verdicts={\"covered_identical\":1}"
+      },
+      {
+        "level": "info",
+        "message": "warnings=0"
+      }
+    ],
+    "refinement_count": 1,
+    "refresh_verzeichnisse": false,
+    "verdict_counts": {
+      "covered_identical": 1
+    },
+    "verz_snapshot": {
+      "changed": null,
+      "downloaded": false,
+      "kept_existing": true,
+      "label": "Verzeichnisse",
+      "sha256": "b99b18bf1a1ad56e9d0cb7860479a2b591f260b42f6c26ba66ebd29fc800165c",
+      "warning": null
+    },
+    "warning_count": 0,
+    "warnings": []
+  },
+  "outputs": {
+    "json": "fixtures/scas/phase3/ais_report_update.latest.json",
+    "markdown": "fixtures/scas/phase3/ais_report_update.latest.md"
+  },
+  "provenance": "Synthetic fixture replay generated by crates/glue-scas/tests/phase3_goldens.rs; no real or private AIS/Verzeichnisse/3GPP data.",
+  "schema_version": 1,
+  "synthetic": true
+}

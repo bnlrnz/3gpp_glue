@@ -11,6 +11,9 @@ source filenames and hashes are fictional placeholders.
 | --- | --- | --- |
 | `dataset.json` | Complete synthetic SCAS dataset: 10 `doc` rows, 18 `test` rows, 19 `test_to_doc` links, 2 `ais_doc` rows, 3 `ais_refinement` rows, 4 `ais_refinement_field` rows, 5 `ais_refinement_span` rows, 3 `ais_refinement_link` rows. | `crates/glue-scas/tests/support/fixture.rs`, `crates/glue-scas/tests/goldens_scas.rs` |
 | `expected_read_model.json` | Golden snapshot generated from the synthetic dataset through the S2-01 `ScasDb`/`status_snapshot` queries: capabilities, documents, families, per-number documents, per-edition tests, counts, status, latest AIS version and AIS detail queries for the full, no-AIS and partial-AIS variants. | `crates/glue-scas/tests/goldens_scas.rs` |
+| `ir/` | Synthetic DOCX/PDF structured document IR fixtures and exact IR JSON goldens (see `ir/README.md`). | `ir_goldens.rs`, `ir_adapters.rs`, `parser.rs`, `etsi.rs`, `nesas.rs`, `operations.rs` |
+| `operations/33129-1-020.zip` | Synthetic one-member SCAS ZIP (`s3i260772.docx`) for ZIP/draft-rename/ingest/CLI/update tests; wraps the synthetic `ir/docx_sample.docx` payload. | `zip_ingest.rs`, `operations.rs`, `glue-cli/tests/scas_cli.rs`, `phase3_goldens.rs` |
+| `phase3/*.golden.json`, `phase3/*.latest.{md,json}` | Synthetic Phase 3 end-to-end goldens for ZIP/DOCX ingest, ETSI ingest, AIS extraction/linking and `ais_report_update` Markdown/JSON output (see `phase3/README.md`). | `crates/glue-scas/tests/phase3_goldens.rs` |
 
 ## Synthetic dataset shape
 
@@ -156,3 +159,16 @@ When extending `dataset.json`, update the validation counts/expectations in
 `goldens_scas.rs` and the table above, regenerate the golden, and review the
 diff for accidental real data, absolute paths or unstable ordering. Keep the
 corpus small and deterministic so CI remains offline and fast.
+
+Phase 3 goldens are regenerated independently (see `phase3/README.md`):
+
+```sh
+source /tmp/opencode/rust-env.sh
+cargo test -p glue-scas --test phase3_goldens regenerate_phase3_goldens -- --ignored
+git diff -- fixtures/scas/phase3/
+cargo test -p glue-scas --test phase3_goldens
+```
+
+`operations/33129-1-020.zip` and all `phase3/` outputs are synthetic and
+contain no real/private 3GPP, ETSI or BSI data; the Phase 3 goldens normalize
+temporary paths to `<TMP>` and exclude volatile timestamps.

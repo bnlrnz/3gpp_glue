@@ -1,0 +1,318 @@
+{
+  "database": {
+    "doc": [
+      {
+        "doc_id": "33129-1-020",
+        "doc_number": "33129-1",
+        "mid_v": "2",
+        "min_v": "0",
+        "nf_name": "LI baseline",
+        "release": 0
+      }
+    ],
+    "test": [
+      {
+        "evidence_form": "",
+        "exec_steps": "1) Run the check.",
+        "exp_results": "The check passes. Section Test Case",
+        "pre_conditions": "",
+        "purpose": "4.2.1",
+        "req_desc": "",
+        "req_name": "Integrity verification",
+        "req_ref": "TS 33.117 [1], clause 4.2",
+        "section_nr": "(2)",
+        "section_title": "",
+        "test_id": "462d9d684c1a0f2b2ae2019da1520a74",
+        "test_name": "TC_INTEGRITY",
+        "threat_refs": ""
+      },
+      {
+        "evidence_form": "",
+        "exec_steps": "",
+        "exp_results": "",
+        "pre_conditions": "",
+        "purpose": "Verify integrity",
+        "req_desc": "",
+        "req_name": "Integrity verification",
+        "req_ref": "TS 33.117 [1], clause 4.2",
+        "section_nr": "(3)",
+        "section_title": "",
+        "test_id": "9cf9e3e0df65a9e4b2112d5426e45831",
+        "test_name": "TC_INTEGRITY",
+        "threat_refs": ""
+      }
+    ],
+    "test_to_doc": [
+      {
+        "doc_id": "33129-1-020",
+        "test_id": "462d9d684c1a0f2b2ae2019da1520a74"
+      },
+      {
+        "doc_id": "33129-1-020",
+        "test_id": "9cf9e3e0df65a9e4b2112d5426e45831"
+      }
+    ]
+  },
+  "first_ingest": {
+    "archive": "fixtures/scas/operations/33129-1-020.zip",
+    "archive_stem": "33129-1-020",
+    "doc_id": "33129-1-020",
+    "document": {
+      "doc_file": "33129-1-020.md",
+      "sections": [
+        {
+          "req_desc": "",
+          "req_name": "Integrity verification",
+          "req_ref": " TS 33.117 [1], clause 4.2",
+          "section_nr": "",
+          "section_title": "",
+          "testcases": [
+            {
+              "evidence_form": "",
+              "exec_steps": " 1) Run the check.",
+              "exp_results": " The check passes. Section Test Case",
+              "header": "Test Name: ",
+              "pre_conditions": "",
+              "purpose": "4.2.1",
+              "test_name": "TC_INTEGRITY"
+            },
+            {
+              "evidence_form": "",
+              "exec_steps": "",
+              "exp_results": "",
+              "header": "",
+              "pre_conditions": "",
+              "purpose": " Verify integrity",
+              "test_name": "TC_INTEGRITY"
+            }
+          ],
+          "threat_refs": ""
+        }
+      ]
+    },
+    "ingest_outcome": {
+      "existing_doc": false,
+      "info_logs": [
+        "LI baseline: 33129-1-020: New Document (2 new/modified tests of 2 total tests)",
+        "LI baseline: 33129-1-020: [(2)] ",
+        "LI baseline: 33129-1-020: [(3)] "
+      ],
+      "metadata": {
+        "doc_id": "33129-1-020",
+        "doc_number": "33129-1",
+        "mid_v": "2",
+        "min_v": "0",
+        "nf_name": "LI baseline",
+        "release": 0,
+        "version": "020"
+      },
+      "metadata_updated": false,
+      "new_tests": 2,
+      "skipped_sections": 0,
+      "total_tests": 2,
+      "warnings": [
+        {
+          "doc_id": "33129-1-020",
+          "field": "requirement_description",
+          "kind": "empty_field",
+          "nf_name": "LI baseline",
+          "section_nr": "(2)",
+          "section_title": ""
+        },
+        {
+          "doc_id": "33129-1-020",
+          "field": "pre_conditions",
+          "kind": "empty_field",
+          "nf_name": "LI baseline",
+          "section_nr": "(2)",
+          "section_title": ""
+        },
+        {
+          "doc_id": "33129-1-020",
+          "field": "evidence_form",
+          "kind": "empty_field",
+          "nf_name": "LI baseline",
+          "section_nr": "(2)",
+          "section_title": ""
+        },
+        {
+          "doc_id": "33129-1-020",
+          "field": "requirement_description",
+          "kind": "empty_field",
+          "nf_name": "LI baseline",
+          "section_nr": "(3)",
+          "section_title": ""
+        },
+        {
+          "doc_id": "33129-1-020",
+          "field": "pre_conditions",
+          "kind": "empty_field",
+          "nf_name": "LI baseline",
+          "section_nr": "(3)",
+          "section_title": ""
+        },
+        {
+          "doc_id": "33129-1-020",
+          "field": "execution_steps",
+          "kind": "empty_field",
+          "nf_name": "LI baseline",
+          "section_nr": "(3)",
+          "section_title": ""
+        },
+        {
+          "doc_id": "33129-1-020",
+          "field": "expected_results",
+          "kind": "empty_field",
+          "nf_name": "LI baseline",
+          "section_nr": "(3)",
+          "section_title": ""
+        },
+        {
+          "doc_id": "33129-1-020",
+          "field": "evidence_form",
+          "kind": "empty_field",
+          "nf_name": "LI baseline",
+          "section_nr": "(3)",
+          "section_title": ""
+        }
+      ]
+    },
+    "logs": [
+      "Renaming document s3i260772.docx -> 33129-1-020.docx",
+      "LI baseline: 33129-1-020: New Document (2 new/modified tests of 2 total tests)",
+      "LI baseline: 33129-1-020: [(2)] ",
+      "LI baseline: 33129-1-020: [(3)] "
+    ],
+    "metadata": {
+      "doc_id": "33129-1-020",
+      "doc_number": "33129-1",
+      "mid_v": "2",
+      "min_v": "0",
+      "nf_name": "LI baseline",
+      "release": 0,
+      "version": "020"
+    },
+    "parse_warnings": [
+      {
+        "doc_file": "33129-1-020.md",
+        "kind": "section_level_mismatch",
+        "section_level": "#",
+        "section_number": "4.2.1",
+        "section_title": "Integrity verification"
+      },
+      {
+        "attribute": "test_name",
+        "doc_file": "33129-1-020.md",
+        "existing_value": "TC_INTEGRITY",
+        "kind": "duplicate_testcase_attribute",
+        "new_value": "TC_INTEGRITY"
+      }
+    ],
+    "selected_member": "s3i260772.docx",
+    "warnings": [
+      "33129-1-020.md: Section level and section number do not match: # 4.2.1 Integrity verification",
+      "33129-1-020.md: Attribute 'test_name' already set to 'TC_INTEGRITY'. Creating new Testcase for 'test_name' = 'TC_INTEGRITY'",
+      "LI baseline: 33129-1-020: [(2)] : empty requirement description.",
+      "LI baseline: 33129-1-020: [(2)] : empty pre-conditions.",
+      "LI baseline: 33129-1-020: [(2)] : empty format of evidence.",
+      "LI baseline: 33129-1-020: [(3)] : empty requirement description.",
+      "LI baseline: 33129-1-020: [(3)] : empty pre-conditions.",
+      "LI baseline: 33129-1-020: [(3)] : empty execution steps.",
+      "LI baseline: 33129-1-020: [(3)] : empty expected results.",
+      "LI baseline: 33129-1-020: [(3)] : empty format of evidence."
+    ]
+  },
+  "input": "fixtures/scas/operations/33129-1-020.zip",
+  "provenance": "Synthetic fixture replay generated by crates/glue-scas/tests/phase3_goldens.rs; no real or private 3GPP/SCAS data.",
+  "schema_version": 1,
+  "second_ingest": {
+    "archive": "fixtures/scas/operations/33129-1-020.zip",
+    "archive_stem": "33129-1-020",
+    "doc_id": "33129-1-020",
+    "document": {
+      "doc_file": "33129-1-020.md",
+      "sections": [
+        {
+          "req_desc": "",
+          "req_name": "Integrity verification",
+          "req_ref": " TS 33.117 [1], clause 4.2",
+          "section_nr": "",
+          "section_title": "",
+          "testcases": [
+            {
+              "evidence_form": "",
+              "exec_steps": " 1) Run the check.",
+              "exp_results": " The check passes. Section Test Case",
+              "header": "Test Name: ",
+              "pre_conditions": "",
+              "purpose": "4.2.1",
+              "test_name": "TC_INTEGRITY"
+            },
+            {
+              "evidence_form": "",
+              "exec_steps": "",
+              "exp_results": "",
+              "header": "",
+              "pre_conditions": "",
+              "purpose": " Verify integrity",
+              "test_name": "TC_INTEGRITY"
+            }
+          ],
+          "threat_refs": ""
+        }
+      ]
+    },
+    "ingest_outcome": {
+      "existing_doc": true,
+      "info_logs": [],
+      "metadata": {
+        "doc_id": "33129-1-020",
+        "doc_number": "33129-1",
+        "mid_v": "2",
+        "min_v": "0",
+        "nf_name": "LI baseline",
+        "release": 0,
+        "version": "020"
+      },
+      "metadata_updated": false,
+      "new_tests": 0,
+      "skipped_sections": 0,
+      "total_tests": 0,
+      "warnings": []
+    },
+    "logs": [
+      "Renaming document s3i260772.docx -> 33129-1-020.docx"
+    ],
+    "metadata": {
+      "doc_id": "33129-1-020",
+      "doc_number": "33129-1",
+      "mid_v": "2",
+      "min_v": "0",
+      "nf_name": "LI baseline",
+      "release": 0,
+      "version": "020"
+    },
+    "parse_warnings": [
+      {
+        "doc_file": "33129-1-020.md",
+        "kind": "section_level_mismatch",
+        "section_level": "#",
+        "section_number": "4.2.1",
+        "section_title": "Integrity verification"
+      },
+      {
+        "attribute": "test_name",
+        "doc_file": "33129-1-020.md",
+        "existing_value": "TC_INTEGRITY",
+        "kind": "duplicate_testcase_attribute",
+        "new_value": "TC_INTEGRITY"
+      }
+    ],
+    "selected_member": "s3i260772.docx",
+    "warnings": [
+      "33129-1-020.md: Section level and section number do not match: # 4.2.1 Integrity verification",
+      "33129-1-020.md: Attribute 'test_name' already set to 'TC_INTEGRITY'. Creating new Testcase for 'test_name' = 'TC_INTEGRITY'"
+    ]
+  },
+  "synthetic": true
+}
