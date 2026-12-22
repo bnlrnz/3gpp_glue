@@ -21,6 +21,7 @@ publish = false
 glue-core = { path = "crates/glue-core" }
 glue-3gpp = { path = "crates/glue-3gpp" }
 glue-specs = { path = "crates/glue-specs" }
+glue-scas = { path = "crates/glue-scas" }
 glue-web = { path = "crates/glue-web" }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"

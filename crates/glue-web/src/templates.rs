@@ -107,6 +107,23 @@ fn nav_for_role(role: Role, active: &str) -> Vec<NavItem> {
                 active: active == "activity",
             },
         ],
+        Role::Scas => vec![
+            NavItem {
+                label: "Documents",
+                href: "/",
+                active: active == "home",
+            },
+            NavItem {
+                label: "Search",
+                href: "/search",
+                active: active == "search",
+            },
+            NavItem {
+                label: "Updates",
+                href: "/updates",
+                active: active == "updates",
+            },
+        ],
         _ => vec![NavItem {
             label: "Overview",
             href: "/",

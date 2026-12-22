@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}{{ heading }} · SCAS · Glue{% endblock %}
+{% block content %}
+  <div class="page-header">
+    <div>
+      <h1>{{ heading }}</h1>
+      <p class="muted">{{ message }}</p>
+    </div>
+  </div>
+  <p><a class="btn btn-secondary" href="/">Back to SCAS documents</a></p>
+{% endblock %}

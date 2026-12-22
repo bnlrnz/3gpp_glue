@@ -23,6 +23,7 @@ use glue_core::config::Role;
 use glue_core::events::{Event, EventLog};
 use glue_core::ops::Operation;
 use glue_core::task::{SubmitOutcome, DEFAULT_DB_FILENAME};
+use glue_scas::{ScasCounts, StatusSnapshot};
 use glue_specs::{
     CatalogStatus, DocumentsInput, FetchStatus, IndexStatus, SpecEntry, SpecsOpsError, SpecsRuntime,
 };
@@ -901,6 +902,19 @@ async fn internal_health(State(state): State<AppState>) -> Json<HealthResponse> 
     Json(health_manifest(state.role()))
 }
 
+fn scas_status_snapshot(state: &AppState) -> StatusSnapshot {
+    match state.scas_paths() {
+        Some(paths) => glue_scas::status_snapshot(&paths.database_path, &paths.update_log_path),
+        None => StatusSnapshot {
+            health_ok: false,
+            health_detail: "SCAS database paths unavailable".to_owned(),
+            counts: ScasCounts::default(),
+            updated_at: None,
+            database_exists: false,
+        },
+    }
+}
+
 async fn healthz(State(state): State<AppState>) -> Response {
     if state.role() == Role::Specs {
         let status = state
@@ -920,6 +934,9 @@ async fn healthz(State(state): State<AppState>) -> Response {
         })
         .into_response();
     }
+    if state.role() == Role::Scas {
+        return Json(glue_scas::scas_health(scas_status_snapshot(&state))).into_response();
+    }
     Json(health_manifest(state.role())).into_response()
 }
 
@@ -930,6 +947,9 @@ async fn api_status(State(state): State<AppState>) -> Response {
         ))
         .into_response();
     }
+    if state.role() == Role::Scas {
+        return Json(glue_scas::scas_manifest(scas_status_snapshot(&state))).into_response();
+    }
     Json(status_manifest(state.role())).into_response()
 }
 
@@ -939,6 +959,9 @@ async fn internal_api_status(State(state): State<AppState>) -> Response {
             state.specs_runtime().map(|runtime| runtime.as_ref()),
         ))
         .into_response();
+    }
+    if state.role() == Role::Scas {
+        return Json(glue_scas::scas_manifest(scas_status_snapshot(&state))).into_response();
     }
     Json(status_manifest(state.role())).into_response()
 }
@@ -1500,10 +1523,6 @@ fn hub_routes() -> Router<AppState> {
         .route("/actions", get(redirect_to_activity))
 }
 
-fn simple_role_routes() -> Router<AppState> {
-    health_routes().route("/", get(role_home))
-}
-
 fn specs_routes() -> Router<AppState> {
     Router::new()
         .route("/healthz", get(healthz))
@@ -1515,6 +1534,10 @@ fn specs_routes() -> Router<AppState> {
         .route("/api/fetch/status", get(api_fetch_status))
         .route("/filter", get(legacy_filter).post(legacy_filter))
         .route("/static/{*path}", get(specs_static))
+}
+
+fn scas_routes() -> Router<AppState> {
+    health_routes().merge(crate::scas::scas_page_routes())
 }
 
 fn sa3_routes() -> Router<AppState> {
@@ -1539,7 +1562,7 @@ fn build_public_router(state: &AppState) -> Option<Router> {
     let mut router = match role {
         Role::Hub => hub_routes(),
         Role::Specs => specs_routes(),
-        Role::Scas => simple_role_routes(),
+        Role::Scas => scas_routes(),
         Role::Sa3 => sa3_routes(),
         Role::MeetingsSupervisor => supervisor_public_routes(),
         Role::Stats | Role::Session => return None,
@@ -1582,10 +1605,28 @@ pub fn build_role_app_with_specs(
     config: glue_core::config::Config,
     specs: Option<SpecsRuntime>,
 ) -> Result<RoleApp, crate::error::WebError> {
+    build_role_app_with_runtimes(config, specs, None)
+}
+
+/// Like [`build_role_app`], with optional pre-resolved SCAS paths injected for
+/// embedding or tests. `None` resolves canonical paths from config and the
+/// process environment (`SCAS_DB`, `SCAS_UPDATE_LOG`).
+pub fn build_role_app_with_scas(
+    config: glue_core::config::Config,
+    scas_paths: impl Into<Option<glue_scas::ScasPaths>>,
+) -> Result<RoleApp, crate::error::WebError> {
+    build_role_app_with_runtimes(config, None, scas_paths.into())
+}
+
+fn build_role_app_with_runtimes(
+    config: glue_core::config::Config,
+    specs: Option<SpecsRuntime>,
+    scas_paths: Option<glue_scas::ScasPaths>,
+) -> Result<RoleApp, crate::error::WebError> {
     config
         .validate()
         .map_err(|error| crate::error::WebError::InvalidConfig(error.to_string()))?;
-    let state = AppState::from_config_with_specs(config, specs)?;
+    let state = AppState::from_config_with_runtimes(config, specs, scas_paths)?;
     let public = build_public_router(&state);
     let internal = internal_router(&state);
     Ok(RoleApp {

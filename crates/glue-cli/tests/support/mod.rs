@@ -248,8 +248,22 @@ impl RoleProcess {
             }
             let health: Value = serde_json::from_slice(&response.body)
                 .map_err(|error| format!("public health invalid JSON: {error}"))?;
-            if health["status"] != "ok" || health["role"] != self.role.as_str() {
+            let expected_status = if self.role == Role::Scas {
+                "degraded"
+            } else {
+                "ok"
+            };
+            if health["status"] != expected_status || health["role"] != self.role.as_str() {
                 return Err(format!("unexpected public health payload: {health}"));
+            }
+            if self.role == Role::Scas
+                && ["documents", "tests", "links", "ais_refinements"]
+                    .iter()
+                    .any(|counter| health["counts"][counter] != 0)
+            {
+                return Err(format!(
+                    "unexpected degraded SCAS public health counts: {health}"
+                ));
             }
         }
         Ok(())

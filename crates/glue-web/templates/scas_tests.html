@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+{% block title %}{{ nf_name }} {{ version }} · SCAS · Glue{% endblock %}
+{% block content %}
+  <p class="muted">
+    <a href="/">Home</a> →
+    <a href="/{{ doc_number }}">{{ nf_name }}</a> →
+    <span class="current_version">{{ version }}</span>
+  </p>
+
+  <div class="page-header">
+    <div>
+      <h1>{{ nf_name }} <span class="muted">{{ version }}</span></h1>
+      <p class="muted">Document <code>{{ doc_id }}</code> · {{ doc_number }}</p>
+    </div>
+    <div class="row header_actions">
+      <a class="btn btn-secondary btn-sm" href="/{{ doc_number }}/{{ doc_id }}?format=csv">CSV</a>
+      <a class="btn btn-secondary btn-sm" href="/{{ doc_number }}/{{ doc_id }}?format=json">JSON</a>
+      <a class="btn btn-secondary btn-sm" href="/{{ doc_number }}/{{ doc_id }}?format=markdown">Markdown</a>
+      {% if has_specs_search %}
+        <a class="btn btn-secondary btn-sm" target="_blank" rel="noopener noreferrer" href="{{ specs_search_url }}">Specs PDFs</a>
+      {% endif %}
+    </div>
+  </div>
+
+  {% if !has_tests %}
+    <p class="muted">No test cases in this edition.</p>
+  {% else %}
+    <div class="stack container_list_vertical">
+      {% for test in tests %}
+        <article class="card stack test_case" id="{{ test.section_nr }}">
+          <div class="row">
+            <h3>
+              {{ test.section_nr }} {{ test.section_title }}
+              {% if test.has_ais %}
+                <span class="pill pill-info ais_badge" title="AIS N2 refinements: {{ test.ais.ids }}">AIS N2 ×{{ test.ais.count }}</span>
+              {% endif %}
+            </h3>
+          </div>
+
+          {% if test.has_test_id %}
+            {% if test.has_chain %}
+              <div class="row chain">
+                {% for group in test.chain_groups %}
+                  {% if group.has_arrow %}<span aria-hidden="true">→</span>{% endif %}
+                  {% for doc in group.docs %}
+                    {% if doc.is_current %}
+                      <span class="pill pill-ok current_version">{{ doc.doc_id }}</span>
+                    {% else %}
+                      <a class="btn btn-secondary btn-sm" href="{{ doc.edition_href }}">{{ doc.doc_id }}</a>
+                      {% if doc.has_compare %}
+                        <a class="btn btn-secondary btn-sm compare-link" href="{{ doc.compare_href }}" title="Compare versions" aria-label="Compare {{ doc.doc_id }} with current edition">⇄</a>
+                      {% endif %}
+                    {% endif %}
+                  {% endfor %}
+                {% endfor %}
+              </div>
+            {% endif %}
+
+            <div class="table-wrap">
+              <table class="test_fields">
+                <caption>Test case {{ test.section_nr }}</caption>
+                <tbody>
+                  <tr>
+                    <th scope="row">Test Name</th>
+                    <td>{{ test.test_name }}</td>
+                  </tr>
+                  {% for field in test.fields %}
+                    <tr>
+                      <th scope="row">{{ field.label }}</th>
+                      <td>{{ field.html|safe }}</td>
+                    </tr>
+                  {% endfor %}
+                  <tr>
+                    <td>
+                      {% if has_specs_search %}
+                        <a class="btn btn-secondary btn-sm" target="_blank" rel="noopener noreferrer" href="{{ specs_search_url }}">PDFs</a>
+                      {% endif %}
+                    </td>
+                    <td><code>{{ test.test_id }}</code></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            {% if test.has_ais %}
+              {% for refinement in test.ais_refinements %}
+                <details class="card ais_box">
+                  <summary>AIS N2 refinement {{ refinement.refinement_id }}{% if refinement.has_valid_as_of %} (valid as of {{ refinement.valid_as_of }}){% endif %}</summary>
+                  {% for field in refinement.fields %}
+                    <div class="ais_field"><strong>{{ field.label }}:</strong> {{ field.html|safe }}</div>
+                  {% endfor %}
+                  {% if refinement.has_link %}
+                    <p><a class="btn btn-secondary btn-sm" href="{{ refinement.link_href }}">Open linked test</a></p>
+                  {% endif %}
+                </details>
+              {% endfor %}
+            {% endif %}
+          {% endif %}
+        </article>
+      {% endfor %}
+    </div>
+  {% endif %}
+{% endblock %}
