@@ -8,8 +8,10 @@ import {
   initLivePolling,
   initSse,
 } from "./helpers.js";
+import { initSa3 } from "./sa3.js";
 
 export * from "./helpers.js";
+export * from "./sa3.js";
 
 /** Enhance `<time data-timestamp="...">` elements with deterministic local 24h text. */
 function initTimestamps(doc: Document = document): void {
@@ -28,9 +30,11 @@ function boot(doc: Document = document): () => void {
   const stopConfirm = initConfirmForms(doc);
   const stopPolling = initLivePolling(doc);
   const stopSse = initSse(doc);
+  const stopSa3 = initSa3(doc);
   return () => {
     stopSse();
     stopPolling();
+    stopSa3();
     stopConfirm();
   };
 }

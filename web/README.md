@@ -68,8 +68,21 @@ data server-side without JavaScript. Use these hooks in Askama templates:
   `password`, `sig`, `session`, ...) are accepted; the server must authenticate
   via cookies, never URLs. State attribute `data-sse-state` is `open` or
   `reconnecting`; reconnects use capped exponential backoff.
+- **SA3 builder and downloads** (progressive enhancement only):
+  - `[data-sa3-filter-form]` containing `[data-sa3-builder]` condition rows
+    (`[data-sa3-condition]`, fields `field_N`/`value_N`/`negate_N`/`op_N`) gets
+    add/remove row controls (1–8 rows), a live `[data-sa3-generated-filter]`
+    preview of the legacy filter text, and an optional `[data-sa3-sync-advanced]`
+    checkbox to mirror the preview into the advanced `textarea[name="filter"]`
+    only when checked. The preview mirrors `glue-sa3`/Rust rendering; server
+    validation and mode precedence (`auto`/`structured`/`advanced`) are
+    unchanged.
+  - `[data-sa3-download-form]` gets select-all (`[data-sa3-select-all="tdoc"]`)
+    synchronization, indeterminate state, and an aria-live
+    `[data-sa3-download-count]` summary for enabled `[data-sa3-tdoc]` rows.
+    Disabled rows are ignored.
 
-## Exported helpers (`web/src/helpers.ts`, also on `window.Glue`)
+## Exported helpers (`web/src/helpers.ts`, `web/src/sa3.ts`, also on `window.Glue`)
 
 - `formatLocalTimestamp(value, { timeZone? })` / `parseTimestampMs(value)`
 - `formatRelativeAge(value, nowMs?)`
@@ -77,3 +90,9 @@ data server-side without JavaScript. Use these hooks in Askama templates:
 - `createPoller(options)` / `initLivePolling(doc?)`
 - `isSafeSseUrl(url)` / `parseSsePayload(raw)` / `createSseClient(options)` / `initSse(doc?, factory?)`
 - `confirmMessage(form)` / `initConfirmForms(doc?, confirmFn?)`
+- `parseSa3FilterKeywords(raw)` / `shellQuoteSa3(token)` / `quoteSa3Keyword(value)`
+- `renderSa3ConditionToken(condition)` / `renderSa3Condition(condition)` /
+  `renderSa3BooleanFilter(conditions, operators?)` /
+  `usesSa3BooleanPath(text)` / `buildSa3StructuredFilter(rows)`
+- `summarizeTdocSelection(items)` / `applyTdocSelectAll(items, checked)` /
+  `initSa3(doc?)`
