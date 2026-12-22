@@ -418,8 +418,8 @@ for their specific Phase 6 prerequisites.
 | --- | --- | --- | --- | --- | --- |
 | S7-01 | Supervisor/session config extensions + canonical meetings paths | Phase 7 / none | glue-core config + tests | P, I-SUPERVISOR, I-AUTH | done (integrated ce787cf; task commit ff9635b; 18 config tests; fmt/test/clippy pass) |
 | S7-02 | Synthetic Phase 7 fixture corpus (mail trees, legacy configs, metadata) | Phase 7 / none | fixtures/mail, fixtures/mirko/phase7 | G-MAIL, G-MIRKO | pending |
-| S7-03 | Supervisor registry schema/migrations + session/credential/trash store | Phase 7 / none | glue-meetings::supervisor::{registry,models} | I-SUPERVISOR | assigned (worktree /tmp/opencode/wt-s7-03, branch task/S7-03) |
-| S7-04 | Credential hashing + one-time password generation/verify | Phase 7 / S7-03 | glue-meetings::supervisor::credentials | I-AUTH | pending |
+| S7-03 | Supervisor registry schema/migrations + session/credential/trash store | Phase 7 / none | glue-meetings::supervisor::{registry,models} | I-SUPERVISOR | done (integrated c04ec1a; task commit 9544318; 16 registry tests; fmt/test/clippy pass) |
+| S7-04 | Credential hashing + one-time password generation/verify | Phase 7 / S7-03 | glue-meetings::supervisor::credentials | I-AUTH | assigned (worktree /tmp/opencode/wt-s7-04, branch task/S7-04) |
 | S7-05 | Dynamic gateway streaming reverse-proxy engine over Unix sockets | Phase 7 / none | glue-web::gateway | I-GATEWAY | assigned (worktree /tmp/opencode/wt-s7-05, branch task/S7-05) |
 | S7-06 | Supervisor process lifecycle: spawn/stop/restart/adoption/backoff/failed/logs | Phase 7 / S7-01, S7-03 | glue-meetings::supervisor::lifecycle | I-SUPERVISOR | pending |
 | S7-07 | Trash/purge folder store + double-confirmation primitives | Phase 7 / S7-03 | glue-meetings::supervisor::trash | I-SUPERVISOR | pending |
@@ -1053,3 +1053,11 @@ production migration/cutover/archival work.
   resolution, HubConfig `mirko_public_url` validation and
   `supervisor_socket()` helper; 4 new config tests; fmt/test/clippy pass.
   S7-05 assigned in parallel with still-running S7-03.
+- S7-03 (c04ec1a, task commit 9544318): `glue_meetings::supervisor`
+  models/registry: core+supervisor v2 schema sessions/session_credentials
+  with constraints/indexes, idempotent migration/upgrade, WAL/FK/busy
+  timeout/read-only reads, task runner open/reconcile, session CRUD/list/
+  routable/lifecycle transitions/display+metadata cache with immutability,
+  redacted credential hash set/get/delete, trash/purge with cascade,
+  bounded events without hashes, validation; 16 tests; fmt/test/clippy pass.
+  S7-04 assigned in parallel with still-running S7-05.
