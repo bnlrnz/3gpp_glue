@@ -1,0 +1,161 @@
+{
+  "cases": [
+    {
+      "name": "empty_query_legacy_order",
+      "query": "",
+      "latest_only": false,
+      "release": null,
+      "expected_filenames": [
+        "28541-gh0_AnnexesE_G.pdf",
+        "33116-j00.pdf",
+        "33116-j00 (1).pdf",
+        "33116-h00.pdf",
+        "33116-h00 (1).pdf",
+        "33117-k20.pdf",
+        "33117-j01.docx",
+        "33117-h10.pdf",
+        "33118-j00.PDF",
+        "33119-h00.doc",
+        "33129-1-010.pdf",
+        "33129-1-020.pdf",
+        "33129-1-010 (1).pdf",
+        "33129-2-000.pdf",
+        "33328-j00.pdf",
+        "33328-j00 (1).pdf",
+        "33328-i00.pdf",
+        "33328-h10.pdf",
+        "33511-h00.pdf",
+        "33888-h00.pdf",
+        "misc.pdf"
+      ]
+    },
+    {
+      "name": "numeric_exact_dotted",
+      "query": "33.117",
+      "latest_only": false,
+      "release": null,
+      "expected_filenames": [
+        "33117-k20.pdf",
+        "33117-j01.docx",
+        "33117-h10.pdf"
+      ]
+    },
+    {
+      "name": "numeric_exact_compact",
+      "query": "33117",
+      "latest_only": false,
+      "release": null,
+      "expected_filenames": [
+        "33117-k20.pdf",
+        "33117-j01.docx",
+        "33117-h10.pdf"
+      ]
+    },
+    {
+      "name": "numeric_contains",
+      "query": "117",
+      "latest_only": false,
+      "release": null,
+      "expected_filenames": [
+        "33117-k20.pdf",
+        "33117-j01.docx",
+        "33117-h10.pdf"
+      ]
+    },
+    {
+      "name": "compact_filename_query",
+      "query": "33117h10",
+      "latest_only": false,
+      "release": null,
+      "expected_filenames": [
+        "33117-h10.pdf"
+      ]
+    },
+    {
+      "name": "title_substring",
+      "query": "media plane",
+      "latest_only": false,
+      "release": null,
+      "expected_filenames": [
+        "33328-j00.pdf",
+        "33328-j00 (1).pdf",
+        "33328-i00.pdf",
+        "33328-h10.pdf"
+      ]
+    },
+    {
+      "name": "doc_number_substring",
+      "query": "TS 28.541",
+      "latest_only": false,
+      "release": null,
+      "expected_filenames": [
+        "28541-gh0_AnnexesE_G.pdf"
+      ]
+    },
+    {
+      "name": "filename_substring",
+      "query": "AnnexesE",
+      "latest_only": false,
+      "release": null,
+      "expected_filenames": [
+        "28541-gh0_AnnexesE_G.pdf"
+      ]
+    },
+    {
+      "name": "release_filter_with_query",
+      "query": "33.328",
+      "latest_only": false,
+      "release": 17,
+      "expected_filenames": [
+        "33328-h10.pdf"
+      ]
+    },
+    {
+      "name": "latest_filter_empty_query",
+      "query": "",
+      "latest_only": true,
+      "release": null,
+      "expected_filenames": [
+        "28541-gh0_AnnexesE_G.pdf",
+        "33116-j00.pdf",
+        "33117-k20.pdf",
+        "33118-j00.PDF",
+        "33119-h00.doc",
+        "33129-1-010.pdf",
+        "33129-2-000.pdf",
+        "33328-j00.pdf",
+        "33511-h00.pdf",
+        "33888-h00.pdf"
+      ]
+    },
+    {
+      "name": "latest_filter_with_query",
+      "query": "33.328",
+      "latest_only": true,
+      "release": null,
+      "expected_filenames": [
+        "33328-j00.pdf"
+      ]
+    },
+    {
+      "name": "query_trimmed",
+      "query": "  33.117  ",
+      "latest_only": false,
+      "release": null,
+      "expected_filenames": [
+        "33117-k20.pdf",
+        "33117-j01.docx",
+        "33117-h10.pdf"
+      ]
+    },
+    {
+      "name": "unparsed_filename_match",
+      "query": "misc",
+      "latest_only": false,
+      "release": null,
+      "expected_filenames": [
+        "misc.pdf"
+      ]
+    }
+  ]
+}

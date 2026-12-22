@@ -1,0 +1,204 @@
+{
+  "merge_series_update": [
+    {
+      "name": "replace_collision_keep_existing_and_union_series",
+      "existing": {
+        "generated_at": "2025-12-01T00:00:00+00:00",
+        "source": "existing-source",
+        "series": [
+          "38",
+          "24",
+          "33"
+        ],
+        "specs": {
+          "33.117": {
+            "type": "TS",
+            "number": "33.117",
+            "title": "Old title",
+            "series": "33"
+          },
+          "33.999": {
+            "type": "TR",
+            "number": "33.999",
+            "title": "Kept",
+            "series": "33"
+          },
+          "24.501": {
+            "type": "TS",
+            "number": "24.501",
+            "title": "Unfetched",
+            "series": "24"
+          }
+        }
+      },
+      "fetched": {
+        "33.117": {
+          "type": "TS",
+          "number": "33.117",
+          "title": "New title",
+          "series": "33"
+        },
+        "33.858": {
+          "type": "TR",
+          "number": "33.858",
+          "title": "Added",
+          "series": "33"
+        }
+      },
+      "series_fetched": [
+        "33",
+        "29"
+      ],
+      "source_base": "https://example.invalid/{series}",
+      "generated_at": "2026-02-01T00:00:00+00:00",
+      "expected": {
+        "generated_at": "2026-02-01T00:00:00+00:00",
+        "source": "https://example.invalid/{series}",
+        "series": [
+          "24",
+          "29",
+          "33",
+          "38"
+        ],
+        "specs": {
+          "24.501": {
+            "type": "TS",
+            "number": "",
+            "title": "Unfetched",
+            "series": ""
+          },
+          "33.117": {
+            "type": "TS",
+            "number": "",
+            "title": "New title",
+            "series": ""
+          },
+          "33.858": {
+            "type": "TR",
+            "number": "",
+            "title": "Added",
+            "series": ""
+          },
+          "33.999": {
+            "type": "TR",
+            "number": "",
+            "title": "Kept",
+            "series": ""
+          }
+        }
+      }
+    }
+  ],
+  "merge_packaged_seed": [
+    {
+      "name": "existing_entries_win_newer_generated_at_wins",
+      "packaged": {
+        "generated_at": "2026-12-11T15:22:28+00:00",
+        "source": "packaged-source",
+        "series": [
+          "33",
+          "24"
+        ],
+        "specs": {
+          "33.328": {
+            "type": "TS",
+            "number": "33.328",
+            "title": "Packaged title",
+            "series": "33"
+          },
+          "24.501": {
+            "type": "TS",
+            "number": "24.501",
+            "title": "Packaged only",
+            "series": "24"
+          }
+        }
+      },
+      "existing": {
+        "generated_at": "2026-10-01T00:00:00+00:00",
+        "source": "existing-source",
+        "series": [
+          "38",
+          "33"
+        ],
+        "specs": {
+          "33.328": {
+            "type": "TS",
+            "number": "33.328",
+            "title": "Existing title",
+            "series": "33"
+          },
+          "38.133": {
+            "type": "TS",
+            "number": "38.133",
+            "title": "Existing only",
+            "series": "38"
+          }
+        }
+      },
+      "expected": {
+        "generated_at": "2026-12-11T15:22:28+00:00",
+        "source": "existing-source",
+        "series": [
+          "24",
+          "33",
+          "38"
+        ],
+        "specs": {
+          "24.501": {
+            "type": "TS",
+            "number": "",
+            "title": "Packaged only",
+            "series": ""
+          },
+          "33.328": {
+            "type": "TS",
+            "number": "",
+            "title": "Existing title",
+            "series": ""
+          },
+          "38.133": {
+            "type": "TS",
+            "number": "",
+            "title": "Existing only",
+            "series": ""
+          }
+        }
+      }
+    },
+    {
+      "name": "missing_existing_returns_packaged_unchanged",
+      "packaged": {
+        "generated_at": "2026-12-11T15:22:28+00:00",
+        "source": "packaged-source",
+        "series": [
+          "33"
+        ],
+        "specs": {
+          "33.328": {
+            "type": "TS",
+            "number": "33.328",
+            "title": "Packaged title",
+            "series": "33"
+          }
+        }
+      },
+      "existing": null,
+      "expected": {
+        "generated_at": "2026-12-11T15:22:28+00:00",
+        "source": "packaged-source",
+        "series": [
+          "33"
+        ],
+        "specs": {
+          "33.328": {
+            "type": "TS",
+            "number": "",
+            "title": "Packaged title",
+            "series": ""
+          }
+        }
+      }
+    }
+  ]
+}
