@@ -12,6 +12,7 @@ pub mod control;
 pub mod db;
 pub mod fetch;
 pub mod ingest;
+pub mod recipes;
 pub mod render;
 pub mod resolve;
 pub mod runs;
@@ -34,6 +35,24 @@ pub use control::{
 pub use db::{
     backup_path, rebuild_stats_database, restore_stats_backup, validate_stats_database,
     StatsDatabaseValidation, StatsDb, StatsDbError, StatsRebuildOutcome,
+};
+pub use recipes::{
+    execute_recipe, execute_recipe_at, execute_recipe_with_db, execute_run_spec,
+    execute_run_spec_at, AnimatedPieParams, AnimationScaleOption, AnimationVariant,
+    AttendanceCountriesParams, AttendanceRunParams, BasisOption, CompanyEfficiencyParams,
+    ConcentrationChartParams, ContributionChartKey, ContributionChartRecipe,
+    ContributionsAllParams, CooperationHeatmapParams, CountriesParams, CountryContributionsParams,
+    CountryContributionsTimelineParams, CountryLeverageParams, CountryPieParams,
+    CountryTimelineParams, CrossGroupChartParams, GrainOption, GroupBridgesParams,
+    HostEffectChartParams, LegacyImportParams, LifecycleChartParams, NegativeHostEffectParams,
+    OrgLiftParams, OutcomeChartParams, PlotVariant, PortfolioHeatmapParams, PresenceEffectParams,
+    PresenceOption, Recipe, RecipeError, RecipeExecutionContext, RecipeInputs, RecipeOutcome,
+    ReworkChartParams, RolesPieParams, Sa3AllParams, Sa3AnimateParams, Sa3PlotParams,
+    Sa3SingleParams, ATTENDANCE_ANIMATED_PIE_RECIPE, ATTENDANCE_COUNTRIES_RECIPE,
+    ATTENDANCE_COUNTRY_PIE_RECIPE, ATTENDANCE_COUNTRY_TIMELINE_RECIPE,
+    ATTENDANCE_GROUP_BRIDGES_RECIPE, ATTENDANCE_ORG_LIFT_RECIPE, ATTENDANCE_ROLES_PIE_RECIPE,
+    ATTENDANCE_RUN_RECIPE, CONTRIBUTIONS_CHART_RECIPE, CONTRIBUTIONS_RENDER_ALL_RECIPE,
+    RECIPE_NAMES, SA3_ALL_RECIPE, SA3_ANIMATE_RECIPE, SA3_PLOT_RECIPE, SA3_SINGLE_RECIPE,
 };
 pub use render::{
     chart_sidecar_path, load_bundled_font, render_bar_gif, render_static_bar_png, AnimationFrame,

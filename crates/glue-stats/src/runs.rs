@@ -18,8 +18,11 @@
 //! the whole directory with one rename to `<artifacts>/runs/<run_id>/`.
 //! Successful publication is followed by one SQLite commit of the run row,
 //! artifact rows and event; a failed operation cleans its staging directory
-//! and never leaves a partial canonical run directory. Orphan staging
-//! directories are removed when the store is opened.
+//! and never leaves a partial canonical run directory. [`RunStore::abort_run`]
+//! discards an active run (staging + row) and emits one `stats.run.failed`
+//! event so callers such as the recipe executor can fail without publishing a
+//! partial run and still allow a retry. Orphan staging directories are removed
+//! when the store is opened.
 //!
 //! Artifact bytes live under `<run-dir>/files/<artifact-name>`. The manifest
 //! is canonical pretty JSON (sorted keys, two-space indent, trailing LF) with
@@ -1125,6 +1128,66 @@ impl RunStore {
             "stats.run.interrupted",
             Severity::Warning,
         )
+    }
+
+    /// Aborts a running run without publishing a partial run directory.
+    ///
+    /// Removes the staging directory (and any stray canonical directory),
+    /// deletes the run/artifact rows and appends one bounded
+    /// `stats.run.failed` event with `cleaned: true`. The recipe executor uses
+    /// this on render/IO failures so an immutable keyed run is never cached in
+    /// a failed or partially written state and a later retry can create it.
+    pub fn abort_run(
+        &self,
+        run_id: &str,
+        error: &str,
+        finished_at: DateTime<Utc>,
+    ) -> Result<(), RunError> {
+        validate_run_id(run_id)?;
+        let finished_text = format_utc(finished_at);
+        let bounded = bound_error(error);
+        let mut conn = db::open(self.control.path())?;
+        let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
+        let run = require_run(&tx, run_id)?;
+        if run.status != RunStatus::Running {
+            return Err(RunError::RunNotActive {
+                run_id: run_id.to_owned(),
+                status: run.status,
+            });
+        }
+        let artifacts = load_artifacts(&tx, run_id)?;
+        let artifact_count = artifacts.len();
+        let visible_count = artifacts.iter().filter(|artifact| artifact.visible).count();
+        let staging = self.staging_dir(run_id)?;
+        remove_dir_if_exists_contained(&staging, &self.staging_root())?;
+        let canonical = self.run_dir(run_id)?;
+        remove_dir_if_exists_contained(&canonical, &self.runs_root())?;
+        tx.execute(
+            "DELETE FROM run_artifacts WHERE run_id = ?1",
+            params![run_id],
+        )?;
+        tx.execute("DELETE FROM runs WHERE run_id = ?1", params![run_id])?;
+        append_run_event(
+            &tx,
+            "stats.run.failed",
+            Severity::Error,
+            &run.run_id,
+            json!({
+                "run_id": run.run_id.as_str(),
+                "run_key": run.run_key.as_str(),
+                "recipe": event_text(&run.recipe),
+                "status": RunStatus::Failed.as_str(),
+                "artifact_count": 0,
+                "visible_artifact_count": 0,
+                "staged_artifact_count": artifact_count,
+                "staged_visible_artifact_count": visible_count,
+                "cleaned": true,
+                "finished_at": finished_text.as_str(),
+                "error": event_text(&bounded),
+            }),
+        )?;
+        tx.commit()?;
+        Ok(())
     }
 
     fn finalize_run(
