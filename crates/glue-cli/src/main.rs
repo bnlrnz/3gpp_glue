@@ -78,14 +78,27 @@ fn run(args: impl IntoIterator<Item = String>) -> Result<(), CliError> {
 async fn serve(config: Config) -> Result<(), CliError> {
     let role = config.role;
     let app = glue_web::build_role_app(config)?;
-    let listeners = bind_config_listeners(app.state.config()).await?;
+    let specs_runtime = app.state.specs_runtime().cloned();
+    let listeners = match bind_config_listeners(app.state.config()).await {
+        Ok(listeners) => listeners,
+        Err(error) => {
+            if let Some(runtime) = specs_runtime {
+                runtime.shutdown();
+            }
+            return Err(error.into());
+        }
+    };
     let public = listeners
         .public_addr()
         .map(|address| address.to_string())
         .unwrap_or_else(|| "none".to_owned());
     let internal = listeners.internal_addr().to_string();
     eprintln!("glue role={role} listening public={public} internal={internal}");
-    serve_bound_listeners(listeners, app, shutdown_signal()).await?;
+    let served = serve_bound_listeners(listeners, app, shutdown_signal()).await;
+    if let Some(runtime) = specs_runtime {
+        runtime.shutdown();
+    }
+    served?;
     Ok(())
 }
 

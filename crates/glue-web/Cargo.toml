@@ -13,6 +13,7 @@ axum = { workspace = true }
 chrono = { workspace = true }
 getrandom = { workspace = true }
 glue-core = { workspace = true }
+glue-specs = { workspace = true }
 rusqlite = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
@@ -20,8 +21,10 @@ serde_urlencoded = { workspace = true }
 thiserror = { workspace = true }
 tokio = { workspace = true }
 tokio-stream = { workspace = true }
+tokio-util = { workspace = true }
 
 [dev-dependencies]
+glue-3gpp = { workspace = true }
 http-body-util = { workspace = true }
 tempfile = { workspace = true }
 tower = { workspace = true }

@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+{% block title %}3GPP Spec Butler · Glue{% endblock %}
+{% block content %}
+  <div class="page-header">
+    <div>
+      <h1>3GPP Spec Butler</h1>
+      <p>Search the local 3GPP specification archive by number or title.</p>
+    </div>
+  </div>
+
+  <section class="card stack" aria-labelledby="archive-status-heading">
+    <h2 id="archive-status-heading">Archive status</h2>
+    <div class="row">
+      <span class="pill {% if health_ok %}pill-ok{% else %}pill-danger{% endif %}">{{ health_label }}</span>
+      <span class="muted">{{ counts_summary }}</span>
+    </div>
+    <p class="muted">{{ catalog_summary }}</p>
+    {% if !catalog_error.is_empty() %}
+      <p class="notice notice-warn" role="status">{{ catalog_error }}</p>
+    {% endif %}
+    {% if !health_ok %}
+      <p class="notice notice-danger" role="alert">{{ health_detail }}</p>
+    {% endif %}
+    <p class="muted">{{ fetch_note }}</p>
+  </section>
+
+  <form method="get" action="/" class="card stack" role="search" aria-labelledby="search-heading">
+    <h2 id="search-heading">Search specifications</h2>
+    <div>
+      <label for="q">Search by number or title</label>
+      <input id="q" name="q" type="search" maxlength="200" value="{{ query }}" placeholder="Search by number or title…" autocomplete="off">
+    </div>
+    <div class="row">
+      <div>
+        <label for="release">Release</label>
+        <select id="release" name="release">
+          <option value=""{% if release_selected_all %} selected{% endif %}>All releases</option>
+          {% for option in releases %}
+          <option value="{{ option.value }}"{% if option.selected %} selected{% endif %}>{{ option.label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <label>
+        <input type="checkbox" name="latest" value="1"{% if latest_only %} checked{% endif %}>
+        Latest only
+      </label>
+      <button type="submit">Search</button>
+    </div>
+    <p class="muted">Works without JavaScript. Machine-readable search: <a href="/api/search">/api/search</a> and <a href="/api/specs">/api/specs</a>.</p>
+  </form>
+
+  {% if results.is_empty() %}
+    <section class="card">
+      <p class="muted">{{ no_results_message }}</p>
+    </section>
+  {% else %}
+    <section class="card stack" aria-labelledby="results-heading">
+      <h2 id="results-heading">Results</h2>
+      <p class="muted">{{ result_count }} shown · {{ total }} indexed</p>
+      <div class="table-wrap">
+        <table>
+          <caption>Matching specifications in the local archive</caption>
+          <thead>
+            <tr>
+              <th scope="col">Document</th>
+              <th scope="col">Title</th>
+              <th scope="col">Release</th>
+              <th scope="col">Version</th>
+              <th scope="col">File</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for spec in results %}
+            <tr>
+              <th scope="row">{{ spec.doc_number }}</th>
+              <td>
+                <a href="{{ spec.url }}">{{ spec.display_title }}</a>
+                {% if spec.latest %}<span class="pill pill-ok">latest</span>{% endif %}
+                {% if spec.duplicate %}<span class="pill pill-warn">duplicate</span>{% endif %}
+                {% if spec.fallback %}<span class="pill pill-info">{{ spec.format }} fallback</span>{% endif %}
+              </td>
+              <td>{{ spec.release_label }}</td>
+              <td>{{ spec.version_label }}</td>
+              <td><code>{{ spec.filename }}</code></td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  {% endif %}
+{% endblock %}

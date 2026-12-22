@@ -8,6 +8,7 @@ use askama::Template;
 use axum::http::StatusCode;
 use axum::response::{Html, IntoResponse, Response};
 use glue_core::config::Role;
+use glue_specs::SpecEntry;
 
 use crate::state::{AppState, Session};
 
@@ -172,6 +173,36 @@ pub struct ActivityTemplate {
     pub pull_errors: Vec<String>,
     pub operations: Vec<OperationRow>,
     pub events: Vec<EventRow>,
+}
+
+/// One release option in the Specs SSR search form.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ReleaseOption {
+    pub value: u32,
+    pub label: String,
+    pub selected: bool,
+}
+
+/// Specs landing/search page rendered server-side from the live archive index.
+#[derive(Template)]
+#[template(path = "specs.html")]
+pub struct SpecsHomeTemplate {
+    pub shell: PageShell,
+    pub query: String,
+    pub latest_only: bool,
+    pub release_selected_all: bool,
+    pub releases: Vec<ReleaseOption>,
+    pub results: Vec<SpecEntry>,
+    pub result_count: usize,
+    pub total: usize,
+    pub health_label: String,
+    pub health_detail: String,
+    pub health_ok: bool,
+    pub counts_summary: String,
+    pub catalog_summary: String,
+    pub catalog_error: String,
+    pub no_results_message: String,
+    pub fetch_note: String,
 }
 
 #[derive(Template)]

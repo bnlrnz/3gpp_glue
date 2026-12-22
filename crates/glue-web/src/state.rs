@@ -11,6 +11,7 @@ use std::sync::{Arc, Mutex, MutexGuard};
 use std::time::{Duration, Instant};
 
 use glue_core::config::{AuthConfig, Config, Role};
+use glue_specs::{EnvMap, SpecsRuntime};
 
 use crate::auth::constant_time_eq;
 use crate::error::WebError;
@@ -91,6 +92,7 @@ pub(crate) struct Inner {
     credential: Option<OperatorCredential>,
     sessions: Mutex<HashMap<String, Session>>,
     hub: Option<Arc<HubRuntime>>,
+    specs: Option<Arc<SpecsRuntime>>,
 }
 
 /// Cloneable shared state for all role routers.
@@ -104,8 +106,20 @@ impl AppState {
     /// credential when `[auth]` is present.
     ///
     /// Required roles fail closed when auth is missing, the secret reference
-    /// cannot be resolved, or the resolved value is empty.
+    /// cannot be resolved, or the resolved value is empty. When `role` is
+    /// `specs` the role runtime is assembled from config and the process
+    /// environment.
     pub fn from_config(config: Config) -> Result<Self, WebError> {
+        Self::from_config_with_specs(config, None)
+    }
+
+    /// Like [`Self::from_config`], with an optional pre-built Specs runtime
+    /// for embedding/tests. Passing `None` for role `specs` assembles the
+    /// runtime from config and the process environment as usual.
+    pub fn from_config_with_specs(
+        config: Config,
+        specs: Option<SpecsRuntime>,
+    ) -> Result<Self, WebError> {
         let credential = match &config.auth {
             Some(auth) => {
                 let reference = auth.operator_credential.reference();
@@ -142,12 +156,29 @@ impl AppState {
             None
         };
 
+        let specs = if config.role == Role::Specs {
+            let runtime = match specs {
+                Some(runtime) => runtime,
+                None => SpecsRuntime::from_config(&config, &EnvMap::from_process_env())
+                    .map_err(|error| WebError::SpecsRuntime(error.to_string()))?,
+            };
+            Some(Arc::new(runtime))
+        } else {
+            if specs.is_some() {
+                return Err(WebError::InvalidConfig(
+                    "a Specs runtime was supplied for a non-specs role".to_owned(),
+                ));
+            }
+            None
+        };
+
         Ok(Self {
             inner: Arc::new(Inner {
                 config,
                 credential,
                 sessions: Mutex::new(HashMap::new()),
                 hub,
+                specs,
             }),
         })
     }
@@ -155,6 +186,11 @@ impl AppState {
     /// Hub runtime, present only for the Hub role.
     pub fn hub(&self) -> Option<&Arc<HubRuntime>> {
         self.inner.hub.as_ref()
+    }
+
+    /// Specs runtime, present only for the Specs role.
+    pub fn specs_runtime(&self) -> Option<&Arc<SpecsRuntime>> {
+        self.inner.specs.as_ref()
     }
 
     /// The role configuration used to build this state.
