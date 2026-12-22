@@ -425,7 +425,7 @@ for their specific Phase 6 prerequisites.
 | S7-07 | Trash/purge folder store + double-confirmation primitives | Phase 7 / S7-03 | glue-meetings::supervisor::trash | I-SUPERVISOR | done (integrated 6424767; task commit 19515d4; 13 trash/purge tests; fmt/test/clippy pass) |
 | S7-08 | Supervisor runtime/service facade + typed session admin operations | Phase 7 / S7-03..07, S6-01/02/26/27 | glue-meetings::supervisor::{runtime,api} | I-SUPERVISOR, I-AUTH | done (integrated a6a138b; task commit f76df4e; 14 runtime tests; fmt/test/clippy pass) |
 | S7-09 | Supervisor internal session-admin HTTP API + AppState wiring | Phase 7 / S7-08, S7-01 | glue-web::meetings_api, state/routes | I-SUPERVISOR, I-AUTH | done (integrated 75858c4; task commit 85e09ac; 10 HTTP API tests; fmt/test/clippy pass) |
-| S7-10 | Hub operator session admin UI/API | Phase 7 / S7-09, S7-01 | glue-web hub_mirko routes/templates | I-SUPERVISOR, M | assigned (worktree /tmp/opencode/wt-s7-10, branch task/S7-10) |
+| S7-10 | Hub operator session admin UI/API | Phase 7 / S7-09, S7-01 | glue-web hub_mirko routes/templates | I-SUPERVISOR, M | done (integrated 6d5a34b; task commit de6661f; 8 hub_mirko tests; fmt/test/clippy pass) |
 | S7-11 | Session process entry + runtime config generation | Phase 7 / S7-08, S6-27/29 | glue-cli meeting runner, supervisor config gen | I-SUPERVISOR, I-MIRKO | pending |
 | S7-12 | Per-session auth, path-scoped cookies, prefix links, reset invalidation | Phase 7 / S6-29/30/33, S7-01/04/08/11 | glue-web auth/cookies/state/templates | I-AUTH, I-GATEWAY | pending |
 | S7-13 | Supervisor public gateway router: dynamic slug lookup/404/SSE pass-through | Phase 7 / S7-05, S7-09, S7-03 | glue-web::supervisor routes/wiring | I-GATEWAY, I-AUTH | pending |
@@ -434,7 +434,7 @@ for their specific Phase 6 prerequisites.
 | S7-16 | Mailbox reader + durable per-file cursors (mbox/EML/Thunderbird) | Phase 7 / S6-18, S7-14 | glue-meetings::mail::source | G-MAIL, I-MAIL | done (integrated 30ed22d; task commit 96c05b7; 7 durable cursor tests; fmt/test/clippy pass) |
 | S7-17 | Central ingestion: parse-once MIME/metadata/threading/all tags/occurrences/atomic cursors | Phase 7 / S7-14..16, S6-17 | glue-meetings::mail::ingest | G-MAIL, I-MAIL | done (integrated 7d85c0d; task commit eb217d2; 9 central ingest tests; fmt/test/clippy pass) |
 | S7-18 | Central mail service: scan worker, source reload, health/storage, explicit prune | Phase 7 / S7-17, S7-03 | glue-meetings::mail::service | I-MAIL, G-MAIL | done (integrated 4b04d2f; task commit 19d9db9; 13 service tests; fmt/test/clippy pass) |
-| S7-19 | Supervisor internal mail API + blob streaming + state wiring | Phase 7 / S7-18, S7-09 | glue-web::meetings_mail_api | I-MAIL, G-MAIL | pending |
+| S7-19 | Supervisor internal mail API + blob streaming + state wiring | Phase 7 / S7-18, S7-09 | glue-web::meetings_mail_api | I-MAIL, G-MAIL | assigned (worktree /tmp/opencode/wt-s7-19, branch task/S7-19) |
 | S7-20 | Hub mail sources operator UI/API | Phase 7 / S7-19, S7-10 | glue-web hub mail routes/templates | I-MAIL, M | pending |
 | S7-21 | Session central mail consumer: backfill/first-tag compat/all-tag index/session cursors | Phase 7 / S6-17/19/27, S7-19 | glue-meetings::mail::consumer + session wiring | G-MAIL, G-MIRKO, I-MAIL | pending |
 | S7-22 | Session mail settings/UI: read-only global sources, selection/backfill status | Phase 7 / S7-21, S6-26/33 | glue-web session templates/routes | G-MIRKO, I-MAIL, I-AUTH | pending |
@@ -1152,3 +1152,11 @@ production migration/cutover/archival work.
   explicit confirmed prune_older_than (cutoff/dry-run/cascade/safe orphan
   blob GC, sources/cursors retained) and prune_orphan_blobs; 13 tests;
   fmt/test/clippy pass. S7-02 assigned in parallel with still-running S7-10.
+- S7-10 (6d5a34b, task commit de6661f): `hub_mirko` Hub operator UI/API:
+  `/meetings` list/status/create, detail status/logs/edit/reset/start/stop/
+  restart/retry/sync/finalize/fetch/export/delete/purge, one-time password
+  result pages with no-store and no URL/log leakage, purge exact-slug local
+  precheck + supervisor forwarding, friendly errors/unavailable, Hub nav;
+  `/api/v1/meetings` JSON proxy endpoints with operator auth/CSRF/body limits
+  and status mapping; 8 tests; web+cli fmt/test/clippy pass. S7-19 assigned in
+  parallel with still-running S7-02.
