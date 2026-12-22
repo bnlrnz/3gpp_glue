@@ -25,6 +25,7 @@ use glue_stats::StatsRuntime;
 
 use crate::auth::constant_time_eq;
 use crate::error::WebError;
+use crate::gateway::{GatewayConfig, GatewayProxy};
 use crate::hub::HubRuntime;
 
 /// Lifetime of an operator/anonymous browser session (12 hours).
@@ -200,6 +201,7 @@ pub(crate) struct Inner {
     session: Option<Arc<SessionRuntime>>,
     supervisor: Option<Arc<SupervisorRuntime>>,
     mail: Option<Arc<CentralMailService>>,
+    gateway: Option<Arc<GatewayProxy>>,
 }
 
 /// Cloneable shared state for all role routers.
@@ -340,7 +342,30 @@ impl AppState {
         supervisor: Option<SupervisorRuntime>,
         mail: Option<CentralMailService>,
     ) -> Result<Self, WebError> {
-        Self::from_config_with_runtimes(config, None, None, None, None, None, supervisor, mail)
+        Self::from_config_with_runtimes_and_gateway(
+            config, None, None, None, None, None, supervisor, mail, None,
+        )
+    }
+
+    /// Like [`Self::from_config_with_supervisor`], with an optional injected
+    /// gateway proxy for tests/embedding. Supplying a proxy for any other role
+    /// is rejected.
+    pub fn from_config_with_supervisor_proxy(
+        config: Config,
+        supervisor: Option<SupervisorRuntime>,
+        gateway_proxy: Option<GatewayProxy>,
+    ) -> Result<Self, WebError> {
+        Self::from_config_with_runtimes_and_gateway(
+            config,
+            None,
+            None,
+            None,
+            None,
+            None,
+            supervisor,
+            None,
+            gateway_proxy,
+        )
     }
 
     #[allow(clippy::too_many_arguments)]
@@ -353,6 +378,23 @@ impl AppState {
         session: Option<SessionRuntime>,
         supervisor: Option<SupervisorRuntime>,
         mail: Option<CentralMailService>,
+    ) -> Result<Self, WebError> {
+        Self::from_config_with_runtimes_and_gateway(
+            config, specs, scas_paths, stats, sa3, session, supervisor, mail, None,
+        )
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    pub(crate) fn from_config_with_runtimes_and_gateway(
+        config: Config,
+        specs: Option<SpecsRuntime>,
+        scas_paths: Option<ScasPaths>,
+        stats: Option<StatsRuntime>,
+        sa3: Option<Sa3Runtime>,
+        session: Option<SessionRuntime>,
+        supervisor: Option<SupervisorRuntime>,
+        mail: Option<CentralMailService>,
+        gateway_proxy: Option<GatewayProxy>,
     ) -> Result<Self, WebError> {
         let credential = if config.role == Role::Session {
             match config
@@ -529,6 +571,31 @@ impl AppState {
             None
         };
 
+        let gateway = if config.role == Role::MeetingsSupervisor {
+            let proxy = match gateway_proxy {
+                Some(proxy) => proxy,
+                None => {
+                    let mut gateway_config = GatewayConfig::default();
+                    if let Some(limit) = config
+                        .meetings
+                        .as_ref()
+                        .and_then(|meetings| meetings.gateway_max_request_bytes)
+                    {
+                        gateway_config.max_request_bytes = limit;
+                    }
+                    GatewayProxy::new(gateway_config)
+                }
+            };
+            Some(Arc::new(proxy))
+        } else {
+            if gateway_proxy.is_some() {
+                return Err(WebError::InvalidConfig(
+                    "a gateway proxy was supplied for a non-meetings-supervisor role".to_owned(),
+                ));
+            }
+            None
+        };
+
         Ok(Self {
             inner: Arc::new(Inner {
                 config,
@@ -545,6 +612,7 @@ impl AppState {
                 session,
                 supervisor,
                 mail,
+                gateway,
             }),
         })
     }
@@ -606,6 +674,13 @@ impl AppState {
     /// `meetings-supervisor` role.
     pub fn mail_service(&self) -> Option<&Arc<CentralMailService>> {
         self.inner.mail.as_ref()
+    }
+
+    /// Shared streaming gateway proxy, present only for the
+    /// `meetings-supervisor` role. One proxy (and concurrency semaphore) is
+    /// shared by every request handled by clones of this state.
+    pub fn gateway_proxy(&self) -> Option<&Arc<GatewayProxy>> {
+        self.inner.gateway.as_ref()
     }
 
     /// The role configuration used to build this state.
