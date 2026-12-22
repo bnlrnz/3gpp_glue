@@ -339,15 +339,15 @@ task}`, `glue-3gpp::{transport,workbook}`, `glue-web` auth/shell/SSE,
 | S6-04 | Blob store, safe path containment, atomic file/materialization primitives | Phase 6 / none | glue-meetings::blobs | G-MIRKO | done (integrated 9c3ab45; task commit e0747df; 13 blob/path tests; fmt/test/clippy pass) |
 | S6-05 | Synthetic Mirko fixture corpus + tests/support builders/golden harness | Phase 6 / none | fixtures/mirko, test support | G-MIRKO, P | done (integrated 433d9d1; task commit dd9a545; 8 fixture tests + ignored regenerator; fmt/test/clippy pass; orchestrator aligned config fixture root tags/policy and added S6-02 parser replay) |
 | S6-06 | Manifest diff, mtime precision rules, remote_entry/sync_state, missing retention | Phase 6 / S6-02..04 | glue-meetings::manifest | G-MIRKO | done (integrated 7b7b2da; task commit eeed921; 22 manifest tests; fmt/test/clippy pass) |
-| S6-07 | Meeting endpoint transport adapter over glue-3gpp::transport (fake/local tests, lftp boundary note) | Phase 6 / S6-02 | glue-meetings::transport | G-MIRKO, M-network | assigned (worktree /tmp/opencode/wt-s6-07, branch task/S6-07) |
+| S6-07 | Meeting endpoint transport adapter over glue-3gpp::transport (fake/local tests, lftp boundary note) | Phase 6 / S6-02 | glue-meetings::transport | G-MIRKO, M-network | done (integrated e0819bd; task commit bf9626c; 10 transport tests; fmt/test/clippy pass; M-network/lftp deferred) |
 | S6-08 | Syncer eager/lazy drafts, single-download, artifact classification/upsert, observations, missing | Phase 6 / S6-02..04, S6-06, S6-07 | glue-meetings::sync | G-MIRKO | pending |
 | S6-09 | On-demand/lineage-neighbour fetch, precise mtime refresh, retry, fetch state | Phase 6 / S6-06..08 | glue-meetings::sync | G-MIRKO | pending |
-| S6-10 | Adaptive poll calculations, meeting-window timezone/lines, jitter/backoff, next-due | Phase 6 / S6-02 | glue-meetings::scheduler | G-MIRKO, P | assigned (worktree /tmp/opencode/wt-s6-10, branch task/S6-10) |
-| S6-11 | Agenda HTML parser: quirks/encoding/normalization, policy-driven columns/TDoc/aliases/rows | Phase 6 / S6-01, S6-05 | glue-meetings::ingest::agenda_html | P, G-MIRKO | pending |
+| S6-10 | Adaptive poll calculations, meeting-window timezone/lines, jitter/backoff, next-due | Phase 6 / S6-02 | glue-meetings::scheduler | G-MIRKO, P | done (integrated b129815; task commit 6e475f1; 19 scheduler tests; fmt/test/clippy pass) |
+| S6-11 | Agenda HTML parser: quirks/encoding/normalization, policy-driven columns/TDoc/aliases/rows | Phase 6 / S6-01, S6-05 | glue-meetings::ingest::agenda_html | P, G-MIRKO | assigned (worktree /tmp/opencode/wt-s6-11, branch task/S6-11) |
 | S6-12 | Agenda lineage/LS derivation, merge baseline/ambiguity/issues | Phase 6 / S6-01, S6-11 | glue-meetings::ingest::agenda_lineage | P, G-MIRKO | pending |
 | S6-13 | Agenda/Excel persistence: ingest runs, TDoc gap-fill/HTML precedence, assertions, conflicts | Phase 6 / S6-03, S6-11, S6-12 | glue-meetings::ingest::agenda | G-MIRKO | pending |
 | S6-14 | Excel allocation dialect parser over glue-3gpp::workbook | Phase 6 / S6-01, S6-11, S6-12 | glue-meetings::ingest::excel | G-MIRKO, P | pending |
-| S6-15 | Policy-driven filename hint parser, revisions/versions/hints/context short forms | Phase 6 / S6-01, S6-05 | glue-meetings::ingest::filename | P, G-MIRKO | pending |
+| S6-15 | Policy-driven filename hint parser, revisions/versions/hints/context short forms | Phase 6 / S6-01, S6-05 | glue-meetings::ingest::filename | P, G-MIRKO | assigned (worktree /tmp/opencode/wt-s6-15, branch task/S6-15) |
 | S6-16 | Filename ingest: attach/provisional TDocs, ghost assertions, metadata, unfiled/discovery | Phase 6 / S6-03, S6-13, S6-15 | glue-meetings::ingest::filename_ingest | G-MIRKO | pending |
 | S6-17 | Mail subject/tag parser: all tags indexed, first-tag compatibility, agenda/TDoc/rev/hints | Phase 6 / S6-01, S6-05 | glue-meetings::ingest::mail_subject | P, G-MIRKO, G-MAIL | pending |
 | S6-18 | Local mailbox reader mbox/EML/Thunderbird .sbd, .msf skip, incremental state, decoding | Phase 6 / S6-05 | glue-meetings::mail::source | G-MIRKO, G-MAIL | pending |
@@ -803,3 +803,20 @@ production migration/cutover/archival work.
   set_fetch_state; `sync_state` load/upsert/attempt helpers; 22 tests;
   fmt/test/clippy pass. S6-07/S6-10 assigned in parallel with module stubs
   predeclared for remaining Phase 6 work.
+- S6-07 (e0819bd, task commit bf9626c): `glue_meetings::transport` adapter
+  trait + config mapping from SourceSettings (ftp/ftps explicit, https,
+  local read-only contained root, public as remote; implicit FTPS rejected;
+  password/env resolution redacted; no network at construction),
+  NativeMeetingTransport over glue-3gpp with route-aware base path joins,
+  listing conversion to manifest entries with legacy mtime strings/dir
+  filtering/unsafe-name rejection, download outcomes/error mapping/
+  retryability; lftp boundary documented deferred. 10 tests; fmt/test/
+  clippy pass. S6-11 assigned in parallel with still-running S6-10.
+- S6-10 (b129815, task commit 6e475f1): `glue_meetings::scheduler` adaptive
+  polling: inclusive meeting-window active checks with injectable
+  MeetingClock/fixed offsets (IANA tzdb unresolved without clock), legacy
+  meeting/idle/mail intervals, capped exponential backoff, deterministic
+  jitter sources, next-due calculation with auto_sync off behavior,
+  SyncScheduler success/failure state machine and persistence into
+  manifest SyncState via connection helpers; 19 tests; fmt/test/clippy pass.
+  S6-11/S6-15 assigned in parallel.
