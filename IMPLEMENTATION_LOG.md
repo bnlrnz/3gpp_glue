@@ -184,7 +184,8 @@ Legacy references: `/home/ben/Workspace/scas_doc_processor`
 | S3-09 | Latest-version lookup (3GPP archive/ETSI deliver, injectable fetch) + one-shot non-DB diff/change-history implementation | Phase 3 / S3-08, P1-06 | glue-scas::nesas_lookup + tests | G-SCAS, M-network | done (integrated 8bc0f5b; task commit c2ff1b7; 23 lookup/oneshot tests; fmt/test/clippy pass; M-network not run) |
 | S3-10 | `ais_report_update` + SCAS ingest/update typed operations, control-log output, CLI | Phase 3 / S3-04..09, S3-05 | glue-scas::operations, glue-cli, glue-core config | G-SCAS, I-TASK | done (integrated a817d8c; task commit 2887d37; 22 operation tests + 8 CLI tests; fmt/test/clippy pass) |
 | S3-11 | SCAS internal API + Hub AIS report page (refinement table, verdict filter/sort, CSV, Markdown TOC/download, Run) + role wiring | Phase 3 / S3-10, S3-05, P0-04 | glue-web scas/hub routes/templates, glue-cli | I-SCAS, I-ARTIFACT, G-SCAS | done (integrated e6a379f; task commit f8d780e; SCAS internal + Hub AIS tests; fmt/clippy/tests/TS pass) |
-| S3-12 | Phase 3 goldens, parity doc, 300 MiB heavy-operation benchmark, exit gate | Phase 3 / all above | fixtures/scas, docs/parity/SCAS.md, benches/tests | G-SCAS, B, gate | pending |
+| S3-12 | Phase 3 goldens, parity doc, 300 MiB heavy-operation benchmark, exit gate | Phase 3 / all above | fixtures/scas, docs/parity/SCAS.md, benches/tests | G-SCAS, B, gate | done (integrated 9bb74ca; task commit 3a0446a; 3 golden replay tests; benchmark peak 17.76 MiB vs 300 MiB target; fmt/clippy/tests/TS/nix flake check/build pass) |
+| S3-GATE | Phase 3 exit gate | Phase 3 / all above | verification only | G-SCAS, I-TASK, I-ARTIFACT, B, fmt/clippy/tests/TS/nix | done (2026-12-22: fmt, clippy -D warnings, workspace tests, TS typecheck/test/build, nix flake check, nix build pass; docs/parity/SCAS.md records manual M-doc/M-network/M/real-state gaps not run) |
 
 ### Phase 3 assumptions / notes
 
