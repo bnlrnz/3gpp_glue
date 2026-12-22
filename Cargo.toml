@@ -33,6 +33,8 @@ sha2 = "0.10"
 toml = "0.8"
 thiserror = "2"
 chrono = { version = "0.4", default-features = false, features = ["std", "serde"] }
+csv = "1"
+serde_yaml = "0.9"
 rusqlite = { version = "0.44", features = ["bundled"] }
 tempfile = "3"
 askama = "0.12"

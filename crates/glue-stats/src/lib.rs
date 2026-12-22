@@ -8,6 +8,8 @@
 
 pub mod db;
 pub mod render;
+pub mod resolve;
+pub mod sa3;
 pub mod schema;
 pub mod settings;
 pub mod snapshots;

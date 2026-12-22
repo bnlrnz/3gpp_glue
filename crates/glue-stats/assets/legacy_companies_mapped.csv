@@ -1,0 +1,366 @@
+Organization Name,Country,Method,Confidence
+ABS,UNITED STATES,partial_match,0.7
+ASUSTEK COMPUTER (SHANGHAI),China,geographic,0.7
+AT&T,UNITED STATES,direct_match,1.0
+AT&T GNS Belgium SPRL,UNITED STATES,partial_match,0.7
+"AT&T Labs, Inc",UNITED STATES,base_match,1.0
+"AT&T Services, Inc.",UNITED STATES,base_match,1.0
+Acer Incorporated,Taiwan,base_match,1.0
+Airbus,Netherlands,direct_match,1.0
+Amazon Web Services,UNITED STATES,partial_match,0.7
+Apple,UNITED STATES,direct_match,1.0
+Apple (Guizhou),UNITED STATES,partial_match,0.7
+Apple (UK) Limited,UNITED STATES,partial_match,0.7
+Apple (Ulanqab),UNITED STATES,partial_match,0.7
+Apple AB,UNITED STATES,partial_match,0.7
+Apple AB Denmark,UNITED STATES,partial_match,0.7
+Apple Benelux B.V.,UNITED STATES,partial_match,0.7
+Apple Benelux B.V. - Belgium,UNITED STATES,partial_match,0.7
+Apple Computer Trading Co. Ltd,UNITED STATES,base_match,1.0
+Apple Distribution Intl Ltd,UNITED STATES,partial_match,0.7
+Apple France,UNITED STATES,base_match,1.0
+Apple GmbH,UNITED STATES,base_match,1.0
+Apple Inc,UNITED STATES,base_match,1.0
+Apple R&D,UNITED STATES,base_match,1.0
+Apple Solutions,UNITED STATES,partial_match,0.7
+Apple Switzerland AG,UNITED STATES,partial_match,0.7
+Apple Trading,UNITED STATES,partial_match,0.7
+BDBOS,Germany,direct_match,1.0
+BEIJING SAMSUNG TELECOM R&D,KOREA (REPUBLIC OF),partial_match,0.7
+BJTU,China,direct_match,1.0
+BROADCOM CORPORATION,UNITED STATES,base_match,1.0
+BSI (DE),Germany,direct_match,1.0
+BT plc,United Kingdom,partial_match,0.7
+Beijing Lenovo Software Ltd.,China,partial_match,0.7
+Beijing Starpoint Technology,China,geographic,0.65
+Beijing Xiaomi Electronics,China,partial_match,0.7
+Beijing Xiaomi Mobile Software,China,partial_match,0.7
+Beijing Xiaomi Software Tech,China,partial_match,0.7
+Bell Mobility,Canada,direct_match,1.0
+Bharti Airtel Limited,India,base_match,1.0
+Broadcom (EU),UNITED STATES,partial_match,0.7
+Bytedance,China,direct_match,1.0
+CAICT,China,direct_match,1.0
+CAICT.,China,partial_match,0.7
+CALTTA,KOREA (REPUBLIC OF),partial_match,0.7
+CANON Research Centre France,France,geographic,0.6
+CATT,China,direct_match,1.0
+CCSA,European,direct_match,1.0
+CEWiT,UNITED STATES,direct_match,1.0
+CKH IOD UK LIMITED,China,partial_match,0.7
+CSCN,International,direct_match,1.0
+CableLabs,UNITED STATES,direct_match,1.0
+"Charter Communications, Inc",UNITED STATES,partial_match,0.7
+Chengdu OPPO Telecommunication,China,partial_match,0.7
+China Broadnet,China,geographic,0.55
+China Mobile (Hangzhou) Inf.,China,partial_match,0.7
+China Mobile (Suzhou) Software,China,partial_match,0.7
+China Mobile Com. Corporation,China,partial_match,0.7
+China Mobile E-Commerce Co.,China,partial_match,0.7
+China Mobile Group Device Co.,China,partial_match,0.7
+China Mobile International Ltd,China,partial_match,0.7
+China Mobile M2M Company Ltd.,China,partial_match,0.7
+China Mobile Research Inst.,China,partial_match,0.7
+China Mobile Technology Inc,China,partial_match,0.7
+China Mobile lnfo.Tech.Co. Ltd,China,partial_match,0.7
+China Southern Power Grid Co.,China,geographic,0.55
+China Telecom Corporation Ltd.,China,partial_match,0.7
+China Telecommunications,China,partial_match,0.7
+China Telecommunications Corp.,China,partial_match,0.7
+China Telecomunication Corp.,China,partial_match,0.7
+China Unicom,China,direct_match,1.0
+Chinatelecom Cloud,China,geographic,0.55
+Chongqing University,China,geographic,0.7
+Cisco Systems,UNITED STATES,partial_match,0.7
+Cisco Systems Belgium,UNITED STATES,partial_match,0.7
+Cisco Systems France,UNITED STATES,partial_match,0.7
+DEKRA,Germany,direct_match,1.0
+DOCOMO Beijing Labs,China,geographic,0.65
+DOCOMO Communications Lab.,Japan,partial_match,0.7
+Deutsche Telekom AG,Germany,base_match,1.0
+Dolby France SAS,France,geographic,0.6
+Dolby Germany GmbH,Germany,geographic,0.65
+Dolby Sweden AB,Sweden,geographic,0.6
+EA Consult Services Ltd,China,partial_match,0.7
+ERICSSON,Sweden,direct_match,1.0
+ERNET India,India,geographic,0.55
+ETRI,KOREA (REPUBLIC OF),direct_match,1.0
+ETSI,International,direct_match,1.0
+Ericsson (China),Sweden,partial_match,0.7
+Ericsson AB.,Sweden,partial_match,0.7
+Ericsson Canada Inc.,Sweden,partial_match,0.7
+Ericsson España S.A.,Sweden,partial_match,0.7
+Ericsson France S.A.S,Sweden,base_match,1.0
+"Ericsson GmbH, Eurolab",Sweden,base_match,1.0
+Ericsson Hungary Ltd,Sweden,partial_match,0.7
+Ericsson Inc.,Sweden,base_match,1.0
+Ericsson India Private Limited,Sweden,base_match,1.0
+Ericsson Japan K.K.,Sweden,base_match,1.0
+Ericsson Korea Partners Co Ltd,Sweden,base_match,1.0
+Ericsson LM,Sweden,partial_match,0.7
+Ericsson Limited,Sweden,base_match,1.0
+"Ericsson-LG Co., LTD",Sweden,partial_match,0.7
+Eutelsat Group,France,partial_match,0.7
+FCC,UNITED STATES,direct_match,1.0
+FirstNet,UNITED STATES,direct_match,1.0
+Fraunhofer FOKUS,Germany,partial_match,0.7
+Fraunhofer HHI,Germany,partial_match,0.7
+Fraunhofer IIS,Germany,partial_match,0.7
+Fujitsu Limited,Japan,base_match,1.0
+Fujitsu Limited.,Japan,base_match,1.0
+Fujitsu Limited..,Japan,base_match,1.0
+Futurewei,China,direct_match,1.0
+Futurewei Technologies,China,base_match,1.0
+GSM Association,International,direct_match,1.0
+Google Inc.,UNITED STATES,base_match,1.0
+Google Ireland Limited,UNITED STATES,partial_match,0.7
+Google Korea LLC,UNITED STATES,base_match,1.0
+Guangdong OPPO Mobile Telecom.,China,partial_match,0.7
+HNNOIX INDIA,India,geographic,0.55
+HUAWEI TECH. GmbH,China,partial_match,0.7
+HUAWEI TECHNOLOGIES Co. Ltd.,China,base_match,1.0
+HUAWEI Technologies Japan K.K.,China,base_match,1.0
+Hangzhou Mengyuxiang,China,geographic,0.7
+HiSilicon Technologies Co. Ltd,China,base_match,1.0
+Honor,China,direct_match,1.0
+"HuaWei Technologies Co., Ltd",China,base_match,1.0
+"Huawei Device Co., Ltd",China,partial_match,0.7
+"Huawei Tech. Japan, K.K.",China,partial_match,0.7
+Huawei Tech.(UK) Co.. Ltd,China,partial_match,0.7
+Huawei Technologies (Korea),China,base_match,1.0
+Huawei Technologies France,China,base_match,1.0
+Huawei Technologies Japan K.K.,China,base_match,1.0
+Huawei Technologies R&D UK,China,base_match,1.0
+Huawei Technologies Sweden AB,China,base_match,1.0
+Huawei Telecommunication India,China,base_match,1.0
+ICS,Sweden,partial_match,0.7
+IIIT Bangalore,India,geographic,0.7
+"IISc, Bangalore",India,geographic,0.7
+IIT Bombay,India,geographic,0.6
+IIT Delhi,India,geographic,0.55
+Imperial College London,United Kingdom,geographic,0.6
+Indian Institute of Tech (H),India,geographic,0.55
+Indian Institute of Tech (M),India,geographic,0.55
+Indian Institute of Technology,India,geographic,0.55
+Intel,UNITED STATES,direct_match,1.0
+Intel Corporation (UK) Ltd,UNITED STATES,base_match,1.0
+Intel Corporation SAS,UNITED STATES,base_match,1.0
+Intel Deutschland GmbH,UNITED STATES,partial_match,0.7
+"Intel Korea, Ltd.",UNITED STATES,base_match,1.0
+Intel Technology India Pvt Ltd,UNITED STATES,base_match,1.0
+Intellian Technologies,UNITED STATES,partial_match,0.7
+Intelsat,UNITED STATES,partial_match,0.7
+InterDigital Belgium. LLC,UNITED STATES,partial_match,0.7
+InterDigital Canada,UNITED STATES,partial_match,0.7
+InterDigital Communications,UNITED STATES,base_match,1.0
+InterDigital Finland Oy,UNITED STATES,base_match,1.0
+"InterDigital France R&D, SAS",UNITED STATES,base_match,1.0
+"InterDigital, Europe, Ltd.",UNITED STATES,partial_match,0.7
+"InterDigital, Inc.",UNITED STATES,partial_match,0.7
+Johns Hopkins University APL,UNITED STATES,partial_match,0.7
+KDDI Corporation,Japan,base_match,1.0
+KDDI Corporation (TTC),Japan,base_match,1.0
+KPN N.V.,Netherlands,partial_match,0.7
+KT Corp.,KOREA (REPUBLIC OF),direct_match,1.0
+Keysight Technologies UK Ltd,UNITED STATES,base_match,1.0
+Kontron Transportation France,France,geographic,0.6
+Korea Testing Laboratory,KOREA (REPUBLIC OF),geographic,0.55
+Korea University,KOREA (REPUBLIC OF),geographic,0.55
+Kyocera Corporation,Japan,base_match,1.0
+Kyoto University,Japan,geographic,0.55
+L.M. Ericsson Limited,Sweden,partial_match,0.7
+LG Electronics Deutschland,KOREA (REPUBLIC OF),partial_match,0.7
+LG Electronics Finland,KOREA (REPUBLIC OF),partial_match,0.7
+LG Electronics France,KOREA (REPUBLIC OF),partial_match,0.7
+LG Electronics Inc.,KOREA (REPUBLIC OF),partial_match,0.7
+LG Electronics Polska,KOREA (REPUBLIC OF),partial_match,0.7
+LG Electronics UK,KOREA (REPUBLIC OF),partial_match,0.7
+LG Uplus,KOREA (REPUBLIC OF),direct_match,1.0
+Lekha Wireless Solutions,India,partial_match,0.7
+Lenovo (Beijing) Ltd,China,partial_match,0.7
+Lenovo Future Communications,China,partial_match,0.7
+Lenovo Information Technology,China,partial_match,0.7
+Lockheed Martin,China,partial_match,0.7
+Mavenir,UNITED STATES,direct_match,1.0
+MediaTek (Hefei) Inc.,Taiwan,partial_match,0.7
+MediaTek Beijing Inc.,Taiwan,partial_match,0.7
+MediaTek Inc.,Taiwan,base_match,1.0
+MediaTek Korea Inc.,Taiwan,base_match,1.0
+MediaTek UK,Taiwan,base_match,1.0
+Mediatek India Technology Pvt.,Taiwan,base_match,1.0
+Meta Ireland,UNITED STATES,partial_match,0.7
+Meta USA,UNITED STATES,base_match,1.0
+Microsoft Europe SARL,UNITED STATES,partial_match,0.7
+Microsoft Ireland,UNITED STATES,partial_match,0.7
+Ministère Economie et Finances,UNITED STATES,partial_match,0.7
+Mitsubishi Electric Co.,Japan,partial_match,0.7
+Mitsubishi Electric Corp,Japan,partial_match,0.7
+Mitsubishi Electric RCE,Japan,partial_match,0.7
+Motorola Mobile Com Technology,UNITED STATES,base_match,1.0
+Motorola Mobility España SA,UNITED STATES,partial_match,0.7
+Motorola Mobility France S.A.S,UNITED STATES,partial_match,0.7
+Motorola Mobility Germany GmbH,UNITED STATES,partial_match,0.7
+Motorola Mobility India Ltd,UNITED STATES,partial_match,0.7
+Motorola Mobility LLC,UNITED STATES,partial_match,0.7
+Motorola Mobility UK Ltd.,UNITED STATES,partial_match,0.7
+Motorola Solutions Danmark A/S,UNITED STATES,partial_match,0.7
+Motorola Solutions Germany,UNITED STATES,partial_match,0.7
+Motorola Solutions Poland,UNITED STATES,partial_match,0.7
+Motorola Solutions UK Ltd.,UNITED STATES,partial_match,0.7
+Murata Manufacturing Co Ltd.,Japan,partial_match,0.7
+NEC  Corporation,Japan,base_match,1.0
+NEC Corporation,Japan,base_match,1.0
+NEC Corporation (ARIB),Japan,base_match,1.0
+NEC Corporation.,Japan,base_match,1.0
+NEC Europe Ltd,Japan,partial_match,0.7
+NEC Telecom MODUS Ltd.,Japan,base_match,1.0
+NICT,Japan,direct_match,1.0
+NIST,UNITED STATES,direct_match,1.0
+NOKIA Networks Oy,Finland,partial_match,0.7
+NTT,Japan,partial_match,0.7
+NTT DOCOMO INC.,Japan,base_match,1.0
+NTT DOCOMO INC..,Japan,base_match,1.0
+NTT corporation,Japan,partial_match,0.7
+Nanjing Ericsson Panda Com Ltd,Sweden,partial_match,0.7
+Nokia,Finland,direct_match,1.0
+Nokia Americas,Finland,partial_match,0.7
+Nokia Austria,Finland,partial_match,0.7
+Nokia Belgium,Finland,partial_match,0.7
+Nokia Corporation,Finland,base_match,1.0
+Nokia Denmark,Finland,partial_match,0.7
+Nokia France,Finland,base_match,1.0
+Nokia Germany,Finland,base_match,1.0
+Nokia Hungary,Finland,partial_match,0.7
+Nokia Italy,Finland,partial_match,0.7
+Nokia Japan,Finland,base_match,1.0
+Nokia Korea,Finland,base_match,1.0
+Nokia Poland,Finland,partial_match,0.7
+Nokia Shanghai Bell,Finland,partial_match,0.7
+Nokia Solutions & Networks (I),Finland,partial_match,0.7
+Nokia UK,Finland,base_match,1.0
+O-RAN ALLIANCE,International,direct_match,1.0
+O-RAN Alliance,International,direct_match,1.0
+OPPO,China,direct_match,1.0
+OPPO (chongqing) Intelligence,China,partial_match,0.7
+OPPO Beijing,China,partial_match,0.7
+OTD_US,UNITED STATES,direct_match,1.0
+"Ofinno, LLC",UNITED STATES,partial_match,0.7
+OptimusLogic Systems India,India,geographic,0.55
+Orange,France,direct_match,1.0
+Orange Romania,France,partial_match,0.7
+Orange UK,France,base_match,1.0
+Oy LM Ericsson AB,Sweden,partial_match,0.7
+PA Consulting Services Ltd,Japan,partial_match,0.7
+PANASONIC R&D Center Germany,Japan,base_match,1.0
+Panasonic Holdings Corporation,Japan,partial_match,0.7
+Philips International B.V.,Netherlands,partial_match,0.7
+Public Safety Canada,Canada,geographic,0.6
+QUALCOMM Europe Inc. - Italy,UNITED STATES,partial_match,0.7
+QUALCOMM JAPAN LLC.,UNITED STATES,base_match,1.0
+Qualcomm Austria RFFE GmbH,UNITED STATES,partial_match,0.7
+Qualcomm CDMA Technologies,UNITED STATES,partial_match,0.7
+Qualcomm Finland RFFE Oy,UNITED STATES,base_match,1.0
+Qualcomm France,UNITED STATES,base_match,1.0
+Qualcomm Germany,UNITED STATES,base_match,1.0
+Qualcomm Incorporated,UNITED STATES,base_match,1.0
+Qualcomm India Pvt Ltd,UNITED STATES,base_match,1.0
+Qualcomm Korea,UNITED STATES,base_match,1.0
+Qualcomm Tech. Netherlands B.V,UNITED STATES,partial_match,0.7
+Qualcomm Technologies,UNITED STATES,base_match,1.0
+Qualcomm Technologies Int,UNITED STATES,base_match,1.0
+Qualcomm Technologies Ireland,UNITED STATES,base_match,1.0
+ROBERT BOSCH GmbH,Germany,base_match,1.0
+ROHDE & SCHWARZ,Germany,direct_match,1.0
+"Rakuten Mobile, Inc",Japan,base_match,1.0
+Rakuten Symphony,Japan,partial_match,0.7
+Realme (Shenzhen),China,geographic,0.7
+Reliance Jio,India,partial_match,0.7
+Rogers Communications Canada,Canada,geographic,0.6
+SA,KOREA (REPUBLIC OF),partial_match,0.7
+SAMSUNG R&D INSTITUTE JAPAN,KOREA (REPUBLIC OF),base_match,1.0
+SHARP Corporation,Japan,base_match,1.0
+SK Telecom,KOREA (REPUBLIC OF),partial_match,0.7
+Samsung Electronics Austria,KOREA (REPUBLIC OF),base_match,1.0
+Samsung Electronics Benelux BV,KOREA (REPUBLIC OF),base_match,1.0
+"Samsung Electronics Co., Ltd",KOREA (REPUBLIC OF),base_match,1.0
+Samsung Electronics Czech,KOREA (REPUBLIC OF),base_match,1.0
+Samsung Electronics France SA,KOREA (REPUBLIC OF),base_match,1.0
+Samsung Electronics GmbH,KOREA (REPUBLIC OF),base_match,1.0
+Samsung Electronics Nordic AB,KOREA (REPUBLIC OF),base_match,1.0
+Samsung Electronics Polska,KOREA (REPUBLIC OF),base_match,1.0
+Samsung Guangzhou Mobile R&D,KOREA (REPUBLIC OF),partial_match,0.7
+Samsung R&D Institute India,KOREA (REPUBLIC OF),base_match,1.0
+Samsung R&D Institute UK,KOREA (REPUBLIC OF),base_match,1.0
+Samsung Research America,KOREA (REPUBLIC OF),base_match,1.0
+Samsung Shenzhen,KOREA (REPUBLIC OF),partial_match,0.7
+Sanechips,Japan,partial_match,0.7
+Sensus UK,United Kingdom,direct_match,1.0
+Shanghai Jiao Tong University,China,geographic,0.7
+Shanghai Jiao Tong University.,China,geographic,0.7
+Shanghai Tejet Com Technology,China,geographic,0.7
+SoftBank Corp.,Japan,base_match,1.0
+Sony Corporation,Japan,base_match,1.0
+Sony Europe B.V.,Japan,partial_match,0.7
+Sony Europe Limited,Japan,partial_match,0.7
+Sony Group Corporation,Japan,partial_match,0.7
+Spreadtrum,China,direct_match,1.0
+Spreadtrum Communications,China,base_match,1.0
+T-Mobile Austria GmbH,Germany,partial_match,0.7
+T-Mobile Polska S.A.,Germany,partial_match,0.7
+T-Mobile USA,Germany,base_match,1.0
+T-Mobile USA Inc.,Germany,base_match,1.0
+TCL,China,direct_match,1.0
+TCS,India,direct_match,1.0
+TELECOM ITALIA S.p.A.,Italy,geographic,0.6
+TELEFONICA S.A.,Spain,partial_match,0.7
+TELENOR ASA,Norway,partial_match,0.7
+THALES,France,direct_match,1.0
+TNO,Netherlands,direct_match,1.0
+TOYOTA Info Technology Center,Japan,partial_match,0.7
+TOYOTA MOTOR CORPORATION,Japan,partial_match,0.7
+TSDSI,India,direct_match,1.0
+TTA,KOREA (REPUBLIC OF),direct_match,1.0
+Tejas Network Limited,India,partial_match,0.7
+Tejas Networks Ltd.,India,base_match,1.0
+Telia Company AB,Sweden,base_match,1.0
+Tencent,China,direct_match,1.0
+Tencent Cloud,China,partial_match,0.7
+Texas A&M University,UNITED STATES,geographic,0.55
+Toshiba,Japan,direct_match,1.0
+U.S. Department of Defense,UNITED STATES,partial_match,0.7
+U.S. National Security Agency,UNITED STATES,partial_match,0.7
+University of Bristol,United Kingdom,geographic,0.65
+University of York,United Kingdom,direct_match,1.0
+"University of York, UK",United Kingdom,partial_match,0.7
+VIAVI Solutions,UNITED STATES,partial_match,0.7
+VIVO MOBILE COMMUNICATION IBER,China,base_match,1.0
+VIVO TECH GmbH,China,partial_match,0.7
+VODAFONE Group Plc,United Kingdom,partial_match,0.7
+Verizon,UNITED STATES,direct_match,1.0
+Verizon Spain,UNITED STATES,partial_match,0.7
+Verizon Switzerland AG,UNITED STATES,partial_match,0.7
+Verizon UK Ltd,UNITED STATES,base_match,1.0
+ViaSat Satellite Holdings Ltd,UNITED STATES,partial_match,0.7
+ViaviSolutions Deutsch. GmbH,UNITED STATES,partial_match,0.7
+Vodafone GmbH,United Kingdom,base_match,1.0
+Wipro,India,direct_match,1.0
+Xiaomi Communications,China,base_match,1.0
+Xiaomi Digital Technology,China,partial_match,0.7
+Xiaomi Technology,China,base_match,1.0
+Xiaomi Technology Germany GmbH,China,base_match,1.0
+Xiaomi Technology Netherlands,China,base_match,1.0
+Xiaomi Technology Spain S.L,China,base_match,1.0
+Xiaomi Technology UK Limited,China,base_match,1.0
+ZITiS,Germany,direct_match,1.0
+ZTE  Corporation,China,base_match,1.0
+ZTE Corporation,China,direct_match,1.0
+ZTE Corporation.,China,base_match,1.0
+ZTE FRANCE SASU,China,base_match,1.0
+ZTE Photonics,China,partial_match,0.7
+ZTE Wistron Telecom AB,China,partial_match,0.7
+vivo Communication Technology,China,base_match,1.0
+vivo Japan KK,China,base_match,1.0
+vivo Mobile Com. (Chongqing),China,base_match,1.0
+vivo Mobile Communication (H),China,base_match,1.0
+vivo Mobile Communication (S),China,base_match,1.0
+"vivo Mobile Communication Co.,",China,base_match,1.0

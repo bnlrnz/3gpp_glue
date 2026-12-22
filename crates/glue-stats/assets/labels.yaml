@@ -1,0 +1,98 @@
+# Country and meeting policy. These are classification choices, not data facts.
+#
+# Order matters: the first keyword list that matches wins. Taiwan and Hong Kong
+# are listed before the generic China keywords on purpose.
+
+country_buckets:
+  Taiwan:
+    - taiwan
+    - taipei
+    - taiwanese
+    - hsinchu
+  China:
+    - hong kong
+    - hongkong
+    - hong-kong
+    - china
+    - chinese
+    - prc
+    - beijing
+    - shanghai
+    - shenzhen
+    - guangdong
+    - hangzhou
+    - chongqing
+  "Korea (Republic of)":
+    - korea
+    - korean
+    - seoul
+
+# Display labels. The raw portal string stays in the database.
+display_names:
+  "KOREA (REPUBLIC OF)": "Korea (Republic of)"
+  "UNITED STATES": "United States"
+  "UNITED KINGDOM": "United Kingdom"
+  "TAIWAN": "Taiwan"
+  "CHINA": "China"
+  "SWEDEN": "Sweden"
+  "FINLAND": "Finland"
+  "JAPAN": "Japan"
+  "SPAIN": "Spain"
+  "SWITZERLAND": "Switzerland"
+  "NORWAY": "Norway"
+  "INDIA": "India"
+  "INTERNATIONAL": "International"
+  "EUROPEAN": "European"
+  "CANADA": "Canada"
+  "FRANCE": "France"
+  "GERMANY": "Germany"
+  "SWEDEN": "Sweden"
+  "FINLAND": "Finland"
+  "INDIA": "India"
+  "JAPAN": "Japan"
+  "NETHERLANDS": "Netherlands"
+  "ITALY": "Italy"
+  "BELGIUM": "Belgium"
+  "CANADA": "Canada"
+  "SPAIN": "Spain"
+  "SWITZERLAND": "Switzerland"
+  "NORWAY": "Norway"
+  "DENMARK": "Denmark"
+  "AUSTRALIA": "Australia"
+  "BRAZIL": "Brazil"
+  "RUSSIA": "Russia"
+  "SINGAPORE": "Singapore"
+  "TAIWAN, PROVINCE OF CHINA": "Taiwan"
+  "HONG KONG": "China"
+
+# Only confirmed physical presence counts as attendance. Registrations and
+# online participation are reported as separate series.
+presence:
+  attendance: confirmed_f2f
+  series: [registered, online, confirmed_f2f]
+
+# Plenary and normal TSG/WG meetings count fully; ad-hoc and e-meetings count
+# half. A meeting that is both ad-hoc and online takes the lower weight.
+meeting_weights:
+  plenary: 1.0
+  working_group: 1.0
+  ad_hoc: 0.5
+  e_meeting: 0.5
+
+colors:
+  "United Kingdom": "#006BA4"
+  "China": "#FF800E"
+  "France": "#ABABAB"
+  "United States": "#595959"
+  "Germany": "#5F9ED1"
+  "Korea (Republic of)": "#C85200"
+  "Sweden": "#898989"
+  "India": "#A2C8EC"
+  "Finland": "#02C8EC"
+  "Netherlands": "#FFBC79"
+  "Japan": "#CFCFCF"
+  "Italy": "#3A8C3A"
+  "Belgium": "#8B478B"
+  "Taiwan": "#D62728"
+  "others": "#B0B0B0"
+  "unresolved": "#000000"
