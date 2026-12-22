@@ -1834,7 +1834,7 @@ fn from_config_and_from_paths_build_service_runtime_and_validate_paths() {
     assert!(paths.registry_path.is_file());
     assert!(runtime.socket_dir().is_dir());
     assert!(runtime.public_base_url().is_none());
-    assert!(!runtime.has_admin_client());
+    assert!(runtime.has_admin_client());
     runtime.shutdown();
 
     let runtime_from_paths = SupervisorRuntime::from_paths(&paths).expect("from paths");

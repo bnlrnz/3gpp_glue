@@ -429,6 +429,11 @@ pub fn sanitize_upstream_path(
             }
         }
     };
+    if target == "/internal" || target.starts_with("/internal/") {
+        return Err(GatewayError::InvalidPath(
+            "internal paths are not proxied".to_owned(),
+        ));
+    }
     if let Some(query) = query {
         if query
             .bytes()

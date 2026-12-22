@@ -743,6 +743,19 @@ async fn supervisor_gateway_forwards_paths_method_body_headers_and_response() {
         assert_eq!(response.text(), r#"{"ok":true}"#);
     }
 
+    let internal = send(router, get("/sa3-900/internal/v1/health")).await;
+    assert_generic_404(&internal, "session internal path");
+    let internal_post = send(
+        router,
+        Request::builder()
+            .method("POST")
+            .uri("/sa3-900/internal/v1/supervisor/sync")
+            .body(Body::empty())
+            .expect("internal POST"),
+    )
+    .await;
+    assert_generic_404(&internal_post, "session internal supervisor path");
+
     let requests = captured(&captures);
     assert_eq!(requests.len(), 3);
     assert_eq!(requests[0].method, "GET");

@@ -1356,7 +1356,7 @@ fn openapi_fixture_check() -> TestResult {
     assert_eq!(value["openapi"], "3.0.3");
     assert_eq!(value["info"]["title"], "Glue Mirko Session API");
     let paths = value["paths"].as_object().expect("OpenAPI paths object");
-    assert_eq!(paths.len(), 36);
+    assert_eq!(paths.len(), 38);
     for path in [
         "/api/v1/status",
         "/api/v1/meeting",
@@ -1365,6 +1365,8 @@ fn openapi_fixture_check() -> TestResult {
         "/api/v1/lineage/layout",
         "/api/v1/lineage-views",
         "/api/v1/mail",
+        "/api/v1/mail/settings",
+        "/api/v1/mail/backfill",
         "/api/v1/conflicts",
         "/api/v1/sync/status",
         "/api/v1/sync",

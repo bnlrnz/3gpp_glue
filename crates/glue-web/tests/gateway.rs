@@ -713,6 +713,9 @@ async fn prefix_stripping_and_path_validation_reject_traversal_and_absolute_uris
         ("/slug#frag", Some("/slug")),
         ("/slug/%zz", Some("/slug")),
         ("/slug/api?bad=1 2", Some("/slug")),
+        ("/slug/internal", Some("/slug")),
+        ("/slug/internal/v1/health", Some("/slug")),
+        ("/slug/internal/v1/supervisor/sync", Some("/slug")),
     ] {
         assert!(
             sanitize_upstream_path(target, prefix).is_err(),

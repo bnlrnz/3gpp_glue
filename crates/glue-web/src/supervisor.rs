@@ -61,6 +61,12 @@ pub async fn supervisor_gateway(State(state): State<AppState>, request: Request)
     if validate_public_slug(slug).is_err() {
         return generic_not_found();
     }
+    let prefix = format!("/{slug}");
+    if let Some(rest) = request.uri().path().strip_prefix(&prefix) {
+        if rest == "/internal" || rest.starts_with("/internal/") {
+            return generic_not_found();
+        }
+    }
 
     let Some(runtime) = state.supervisor_runtime().cloned() else {
         return generic_not_found();
@@ -81,7 +87,6 @@ pub async fn supervisor_gateway(State(state): State<AppState>, request: Request)
         _ => return generic_not_found(),
     };
 
-    let prefix = format!("/{slug}");
     proxy
         .forward(request, &session.socket_path, Some(&prefix))
         .await

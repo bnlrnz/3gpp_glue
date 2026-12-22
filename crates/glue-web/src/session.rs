@@ -113,6 +113,13 @@ pub(crate) fn session_routes() -> Router<AppState> {
         .merge(crate::session_ui::session_ui_routes())
         .route("/login", get(auth::login_page).post(auth::login_submit))
         .route("/logout", post(auth::logout))
+        .route("/internal/v1/supervisor/sync", post(supervisor_sync))
+        .route(
+            "/internal/v1/supervisor/finalize",
+            post(supervisor_finalize),
+        )
+        .route("/internal/v1/supervisor/fetch", post(supervisor_fetch))
+        .route("/internal/v1/supervisor/export", post(supervisor_export))
         .merge(crate::routes::static_routes())
         .route("/api/session", get(api_session))
         .route("/api/meeting", get(api_meeting))
@@ -169,6 +176,68 @@ pub(crate) fn session_routes() -> Router<AppState> {
 
 async fn api_status_not_found() -> Response {
     (StatusCode::NOT_FOUND, "not found").into_response()
+}
+
+async fn supervisor_sync(State(state): State<AppState>) -> Response {
+    supervisor_session_operation(state, "sync").await
+}
+
+async fn supervisor_finalize(State(state): State<AppState>) -> Response {
+    supervisor_session_operation(state, "finalize").await
+}
+
+async fn supervisor_fetch(State(state): State<AppState>) -> Response {
+    supervisor_session_operation(state, "fetch").await
+}
+
+async fn supervisor_export(State(state): State<AppState>) -> Response {
+    supervisor_session_operation(state, "export").await
+}
+
+async fn supervisor_session_operation(state: AppState, operation: &'static str) -> Response {
+    let Some(runtime) = state.session_runtime().cloned() else {
+        return detail_error(
+            StatusCode::SERVICE_UNAVAILABLE,
+            "session runtime is not available",
+        );
+    };
+    let result = tokio::task::spawn_blocking(move || -> Result<Value, MeetingOpsError> {
+        match operation {
+            "sync" | "fetch" => {
+                let outcome = runtime.sync_now()?;
+                Ok(json!({
+                    "operation_id": outcome.operation_id,
+                    "outcome": outcome.outcome,
+                }))
+            }
+            "finalize" => {
+                let outcome = runtime.finalize(&FinalizeOptions::default(), None)?;
+                Ok(json!({
+                    "operation_id": outcome.operation_id,
+                    "outcome": outcome.outcome,
+                }))
+            }
+            "export" => {
+                let outcome = runtime.export_markdown(&ExportOptions::default(), None)?;
+                Ok(json!({
+                    "operation_id": outcome.operation_id,
+                    "outcome": {
+                        "relative_path": outcome.outcome.relative_path,
+                        "bytes": outcome.outcome.markdown.len(),
+                    },
+                }))
+            }
+            _ => Err(MeetingOpsError::InvalidInput(
+                "unknown supervisor operation".to_owned(),
+            )),
+        }
+    })
+    .await;
+    match result {
+        Ok(Ok(value)) => Json(value).into_response(),
+        Ok(Err(error)) => ops_error(error),
+        Err(error) => detail_error(StatusCode::INTERNAL_SERVER_ERROR, error.to_string()),
+    }
 }
 
 // ---------------------------------------------------------------------------

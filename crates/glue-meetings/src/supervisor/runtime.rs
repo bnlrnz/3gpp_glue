@@ -39,11 +39,12 @@
 //! # Session-internal operations
 //!
 //! Operation triggers ([`api`](super::api) `trigger_*`) go through the
-//! [`SessionAdminClient`] trait. The default
-//! [`UnavailableSessionAdminClient`] returns a clear
-//! [`SessionAdminError::Unavailable`] until S7-11/S7-12/S7-27 wire the
-//! authenticated supervisor-to-session transport. No supervisor credential or
-//! plaintext session password is invented here.
+//! [`SessionAdminClient`] trait. Runtimes built from a role config/paths use
+//! [`UnixSessionAdminClient`](super::admin_client::UnixSessionAdminClient),
+//! which calls the session's internal `/internal/v1/supervisor/*` endpoints
+//! over the session Unix socket (the socket boundary supplies isolation; no
+//! plaintext session password is needed). Tests and custom wiring may inject
+//! another client through [`RuntimeParts`] / [`SupervisorRuntime::with_admin_client`].
 
 use std::fmt;
 use std::fs;
@@ -57,6 +58,7 @@ use glue_core::config::{Config, MeetingsPaths, DEFAULT_MAX_SESSIONS};
 use glue_core::events::{NewEvent, Severity};
 use glue_core::lock::{LockError, ResourceLock};
 
+use super::admin_client::UnixSessionAdminClient;
 use super::api::SupervisorApiError;
 use super::config::{default_supervisor_socket, GeneratedSessionConfigProvider};
 use super::credentials::Pbkdf2Params;
@@ -291,7 +293,7 @@ impl SupervisorRuntime {
             Arc::new(UnixSocketHealthProbe::default()),
             None,
             Pbkdf2Params::default(),
-            Arc::new(UnavailableSessionAdminClient),
+            Arc::new(UnixSessionAdminClient::new()),
         )
     }
 
@@ -312,7 +314,7 @@ impl SupervisorRuntime {
             Arc::new(UnixSocketHealthProbe::default()),
             None,
             Pbkdf2Params::default(),
-            Arc::new(UnavailableSessionAdminClient),
+            Arc::new(UnixSessionAdminClient::new()),
         )
     }
 
@@ -370,7 +372,7 @@ impl SupervisorRuntime {
             trash,
             lifecycle,
             admin_client,
-            admin_client_configured: false,
+            admin_client_configured: true,
             pbkdf2,
             max_sessions: max_sessions.max(1),
             public_base_url,
