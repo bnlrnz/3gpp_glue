@@ -279,7 +279,7 @@ Legacy references: `/home/ben/Workspace/sa3_document_manager`
 | S5-05 | Filter AST + legacy parser (quoted keywords, boolean/simple/fallback/OR) + structured builder | Phase 5 / S5-01 | glue-sa3::filter::{ast,parse,builder} | P, G-SA3 | done (integrated e094ec5; task commit 4095380; 18 filter parser/builder tests; fmt/test/clippy pass) |
 | S5-06 | Filter evaluator + filter options JSON/order | Phase 5 / S5-03, S5-05 | glue-sa3::filter::{eval,options} | P, G-SA3 | done (integrated 2f9203a; task commit 9efb703; 9 evaluator tests; fmt/test/clippy pass) |
 | S5-07 | Contribution tables own/others/company/all, sorting, Markdown export | Phase 5 / S5-03 | glue-sa3::table | G-SA3 | done (integrated 57682f4; task commit 09fa945; 14 table/Markdown tests; fmt/test/clippy pass) |
-| S5-08 | Document download selection/plan/execution with extension precedence and safety | Phase 5 / S5-02, S5-03 | glue-sa3::downloads | I-SA3 | assigned (worktree /tmp/opencode/wt-s5-08, branch task/S5-08) |
+| S5-08 | Document download selection/plan/execution with extension precedence and safety | Phase 5 / S5-02, S5-03 | glue-sa3::downloads | I-SA3 | done (integrated c726335; task commit 1c31afe; 12 download tests; fmt/test/clippy pass; M-network not run) |
 | S5-09 | SA3 runtime/service facade + typed operations/status manifest/locks | Phase 5 / S5-02..08 | glue-sa3::{runtime,operations,status} | I-SA3, I-TASK, I-MANIFEST | pending |
 | S5-10 | Public legacy compatibility routes `/health`, `/api/status`, `/meetings`, `/filter_options`, `/table`, `/webui`, `/` | Phase 5 / S5-09 | glue-web sa3 routes/state/routes, glue-cli | I-SA3, I-MANIFEST | pending |
 | S5-11 | Typed `/api/v1` + internal API + OpenAPI JSON | Phase 5 / S5-09, S5-10 | glue-web sa3_api, routes, glue-sa3 api types | I-SA3, I-MANIFEST, I-OPENAPI | pending |
@@ -645,3 +645,11 @@ production migration/cutover/archival work.
   legacy Markdown rendering (header/footer/columns/links/pipe escaping/blank
   Comment+Status), injected timestamp/timezone, atomic path-safe save with
   `{meeting}_table_{timestamp}.md`; 14 tests; fmt/test/clippy pass.
+- S5-08 (c726335, task commit 1c31afe): `glue_sa3::downloads` TDoc
+  validation/dedup, pure listing-based download plan with exact extension
+  precedence `.doc`/`.docx`/`.pdf`/`.zip` and fallthrough on transport
+  failure, injected `RemoteTransport` execution under downloads dir with
+  path/symlink containment, `DownloadOptions` skip-unchanged/force/max_bytes,
+  per-item deterministic summary with `all_failed`, optional delay, no
+  network in tests; 12 offline tests + 2 unit tests; fmt/test/clippy pass.
+  M-network remains not run.
