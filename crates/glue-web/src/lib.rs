@@ -19,6 +19,7 @@ pub mod hub_mirko;
 pub mod internal_http;
 pub mod listener;
 pub mod meetings_api;
+pub mod meetings_mail_api;
 pub mod routes;
 pub mod sa3;
 pub mod sa3_api;
@@ -48,10 +49,10 @@ pub use listener::{
 pub use routes::{
     build_role_app, build_role_app_with_sa3, build_role_app_with_scas, build_role_app_with_session,
     build_role_app_with_specs, build_role_app_with_stats, build_role_app_with_supervisor,
-    health_manifest, internal_router, status_manifest, EventFeedResponse, HealthResponse,
-    InternalEventsResponse, LegacyCapability, ManifestData, ManifestHealth, ManifestLinks,
-    OperationsResponse, RoleApp, SpecsHealthResponse, SpecsManifestLinks, SpecsPublicStatus,
-    SpecsSearchResponse, StatusManifest,
+    build_role_app_with_supervisor_and_mail, health_manifest, internal_router, status_manifest,
+    EventFeedResponse, HealthResponse, InternalEventsResponse, LegacyCapability, ManifestData,
+    ManifestHealth, ManifestLinks, OperationsResponse, RoleApp, SpecsHealthResponse,
+    SpecsManifestLinks, SpecsPublicStatus, SpecsSearchResponse, StatusManifest,
 };
 pub use state::{AppState, Session, SESSION_TTL_SECONDS};
 pub use templates::APP_VERSION;

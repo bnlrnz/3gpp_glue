@@ -12,6 +12,7 @@ use std::time::{Duration, Instant};
 
 use glue_core::config::{AuthConfig, Config, Role};
 use glue_meetings::folder::MeetingFolder;
+use glue_meetings::mail::service::CentralMailService;
 use glue_meetings::runtime::SessionRuntime;
 use glue_meetings::supervisor::runtime::SupervisorRuntime;
 use glue_sa3::Sa3Runtime;
@@ -106,6 +107,7 @@ pub(crate) struct Inner {
     sa3: Option<Arc<Sa3Runtime>>,
     session: Option<Arc<SessionRuntime>>,
     supervisor: Option<Arc<SupervisorRuntime>>,
+    mail: Option<Arc<CentralMailService>>,
 }
 
 /// Cloneable shared state for all role routers.
@@ -123,7 +125,7 @@ impl AppState {
     /// `specs` the role runtime is assembled from config and the process
     /// environment.
     pub fn from_config(config: Config) -> Result<Self, WebError> {
-        Self::from_config_with_runtimes(config, None, None, None, None, None, None)
+        Self::from_config_with_runtimes(config, None, None, None, None, None, None, None)
     }
 
     /// Like [`Self::from_config`], with an optional pre-built Specs runtime
@@ -133,7 +135,7 @@ impl AppState {
         config: Config,
         specs: Option<SpecsRuntime>,
     ) -> Result<Self, WebError> {
-        Self::from_config_with_runtimes(config, specs, None, None, None, None, None)
+        Self::from_config_with_runtimes(config, specs, None, None, None, None, None, None)
     }
 
     /// Like [`Self::from_config`], with optional pre-resolved SCAS paths for
@@ -144,7 +146,16 @@ impl AppState {
         config: Config,
         scas_paths: impl Into<Option<ScasPaths>>,
     ) -> Result<Self, WebError> {
-        Self::from_config_with_runtimes(config, None, scas_paths.into(), None, None, None, None)
+        Self::from_config_with_runtimes(
+            config,
+            None,
+            scas_paths.into(),
+            None,
+            None,
+            None,
+            None,
+            None,
+        )
     }
 
     /// Like [`Self::from_config`], with an optional pre-built Stats runtime
@@ -155,14 +166,14 @@ impl AppState {
         config: Config,
         stats: Option<StatsRuntime>,
     ) -> Result<Self, WebError> {
-        Self::from_config_with_runtimes(config, None, None, stats, None, None, None)
+        Self::from_config_with_runtimes(config, None, None, stats, None, None, None, None)
     }
 
     /// Like [`Self::from_config`], with an optional pre-built SA3 runtime for
     /// embedding/tests. Passing `None` for role `sa3` assembles the runtime
     /// from config; supplying an SA3 runtime for any other role is rejected.
     pub fn from_config_with_sa3(config: Config, sa3: Option<Sa3Runtime>) -> Result<Self, WebError> {
-        Self::from_config_with_runtimes(config, None, None, None, sa3, None, None)
+        Self::from_config_with_runtimes(config, None, None, None, sa3, None, None, None)
     }
 
     /// Like [`Self::from_config`], with an optional pre-built Session runtime
@@ -174,7 +185,7 @@ impl AppState {
         config: Config,
         session: Option<SessionRuntime>,
     ) -> Result<Self, WebError> {
-        Self::from_config_with_runtimes(config, None, None, None, None, session, None)
+        Self::from_config_with_runtimes(config, None, None, None, None, session, None, None)
     }
 
     /// Like [`Self::from_config`], with an optional pre-built Supervisor
@@ -191,9 +202,28 @@ impl AppState {
         config: Config,
         supervisor: Option<SupervisorRuntime>,
     ) -> Result<Self, WebError> {
-        Self::from_config_with_runtimes(config, None, None, None, None, None, supervisor)
+        Self::from_config_with_supervisor_and_mail(config, supervisor, None)
     }
 
+    /// Like [`Self::from_config_with_supervisor`], with an optional pre-built
+    /// central mail service for embedding/tests. Passing `None` for role
+    /// `meetings-supervisor` opens the central mail store under the resolved
+    /// `[meetings]` mail store directory; supplying a mail service for any
+    /// other role is rejected.
+    ///
+    /// State construction only opens the store/schema and never starts the
+    /// background mail scan worker or runs an initial scan. Startup wiring of
+    /// the worker is owned by the service entry point (S7-26/S7-27); operator
+    /// requests can also start/stop it explicitly via the internal mail API.
+    pub fn from_config_with_supervisor_and_mail(
+        config: Config,
+        supervisor: Option<SupervisorRuntime>,
+        mail: Option<CentralMailService>,
+    ) -> Result<Self, WebError> {
+        Self::from_config_with_runtimes(config, None, None, None, None, None, supervisor, mail)
+    }
+
+    #[allow(clippy::too_many_arguments)]
     pub(crate) fn from_config_with_runtimes(
         config: Config,
         specs: Option<SpecsRuntime>,
@@ -202,6 +232,7 @@ impl AppState {
         sa3: Option<Sa3Runtime>,
         session: Option<SessionRuntime>,
         supervisor: Option<SupervisorRuntime>,
+        mail: Option<CentralMailService>,
     ) -> Result<Self, WebError> {
         let credential = match &config.auth {
             Some(auth) => {
@@ -345,6 +376,22 @@ impl AppState {
             None
         };
 
+        let mail = if config.role == Role::MeetingsSupervisor {
+            let service = match mail {
+                Some(service) => service,
+                None => CentralMailService::from_config(&config)
+                    .map_err(|error| WebError::MailService(error.to_string()))?,
+            };
+            Some(Arc::new(service))
+        } else {
+            if mail.is_some() {
+                return Err(WebError::InvalidConfig(
+                    "a Mail service was supplied for a non-meetings-supervisor role".to_owned(),
+                ));
+            }
+            None
+        };
+
         Ok(Self {
             inner: Arc::new(Inner {
                 config,
@@ -358,6 +405,7 @@ impl AppState {
                 sa3,
                 session,
                 supervisor,
+                mail,
             }),
         })
     }
@@ -412,6 +460,13 @@ impl AppState {
     /// `meetings-supervisor` role.
     pub fn supervisor_runtime(&self) -> Option<&Arc<SupervisorRuntime>> {
         self.inner.supervisor.as_ref()
+    }
+
+    /// Supervisor-owned central shared mail service (store, named sources,
+    /// ingestion, health and explicit prune), present only for the
+    /// `meetings-supervisor` role.
+    pub fn mail_service(&self) -> Option<&Arc<CentralMailService>> {
+        self.inner.mail.as_ref()
     }
 
     /// The role configuration used to build this state.
