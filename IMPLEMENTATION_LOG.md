@@ -397,6 +397,89 @@ task}`, `glue-3gpp::{transport,workbook}`, `glue-web` auth/shell/SSE,
 - SSE contract for session events (names, payloads, resume/cursor) must be
   defined and tested in S6-29.
 
+## Phase 7 — Mirko collaboration and shared mail (task graph)
+
+Phase goal (ROADMAP.md §Phase 7, SPEC.md §5): supervisor registry/process
+lifecycle/adoption/backoff, dynamic public path gateway with SSE streaming,
+per-session auth/cookie-path/credential reset, Hub operator session admin,
+deletion trash + double-confirmed purge, shared named mail sources with
+all-parsable central retention/content-addressed MIME/tag index/durable
+per-source cursors/session backfill/first-tag compatibility, legacy mail
+settings migration, `glue meeting` admin CLI, OpenAPI, Nix/survival,
+integration/memory benchmarks and exit gate.
+
+Dependencies on Phase 6 contracts: S6-01/02/17/18/19/26/27/29/30/33/35.
+Tasks S7-01..S7-07/S7-14 can start before Phase 6 completes; the rest wait
+for their specific Phase 6 prerequisites.
+
+| ID | Title | Phase / deps | Crate / scope | Acceptance | Status |
+| --- | --- | --- | --- | --- | --- |
+| S7-01 | Supervisor/session config extensions + canonical meetings paths | Phase 7 / none | glue-core config + tests | P, I-SUPERVISOR, I-AUTH | pending |
+| S7-02 | Synthetic Phase 7 fixture corpus (mail trees, legacy configs, metadata) | Phase 7 / none | fixtures/mail, fixtures/mirko/phase7 | G-MAIL, G-MIRKO | pending |
+| S7-03 | Supervisor registry schema/migrations + session/credential/trash store | Phase 7 / none | glue-meetings::supervisor::{registry,models} | I-SUPERVISOR | pending |
+| S7-04 | Credential hashing + one-time password generation/verify | Phase 7 / S7-03 | glue-meetings::supervisor::credentials | I-AUTH | pending |
+| S7-05 | Dynamic gateway streaming reverse-proxy engine over Unix sockets | Phase 7 / none | glue-web::gateway | I-GATEWAY | pending |
+| S7-06 | Supervisor process lifecycle: spawn/stop/restart/adoption/backoff/failed/logs | Phase 7 / S7-01, S7-03 | glue-meetings::supervisor::lifecycle | I-SUPERVISOR | pending |
+| S7-07 | Trash/purge folder store + double-confirmation primitives | Phase 7 / S7-03 | glue-meetings::supervisor::trash | I-SUPERVISOR | pending |
+| S7-08 | Supervisor runtime/service facade + typed session admin operations | Phase 7 / S7-03..07, S6-01/02/26/27 | glue-meetings::supervisor::{runtime,api} | I-SUPERVISOR, I-AUTH | pending |
+| S7-09 | Supervisor internal session-admin HTTP API + AppState wiring | Phase 7 / S7-08, S7-01 | glue-web::meetings_api, state/routes | I-SUPERVISOR, I-AUTH | pending |
+| S7-10 | Hub operator session admin UI/API | Phase 7 / S7-09, S7-01 | glue-web hub_mirko routes/templates | I-SUPERVISOR, M | pending |
+| S7-11 | Session process entry + runtime config generation | Phase 7 / S7-08, S6-27/29 | glue-cli meeting runner, supervisor config gen | I-SUPERVISOR, I-MIRKO | pending |
+| S7-12 | Per-session auth, path-scoped cookies, prefix links, reset invalidation | Phase 7 / S6-29/30/33, S7-01/04/08/11 | glue-web auth/cookies/state/templates | I-AUTH, I-GATEWAY | pending |
+| S7-13 | Supervisor public gateway router: dynamic slug lookup/404/SSE pass-through | Phase 7 / S7-05, S7-09, S7-03 | glue-web::supervisor routes/wiring | I-GATEWAY, I-AUTH | pending |
+| S7-14 | Central mail store schema/migrations + content-addressed blobs + accounting | Phase 7 / S7-03 | glue-meetings::mail::{schema,blobs,store} | G-MAIL, I-MAIL | pending |
+| S7-15 | Named mail source store + legacy mail settings migration | Phase 7 / S7-14, S6-01/02 | glue-meetings::mail::{sources,migration} | G-MAIL, G-MIRKO, I-MAIL | pending |
+| S7-16 | Mailbox reader + durable per-file cursors (mbox/EML/Thunderbird) | Phase 7 / S6-18, S7-14 | glue-meetings::mail::source | G-MAIL, I-MAIL | pending |
+| S7-17 | Central ingestion: parse-once MIME/metadata/threading/all tags/occurrences/atomic cursors | Phase 7 / S7-14..16, S6-17 | glue-meetings::mail::ingest | G-MAIL, I-MAIL | pending |
+| S7-18 | Central mail service: scan worker, source reload, health/storage, explicit prune | Phase 7 / S7-17, S7-03 | glue-meetings::mail::service | I-MAIL, G-MAIL | pending |
+| S7-19 | Supervisor internal mail API + blob streaming + state wiring | Phase 7 / S7-18, S7-09 | glue-web::meetings_mail_api | I-MAIL, G-MAIL | pending |
+| S7-20 | Hub mail sources operator UI/API | Phase 7 / S7-19, S7-10 | glue-web hub mail routes/templates | I-MAIL, M | pending |
+| S7-21 | Session central mail consumer: backfill/first-tag compat/all-tag index/session cursors | Phase 7 / S6-17/19/27, S7-19 | glue-meetings::mail::consumer + session wiring | G-MAIL, G-MIRKO, I-MAIL | pending |
+| S7-22 | Session mail settings/UI: read-only global sources, selection/backfill status | Phase 7 / S7-21, S6-26/33 | glue-web session templates/routes | G-MIRKO, I-MAIL, I-AUTH | pending |
+| S7-23 | `glue meeting` session/admin CLI over supervisor API | Phase 7 / S7-09, S7-01 | glue-cli | I-SUPERVISOR | pending |
+| S7-24 | `glue meeting mail ...` CLI (sources/reload/scan/prune) | Phase 7 / S7-19, S7-18 | glue-cli | I-MAIL, I-SUPERVISOR | pending |
+| S7-25 | Shared/prefix-aware OpenAPI for Mirko sessions + SA3/MCP verification | Phase 7 / S6-30, S5-11, S7-12/13 | glue-web::openapi + session routes | I-OPENAPI, I-MIRKO | pending |
+| S7-26 | NixOS supervisor/hub config/hardening/session survival + flake checks | Phase 7 / S7-01/11/19 | nix/module.nix, flake.nix | M-nix, I-SUPERVISOR | pending |
+| S7-27 | Process/integration tests: supervisor lifecycle + gateway/auth | Phase 7 / S7-06/08/11/12/13/23, S6-29 | glue-cli/tests + support | I-SUPERVISOR, I-GATEWAY, I-AUTH | pending |
+| S7-28 | Integration tests: shared mail sources/reload/backfill/migration | Phase 7 / S7-15/17/18/19/21, S6-19, S7-27 | glue-cli/tests + fixtures | I-MAIL, G-MAIL | pending |
+| S7-29 | Phase 7 goldens + parity docs/manual-verification notes | Phase 7 / S7-02/15/17/21/28 | fixtures/mirko/phase7, docs/parity/MIRKO.md | G-MAIL, G-MIRKO, I-MAIL | pending |
+| S7-30 | Multi-session memory benchmark (supervisor/gateway/mail/session RSS) | Phase 7 / S7-11/17/21 | tests/meetings_memory_bench.rs, docs | B | pending |
+| S7-GATE | Phase 7 exit gate | Phase 7 / all above | verification only | fmt, clippy, tests, TS, offline Nix, integration/bench | pending |
+
+### Phase 7 planning notes / decisions to resolve
+
+- Credential KDF choice (Argon2id vs PBKDF2-HMAC-SHA256 via existing crates),
+  versioned hash format, one-time password entropy, login failure bounds.
+  Hashes never in portable folder/logs; reset invalidates old password/cookies.
+- Session survival vs systemd cgroup: Nix `KillMode=process` or equivalent
+  needs staging verification; supervisor reconciliation adopts healthy PIDs
+  using PID + starttime/boot identity and socket health.
+- Gateway streaming must avoid buffering (SSE/artifacts); define reserved
+  slugs, encoded-path rejection, generic 404, header/hop-by-hop filtering,
+  request/response/concurrency bounds, timeouts only for connect/headers.
+- Session operations/events storage and mail DB placement (separate
+  `mail.sqlite` under mail_store_dir recommended); no cross-DB joins.
+- Central mail cursor contract: blobs → DB rows → advanced cursor atomically;
+  mbox complete-message offset, append/truncate/rotation, read-only access;
+  all parsable messages retained, unparsable retention policy documented;
+  explicit operator prune only, never auto-delete; session purge never
+  deletes central mail.
+- First-detected-tag matching compatibility vs all-tag indexing/backfill;
+  exact tag extraction/normalization/first-tag order must be defined/tested.
+- Edit ownership/reconciliation between supervisor-written `meeting.json`
+  and running session; immutable id/slug/tags/folder; crash repair rules.
+- Purge confirmation exact value (slug/id), trash-only purge, missing-folder
+  semantics, slug reuse, logs/events retention; session deletion stops and
+  trashes atomically and never touches central mail.
+- Hub operator "access all sessions" scope (admin/ops API vs browser bypass)
+  needs explicit decision before S7-12/S7-27.
+- Legacy mail settings migration naming/collision/reuse, missing paths,
+  idempotency and `meeting.json` field spelling aligned with S6-02.
+- OpenAPI deterministic JSON, per-session prefix/server URL, shared schema
+  checks with SA3/MCP (S5-11/S6-30).
+- Memory benchmark reports supervisor/mail/gateway RSS excluding sessions and
+  per-session RSS separately.
+
 ## Run status / resumable next steps
 
 Phases 0–4 are complete with exit gates recorded above
