@@ -7,6 +7,7 @@
 //! [`listener`] for binding and serving the public/internal listeners.
 
 pub mod aisreport;
+pub mod analytics;
 pub mod assets;
 pub mod auth;
 mod cookies;
