@@ -231,7 +231,7 @@ sidecar helpers) and `glue-core::sidecar`.
 | P4-11 | SA3 animations (frames/prepare/top/min/fold/sort/scale/timing/GIF + sidecar) | Phase 4 / P4-08, P4-10 | glue-stats::sa3::animation + tests | G-STATS, G-STATS-EXPECTED-CHANGE | done (integrated dd98ef3; task commit 084c5ca; 13 sa3_animation tests; fmt/test/clippy pass) |
 | P4-12 | Attendance/country analytics + series/HHI/newcomers/churn/graph builders | Phase 4 / P4-02, P4-03 | glue-stats::analytics::{aggregates,series,graph} + tests | G-STATS | done (integrated 1b004fa; task commit 318b84f; 14 analytics tests; fmt/test/clippy pass) |
 | P4-13 | Contribution analytics (host/negative host/all-groups/by-year/gov/portfolio/cooperation/lifecycle) | Phase 4 / P4-04, P4-07, P4-12 | glue-stats::analytics::contributions + tests | G-STATS | done (integrated bf0c0ed; task commit 449b093; 28 contribution analytics tests; fmt/test/clippy pass) |
-| P4-14 | Attendance chart renderers (6 classes) + sidecars | Phase 4 / P4-09, P4-12 | glue-stats::render::attendance + tests | G-STATS | assigned (worktree /tmp/opencode/glue-p4-14, branch p4-14) |
+| P4-14 | Attendance chart renderers (6 classes) + sidecars | Phase 4 / P4-09, P4-12 | glue-stats::render::attendance + tests | G-STATS | done (integrated bd222b6; task commit d7ee947; 8 attendance render tests; fmt/test/clippy pass) |
 | P4-15 | Contribution chart renderers (22 classes) + sidecars | Phase 4 / P4-09, P4-13 | glue-stats::render::contributions + tests | G-STATS | pending |
 | P4-16 | Runs/manifests/artifacts/import/prune/visible bundle ZIP + control DB ops/events | Phase 4 / P4-02, P4-10, P4-11, P4-14, P4-15 | glue-stats::{runs,artifacts,ops} + tests | I-ARTIFACT, G-STATS | pending |
 | P4-17 | Stats runtime/typed operations/status manifest + `glue stats` CLI | Phase 4 / P4-05, P4-06, P4-16 | glue-stats::runtime/operations/status, glue-cli | I-ARTIFACT, I-TASK | pending |
@@ -254,35 +254,41 @@ sidecar helpers) and `glue-core::sidecar`.
 
 ## Run status / resumable next steps
 
-Run ended after the Phase 2 exit gate passed (2026-12-22). Phases 0, 1 and 2
-are implemented, tested and logged above. Phases 3–7 remain to be decomposed
-and implemented; Phase 8 cutover/migration is out of scope for autonomous runs.
+Run paused after P4-14 integration (2026-12-22). Phases 0–3 are complete with
+their exit gates recorded above (`docs/parity/SCAS.md`, `docs/parity/SPECS.md`).
+Phase 4 is implemented through the rendering/analytics foundation; all
+integrated workspace tests, clippy and fmt pass.
 
-Next unblocked work (no foundational blocker; see ROADMAP.md/PARITY.md and the
-exploration notes summarized in task descriptions):
+Completed Phase 4 tasks so far: P4-01 workbook reader (`3fbee97`), P4-02
+schema/rebuild/snapshots/settings (`2db39d9`), P4-03 resolution/review
+(`d2b7942`), P4-04 source bridge (`08254d8`), P4-05 portal fetch/snapshots
+(`e4d0fdf`), P4-06 normalize/ingest (`b82c85c`), P4-07 SA3 registry/selectors/
+metrics (`6be85d0`), P4-08 renderer overlay/rich animation (`835a33a`),
+P4-09 drawing primitives (`0883b8e`), P4-10 SA3 static charts/recipes
+(`022b0b2`), P4-11 SA3 animations (`dd98ef3`), P4-12 attendance analytics/
+series/graphs (`1b004fa`), P4-13 contribution analytics (`bf0c0ed`), P4-14
+attendance/country/graph renderers (`bd222b6`).
 
-- Phase 3: SCAS ingestion/field parser over the S2-11 IR, safe ZIP pipeline,
-  `.doc` boundary, ETSI/AIS extraction and linking, Verzeichnisse/NESAS report,
-  `ais_report_update` operation, atomic temp-DB rebuild/validate/backup, SCAS
-  control DB/events, Hub AIS report page/Run action, G-SCAS goldens on real
-  fixture copies, 300 MiB heavy-operation benchmark.
-- Phase 4: Stats SQLite schema/normalize, portal fetch, resolution/workflow,
-  source bridge, analytics/graphs, SA3 metrics with intentional uniform clean
-  revision filtering (`delegate`/`coop` expected-change goldens), contribution
-  renderers on the S2-12 plotters/gif foundation, recipes/runs/import, Stats
-  internal API + Hub Analytics gallery.
-- Phase 5: SA3 meeting listing/index cache, filter AST/evaluator/legacy
-  fallback, contribution tables/Markdown, downloads, public API/UI, real MCP.
-- Phase 6: `glue-meetings` session policy/folder/config/migrations/blob store,
-  sync/scheduler/ingest/mail/repository/export, API/SSE/OpenAPI, lineage
-  layout/TS island, legacy DB/config migration.
-- Phase 7: supervisor registry/process lifecycle, dynamic gateway, path-scoped
-  session auth, Hub admin UI/share links, central shared mail store/ingest and
-  session consumer/backfill, generic policy plumbing.
-- Manual/network gates deferred by safety rules: live 3GPP FTP/HTTPS/BSI/
-  portal/SMTP connectivity checks, NixOS staging deployment, real-document
-  `soffice`/PDF checks, migrated-state cutover rehearsals, and all Phase 8
-  production cutover/archival work.
+Next unblocked Phase 4 work (all prerequisites for each are integrated;
+no foundational blocker):
+- P4-15: contribution chart renderers (22 classes + descriptions/sidecars)
+  using `glue_stats::render::*` primitives and `analytics::contributions`.
+- P4-16: runs/manifests/artifacts/import/prune/visible bundle ZIP + control
+  DB ops/events (depends P4-10..P4-15).
+- P4-17: Stats runtime/typed operations/status manifest + `glue stats` CLI.
+- P4-18: Stats internal API + artifact streaming + AppState wiring.
+- P4-19: Hub Analytics gallery.
+- P4-20: Nix Stats config/timer + Phase 4 goldens (`G-STATS`,
+  `G-STATS-EXPECTED-CHANGE`), benchmark/parity docs and exit gate.
+Then Phases 5–7 (SA3/MCP, Mirko single-session parity, Mirko collaboration/
+shared mail) remain decomposed/planned in ROADMAP.md but not yet task-graphed
+in detail; Phase 8 production cutover/archival is out of scope for autonomous
+runs.
+
+Manual/network gates remain deferred by safety rules: live 3GPP/ETSI/BSI/
+portal/SMTP connectivity checks, NixOS staging deployment, real-document
+`soffice`/PDF checks, real migrated-state cutover rehearsals and all Phase 8
+production migration/cutover/archival work.
 
 ## Integration log
 
