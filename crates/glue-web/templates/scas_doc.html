@@ -1,0 +1,118 @@
+{% extends "base.html" %}
+{% block title %}{{ nf_name }} {{ display_number }} · SCAS · Glue{% endblock %}
+{% block content %}
+  <p class="muted"><a href="/">Home</a> → <span class="current_version">{{ nf_name }} {{ display_number }}</span></p>
+
+  <div class="page-header">
+    <div>
+      <h1>{{ nf_name }} <span class="muted">{{ display_number }}</span></h1>
+      <p class="muted">{{ edition_count }} edition{% if edition_count != 1 %}s{% endif %}</p>
+    </div>
+    <div class="row header_actions">
+      {% if has_specs_search %}
+        <a class="btn btn-secondary" target="_blank" rel="noopener noreferrer" href="{{ specs_search_url }}">Specs PDFs</a>
+      {% endif %}
+    </div>
+  </div>
+
+  {% if has_ais %}
+    <section class="card stack release_section ais_section" aria-labelledby="ais-refinements-heading">
+      <h2 id="ais-refinements-heading">AIS N2 refinements</h2>
+      {% if has_ais_version %}
+        <p class="muted">Latest AIS version: {{ ais_version }}</p>
+      {% endif %}
+      <div class="table-wrap">
+        <table class="edition_table">
+          <caption>AIS N2 refinements for {{ nf_name }}</caption>
+          <thead>
+            <tr>
+              <th scope="col">Refinement</th>
+              <th scope="col">Section</th>
+              <th scope="col">Test name</th>
+              <th scope="col">Valid as of</th>
+              <th scope="col">Test</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for row in ais_rows %}
+              <tr>
+                <td>{{ row.refinement_id }}</td>
+                <td>{{ row.section_nr }}</td>
+                <td>{{ row.test_name }}</td>
+                <td>{% if row.has_valid_as_of %}{{ row.valid_as_of }}{% else %}—{% endif %}</td>
+                <td>
+                  {% if row.has_link %}
+                    <a class="btn btn-secondary btn-sm" href="{{ row.link_href }}">Open test</a>
+                  {% endif %}
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  {% endif %}
+
+  <form class="card row compare_picker" method="get" action="{{ compare_action }}" aria-label="Compare editions">
+    <div>
+      <label for="doc_id1">Left edition</label>
+      <select id="doc_id1" name="doc_id1">
+        {% for option in compare_doc_options %}
+          <option value="{{ option.doc_id }}"{% if option.selected_left %} selected{% endif %}>{{ option.label }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div>
+      <label for="doc_id2">Right edition</label>
+      <select id="doc_id2" name="doc_id2">
+        {% for option in compare_doc_options %}
+          <option value="{{ option.doc_id }}"{% if option.selected_right %} selected{% endif %}>{{ option.label }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div>
+      <button class="btn" type="submit">Compare</button>
+    </div>
+  </form>
+
+  {% if has_sections %}
+    {% for section in sections %}
+      <section class="card stack release_section">
+        <h2>{{ section.label }}</h2>
+        <div class="table-wrap">
+          <table class="edition_table">
+            <caption>{{ section.label }} editions</caption>
+            <thead>
+              <tr>
+                <th scope="col">Edition</th>
+                <th scope="col">Document ID</th>
+                <th scope="col">Tests</th>
+                <th scope="col">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for edition in section.editions %}
+                <tr>
+                  <th scope="row">
+                    <a href="{{ edition.edition_href }}">{{ edition.version }}</a>
+                    {% if edition.has_ais %}
+                      <a class="pill pill-info ais_badge" href="{{ edition.edition_href }}" title="AIS N2 refinements: {{ edition.ais.ids }}">AIS N2 ×{{ edition.ais.count }}</a>
+                    {% endif %}
+                  </th>
+                  <td>{{ edition.doc_id }}</td>
+                  <td>{{ edition.test_count }}</td>
+                  <td>
+                    <a class="btn btn-secondary btn-sm" href="{{ edition.edition_href }}">Open</a>
+                    {% if edition.has_compare_previous %}
+                      <a class="btn btn-secondary btn-sm" href="{{ edition.compare_previous_href }}">Compare previous</a>
+                    {% endif %}
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </section>
+    {% endfor %}
+  {% endif %}
+{% endblock %}

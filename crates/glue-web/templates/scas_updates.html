@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}Updates · SCAS · Glue{% endblock %}
+{% block content %}
+  <div class="page-header">
+    <div>
+      <h1>Update Log</h1>
+      <p class="muted">Latest 100 entries, newest first.</p>
+    </div>
+    <div class="row header_actions">
+      <a class="btn btn-secondary" href="/">Documents</a>
+      <a class="btn btn-secondary" href="/search">Search tests</a>
+    </div>
+  </div>
+
+  {% if has_lines %}
+    <section class="card stack update_log" aria-label="SCAS update log">
+      {% for line in lines %}
+        <p class="update-line"><code>{{ line }}</code></p>
+      {% endfor %}
+    </section>
+  {% else %}
+    <section class="card">
+      <p class="muted">No update log available.</p>
+    </section>
+  {% endif %}
+{% endblock %}

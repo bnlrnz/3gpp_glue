@@ -26,13 +26,29 @@ fn assert_health(response: &HttpResponse, role: Role, label: &str) {
         response.text()
     );
     let health = response.json();
-    assert_eq!(health["status"], "ok", "{label} health: {health}");
+    let expected_status = if role == Role::Scas && label == "public" {
+        "degraded"
+    } else {
+        "ok"
+    };
+    assert_eq!(
+        health["status"], expected_status,
+        "{label} health: {health}"
+    );
     assert_eq!(health["role"], role.as_str(), "{label} health: {health}");
     let version = health["version"]
         .as_str()
         .unwrap_or_else(|| panic!("{label} health missing version string: {health}"));
     assert!(!version.is_empty(), "{label} version must not be empty");
     assert_eq!(version, env!("CARGO_PKG_VERSION"));
+    if role == Role::Scas && label == "public" {
+        for counter in ["documents", "tests", "links", "ais_refinements"] {
+            assert_eq!(
+                health["counts"][counter], 0,
+                "{label} degraded SCAS health counts: {health}"
+            );
+        }
+    }
 }
 
 fn assert_manifest_shape(manifest: &Value, role: Role, label: &str) {
@@ -62,7 +78,11 @@ fn assert_manifest_shape(manifest: &Value, role: Role, label: &str) {
             .is_some_and(|name| !name.is_empty()),
         "{label} manifest name must be non-empty: {manifest}"
     );
-    assert_eq!(manifest["health"]["ok"], true, "{label} manifest health");
+    assert_eq!(
+        manifest["health"]["ok"],
+        role != Role::Scas,
+        "{label} manifest health"
+    );
     assert!(
         manifest["health"]["detail"].is_string(),
         "{label} manifest health detail"
@@ -71,6 +91,14 @@ fn assert_manifest_shape(manifest: &Value, role: Role, label: &str) {
         manifest["data"]["counts"].is_object(),
         "{label} manifest data counts"
     );
+    if role == Role::Scas {
+        for counter in ["documents", "tests", "links", "ais_refinements"] {
+            assert_eq!(
+                manifest["data"]["counts"][counter], 0,
+                "{label} degraded SCAS manifest counts: {manifest}"
+            );
+        }
+    }
     assert!(
         manifest["capabilities"].is_array(),
         "{label} manifest capabilities"

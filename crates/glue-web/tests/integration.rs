@@ -188,7 +188,9 @@ async fn public_and_internal_manifests_and_separation() {
         assert!(manifest["name"]
             .as_str()
             .is_some_and(|name| !name.is_empty()));
-        assert_eq!(manifest["health"]["ok"], true);
+        // SCAS has real status reporting: a temp state dir has no database,
+        // so the placeholder fixture is degraded with zero counts.
+        assert_eq!(manifest["health"]["ok"], role != Role::Scas);
         assert!(manifest["health"]["detail"].is_string());
         if role == Role::Specs {
             assert!(
@@ -199,6 +201,14 @@ async fn public_and_internal_manifests_and_separation() {
             assert!(manifest["data"]["updated_at"].is_null());
         }
         assert!(manifest["data"]["counts"].is_object());
+        if role == Role::Scas {
+            for counter in ["documents", "tests", "links", "ais_refinements"] {
+                assert_eq!(
+                    manifest["data"]["counts"][counter], 0,
+                    "SCAS degraded counts must be zero: {manifest}"
+                );
+            }
+        }
         assert!(manifest["capabilities"].is_array());
         assert_eq!(manifest["links"]["home"], "/");
         assert_eq!(manifest["links"]["health"], "/healthz");
@@ -244,15 +254,24 @@ async fn public_and_internal_manifests_and_separation() {
                 let (status, _, body) = send(public, get("/healthz")).await;
                 assert_eq!(status, StatusCode::OK);
                 let health: serde_json::Value = serde_json::from_slice(&body).expect("health json");
-                assert_eq!(health["status"], "ok");
+                assert_eq!(
+                    health["status"],
+                    if role == Role::Scas { "degraded" } else { "ok" }
+                );
                 assert_eq!(health["role"], role.as_str());
                 assert_eq!(health["version"], env!("CARGO_PKG_VERSION"));
+                if role == Role::Scas {
+                    for counter in ["documents", "tests", "links", "ais_refinements"] {
+                        assert_eq!(health["counts"][counter], 0);
+                    }
+                }
 
                 let (status, _, body) = send(public, get("/api/status")).await;
                 assert_eq!(status, StatusCode::OK);
                 let manifest: serde_json::Value =
                     serde_json::from_slice(&body).expect("status json");
                 assert_eq!(manifest["role"], role.as_str());
+                assert_eq!(manifest["health"]["ok"], role != Role::Scas);
                 assert_eq!(manifest["links"]["status"], "/api/status");
                 assert!(manifest["name"]
                     .as_str()

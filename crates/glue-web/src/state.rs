@@ -5,12 +5,13 @@
 //! credential and session values are held behind a redacted `Debug`
 //! implementation so they cannot be accidentally logged.
 
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 use std::fmt;
 use std::sync::{Arc, Mutex, MutexGuard};
 use std::time::{Duration, Instant};
 
 use glue_core::config::{AuthConfig, Config, Role};
+use glue_scas::ScasPaths;
 use glue_specs::{EnvMap, SpecsRuntime};
 
 use crate::auth::constant_time_eq;
@@ -93,6 +94,7 @@ pub(crate) struct Inner {
     sessions: Mutex<HashMap<String, Session>>,
     hub: Option<Arc<HubRuntime>>,
     specs: Option<Arc<SpecsRuntime>>,
+    scas: Option<Arc<ScasPaths>>,
 }
 
 /// Cloneable shared state for all role routers.
@@ -110,7 +112,7 @@ impl AppState {
     /// `specs` the role runtime is assembled from config and the process
     /// environment.
     pub fn from_config(config: Config) -> Result<Self, WebError> {
-        Self::from_config_with_specs(config, None)
+        Self::from_config_with_runtimes(config, None, None)
     }
 
     /// Like [`Self::from_config`], with an optional pre-built Specs runtime
@@ -119,6 +121,25 @@ impl AppState {
     pub fn from_config_with_specs(
         config: Config,
         specs: Option<SpecsRuntime>,
+    ) -> Result<Self, WebError> {
+        Self::from_config_with_runtimes(config, specs, None)
+    }
+
+    /// Like [`Self::from_config`], with optional pre-resolved SCAS paths for
+    /// embedding/tests. Passing `None` for role `scas` resolves canonical
+    /// paths from config and the process environment (`SCAS_DB`,
+    /// `SCAS_UPDATE_LOG`).
+    pub fn from_config_with_scas_paths(
+        config: Config,
+        scas_paths: impl Into<Option<ScasPaths>>,
+    ) -> Result<Self, WebError> {
+        Self::from_config_with_runtimes(config, None, scas_paths.into())
+    }
+
+    pub(crate) fn from_config_with_runtimes(
+        config: Config,
+        specs: Option<SpecsRuntime>,
+        scas_paths: Option<ScasPaths>,
     ) -> Result<Self, WebError> {
         let credential = match &config.auth {
             Some(auth) => {
@@ -172,6 +193,21 @@ impl AppState {
             None
         };
 
+        let scas = if config.role == Role::Scas {
+            let paths = match scas_paths {
+                Some(paths) => paths,
+                None => ScasPaths::from_config_and_env(&config, &scas_process_env()),
+            };
+            Some(Arc::new(paths))
+        } else {
+            if scas_paths.is_some() {
+                return Err(WebError::InvalidConfig(
+                    "SCAS paths were supplied for a non-scas role".to_owned(),
+                ));
+            }
+            None
+        };
+
         Ok(Self {
             inner: Arc::new(Inner {
                 config,
@@ -179,6 +215,7 @@ impl AppState {
                 sessions: Mutex::new(HashMap::new()),
                 hub,
                 specs,
+                scas,
             }),
         })
     }
@@ -191,6 +228,11 @@ impl AppState {
     /// Specs runtime, present only for the Specs role.
     pub fn specs_runtime(&self) -> Option<&Arc<SpecsRuntime>> {
         self.inner.specs.as_ref()
+    }
+
+    /// Resolved SCAS paths, present only for the SCAS role.
+    pub fn scas_paths(&self) -> Option<&Arc<ScasPaths>> {
+        self.inner.scas.as_ref()
     }
 
     /// The role configuration used to build this state.
@@ -290,6 +332,14 @@ impl AppState {
     pub(crate) fn remove_session(&self, id: &str) {
         self.sessions().remove(id);
     }
+}
+
+/// Captures the process environment for SCAS path resolution (`SCAS_DB`,
+/// `SCAS_UPDATE_LOG`).
+fn scas_process_env() -> BTreeMap<String, String> {
+    std::env::vars_os()
+        .filter_map(|(key, value)| Some((key.into_string().ok()?, value.into_string().ok()?)))
+        .collect()
 }
 
 /// Generates a 256-bit opaque token encoded as lowercase hex.

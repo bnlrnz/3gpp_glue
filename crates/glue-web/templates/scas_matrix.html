@@ -1,0 +1,112 @@
+{% extends "base.html" %}
+{% block title %}SCAS Documents · Glue{% endblock %}
+{% block content %}
+  <div class="page-header">
+    <div>
+      <h1>SCAS Documents</h1>
+      <p>Release matrix of network-function document families and their editions.</p>
+    </div>
+    <div class="row header_actions">
+      <a class="btn btn-secondary" href="/search">Search tests</a>
+      <a class="btn btn-secondary" href="/updates">Updates</a>
+    </div>
+  </div>
+
+  {% if has_degraded %}
+    <p class="notice notice-danger" role="alert">SCAS database degraded: {{ degraded_detail }}</p>
+  {% endif %}
+
+  <form class="card stack" method="get" action="/" role="search" aria-labelledby="document-filter-heading">
+    <h2 id="document-filter-heading">Filter documents</h2>
+    <div>
+      <label for="document-filter">Filter by network function or spec number</label>
+      <input id="document-filter" name="q" type="search" value="{{ query }}" placeholder="e.g. gNB or 33.511" autocomplete="off">
+    </div>
+    <div class="row">
+      <button class="btn" type="submit">Filter</button>
+      {% if has_query %}
+        <a class="btn btn-secondary" href="/">Clear</a>
+      {% endif %}
+    </div>
+  </form>
+
+  {% if !has_families %}
+    <section class="card">
+      {% if has_query %}
+        <p>No documents match <strong>{{ query }}</strong>.</p>
+      {% else %}
+        <p class="muted">No SCAS documents are available.</p>
+      {% endif %}
+    </section>
+  {% else %}
+    <div class="table-wrap matrix_wrap">
+      <table class="document_matrix">
+        <caption>SCAS document families by release</caption>
+        <thead>
+          <tr>
+            <th scope="col">Network function</th>
+            <th scope="col">Spec</th>
+            {% for column in columns %}
+              <th scope="col">{{ column.label }}</th>
+            {% endfor %}
+          </tr>
+        </thead>
+        <tbody>
+          {% for family in families %}
+            <tr>
+              <th scope="row">
+                <a href="{{ family.href }}">{{ family.nf_name }}</a>
+                {% if family.has_ais %}
+                  <a class="pill pill-info ais_badge" href="{{ family.href }}" title="AIS N2 refinements: {{ family.ais.ids }}">AIS N2 ×{{ family.ais.count }}</a>
+                {% endif %}
+              </th>
+              <td><a href="{{ family.href }}">{{ family.display_number }}</a></td>
+              {% for cell in family.cells %}
+                <td>
+                  {% if cell.present %}
+                    <a href="{{ cell.doc_href }}">{{ cell.version }}</a>
+                    {% if cell.more_than_one %}
+                      <a class="muted edition_count" href="{{ family.href }}" title="Show all editions">{{ cell.edition_count_label }}</a>
+                    {% endif %}
+                  {% else %}
+                    <span class="muted">—</span>
+                  {% endif %}
+                </td>
+              {% endfor %}
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    <div class="mobile_docs stack">
+      {% for family in families %}
+        <details class="card family_details">
+          <summary>
+            <span>
+              {{ family.nf_name }} <span class="muted">{{ family.display_number }}</span>
+              {% if family.has_ais %}
+                <a class="pill pill-info ais_badge" href="{{ family.href }}" title="AIS N2 refinements: {{ family.ais.ids }}">AIS N2 ×{{ family.ais.count }}</a>
+              {% endif %}
+            </span>
+            <span class="muted">{{ family.mobile_versions }}</span>
+          </summary>
+          <div class="row release_chips">
+            <p><a class="btn btn-secondary btn-sm" href="{{ family.href }}">Open {{ family.nf_name }}</a></p>
+            {% for cell in family.cells %}
+              {% if cell.present %}
+                <div>
+                  <strong>{{ cell.label }}:</strong>
+                  <a href="{{ cell.doc_href }}">{{ cell.version }}</a>
+                  {% if cell.more_than_one %}
+                    <a class="muted edition_count" href="{{ family.href }}">{{ cell.edition_count_label }}</a>
+                  {% endif %}
+                </div>
+              {% endif %}
+            {% endfor %}
+          </div>
+        </details>
+      {% endfor %}
+    </div>
+  {% endif %}
+{% endblock %}

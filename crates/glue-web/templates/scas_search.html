@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% block title %}Search tests · SCAS · Glue{% endblock %}
+{% block content %}
+  <div class="page-header">
+    <div>
+      <h1>Search test cases</h1>
+      <p>Search SCAS tests by test name, section title, requirement, or section number.</p>
+    </div>
+    <div class="row header_actions">
+      <a class="btn btn-secondary" href="/">Documents</a>
+      <a class="btn btn-secondary" href="/updates">Updates</a>
+    </div>
+  </div>
+
+  {% if has_degraded %}
+    <p class="notice notice-danger" role="alert">SCAS database degraded: {{ degraded_detail }}</p>
+  {% endif %}
+
+  <form class="card stack" method="get" action="/search" role="search" aria-labelledby="test-search-heading">
+    <h2 id="test-search-heading">Find tests</h2>
+    <div>
+      <label for="test-search">Test name, section title, or requirement</label>
+      <input id="test-search" name="q" type="search" value="{{ query }}" placeholder="e.g. integrity protection" autocomplete="off">
+    </div>
+    <div class="row">
+      <div>
+        <label for="release-filter">Release</label>
+        <select id="release-filter" name="release">
+          <option value=""{% if release_all_selected %} selected{% endif %}>All releases</option>
+          {% for option in releases %}
+            <option value="{{ option.value }}"{% if option.selected %} selected{% endif %}>{{ option.label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <button class="btn" type="submit">Search</button>
+      {% if has_filter %}
+        <a class="btn btn-secondary" href="/search">Clear</a>
+      {% endif %}
+    </div>
+  </form>
+
+  {% if has_query %}
+    <p class="muted">
+      {{ result_count }} result{% if result_count != 1 %}s{% endif %} for “{{ query }}”{% if limited %} (limited to 200){% endif %}
+    </p>
+  {% endif %}
+
+  {% if has_results %}
+    <div class="table-wrap">
+      <table class="results_table">
+        <caption>Matching SCAS test cases</caption>
+        <thead>
+          <tr>
+            <th scope="col">Document</th>
+            <th scope="col">Section</th>
+            <th scope="col">Test case</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in results %}
+            <tr>
+              <th scope="row">
+                <a href="{{ row.edition_href }}">{{ row.nf_name }} {{ row.version }}</a>
+                <span class="muted">{{ row.doc_number }}</span>
+                {% if row.has_ais %}
+                  <a class="pill pill-info ais_badge" href="{{ row.family_href }}" title="AIS N2 refinements: {{ row.ais.ids }}">AIS N2 ×{{ row.ais.count }}</a>
+                {% endif %}
+              </th>
+              <td>{{ row.section_nr }}</td>
+              <td>
+                <a href="{{ row.edition_href }}">{{ row.section_title }}</a>
+                {% if row.has_test_name %}
+                  <br><span class="muted">{{ row.test_name }}</span>
+                {% endif %}
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    {% if has_query %}
+      <p>No test cases match this search.</p>
+    {% else %}
+      <p class="muted">Enter a test name, section title, requirement, or section number to search.</p>
+    {% endif %}
+  {% endif %}
+{% endblock %}
