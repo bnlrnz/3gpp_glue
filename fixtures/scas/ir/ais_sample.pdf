@@ -1,0 +1,56 @@
+%PDF-1.4
+%‚„œ”
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [6 0 R] /Count 1 >>
+endobj
+3 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>
+endobj
+4 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>
+endobj
+5 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Times-Roman /Encoding /WinAnsiEncoding >>
+endobj
+6 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R /F2 4 0 R /F3 5 0 R >> >> /Contents 7 0 R >>
+endobj
+7 0 obj
+<< /Length 879 >>
+stream
+BT /F3 11 Tf 1 0 0 1 72 800 Tm (AIS-N2 Version 9.9 vom 01.01.2030) Tj ET
+BT /F3 11 Tf 1 0 0 1 72 760 Tm (2.3.1.1 Refinement ID R_33.999_4.2.9.1) Tj ET
+BT /F3 11 Tf 1 0 0 1 72 740 Tm (Section 4.2.9.1 Sample test) Tj ET
+BT /F3 11 Tf 1 0 0 1 72 720 Tm (Valid as of SCAS version: 19.1.0) Tj ET
+BT /F3 11 Tf 1 0 0 1 72 700 Tm (Test Name: TC_FANCY) Tj ET
+BT /F3 11 Tf 1 0 0 1 72 680 Tm (Purpose:) Tj ET
+BT /F3 11 Tf 1 0 0 1 72 660 Tm (Verify the ) Tj ET
+BT /F3 11 Tf 1 0 0 1 132.5 660 Tm (old thing) Tj ET
+BT /F3 11 Tf 1 0 0 1 182 660 Tm ( works and the ) Tj ET
+BT /F3 11 Tf 1 0 0 1 264.5 660 Tm (extra thing) Tj ET
+BT /F3 11 Tf 1 0 0 1 325 660 Tm ( helps.) Tj ET
+q 0 0 0 rg 132.5 662.75 49.5 0.5 re f Q
+q 0 0 0 RG 0.5 w 264.5 658.9 m 325 658.9 l S Q
+BT /F3 11 Tf 1 0 0 1 72 620 Tm (Pre-Conditions: None.) Tj ET
+BT /F3 11 Tf 1 0 0 1 72 600 Tm (Execution Steps: 1\) Do the step.) Tj ET
+
+endstream
+endobj
+xref
+0 8
+0000000000 65535 f 
+0000000015 00000 n 
+0000000064 00000 n 
+0000000121 00000 n 
+0000000218 00000 n 
+0000000320 00000 n 
+0000000419 00000 n 
+0000000565 00000 n 
+trailer
+<< /Size 8 /Root 1 0 R >>
+startxref
+1495
+%%EOF

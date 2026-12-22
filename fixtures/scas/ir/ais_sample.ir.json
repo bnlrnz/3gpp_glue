@@ -1,0 +1,347 @@
+{
+  "schema_version": 1,
+  "metadata": {
+    "title": null,
+    "section_count": 0,
+    "page_count": 1
+  },
+  "blocks": [
+    {
+      "type": "paragraph",
+      "text": "AIS-N2 Version 9.9 vom 01.01.2030",
+      "style": null,
+      "label": null,
+      "value": null,
+      "runs": [
+        {
+          "text": "AIS-N2 Version 9.9 vom 01.01.2030",
+          "bold": false,
+          "italic": false,
+          "underline": false,
+          "strike": false,
+          "style": null
+        }
+      ],
+      "range": {
+        "start": 0,
+        "end": 33,
+        "page": 1
+      }
+    },
+    {
+      "type": "paragraph",
+      "text": "2.3.1.1 Refinement ID R_33.999_4.2.9.1",
+      "style": null,
+      "label": null,
+      "value": null,
+      "runs": [
+        {
+          "text": "2.3.1.1 Refinement ID R_33.999_4.2.9.1",
+          "bold": false,
+          "italic": false,
+          "underline": false,
+          "strike": false,
+          "style": null
+        }
+      ],
+      "range": {
+        "start": 34,
+        "end": 72,
+        "page": 1
+      }
+    },
+    {
+      "type": "paragraph",
+      "text": "Section 4.2.9.1 Sample test",
+      "style": null,
+      "label": null,
+      "value": null,
+      "runs": [
+        {
+          "text": "Section 4.2.9.1 Sample test",
+          "bold": false,
+          "italic": false,
+          "underline": false,
+          "strike": false,
+          "style": null
+        }
+      ],
+      "range": {
+        "start": 73,
+        "end": 100,
+        "page": 1
+      }
+    },
+    {
+      "type": "paragraph",
+      "text": "Valid as of SCAS version: 19.1.0",
+      "style": null,
+      "label": null,
+      "value": null,
+      "runs": [
+        {
+          "text": "Valid as of SCAS version: 19.1.0",
+          "bold": false,
+          "italic": false,
+          "underline": false,
+          "strike": false,
+          "style": null
+        }
+      ],
+      "range": {
+        "start": 101,
+        "end": 133,
+        "page": 1
+      }
+    },
+    {
+      "type": "paragraph",
+      "text": "Test Name: TC_FANCY",
+      "style": null,
+      "label": "Test Name",
+      "value": "TC_FANCY",
+      "runs": [
+        {
+          "text": "Test Name: TC_FANCY",
+          "bold": false,
+          "italic": false,
+          "underline": false,
+          "strike": false,
+          "style": null
+        }
+      ],
+      "range": {
+        "start": 134,
+        "end": 153,
+        "page": 1
+      }
+    },
+    {
+      "type": "paragraph",
+      "text": "Purpose: Verify the old thing works and the extra thing helps.",
+      "style": null,
+      "label": "Purpose",
+      "value": "Verify the old thing works and the extra thing helps.",
+      "runs": [
+        {
+          "text": "Purpose: Verify the old thing works and the extra thing helps.",
+          "bold": false,
+          "italic": false,
+          "underline": false,
+          "strike": false,
+          "style": null
+        }
+      ],
+      "range": {
+        "start": 154,
+        "end": 216,
+        "page": 1
+      }
+    },
+    {
+      "type": "paragraph",
+      "text": "Pre-Conditions: None.",
+      "style": null,
+      "label": "Pre-Conditions",
+      "value": "None.",
+      "runs": [
+        {
+          "text": "Pre-Conditions: None.",
+          "bold": false,
+          "italic": false,
+          "underline": false,
+          "strike": false,
+          "style": null
+        }
+      ],
+      "range": {
+        "start": 217,
+        "end": 238,
+        "page": 1
+      }
+    },
+    {
+      "type": "paragraph",
+      "text": "Execution Steps: 1) Do the step.",
+      "style": null,
+      "label": "Execution Steps",
+      "value": "1) Do the step.",
+      "runs": [
+        {
+          "text": "Execution Steps: 1) Do the step.",
+          "bold": false,
+          "italic": false,
+          "underline": false,
+          "strike": false,
+          "style": null
+        }
+      ],
+      "range": {
+        "start": 239,
+        "end": 271,
+        "page": 1
+      }
+    }
+  ],
+  "tokens": [
+    {
+      "text": "AIS-N2 Version 9.9 vom 01.01.2030",
+      "x": 72.0,
+      "y": 797.8,
+      "width": 181.5,
+      "height": 11.0,
+      "page": 1,
+      "font": "Times-Roman",
+      "font_size": 11.0,
+      "mark": null
+    },
+    {
+      "text": "2.3.1.1 Refinement ID R_33.999_4.2.9.1",
+      "x": 72.0,
+      "y": 757.8,
+      "width": 209.0,
+      "height": 11.0,
+      "page": 1,
+      "font": "Times-Roman",
+      "font_size": 11.0,
+      "mark": null
+    },
+    {
+      "text": "Section 4.2.9.1 Sample test",
+      "x": 72.0,
+      "y": 737.8,
+      "width": 148.5,
+      "height": 11.0,
+      "page": 1,
+      "font": "Times-Roman",
+      "font_size": 11.0,
+      "mark": null
+    },
+    {
+      "text": "Valid as of SCAS version: 19.1.0",
+      "x": 72.0,
+      "y": 717.8,
+      "width": 176.0,
+      "height": 11.0,
+      "page": 1,
+      "font": "Times-Roman",
+      "font_size": 11.0,
+      "mark": null
+    },
+    {
+      "text": "Test Name: TC_FANCY",
+      "x": 72.0,
+      "y": 697.8,
+      "width": 104.5,
+      "height": 11.0,
+      "page": 1,
+      "font": "Times-Roman",
+      "font_size": 11.0,
+      "mark": null
+    },
+    {
+      "text": "Purpose:",
+      "x": 72.0,
+      "y": 677.8,
+      "width": 44.0,
+      "height": 11.0,
+      "page": 1,
+      "font": "Times-Roman",
+      "font_size": 11.0,
+      "mark": null
+    },
+    {
+      "text": "Verify the ",
+      "x": 72.0,
+      "y": 657.8,
+      "width": 60.5,
+      "height": 11.0,
+      "page": 1,
+      "font": "Times-Roman",
+      "font_size": 11.0,
+      "mark": null
+    },
+    {
+      "text": "old thing",
+      "x": 132.5,
+      "y": 657.8,
+      "width": 49.5,
+      "height": 11.0,
+      "page": 1,
+      "font": "Times-Roman",
+      "font_size": 11.0,
+      "mark": "strike"
+    },
+    {
+      "text": " works and the ",
+      "x": 182.0,
+      "y": 657.8,
+      "width": 82.5,
+      "height": 11.0,
+      "page": 1,
+      "font": "Times-Roman",
+      "font_size": 11.0,
+      "mark": null
+    },
+    {
+      "text": "extra thing",
+      "x": 264.5,
+      "y": 657.8,
+      "width": 60.5,
+      "height": 11.0,
+      "page": 1,
+      "font": "Times-Roman",
+      "font_size": 11.0,
+      "mark": "underline"
+    },
+    {
+      "text": " helps.",
+      "x": 325.0,
+      "y": 657.8,
+      "width": 38.5,
+      "height": 11.0,
+      "page": 1,
+      "font": "Times-Roman",
+      "font_size": 11.0,
+      "mark": null
+    },
+    {
+      "text": "Pre-Conditions: None.",
+      "x": 72.0,
+      "y": 617.8,
+      "width": 115.5,
+      "height": 11.0,
+      "page": 1,
+      "font": "Times-Roman",
+      "font_size": 11.0,
+      "mark": null
+    },
+    {
+      "text": "Execution Steps: 1) Do the step.",
+      "x": 72.0,
+      "y": 597.8,
+      "width": 176.0,
+      "height": 11.0,
+      "page": 1,
+      "font": "Times-Roman",
+      "font_size": 11.0,
+      "mark": null
+    }
+  ],
+  "rulings": [
+    {
+      "x1": 132.5,
+      "y1": 663.0,
+      "x2": 182.0,
+      "y2": 663.0,
+      "page": 1
+    },
+    {
+      "x1": 264.5,
+      "y1": 658.9,
+      "x2": 325.0,
+      "y2": 658.9,
+      "page": 1
+    }
+  ]
+}

@@ -1,0 +1,65 @@
+%PDF-1.4
+%‚„œ”
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [6 0 R] /Count 1 >>
+endobj
+3 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>
+endobj
+4 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>
+endobj
+5 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Times-Roman /Encoding /WinAnsiEncoding >>
+endobj
+6 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R /F2 4 0 R /F3 5 0 R >> >> /Contents 7 0 R >>
+endobj
+7 0 obj
+<< /Length 1603 >>
+stream
+BT /F2 9 Tf 1 0 0 1 72 800 Tm (ETSI GS NFV-SEC 029 V5.3.1 \(2025-08\)) Tj ET
+BT /F2 9 Tf 1 0 0 1 72 40 Tm (7) Tj ET
+BT /F1 18 Tf 1 0 0 1 72 750 Tm (4) Tj ET
+BT /F1 18 Tf 1 0 0 1 72 730 Tm (Catalogue of security requirements) Tj ET
+BT /F1 16 Tf 1 0 0 1 72 700 Tm (4.1 Introduction) Tj ET
+BT /F1 14 Tf 1 0 0 1 72 670 Tm (4.2.2 Security functional requirements) Tj ET
+BT /F1 12 Tf 1 0 0 1 72 640 Tm (4.2.2.1 Verification of image integrity) Tj ET
+BT /F3 10 Tf 1 0 0 1 72 610 Tm (Requirement Name: Verification of VM software image) Tj ET
+BT /F3 10 Tf 1 0 0 1 72 590 Tm (integrity and authenticity) Tj ET
+BT /F3 10 Tf 1 0 0 1 72 570 Tm (Requirement Reference: ETSI GS NFV-IFA 010 [2], clause 8.5) Tj ET
+BT /F3 10 Tf 1 0 0 1 72 550 Tm (Threat Reference: ETSI GS NFV-SEC 028 [1], clause B.3.4.1) Tj ET
+BT /F3 10 Tf 1 0 0 1 72 530 Tm (Test case:) Tj ET
+BT /F3 10 Tf 1 0 0 1 72 510 Tm (Test Name:) Tj ET
+BT /F3 10 Tf 1 0 0 1 72 490 Tm (TC_VERIFY_IMAGE) Tj ET
+BT /F3 10 Tf 1 0 0 1 72 470 Tm (Purpose:) Tj ET
+BT /F3 10 Tf 1 0 0 1 72 450 Tm (To test image verification.) Tj ET
+BT /F3 10 Tf 1 0 0 1 72 430 Tm (Procedure and execution steps:) Tj ET
+BT /F3 10 Tf 1 0 0 1 72 410 Tm (Execution Steps:) Tj ET
+BT /F3 10 Tf 1 0 0 1 72 390 Tm (1\) Execution of the verification tool.) Tj ET
+BT /F3 10 Tf 1 0 0 1 72 370 Tm (Expected Results:) Tj ET
+BT /F3 10 Tf 1 0 0 1 72 350 Tm (The image is verified.) Tj ET
+BT /F3 10 Tf 1 0 0 1 72 330 Tm (Expected format of evidence:) Tj ET
+BT /F3 10 Tf 1 0 0 1 72 310 Tm (Screenshot.) Tj ET
+BT /F1 16 Tf 1 0 0 1 72 250 Tm (Annex A \(informative\): Generic VIM class description) Tj ET
+
+endstream
+endobj
+xref
+0 8
+0000000000 65535 f 
+0000000015 00000 n 
+0000000064 00000 n 
+0000000121 00000 n 
+0000000218 00000 n 
+0000000320 00000 n 
+0000000419 00000 n 
+0000000565 00000 n 
+trailer
+<< /Size 8 /Root 1 0 R >>
+startxref
+2220
+%%EOF
