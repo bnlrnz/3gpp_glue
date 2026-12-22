@@ -94,6 +94,7 @@
 //!   fallback instead of reading the extra column.
 
 use regex::{Regex, RegexBuilder};
+use serde::{Deserialize, Serialize};
 
 use crate::filter::ast::{
     BoolOp, BooleanFilter, BooleanFilterPlan, Condition, Field, FilterPlan, SimpleFilterPlan,
@@ -107,7 +108,8 @@ use crate::model::Sa3Tdoc;
 /// Legacy could move from the boolean path to the simple fallback, and from
 /// the simple OR path to the older AND fallback. This records the strategy
 /// that actually produced [`FilterResult::indices`].
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
 pub enum FilterPath {
     /// No filter applied (empty/whitespace input or identity plan).
     #[default]
