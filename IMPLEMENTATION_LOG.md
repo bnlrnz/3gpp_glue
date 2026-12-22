@@ -432,8 +432,8 @@ for their specific Phase 6 prerequisites.
 | S7-14 | Central mail store schema/migrations + content-addressed blobs + accounting | Phase 7 / S7-03 | glue-meetings::mail::{schema,blobs,store} | G-MAIL, I-MAIL | done (integrated b5e40fe; task commit 0449281; 11 mail store tests; fmt/test/clippy pass) |
 | S7-15 | Named mail source store + legacy mail settings migration | Phase 7 / S7-14, S6-01/02 | glue-meetings::mail::{sources,migration} | G-MAIL, G-MIRKO, I-MAIL | done (integrated ed67314; task commit 677cb81; 10 mail source tests; fmt/test/clippy pass) |
 | S7-16 | Mailbox reader + durable per-file cursors (mbox/EML/Thunderbird) | Phase 7 / S6-18, S7-14 | glue-meetings::mail::source | G-MAIL, I-MAIL | done (integrated 30ed22d; task commit 96c05b7; 7 durable cursor tests; fmt/test/clippy pass) |
-| S7-17 | Central ingestion: parse-once MIME/metadata/threading/all tags/occurrences/atomic cursors | Phase 7 / S7-14..16, S6-17 | glue-meetings::mail::ingest | G-MAIL, I-MAIL | assigned (worktree /tmp/opencode/wt-s7-17, branch task/S7-17) |
-| S7-18 | Central mail service: scan worker, source reload, health/storage, explicit prune | Phase 7 / S7-17, S7-03 | glue-meetings::mail::service | I-MAIL, G-MAIL | pending |
+| S7-17 | Central ingestion: parse-once MIME/metadata/threading/all tags/occurrences/atomic cursors | Phase 7 / S7-14..16, S6-17 | glue-meetings::mail::ingest | G-MAIL, I-MAIL | done (integrated 7d85c0d; task commit eb217d2; 9 central ingest tests; fmt/test/clippy pass) |
+| S7-18 | Central mail service: scan worker, source reload, health/storage, explicit prune | Phase 7 / S7-17, S7-03 | glue-meetings::mail::service | I-MAIL, G-MAIL | assigned (worktree /tmp/opencode/wt-s7-18, branch task/S7-18) |
 | S7-19 | Supervisor internal mail API + blob streaming + state wiring | Phase 7 / S7-18, S7-09 | glue-web::meetings_mail_api | I-MAIL, G-MAIL | pending |
 | S7-20 | Hub mail sources operator UI/API | Phase 7 / S7-19, S7-10 | glue-web hub mail routes/templates | I-MAIL, M | pending |
 | S7-21 | Session central mail consumer: backfill/first-tag compat/all-tag index/session cursors | Phase 7 / S6-17/19/27, S7-19 | glue-meetings::mail::consumer + session wiring | G-MAIL, G-MIRKO, I-MAIL | pending |
@@ -1127,3 +1127,12 @@ production migration/cutover/archival work.
   triggers/status summary; OTP-only results redacted, no secrets in events;
   14 tests; fmt/test/clippy pass. S7-09 assigned in parallel with still-running
   S7-17.
+- S7-17 (7d85c0d, task commit eb217d2): central ingestion in
+  `mail::ingest` (`CentralMailIngestor` over `CentralMailStore`, named/all/
+  selection helpers, injected options/clock) + additive `store` prepare/
+  insert_prepared_message_tx helpers: parses reader messages once, retains all
+  parsable incl untagged/foreign/recovered, all subject tags ordinal/first,
+  metadata/threading/blobs, dedup raw message/occurrence idempotency,
+  blobs-before-DB + single transaction for messages/tags/occurrences/cursors,
+  source health recording, bounded diagnostics/batch continuation; 9 tests;
+  fmt/test/clippy pass. S7-18 assigned in parallel with still-running S7-09.

@@ -5,6 +5,7 @@ pub mod consumer;
 pub mod ingest;
 pub mod migration;
 pub mod schema;
+pub mod service;
 pub mod source;
 pub mod sources;
 pub mod store;
