@@ -335,8 +335,8 @@ task}`, `glue-3gpp::{transport,workbook}`, `glue-web` auth/shell/SSE,
 | --- | --- | --- | --- | --- | --- |
 | S6-01 | Four-part session policy model, templates SA3/SA2/SA1, legacy v1 synthesis | Phase 6 / P5-GATE | glue-meetings::policy | P, G-MIRKO | assigned (worktree /tmp/opencode/wt-s6-01, branch task/S6-01) |
 | S6-02 | v1 meeting.json parse/validate/serialize, folder layout/open/create, atomic 0600, unknown-key preservation | Phase 6 / S6-01 | glue-meetings::{config,folder} | P, G-MIRKO | pending |
-| S6-03 | Embedded Mirko schema/migrations and legacy schema_migration/user_version adoption | Phase 6 / none | glue-meetings::{db,migrations} | G-MIRKO | assigned (worktree /tmp/opencode/wt-s6-03, branch task/S6-03) |
-| S6-04 | Blob store, safe path containment, atomic file/materialization primitives | Phase 6 / none | glue-meetings::blobs | G-MIRKO | pending |
+| S6-03 | Embedded Mirko schema/migrations and legacy schema_migration/user_version adoption | Phase 6 / none | glue-meetings::{db,migrations} | G-MIRKO | done (integrated 1b4d762; task commit af88101; 15 db/migration tests; fmt/test/clippy pass) |
+| S6-04 | Blob store, safe path containment, atomic file/materialization primitives | Phase 6 / none | glue-meetings::blobs | G-MIRKO | assigned (worktree /tmp/opencode/wt-s6-04, branch task/S6-04) |
 | S6-05 | Synthetic Mirko fixture corpus + tests/support builders/golden harness | Phase 6 / none | fixtures/mirko, test support | G-MIRKO, P | pending |
 | S6-06 | Manifest diff, mtime precision rules, remote_entry/sync_state, missing retention | Phase 6 / S6-02..04 | glue-meetings::manifest | G-MIRKO | pending |
 | S6-07 | Meeting endpoint transport adapter over glue-3gpp::transport (fake/local tests, lftp boundary note) | Phase 6 / S6-02 | glue-meetings::transport | G-MIRKO, M-network | pending |
@@ -496,10 +496,10 @@ vs operator+CSRF mutations; preserved legacy filter quirks/Python regex
 limitations; 8-row structured builder capacity.
 
 Phase 6 (Mirko single-session parity) task graph is recorded above as
-S6-01..S6-35. S6-01 (four-part session policy) and S6-03 (Mirko
-schema/migrations + legacy adoption) are in progress in parallel; next
-S6-02/S6-04/S6-05 then S6-06.. etc. Phase 7 (collaboration/shared mail) task
-graph is recorded above as S7-01..S7-30.
+S6-01..S6-35. S6-03 (Mirko schema/migrations + legacy adoption) is complete;
+S6-01 (policy) and S6-04 (blob store) are in progress in parallel; next
+S6-02/S6-05 then S6-06.. etc. Phase 7 (collaboration/shared mail) task graph
+is recorded above as S7-01..S7-30.
 
 Manual/network gates remain deferred by safety rules: live 3GPP/ETSI/BSI/
 portal/SMTP connectivity checks, NixOS staging deployment, real-document
@@ -751,3 +751,12 @@ production migration/cutover/archival work.
   gate passed: cargo fmt/test/clippy, web typecheck/test/build, nix
   module-eval + offline flake check (full offline build passed in task
   session). Phase 5 exit gate complete.
+- S6-03 (1b4d762, task commit af88101): embedded exact legacy Mirko SQL
+  migrations 0001..0007 under `glue-meetings/migrations/`, legacy
+  `schema_migration` + `PRAGMA user_version` runner with consistent v7
+  adoption/no writes, transactional upgrades/rollback, metadata
+  reconciliation, newer-schema rejection, schema validation helpers, and
+  `MirkoDb` writable/read-only connection helpers with FK/WAL/NORMAL/busy
+  timeout pragmas; 15 offline synthetic tests incl. FTS5, v7 adoption and
+  v5/v6 upgrades; fmt/test/clippy pass. S6-04 assigned in parallel with
+  still-running S6-01.
