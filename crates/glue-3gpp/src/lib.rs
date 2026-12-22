@@ -8,6 +8,7 @@ pub mod filename;
 pub mod release;
 pub mod spec_ref;
 pub mod transport;
+pub mod workbook;
 
 pub use catalog::{
     check_catalog, detect_series, display_title, merge_packaged_seed, merge_series_update,

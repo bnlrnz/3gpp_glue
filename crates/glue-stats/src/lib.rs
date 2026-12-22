@@ -4,7 +4,11 @@
 //! The rendering foundation lives in [`render`]; Phase 4 adds the legacy chart
 //! classes, recipes and analytics on top of it.
 
+pub mod db;
 pub mod render;
+pub mod schema;
+pub mod settings;
+pub mod snapshots;
 
 pub use render::{
     chart_sidecar_path, load_bundled_font, render_bar_gif, render_static_bar_png, AnimationFrame,
