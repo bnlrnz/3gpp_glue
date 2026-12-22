@@ -366,8 +366,8 @@ task}`, `glue-3gpp::{transport,workbook}`, `glue-web` auth/shell/SSE,
 | S6-31 | Rust lineage filter/topology: filters, draft chaining, email distribution, tracked/html-connected sets | Phase 6 / S6-21 | glue-meetings::lineage::filter | P, G-MIRKO | done (integrated 39e6eba; task commit 2e02e91; 17 filter/draft tests; fmt/test/clippy pass) |
 | S6-32 | Rust lineage layout geometry: Kahn depth, agenda bands/lanes, baseline lane, boxes, canvas bounds | Phase 6 / S6-31 | glue-meetings::lineage::layout | G-MIRKO, P | done (integrated 3bf793e; task commit 0007462; 13 layout tests; fmt/test/clippy pass) |
 | S6-33 | Askama session SSR shell/pages: tabs/filters, graph host, detail/draft/mail/conflict/notification/log panels, forms | Phase 6 / S6-27, S6-30..32 | glue-web templates/routes | I-MIRKO, M | done (integrated 2e7eec7; task commit a579884; 5 session UI tests; fmt/test/clippy pass) |
-| S6-34 | Thin TS SVG island consuming Rust layout JSON + focused TS tests + browser smoke | Phase 6 / S6-32, S6-33 | web/src/mirko.ts, web/tests, web/dist | I-MIRKO, M | assigned (worktree /tmp/opencode/wt-s6-34, branch task/S6-34) |
-| S6-35 | Phase 6 golden replay/parity docs/exit gate (legacy synthetic migration, export/lineage, SA3/SA2, local G-MAIL) | Phase 6 / S6-01..34 | fixtures/mirko, docs/parity/MIRKO.md, tests | G-MIRKO, P, I-MIRKO, G-MAIL, gate | pending |
+| S6-34 | Thin TS SVG island consuming Rust layout JSON + focused TS tests + browser smoke | Phase 6 / S6-32, S6-33 | web/src/mirko.ts, web/tests, web/dist | I-MIRKO, M | done (integrated 9550640; task commit 251c17e; 43 TS tests incl. 19 Mirko; typecheck/test/build + glue-web tests pass; browser smoke manual not run) |
+| S6-35 | Phase 6 golden replay/parity docs/exit gate (legacy synthetic migration, export/lineage, SA3/SA2, local G-MAIL) | Phase 6 / S6-01..34 | fixtures/mirko, docs/parity/MIRKO.md, tests | G-MIRKO, P, I-MIRKO, G-MAIL, gate | assigned (worktree /tmp/opencode/wt-s6-35, branch task/S6-35) |
 
 ### Phase 6 planning notes / assumptions to resolve
 
@@ -1025,3 +1025,12 @@ production migration/cutover/archival work.
   notifications/settings/lineage views/export/finalize/import excel/promote
   with auth+CSRF redirects, data-mirko-lineage hooks for TS; 5 session UI
   tests; fmt/test/clippy pass. S6-34 assigned.
+- S6-34 (9550640, task commit 251c17e): `web/src/mirko.ts` thin SVG
+  lineage island: safe layout/tabs JSON parsers, camera/viewBox/zoom/pan
+  clamping, Rust geometry -> SVG path/model builders, node/edge/agenda/
+  mail marker rendering via createElementNS/textContent (no innerHTML/inline
+  handlers), selection/hover/keyboard/pan/zoom/mail tooltip/dialog, SSR
+  fallback preserved unless render succeeds, base-path aware URL helpers;
+  19 Mirko TS tests (43 total), deterministic rebuilt `web/dist/app.{js,css}`;
+  typecheck/test/build + glue-web tests pass; browser smoke manual not run.
+  S6-35 final Phase 6 gate assigned.
