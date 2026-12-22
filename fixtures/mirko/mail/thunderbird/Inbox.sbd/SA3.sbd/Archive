@@ -1,0 +1,10 @@
+From carol@test.invalid Tue Oct 13 13:00:00 2026
+From: Carol Example <carol@test.invalid>
+To: delegates@example.invalid
+Subject: [SA3#900] Thunderbird Archive nested message
+Date: Tue, 13 Oct 2026 13:00:00 +0000
+Message-ID: <tb-archive-001@mail.example.invalid>
+MIME-Version: 1.0
+Content-Type: text/plain; charset=utf-8
+
+Fictional Thunderbird nested .sbd archive folder message mentions S3-269033.

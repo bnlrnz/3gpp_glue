@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "meeting": {
+    "id": "SA3#901",
+    "title": "SA3#901 Unknown Key Preservation Sample",
+    "timezone": "Europe/Prague",
+    "days": [
+      "2026-11-09"
+    ],
+    "tdoc_series_prefix": "S3-26",
+    "future_meeting_hint": {
+      "preserve": true
+    }
+  },
+  "source": {
+    "kind": "local",
+    "protocol": "ftp",
+    "host": "ftp.example.invalid",
+    "base_path": "/Meetings_3GPP_SYNC/SA3",
+    "future_source_option": "keep-verbatim"
+  },
+  "paths": {
+    "drafts": "Inbox/Drafts",
+    "future_path_note": "keep-verbatim"
+  },
+  "future_top_level": {
+    "nested": [
+      "keep",
+      "verbatim"
+    ]
+  }
+}

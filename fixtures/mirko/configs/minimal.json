@@ -1,0 +1,21 @@
+{
+  "schema_version": 1,
+  "meeting": {
+    "id": "SA3#900",
+    "title": "SA3#900 Synthetic Fictional Meeting",
+    "timezone": "Europe/Prague",
+    "days": [
+      "2026-10-12",
+      "2026-10-16"
+    ],
+    "tdoc_series_prefix": "S3-26"
+  },
+  "source": {
+    "kind": "local",
+    "protocol": "ftp",
+    "host": "ftp.example.invalid",
+    "port": 21,
+    "base_path": "/Meetings_3GPP_SYNC/SA3",
+    "username": "anonymous"
+  }
+}

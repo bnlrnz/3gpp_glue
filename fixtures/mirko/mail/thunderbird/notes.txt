@@ -1,0 +1,1 @@
+Synthetic non-mail note in Thunderbird tree; ignored by mbox discovery.

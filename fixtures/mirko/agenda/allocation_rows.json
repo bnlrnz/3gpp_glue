@@ -1,0 +1,342 @@
+{
+  "schema_version": 1,
+  "description": "Synthetic pre-meeting Excel allocation rows for S6-14/S6-11 (fictional SA3#900 data). Header aliases and column order intentionally differ from the HTML agenda; blank rows, a withdrawn wdrn flag, a literal Withdrawn status, an inferred-open blank decision and a blank tail are included. The companion allocation_synthetic.xlsx is generated deterministically from these sheets by the test support xlsx builder.",
+  "workbook": "allocation_synthetic.xlsx",
+  "selected_sheet_preference": {
+    "marker": "tdoc",
+    "sheets": [
+      "Notes",
+      "TDoc Allocation",
+      "Notes Tail"
+    ],
+    "expected_selected_sheet": "TDoc Allocation",
+    "rule": "first worksheet whose casefolded title contains the marker; otherwise active worksheet"
+  },
+  "header_row_number": 2,
+  "header_aliases": [
+    {
+      "header": "AI",
+      "canonical": "agenda"
+    },
+    {
+      "header": "Topic",
+      "canonical": "topic"
+    },
+    {
+      "header": "Temp Doc",
+      "canonical": "tdoc"
+    },
+    {
+      "header": "Document title",
+      "canonical": "title"
+    },
+    {
+      "header": "Company",
+      "canonical": "source"
+    },
+    {
+      "header": "Action",
+      "canonical": "for_action"
+    },
+    {
+      "header": "Doc Type",
+      "canonical": "type"
+    },
+    {
+      "header": "Availability",
+      "canonical": "avail"
+    },
+    {
+      "header": "Handled",
+      "canonical": "treated"
+    },
+    {
+      "header": "TDoc Status",
+      "canonical": "decision"
+    },
+    {
+      "header": "Withdrawn",
+      "canonical": "wdrn"
+    },
+    {
+      "header": "Superseded By",
+      "canonical": "replaced_by"
+    },
+    {
+      "header": "Baseline",
+      "canonical": "replaces"
+    }
+  ],
+  "sheets": [
+    {
+      "name": "Notes",
+      "rows": [
+        [
+          "Synthetic workbook notes (fictional)",
+          ""
+        ],
+        [
+          "Do not treat Notes as the allocation table.",
+          "SA3#900"
+        ]
+      ]
+    },
+    {
+      "name": "TDoc Allocation",
+      "rows": [
+        [
+          "Synthetic SA3#900 allocation workbook (fictional)",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        [
+          "AI",
+          "Topic",
+          "Temp Doc",
+          "Document title",
+          "Company",
+          "Action",
+          "Doc Type",
+          "Availability",
+          "Handled",
+          "TDoc Status",
+          "Withdrawn",
+          "Superseded By",
+          "Baseline"
+        ],
+        [
+          "5.1",
+          "Synthetic security topics",
+          "S3-269001",
+          "Baseline CR on fictional interface",
+          "Firma Alpha",
+          "Approval",
+          "CR",
+          "Yes",
+          "Yes",
+          "Revised",
+          "No",
+          "S3-269002",
+          ""
+        ],
+        [
+          "",
+          "",
+          "S3-269002",
+          "Revision CR on fictional interface",
+          "Firma Beta",
+          "Decision",
+          "CR",
+          "Yes",
+          "Yes",
+          "Agreed",
+          "No",
+          "",
+          "S3-269001"
+        ],
+        [
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        [
+          "5.2",
+          "Synthetic withdrawn topic",
+          "S3-269003",
+          "Withdrawn fictional CR",
+          "Firma Gamma",
+          "Approval",
+          "CR",
+          "No",
+          "No",
+          "Not pursued",
+          "Yes",
+          "",
+          ""
+        ],
+        [
+          "5.3",
+          "Synthetic inferred open topic",
+          "S3-269004",
+          "Inferred open fictional CR",
+          "Firma Delta",
+          "Information",
+          "CR",
+          "Yes",
+          "No",
+          "",
+          "No",
+          "",
+          ""
+        ],
+        [
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        [
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        [
+          "5.4",
+          "Synthetic withdrawn status topic",
+          "S3-269005",
+          "Withdrawn status fictional CR",
+          "Firma Gamma",
+          "Decision",
+          "CR",
+          "Yes",
+          "No",
+          "Withdrawn",
+          "",
+          "",
+          ""
+        ],
+        [
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        [
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        [
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ]
+      ]
+    },
+    {
+      "name": "Notes Tail",
+      "rows": [
+        [
+          "Trailing sheet without the TDoc marker",
+          ""
+        ]
+      ]
+    }
+  ],
+  "expected": {
+    "selected_sheet": "TDoc Allocation",
+    "header_row_number": 2,
+    "header_canonical": [
+      "agenda",
+      "topic",
+      "tdoc",
+      "title",
+      "source",
+      "for_action",
+      "type",
+      "avail",
+      "treated",
+      "decision",
+      "wdrn",
+      "replaced_by",
+      "replaces"
+    ],
+    "data_tdoc_order": [
+      "S3-269001",
+      "S3-269002",
+      "S3-269003",
+      "S3-269004",
+      "S3-269005"
+    ],
+    "blank_row_numbers": [
+      5,
+      8,
+      9,
+      11,
+      12,
+      13
+    ],
+    "inferred_open_tdocs": [
+      "S3-269004"
+    ],
+    "withdrawn_tdocs": [
+      "S3-269003",
+      "S3-269005"
+    ],
+    "revision_edges": [
+      {
+        "source": "S3-269001",
+        "target": "S3-269002",
+        "kind": "revision_of"
+      }
+    ]
+  }
+}

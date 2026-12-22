@@ -1,0 +1,77 @@
+{
+  "schema_version": 1,
+  "description": "Structural inventory for the synthetic Mirko mail fixtures (fictional data only; domains example.invalid and test.invalid). Parser expectations belong to S6-17/S6-18 tests and goldens/README.md.",
+  "mbox": {
+    "path": "corpus.mbox",
+    "message_count": 13,
+    "explicit_message_id_count": 12,
+    "distinct_explicit_message_ids": [
+      "msg-sa3-900-001@mail.example.invalid",
+      "msg-sa3-900-002@mail.example.invalid",
+      "msg-sa3-900-003@mail.example.invalid",
+      "msg-sa3-900-004@mail.example.invalid",
+      "msg-sa3-900-005@mail.example.invalid",
+      "msg-sa3-900-006@mail.example.invalid",
+      "msg-sa3-900-007@mail.example.invalid",
+      "msg-sa3-900-008@mail.example.invalid",
+      "msg-sa3-900-009@mail.example.invalid",
+      "msg-sa3-900-011@mail.example.invalid",
+      "msg-sa3-900-013@mail.example.invalid"
+    ],
+    "duplicate_message_id": "msg-sa3-900-001@mail.example.invalid",
+    "missing_message_id_count": 1,
+    "feature_messages": {
+      "multiple_tags_and_references": "msg-sa3-900-002@mail.example.invalid",
+      "foreign_or_untagged": [
+        "msg-sa3-900-003@mail.example.invalid",
+        "msg-sa3-900-004@mail.example.invalid"
+      ],
+      "bracket_tdoc_and_revision": "msg-sa3-900-005@mail.example.invalid",
+      "body_mentions_only": "msg-sa3-900-006@mail.example.invalid",
+      "agenda_only": "msg-sa3-900-007@mail.example.invalid",
+      "rfc2047_encoded_subject": "msg-sa3-900-008@mail.example.invalid",
+      "reply_references": "msg-sa3-900-009@mail.example.invalid",
+      "html_only_body": "msg-sa3-900-011@mail.example.invalid",
+      "malformed_header_recovery": "message without Message-ID and Date: not-a-date",
+      "first_foreign_later_accepted": "msg-sa3-900-013@mail.example.invalid"
+    }
+  },
+  "eml_tree": {
+    "path": "eml_tree",
+    "message_count": 3,
+    "candidate_files": [
+      "nested/deeper/two.eml",
+      "nested/one.eml",
+      "root.eml"
+    ],
+    "ignored_files": [
+      "notes.txt"
+    ],
+    "message_ids": [
+      "eml-nested-deep-001@mail.example.invalid",
+      "eml-nested-001@mail.example.invalid",
+      "eml-root-001@mail.example.invalid"
+    ]
+  },
+  "thunderbird": {
+    "path": "thunderbird",
+    "root_folder": "Inbox",
+    "sibling_sbd_directory": "Inbox.sbd",
+    "mbox_candidates": [
+      "Inbox",
+      "Inbox.sbd/SA3",
+      "Inbox.sbd/SA3.sbd/Archive"
+    ],
+    "ignored_files": [
+      "notes.txt",
+      "Inbox.sbd/SA3.msf",
+      "Inbox.sbd/SA3.sbd/Archive.msf"
+    ],
+    "message_count": 3,
+    "message_ids": [
+      "tb-inbox-001@mail.example.invalid",
+      "tb-sa3-001@mail.example.invalid",
+      "tb-archive-001@mail.example.invalid"
+    ]
+  }
+}

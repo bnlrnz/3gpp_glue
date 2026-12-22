@@ -1,0 +1,149 @@
+From alice@test.invalid Mon Oct 12 09:00:00 2026
+From: Alice Example <alice@test.invalid>
+To: SA3 Delegates <delegates@example.invalid>
+Cc: Bob Example <bob@test.invalid>
+Subject: [SA3#900][S3-269001] Draft CR on fictional API
+Date: Mon, 12 Oct 2026 09:00:00 +0000
+Message-ID: <msg-sa3-900-001@mail.example.invalid>
+MIME-Version: 1.0
+Content-Type: text/plain; charset=utf-8
+
+This is a fictional synthetic message. Please review S3-269002 as well.
+No real meeting, company or personal data is represented.
+
+From alice@test.invalid Mon Oct 12 10:30:00 2026
+From: Alice Example <alice@test.invalid>
+To: SA3 Delegates <delegates@example.invalid>
+Subject: [SA3#900][SA3#901][S3-269003] Shared tag conversation
+Date: Mon, 12 Oct 2026 10:30:00 +0000
+Message-ID: <msg-sa3-900-002@mail.example.invalid>
+References: <msg-sa3-900-001@mail.example.invalid>
+In-Reply-To: <msg-sa3-900-001@mail.example.invalid>
+MIME-Version: 1.0
+Content-Type: text/plain; charset=utf-8
+
+Following up on the fictional draft; body mentions S3-269004 too.
+
+From carol@test.invalid Mon Oct 12 11:00:00 2026
+From: Carol Example <carol@test.invalid>
+To: SA3 Delegates <delegates@example.invalid>
+Subject: [SA3#902][S3-269005] Foreign meeting synthetic message
+Date: Mon, 12 Oct 2026 11:00:00 +0000
+Message-ID: <msg-sa3-900-003@mail.example.invalid>
+MIME-Version: 1.0
+Content-Type: text/plain; charset=utf-8
+
+This fictional message is tagged for another meeting.
+
+From carol@test.invalid Mon Oct 12 11:20:00 2026
+From: Carol Example <carol@test.invalid>
+To: SA3 Delegates <delegates@example.invalid>
+Subject: [SA3#902][SA3#900] First tag foreign synthetic message
+Date: Mon, 12 Oct 2026 11:20:00 +0000
+Message-ID: <msg-sa3-900-013@mail.example.invalid>
+MIME-Version: 1.0
+Content-Type: text/plain; charset=utf-8
+
+First detected tag is SA3#902 (foreign); SA3#900 appears later and must not match FirstDetected compatibility.
+
+From carol@test.invalid Mon Oct 12 11:15:00 2026
+From: Carol Example <carol@test.invalid>
+To: SA3 Delegates <delegates@example.invalid>
+Subject: Untagged synthetic message
+Date: Mon, 12 Oct 2026 11:15:00 +0000
+Message-ID: <msg-sa3-900-004@mail.example.invalid>
+MIME-Version: 1.0
+Content-Type: text/plain; charset=utf-8
+
+No meeting tag appears in this fictional message.
+
+From bob@test.invalid Mon Oct 12 12:00:00 2026
+From: Bob Example <bob@test.invalid>
+To: SA3 Delegates <delegates@example.invalid>
+Subject: [SA3#900] [5.2] [S3-269006] r2 Re: bracket revision example
+Date: Mon, 12 Oct 2026 12:00:00 +0000
+Message-ID: <msg-sa3-900-005@mail.example.invalid>
+MIME-Version: 1.0
+Content-Type: text/plain; charset=utf-8
+
+Bracket TDoc and bracket revision are synthetic. No body TDoc is listed.
+
+From bob@test.invalid Mon Oct 12 12:30:00 2026
+From: Bob Example <bob@test.invalid>
+To: SA3 Delegates <delegates@example.invalid>
+Subject: [SA3#900] Body mentions only
+Date: Mon, 12 Oct 2026 12:30:00 +0000
+Message-ID: <msg-sa3-900-006@mail.example.invalid>
+MIME-Version: 1.0
+Content-Type: text/plain; charset=utf-8
+
+Please check S3-269007 and S3-269008 in this fictional body.
+The cross-group decoy S2-2600001 must not match an SA3 policy.
+
+From dave@test.invalid Mon Oct 12 13:00:00 2026
+From: Dave Example <dave@test.invalid>
+To: SA3 Delegates <delegates@example.invalid>
+Subject: [SA3#900] [5.3.1] Agenda item only
+Date: Mon, 12 Oct 2026 13:00:00 +0000
+Message-ID: <msg-sa3-900-007@mail.example.invalid>
+MIME-Version: 1.0
+Content-Type: text/plain; charset=utf-8
+
+Agenda-only fictional message with no TDoc mention.
+
+From dave@test.invalid Mon Oct 12 14:00:00 2026
+From: Dave Example <dave@test.invalid>
+To: SA3 Delegates <delegates@example.invalid>
+Subject: =?UTF-8?B?W1NBMyM5MDBdW1MzLTI2OTAwOV0gQ2Fmw6kgc2VjdXJpdHk=?=
+Date: Mon, 12 Oct 2026 14:00:00 +0000
+Message-ID: <msg-sa3-900-008@mail.example.invalid>
+MIME-Version: 1.0
+Content-Type: text/plain; charset=utf-8
+
+RFC 2047 encoded synthetic subject; decoded text includes a TDoc and cafe.
+
+From erin@test.invalid Mon Oct 12 15:00:00 2026
+From: Erin Example <erin@test.invalid>
+To: SA3 Delegates <delegates@example.invalid>
+Subject: Re: [SA3#900] Reply with references
+Date: Mon, 12 Oct 2026 15:00:00 +0000
+Message-ID: <msg-sa3-900-009@mail.example.invalid>
+References: <msg-sa3-900-001@mail.example.invalid> <msg-sa3-900-002@mail.example.invalid>
+In-Reply-To: <msg-sa3-900-002@mail.example.invalid>
+MIME-Version: 1.0
+Content-Type: text/plain; charset=utf-8
+
+Threaded fictional reply mentions S3-269010 in its body.
+
+From alice@test.invalid Mon Oct 12 15:30:00 2026
+From: Alice Example <alice@test.invalid>
+To: SA3 Delegates <delegates@example.invalid>
+Subject: [SA3#900][S3-269001] Draft CR on fictional API
+Date: Mon, 12 Oct 2026 15:30:00 +0000
+Message-ID: <msg-sa3-900-001@mail.example.invalid>
+MIME-Version: 1.0
+Content-Type: text/plain; charset=utf-8
+
+Duplicate Message-ID copy of the fictional first message for dedup tests.
+
+From erin@test.invalid Mon Oct 12 16:00:00 2026
+From: Erin Example <erin@test.invalid>
+To: SA3 Delegates <delegates@example.invalid>
+Subject: [SA3#900] HTML-only update
+Date: Mon, 12 Oct 2026 16:00:00 +0000
+Message-ID: <msg-sa3-900-011@mail.example.invalid>
+MIME-Version: 1.0
+Content-Type: text/html; charset=utf-8
+
+<!DOCTYPE html><html><body><p>HTML-only fictional update mentions <b>S3-269011</b> and <span>SA3#900</span>.</p></body></html>
+
+From broken@test.invalid Mon Oct 12 17:00:00 2026
+From: Broken Sender <broken@test.invalid>
+To: SA3 Delegates <delegates@example.invalid>
+Subject: [SA3#900] Broken encoded =?UTF-8?Q?caf=C3=A9? and S3-269012
+Date: not-a-date
+X-Malformed: true
+MIME-Version: 1.0
+Content-Type: text/plain; charset=utf-8
+
+Malformed-header fictional message still mentions S3-269013 and must recover.
