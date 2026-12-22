@@ -8,8 +8,13 @@
 //! The module provides:
 //! - [`Dimensions`] / dpi-to-pixel helpers with bounded canvas sizes,
 //! - [`ChartSpec`] and [`render_static_bar_png`] for deterministic PNG bar charts,
+//! - [`OverlayBarSpec`] and [`render_static_overlay_png`] for legacy
+//!   overlay-positive PNG bar charts (grey totals + yellow positives),
 //! - [`AnimationFrame`], [`AnimationOptions`] and [`render_bar_gif`] for
 //!   deterministic GIF bar-chart animations,
+//! - [`RichFrame`], [`RichAnimationOptions`], [`AnimationScale`] and
+//!   [`render_rich_bar_gif`] for SA3 timelines (per-frame sort/scale,
+//!   overlay-positive frames, captions, label/total toggles),
 //! - [`ChartSidecar`] for deterministic `# key: value` metadata plus CSV rows,
 //!   written next to the image with the same stem and a `.txt` extension.
 //!
@@ -22,16 +27,19 @@ pub mod font;
 pub mod sidecar;
 
 pub use animation::{
-    render_bar_gif, AnimationFrame, AnimationOptions, GIF_MAX_CENTISECOND_DELAY,
-    MAX_ANIMATION_FRAMES,
+    render_bar_gif, render_rich_bar_gif, AnimationFrame, AnimationOptions, AnimationScale,
+    RichAnimationOptions, RichFrame, GIF_MAX_CENTISECOND_DELAY, MAX_ANIMATION_FRAMES,
 };
 pub use chart::{
-    render_static_bar_png, render_static_bar_png_sized, ChartSpec, Dimensions, STATIC_DPI,
+    encode_rgb_png, render_static_bar_png, render_static_bar_png_sized, render_static_overlay_png,
+    render_static_overlay_png_sized, ChartSpec, Dimensions, OverlayBarSpec, OverlayCategory,
+    OVERLAY_BACKGROUND_BAR_WIDTH, OVERLAY_BACKGROUND_COLOR, OVERLAY_FOREGROUND_BAR_WIDTH,
+    OVERLAY_FOREGROUND_COLOR, STATIC_DPI,
 };
 pub use font::{load_bundled_font, BUNDLED_FONT_BOLD, BUNDLED_FONT_REGULAR, FONT_FAMILY};
 pub use sidecar::{
-    chart_sidecar_path, ChartSidecar, ANIMATION_DATA_FORMAT, ANIMATION_TIMELINE_KIND,
-    STATIC_CHART_KIND,
+    chart_sidecar_path, format_sidecar_number, ChartSidecar, ANIMATION_DATA_FORMAT,
+    ANIMATION_TIMELINE_KIND, STATIC_CHART_KIND,
 };
 
 use thiserror::Error;

@@ -1,10 +1,13 @@
 //! Deterministic static bar-chart rendering to PNG.
 
+use std::collections::HashSet;
+
 use plotters::prelude::{
     BitMapBackend, ChartBuilder, Color, FontStyle, FontTransform, IntoDrawingArea, IntoFont,
     IntoSegmentedCoord, RGBColor, Rectangle, SegmentValue, Text, BLACK, WHITE,
 };
 use plotters::style::text_anchor::{HPos, Pos, VPos};
+use plotters::style::IntoTextStyle;
 
 use super::font::{load_bundled_font, FONT_FAMILY};
 use super::{
@@ -14,6 +17,18 @@ use super::{
 
 /// Default static dpi used by the legacy stats tool.
 pub const STATIC_DPI: u32 = 300;
+
+/// Legacy overlay-positive background bar colour (matplotlib `"0.75"` grey).
+pub const OVERLAY_BACKGROUND_COLOR: RgbColor = RgbColor::new(191, 191, 191);
+
+/// Legacy overlay-positive foreground bar colour (matplotlib `"yellow"`).
+pub const OVERLAY_FOREGROUND_COLOR: RgbColor = RgbColor::new(255, 255, 0);
+
+/// Fraction of a category slot occupied by the background/total overlay bar.
+pub const OVERLAY_BACKGROUND_BAR_WIDTH: f64 = 0.6;
+
+/// Fraction of a category slot occupied by the foreground/positive overlay bar.
+pub const OVERLAY_FOREGROUND_BAR_WIDTH: f64 = 0.3;
 
 /// Pixel canvas size. Bounded by [`MAX_DIMENSION_PX`] and [`MAX_PIXELS`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -170,6 +185,150 @@ pub(crate) fn validate_chart_spec(spec: &ChartSpec) -> Result<(), RenderError> {
     Ok(())
 }
 
+/// One category of a static overlay-positive bar chart.
+#[derive(Debug, Clone, PartialEq)]
+pub struct OverlayCategory {
+    /// Category label (for example a meeting label).
+    pub name: String,
+    /// Total/background value.
+    pub total: f64,
+    /// Positive/foreground value drawn narrower over the total bar.
+    pub positive: f64,
+}
+
+impl OverlayCategory {
+    pub fn new(name: impl Into<String>, total: f64, positive: f64) -> Self {
+        Self {
+            name: name.into(),
+            total,
+            positive,
+        }
+    }
+}
+
+/// Specification of a static overlay-positive bar chart.
+///
+/// The background bar for `total` uses the legacy grey (`"0.75"`) colour and
+/// 0.6 slot width; the foreground bar for `positive` uses yellow and 0.3 slot
+/// width. Value labels read `positive/total` above each total bar.
+#[derive(Debug, Clone, PartialEq)]
+pub struct OverlayBarSpec {
+    pub title: String,
+    pub x_label: Option<String>,
+    pub y_label: Option<String>,
+    pub categories: Vec<OverlayCategory>,
+}
+
+impl OverlayBarSpec {
+    pub fn new(title: impl Into<String>, categories: Vec<OverlayCategory>) -> Self {
+        Self {
+            title: title.into(),
+            x_label: None,
+            y_label: None,
+            categories,
+        }
+    }
+
+    pub fn with_x_label(mut self, label: impl Into<String>) -> Self {
+        self.x_label = Some(label.into());
+        self
+    }
+
+    pub fn with_y_label(mut self, label: impl Into<String>) -> Self {
+        self.y_label = Some(label.into());
+        self
+    }
+}
+
+pub(crate) fn validate_overlay_spec(spec: &OverlayBarSpec) -> Result<(), RenderError> {
+    validate_single_line("title", &spec.title)?;
+    if let Some(label) = &spec.x_label {
+        validate_single_line("x_label", label)?;
+    }
+    if let Some(label) = &spec.y_label {
+        validate_single_line("y_label", label)?;
+    }
+    if spec.categories.is_empty() {
+        return Err(RenderError::EmptyData);
+    }
+    if spec.categories.len() > MAX_CATEGORIES {
+        return Err(RenderError::TooManyCategories {
+            count: spec.categories.len(),
+            max: MAX_CATEGORIES,
+        });
+    }
+    let mut seen = HashSet::with_capacity(spec.categories.len());
+    for category in &spec.categories {
+        validate_single_line("category", &category.name)?;
+        validate_value(&category.name, category.total)?;
+        validate_value(&category.name, category.positive)?;
+        if !seen.insert(category.name.as_str()) {
+            return Err(RenderError::DuplicateCategory {
+                frame: spec.title.clone(),
+                category: category.name.clone(),
+            });
+        }
+    }
+    Ok(())
+}
+
+/// Renders a static overlay-positive bar chart to deterministic PNG bytes.
+pub fn render_static_overlay_png(
+    spec: &OverlayBarSpec,
+    width_px: u32,
+    height_px: u32,
+) -> Result<Vec<u8>, RenderError> {
+    render_static_overlay_png_sized(spec, Dimensions::new(width_px, height_px))
+}
+
+/// Renders a static overlay-positive bar chart to deterministic PNG bytes.
+pub fn render_static_overlay_png_sized(
+    spec: &OverlayBarSpec,
+    dimensions: Dimensions,
+) -> Result<Vec<u8>, RenderError> {
+    dimensions.validate()?;
+    validate_overlay_spec(spec)?;
+    load_bundled_font()?;
+
+    let labels: Vec<String> = spec
+        .categories
+        .iter()
+        .map(|category| category.name.clone())
+        .collect();
+    let totals: Vec<f64> = spec
+        .categories
+        .iter()
+        .map(|category| category.total)
+        .collect();
+    let positives: Vec<f64> = spec
+        .categories
+        .iter()
+        .map(|category| category.positive)
+        .collect();
+    let colors = vec![OVERLAY_BACKGROUND_COLOR; labels.len()];
+    let y_range = bar_y_range(totals.iter().chain(positives.iter()).copied());
+    let total = totals.iter().sum();
+
+    let render = BarRender {
+        title: &spec.title,
+        subtitle: None,
+        x_label: spec.x_label.as_deref(),
+        y_label: spec.y_label.as_deref(),
+        labels: &labels,
+        values: &totals,
+        colors: &colors,
+        dimensions,
+        y_range,
+        total,
+        overlay: Some(&positives),
+        show_labels: true,
+        show_total: true,
+        fit_title: true,
+    };
+    let rgb = render_bar_rgb(&render)?;
+    encode_png(&rgb, dimensions)
+}
+
 /// Renders a static bar chart to deterministic PNG bytes.
 pub fn render_static_bar_png(
     spec: &ChartSpec,
@@ -205,6 +364,7 @@ pub fn render_static_bar_png_sized(
 
     let render = BarRender {
         title: &spec.title,
+        subtitle: None,
         x_label: spec.x_label.as_deref(),
         y_label: spec.y_label.as_deref(),
         labels: &labels,
@@ -213,6 +373,10 @@ pub fn render_static_bar_png_sized(
         dimensions,
         y_range,
         total: values.iter().sum(),
+        overlay: None,
+        show_labels: true,
+        show_total: true,
+        fit_title: false,
     };
     let rgb = render_bar_rgb(&render)?;
     encode_png(&rgb, dimensions)
@@ -220,6 +384,7 @@ pub fn render_static_bar_png_sized(
 
 pub(crate) struct BarRender<'a> {
     pub title: &'a str,
+    pub subtitle: Option<&'a str>,
     pub x_label: Option<&'a str>,
     pub y_label: Option<&'a str>,
     pub labels: &'a [String],
@@ -228,6 +393,10 @@ pub(crate) struct BarRender<'a> {
     pub dimensions: Dimensions,
     pub y_range: (f64, f64),
     pub total: f64,
+    pub overlay: Option<&'a [f64]>,
+    pub show_labels: bool,
+    pub show_total: bool,
+    pub fit_title: bool,
 }
 
 pub(crate) fn bar_y_range(values: impl Iterator<Item = f64>) -> (f64, f64) {
@@ -269,6 +438,15 @@ pub(crate) fn render_bar_rgb(render: &BarRender<'_>) -> Result<Vec<u8>, RenderEr
             height: dimensions.height_px,
             reason: "internal bar series lengths do not match",
         });
+    }
+    if let Some(overlay) = render.overlay {
+        if overlay.len() != count {
+            return Err(RenderError::InvalidDimensions {
+                width: dimensions.width_px,
+                height: dimensions.height_px,
+                reason: "internal overlay series length does not match",
+            });
+        }
     }
 
     let width = dimensions.width_px;
@@ -314,11 +492,78 @@ pub(crate) fn render_bar_rgb(render: &BarRender<'_>) -> Result<Vec<u8>, RenderEr
 
         let total_text = format!("Total: {}", format_number(render.total));
 
+        let mut title_band_height = 0u32;
+        let mut fitted_title = render.title.to_owned();
+        if let Some(subtitle) = render.subtitle {
+            let max_width = width
+                .saturating_sub(margin.saturating_mul(2))
+                .saturating_sub(4)
+                .max(1);
+            let title_style = (FONT_FAMILY, title_px, FontStyle::Bold)
+                .into_text_style(&root)
+                .color(&BLACK)
+                .pos(Pos::new(HPos::Center, VPos::Top));
+            let title_text = fit_text_to_width(render.title, max_width, |text| {
+                root.estimate_text_size(text, &title_style)
+                    .map_err(|error| RenderError::Drawing(error.to_string()))
+            })?;
+            let subtitle_px = (title_px * 0.82).clamp(8.0, 80.0);
+            let subtitle_style = (FONT_FAMILY, subtitle_px)
+                .into_text_style(&root)
+                .color(&BLACK)
+                .pos(Pos::new(HPos::Center, VPos::Top));
+            let subtitle_text = fit_text_to_width(subtitle, max_width, |text| {
+                root.estimate_text_size(text, &subtitle_style)
+                    .map_err(|error| RenderError::Drawing(error.to_string()))
+            })?;
+            let (_, title_h) = root
+                .estimate_text_size("Mg", &title_style)
+                .map_err(|error| RenderError::Drawing(error.to_string()))?;
+            let (_, subtitle_h) = root
+                .estimate_text_size("Mg", &subtitle_style)
+                .map_err(|error| RenderError::Drawing(error.to_string()))?;
+            let pad = ((title_px * 0.25).round() as u32).max(2);
+            let gap = ((title_px * 0.10).round() as u32).max(1);
+            title_band_height = pad
+                .saturating_add(title_h)
+                .saturating_add(gap)
+                .saturating_add(subtitle_h)
+                .saturating_add(pad);
+            let center_x = (width / 2).min(i32::MAX as u32) as i32;
+            let title_y = margin.saturating_add(pad).min(i32::MAX as u32) as i32;
+            root.draw_text(&title_text, &title_style, (center_x, title_y))
+                .map_err(|error| RenderError::Drawing(error.to_string()))?;
+            let subtitle_y = margin
+                .saturating_add(pad)
+                .saturating_add(title_h)
+                .saturating_add(gap)
+                .min(i32::MAX as u32) as i32;
+            root.draw_text(&subtitle_text, &subtitle_style, (center_x, subtitle_y))
+                .map_err(|error| RenderError::Drawing(error.to_string()))?;
+            fitted_title = title_text;
+        } else if render.fit_title {
+            let max_width = width
+                .saturating_sub(margin.saturating_mul(2))
+                .saturating_sub(4)
+                .max(1);
+            let title_style = (FONT_FAMILY, title_px, FontStyle::Bold)
+                .into_text_style(&root)
+                .color(&BLACK);
+            fitted_title = fit_text_to_width(render.title, max_width, |text| {
+                root.estimate_text_size(text, &title_style)
+                    .map_err(|error| RenderError::Drawing(error.to_string()))
+            })?;
+        }
+
         {
             let mut builder = ChartBuilder::on(&root);
+            builder.margin(margin);
+            if render.subtitle.is_some() {
+                builder.margin_top(margin.saturating_add(title_band_height));
+            } else {
+                builder.caption(fitted_title.as_str(), caption_style);
+            }
             builder
-                .margin(margin)
-                .caption(render.title, caption_style)
                 .x_label_area_size(bottom_area)
                 .y_label_area_size(left_area);
 
@@ -357,63 +602,181 @@ pub(crate) fn render_bar_rgb(render: &BarRender<'_>) -> Result<Vec<u8>, RenderEr
             mesh.draw()
                 .map_err(|error| RenderError::Drawing(error.to_string()))?;
 
-            let bars = (0..count).map(|index| {
-                let color = colors[index];
-                let mut rect = Rectangle::new(
-                    [
-                        (SegmentValue::Exact(index as u32), 0.0_f64),
-                        (SegmentValue::Exact(index as u32 + 1), values[index]),
-                    ],
-                    RGBColor(color.r, color.g, color.b).filled(),
-                );
-                rect.set_margin(0, 0, bar_margin, bar_margin);
-                rect
-            });
-            chart
-                .draw_series(bars)
-                .map_err(|error| RenderError::Drawing(error.to_string()))?;
+            if let Some(overlay_values) = render.overlay {
+                let slot_px = w / count as f64;
+                let background_margin = (slot_px * (1.0 - OVERLAY_BACKGROUND_BAR_WIDTH) / 2.0)
+                    .round()
+                    .clamp(0.0, f64::from(u32::MAX)) as u32;
+                let foreground_margin = (slot_px * (1.0 - OVERLAY_FOREGROUND_BAR_WIDTH) / 2.0)
+                    .round()
+                    .clamp(0.0, f64::from(u32::MAX)) as u32;
+                let background_bars = (0..count).map(|index| {
+                    let mut rect = Rectangle::new(
+                        [
+                            (SegmentValue::Exact(index as u32), 0.0_f64),
+                            (SegmentValue::Exact(index as u32 + 1), values[index]),
+                        ],
+                        RGBColor(
+                            OVERLAY_BACKGROUND_COLOR.r,
+                            OVERLAY_BACKGROUND_COLOR.g,
+                            OVERLAY_BACKGROUND_COLOR.b,
+                        )
+                        .filled(),
+                    );
+                    rect.set_margin(0, 0, background_margin, background_margin);
+                    rect
+                });
+                chart
+                    .draw_series(background_bars)
+                    .map_err(|error| RenderError::Drawing(error.to_string()))?;
+                let foreground_bars = (0..count).map(|index| {
+                    let mut rect = Rectangle::new(
+                        [
+                            (SegmentValue::Exact(index as u32), 0.0_f64),
+                            (SegmentValue::Exact(index as u32 + 1), overlay_values[index]),
+                        ],
+                        RGBColor(
+                            OVERLAY_FOREGROUND_COLOR.r,
+                            OVERLAY_FOREGROUND_COLOR.g,
+                            OVERLAY_FOREGROUND_COLOR.b,
+                        )
+                        .filled(),
+                    );
+                    rect.set_margin(0, 0, foreground_margin, foreground_margin);
+                    rect
+                });
+                chart
+                    .draw_series(foreground_bars)
+                    .map_err(|error| RenderError::Drawing(error.to_string()))?;
+            } else {
+                let bars = (0..count).map(|index| {
+                    let color = colors[index];
+                    let mut rect = Rectangle::new(
+                        [
+                            (SegmentValue::Exact(index as u32), 0.0_f64),
+                            (SegmentValue::Exact(index as u32 + 1), values[index]),
+                        ],
+                        RGBColor(color.r, color.g, color.b).filled(),
+                    );
+                    rect.set_margin(0, 0, bar_margin, bar_margin);
+                    rect
+                });
+                chart
+                    .draw_series(bars)
+                    .map_err(|error| RenderError::Drawing(error.to_string()))?;
+            }
 
-            let value_style = (FONT_FAMILY, value_px).into_font();
-            let value_labels = (0..count).map(|index| {
-                let vertical = if values[index] >= 0.0 {
-                    VPos::Bottom
-                } else {
-                    VPos::Top
-                };
-                let style = value_style
-                    .clone()
-                    .color(&BLACK)
-                    .pos(Pos::new(HPos::Center, vertical));
-                Text::new(
-                    format_number(values[index]),
-                    (SegmentValue::CenterOf(index as u32), values[index]),
-                    style,
-                )
-            });
-            chart
-                .draw_series(value_labels)
-                .map_err(|error| RenderError::Drawing(error.to_string()))?;
+            if render.show_labels {
+                let overlay_values = render.overlay;
+                let value_style = (FONT_FAMILY, value_px).into_font();
+                let value_labels = (0..count).map(|index| {
+                    let vertical = if values[index] >= 0.0 {
+                        VPos::Bottom
+                    } else {
+                        VPos::Top
+                    };
+                    let style = value_style
+                        .clone()
+                        .color(&BLACK)
+                        .pos(Pos::new(HPos::Center, vertical));
+                    let text = if let Some(overlay) = overlay_values {
+                        format!(
+                            "{}/{}",
+                            format_number(overlay[index]),
+                            format_number(values[index])
+                        )
+                    } else {
+                        format_number(values[index])
+                    };
+                    Text::new(
+                        text,
+                        (SegmentValue::CenterOf(index as u32), values[index]),
+                        style,
+                    )
+                });
+                chart
+                    .draw_series(value_labels)
+                    .map_err(|error| RenderError::Drawing(error.to_string()))?;
+            }
         }
 
-        let total_style = (FONT_FAMILY, label_px)
-            .into_font()
-            .color(&BLACK)
-            .pos(Pos::new(HPos::Right, VPos::Top));
-        root.draw_text(
-            &total_text,
-            &total_style,
-            (
-                width.saturating_sub(margin).min(i32::MAX as u32) as i32,
-                margin.min(i32::MAX as u32) as i32,
-            ),
-        )
-        .map_err(|error| RenderError::Drawing(error.to_string()))?;
+        if render.show_total {
+            let total_style = (FONT_FAMILY, label_px)
+                .into_font()
+                .color(&BLACK)
+                .pos(Pos::new(HPos::Right, VPos::Top));
+            root.draw_text(
+                &total_text,
+                &total_style,
+                (
+                    width.saturating_sub(margin).min(i32::MAX as u32) as i32,
+                    margin.min(i32::MAX as u32) as i32,
+                ),
+            )
+            .map_err(|error| RenderError::Drawing(error.to_string()))?;
+        }
 
         root.present()
             .map_err(|error| RenderError::Drawing(error.to_string()))?;
     }
 
     Ok(buffer)
+}
+
+fn fit_text_to_width<F>(
+    text: &str,
+    max_width_px: u32,
+    mut estimate_width: F,
+) -> Result<String, RenderError>
+where
+    F: FnMut(&str) -> Result<(u32, u32), RenderError>,
+{
+    let (width, _) = estimate_width(text)?;
+    if width <= max_width_px {
+        return Ok(text.to_owned());
+    }
+    let suffix = "...";
+    let (suffix_width, _) = estimate_width(suffix)?;
+    if suffix_width >= max_width_px {
+        return Ok(String::new());
+    }
+    let chars: Vec<char> = text.chars().collect();
+    let mut low = 0usize;
+    let mut high = chars.len();
+    while low < high {
+        let mid = low + (high - low).div_ceil(2);
+        let mut candidate: String = chars[..mid].iter().collect();
+        candidate.push_str(suffix);
+        let (candidate_width, _) = estimate_width(&candidate)?;
+        if candidate_width <= max_width_px {
+            low = mid;
+        } else {
+            high = mid - 1;
+        }
+    }
+    let mut fitted: String = chars[..low].iter().collect();
+    fitted.push_str(suffix);
+    Ok(fitted)
+}
+
+/// Encodes an RGB8 buffer (`width * height * 3` bytes) as deterministic PNG.
+pub fn encode_rgb_png(rgb: &[u8], dimensions: Dimensions) -> Result<Vec<u8>, RenderError> {
+    dimensions.validate()?;
+    let expected =
+        usize::try_from(u64::from(dimensions.width_px) * u64::from(dimensions.height_px) * 3)
+            .map_err(|_| RenderError::InvalidDimensions {
+                width: dimensions.width_px,
+                height: dimensions.height_px,
+                reason: "RGB buffer size overflow",
+            })?;
+    if rgb.len() != expected {
+        return Err(RenderError::InvalidDimensions {
+            width: dimensions.width_px,
+            height: dimensions.height_px,
+            reason: "RGB buffer length does not match dimensions",
+        });
+    }
+    encode_png(rgb, dimensions)
 }
 
 pub(crate) fn encode_png(rgb: &[u8], dimensions: Dimensions) -> Result<Vec<u8>, RenderError> {
