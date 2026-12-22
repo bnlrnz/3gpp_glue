@@ -13,9 +13,10 @@ path = "src/main.rs"
 
 [dependencies]
 glue-core = { workspace = true }
+glue-scas = { workspace = true }
 glue-web = { workspace = true }
+serde_json = { workspace = true }
 tokio = { workspace = true }
 
 [dev-dependencies]
-serde_json = { workspace = true }
 tempfile = { workspace = true }
