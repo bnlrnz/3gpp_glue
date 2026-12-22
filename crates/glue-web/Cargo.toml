@@ -13,7 +13,7 @@ axum = { workspace = true }
 chrono = { workspace = true }
 getrandom = { workspace = true }
 glue-core = { workspace = true }
-glue-sa3 = { path = "../glue-sa3" }
+glue-sa3 = { workspace = true }
 glue-scas = { workspace = true }
 glue-specs = { workspace = true }
 glue-stats = { workspace = true }

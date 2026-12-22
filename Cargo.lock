@@ -819,6 +819,7 @@ dependencies = [
  "getrandom 0.2.17",
  "glue-3gpp",
  "glue-core",
+ "glue-sa3",
  "glue-scas",
  "glue-specs",
  "glue-stats",
@@ -834,6 +835,7 @@ dependencies = [
  "tokio-stream",
  "tokio-util",
  "tower",
+ "zip",
 ]
 
 [[package]]

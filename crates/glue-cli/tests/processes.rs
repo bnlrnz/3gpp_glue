@@ -108,6 +108,48 @@ fn assert_manifest_shape(manifest: &Value, role: Role, label: &str) {
     assert_eq!(manifest["links"]["status"], "/api/status");
 }
 
+fn assert_sa3_legacy_manifest_shape(manifest: &Value, label: &str) {
+    for key in ["name", "version", "health", "data", "capabilities", "links"] {
+        assert!(
+            manifest.get(key).is_some(),
+            "{label} legacy SA3 manifest missing `{key}`: {manifest}"
+        );
+    }
+    assert!(
+        manifest.get("role").is_none(),
+        "{label} legacy SA3 manifest must not expose generic role key: {manifest}"
+    );
+    assert_eq!(
+        manifest["version"],
+        env!("CARGO_PKG_VERSION"),
+        "{label} legacy SA3 manifest version"
+    );
+    assert_eq!(
+        manifest["health"]["ok"], true,
+        "{label} legacy SA3 manifest health"
+    );
+    assert!(
+        manifest["health"]["detail"].is_string(),
+        "{label} legacy SA3 manifest health detail"
+    );
+    assert!(
+        manifest["data"]["counts"]["indexes"].is_u64(),
+        "{label} legacy SA3 manifest index count: {manifest}"
+    );
+    assert_eq!(
+        manifest["links"]["home"], "/",
+        "{label} legacy SA3 links.home"
+    );
+    assert_eq!(
+        manifest["links"]["meetings"], "/meetings",
+        "{label} legacy SA3 links.meetings"
+    );
+    assert_eq!(
+        manifest["links"]["filter_options"], "/filter_options",
+        "{label} legacy SA3 links.filter_options"
+    );
+}
+
 fn assert_event_shape(event: &Value) {
     for key in [
         "id",
@@ -405,7 +447,11 @@ fn all_roles_start_and_report_health_and_manifests() {
                 "public status for {role}: {}",
                 public_status.text()
             );
-            assert_manifest_shape(&public_status.json(), role, &format!("public {role}"));
+            if role == Role::Sa3 {
+                assert_sa3_legacy_manifest_shape(&public_status.json(), &format!("public {role}"));
+            } else {
+                assert_manifest_shape(&public_status.json(), role, &format!("public {role}"));
+            }
 
             // The public socket must never expose internal routes.
             for path in [

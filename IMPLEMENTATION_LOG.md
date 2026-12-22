@@ -281,12 +281,12 @@ Legacy references: `/home/ben/Workspace/sa3_document_manager`
 | S5-07 | Contribution tables own/others/company/all, sorting, Markdown export | Phase 5 / S5-03 | glue-sa3::table | G-SA3 | done (integrated 57682f4; task commit 09fa945; 14 table/Markdown tests; fmt/test/clippy pass) |
 | S5-08 | Document download selection/plan/execution with extension precedence and safety | Phase 5 / S5-02, S5-03 | glue-sa3::downloads | I-SA3 | done (integrated c726335; task commit 1c31afe; 12 download tests; fmt/test/clippy pass; M-network not run) |
 | S5-09 | SA3 runtime/service facade + typed operations/status manifest/locks | Phase 5 / S5-02..08 | glue-sa3::{runtime,operations,status} | I-SA3, I-TASK, I-MANIFEST | done (integrated 9545eb8; task commit 5dc6c93; 11 runtime tests; fmt/test/clippy pass) |
-| S5-10 | Public legacy compatibility routes `/health`, `/api/status`, `/meetings`, `/filter_options`, `/table`, `/webui`, `/` | Phase 5 / S5-09 | glue-web sa3 routes/state/routes, glue-cli | I-SA3, I-MANIFEST | assigned (worktree /tmp/opencode/wt-s5-10, branch task/S5-10) |
-| S5-11 | Typed `/api/v1` + internal API + OpenAPI JSON | Phase 5 / S5-09, S5-10 | glue-web sa3_api, routes, glue-sa3 api types | I-SA3, I-MANIFEST, I-OPENAPI | pending |
+| S5-10 | Public legacy compatibility routes `/health`, `/api/status`, `/meetings`, `/filter_options`, `/table`, `/webui`, `/` | Phase 5 / S5-09 | glue-web sa3 routes/state/routes, glue-cli | I-SA3, I-MANIFEST | done (integrated 2b5ebee; task commit d65ebb4; 7 SA3 route tests; fmt/test/clippy/TS pass; orchestrator normalized glue-sa3 workspace dep and updated process test legacy SA3 manifest check) |
+| S5-11 | Typed `/api/v1` + internal API + OpenAPI JSON | Phase 5 / S5-09, S5-10 | glue-web sa3_api, routes, glue-sa3 api types | I-SA3, I-MANIFEST, I-OPENAPI | assigned (worktree /tmp/opencode/wt-s5-11, branch task/S5-11) |
 | S5-12 | SA3 web UI SSR (meeting select/upload, structured + advanced filter, tables, download selection, status) | Phase 5 / S5-05..08, S5-10 | glue-web sa3 templates/routes, templates.rs | I-SA3, M | pending |
 | S5-13 | SA3 progressive-enhancement TS island + focused TS tests | Phase 5 / S5-12 | web/src, web/tests, web/dist | I-SA3, frontend | pending |
 | S5-14 | MCP protocol/transport core in `glue mcp` (stdio default, loopback-only `--http 127.0.0.1:5555`) | Phase 5 / S5-01, S5-09 | glue-sa3::mcp, glue-cli mcp, CLI args | I-MCP | done (integrated b7a2e80; task commit 874e3c1; 9 protocol + 5 CLI tests; fmt/test/clippy pass; orchestrator normalized glue-sa3 workspace dep) |
-| S5-15 | MCP tools over real typed operations (`meetings`, `table`, `search`, `fetch`) | Phase 5 / S5-09, S5-11, S5-14 | glue-sa3::mcp::tools / glue-cli | I-MCP | pending |
+| S5-15 | MCP tools over real typed operations (`meetings`, `table`, `search`, `fetch`) | Phase 5 / S5-09, S5-14 (OpenAPI schema cross-check in S5-17) | glue-sa3::mcp::tools / glue-cli | I-MCP | assigned (worktree /tmp/opencode/wt-s5-15, branch task/S5-15) |
 | S5-16 | Nix SA3 config + process tests + docs (retire Tkinter/dummy MCP references) | Phase 5 / S5-01, S5-10, S5-14 | nix/module.nix, flake.nix, glue-cli tests, docs | M-nix, I-MCP, I-SA3 | pending |
 | S5-17 | Phase 5 fixtures/goldens/parity docs/benchmark/exit gate | Phase 5 / S5-01..16 | fixtures/sa3, tests, docs/parity/SA3.md | P, G-SA3, I-SA3, I-MCP, B, M, gate | pending |
 
@@ -681,3 +681,13 @@ production migration/cutover/archival work.
   clippy pass. Orchestrator added `glue-sa3` to root workspace dependencies
   and normalized glue-cli. Existing `hub_pulls_peer_events...` process test
   flaked once under parallel load (connection reset) and passed on rerun.
+- S5-10 (2b5ebee, task commit d65ebb4): AppState Role::Sa3 runtime
+  construction/injection/accessor; legacy public SA3 routes `/health`
+  (crate version), exact 6-key `/api/status` (no network), `/meetings`
+  (limit default 20/0=all, legacy envelope), `/filter_options`,
+  `/table` (legacy errors/404/text-plain Markdown), `/webui`/`/` SSR
+  Askama page with shared shell/no inline style/script, legacy form actions
+  and messages, operator+CSRF on POST mutations, open GET/table; 7 offline
+  route tests; orchestrator normalized glue-web workspace dep and updated
+  `glue-cli` process test to accept legacy SA3 public manifest while keeping
+  generic internal manifest checks. Full workspace fmt/test/clippy/TS pass.
