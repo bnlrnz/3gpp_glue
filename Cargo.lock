@@ -698,9 +698,12 @@ dependencies = [
 name = "glue-cli"
 version = "0.1.0"
 dependencies = [
+ "chrono",
  "glue-core",
  "glue-scas",
+ "glue-stats",
  "glue-web",
+ "serde",
  "serde_json",
  "tempfile",
  "tokio",

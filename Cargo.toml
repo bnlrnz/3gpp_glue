@@ -22,6 +22,7 @@ glue-core = { path = "crates/glue-core" }
 glue-3gpp = { path = "crates/glue-3gpp" }
 glue-specs = { path = "crates/glue-specs" }
 glue-scas = { path = "crates/glue-scas" }
+glue-stats = { path = "crates/glue-stats" }
 glue-web = { path = "crates/glue-web" }
 calamine = "0.40"
 serde = { version = "1", features = ["derive"] }

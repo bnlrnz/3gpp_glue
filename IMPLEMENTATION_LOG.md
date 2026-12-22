@@ -236,7 +236,7 @@ sidecar helpers) and `glue-core::sidecar`.
 | P4-16a | Stats control DB, run manifest/artifact store, visible bundle ZIP, import/prune, ops/events | Phase 4 / P4-02 | glue-stats::{control,runs,artifacts} + tests | I-ARTIFACT, G-STATS | done (integrated 70a47ae; task commit e490b1e; 15 run-store tests + full workspace fmt/test/clippy/TS pass; integration fix fixed multibyte sidecar candidate scan) |
 | P4-16b | Stats recipe-to-run executor wiring all chart/analytics renderers into immutable runs | Phase 4 / P4-15, P4-16a | glue-stats::recipes/runs executor + tests | I-ARTIFACT, G-STATS | done (integrated 2c0792f; task commit cd21aa5; 9 recipe tests; full workspace fmt/test/clippy pass) |
 | P4-17a | Stats runtime/service facade, typed operations, locks/events, status manifest | Phase 4 / P4-05, P4-06, P4-16a, P4-16b | glue-stats::{runtime,operations,status} + tests | I-ARTIFACT, I-TASK, I-MANIFEST | done (integrated fd2bda3; task commit 27f454f; 10 runtime tests; full workspace fmt/test/clippy pass) |
-| P4-17b | `glue stats` CLI subcommands over the Stats runtime | Phase 4 / P4-17a | glue-cli stats dispatch + tests | I-ARTIFACT, I-TASK | assigned (worktree /tmp/opencode/wt-p4-17b, branch task/P4-17b) |
+| P4-17b | `glue stats` CLI subcommands over the Stats runtime | Phase 4 / P4-17a | glue-cli stats dispatch + tests | I-ARTIFACT, I-TASK | done (integrated b2eedd3; task commit ddf3b18; 14 unit + 9 stats CLI tests; full workspace fmt/test/clippy pass; orchestrator normalized glue-stats to workspace dependency) |
 | P4-18 | Stats internal API (`/internal/v1/stats/...`) + artifact streaming + AppState wiring | Phase 4 / P4-17a | glue-web stats routes/state + tests | I-ARTIFACT, I-MANIFEST | assigned (worktree /tmp/opencode/wt-p4-18, branch task/P4-18) |
 | P4-19 | Hub Analytics gallery (recipes, runs, manifests, downloads, visible ZIP, live status, Run) | Phase 4 / P4-18 | glue-web hub analytics routes/templates + tests | I-ARTIFACT, G-STATS | pending |
 | P4-20 | Nix Stats config/timer updates + Phase 4 goldens/parity docs/render benchmark/exit gate | Phase 4 / P4-01..19 | fixtures/stats, docs/parity/STATS.md, nix, tests | G-STATS, G-STATS-EXPECTED-CHANGE, I-ARTIFACT, B, gate | pending |
@@ -469,3 +469,12 @@ production migration/cutover/archival work.
   operations/events, startup orphan reconciliation, and read-only
   `StatsStatus` manifest with degraded health/counts/capabilities/links/latest
   run. 10 offline runtime tests; full workspace fmt/test/clippy pass.
+- P4-17b (b2eedd3, task commit ddf3b18): `glue stats` CLI with `status`,
+  `ingest`, `resolve export|apply`, `fetch meetings|participants`,
+  `recipe <name> --params <JSON|@file>`, legacy aliases
+  `plot`/`animate`/`single`/`all`/`countries`/`run`, `import` and `prune`,
+  human/`--json` output, `--created-at` seam and env-only portal credentials.
+  Orchestrator added `glue-stats` to root `[workspace.dependencies]` and
+  switched glue-cli to `workspace = true`. Verification: cargo fmt --check,
+  cargo test --workspace, cargo clippy --workspace --all-targets -- -D
+  warnings pass (31 glue-cli tests).
