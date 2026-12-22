@@ -45,6 +45,14 @@ pub fn chart_sidecar_path(image_path: impl AsRef<Path>) -> PathBuf {
     image_path.as_ref().with_extension("txt")
 }
 
+/// Formats a numeric value for sidecar CSV cells.
+///
+/// Matches rendered value labels: integral numbers omit a decimal suffix and
+/// other finite values use at most three decimals with trailing zeros trimmed.
+pub fn format_sidecar_number(value: f64) -> String {
+    format_number(value)
+}
+
 /// Deterministic sidecar description plus CSV table for a rendered image.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ChartSidecar {
