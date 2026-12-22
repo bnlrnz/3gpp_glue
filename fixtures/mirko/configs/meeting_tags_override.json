@@ -1,0 +1,48 @@
+{
+  "schema_version": 1,
+  "meeting": {
+    "id": "SA3#901",
+    "title": "SA3#901 Accepted Tags and Policy Override",
+    "timezone": "Europe/Prague",
+    "days": [
+      "2026-11-09",
+      "2026-11-13"
+    ],
+    "hours": {
+      "start": "09:00",
+      "end": "17:30"
+    },
+    "tdoc_series_prefix": "S3-26",
+    "meeting_tags": [
+      "SA3#901",
+      "SA3#902"
+    ],
+    "policy_override": {
+      "template": "sa3",
+      "remote": {
+        "base_path": "/SyntheticMirror/SA3",
+        "drafts": "Inbox/Drafts",
+        "inbox": "Inbox",
+        "agenda_glob": "Agenda_*.htm",
+        "excel": "custom-allocation.xlsx"
+      }
+    }
+  },
+  "source": {
+    "kind": "remote",
+    "protocol": "https",
+    "host": "files.example.invalid",
+    "base_path": "/SyntheticMirror/SA3",
+    "username": "synthetic-delegate",
+    "password_env": "GLUE_MIRKO_SYNTHETIC_HTTPS_PASSWORD",
+    "tls": "explicit"
+  },
+  "poll": {
+    "auto_sync": true,
+    "meeting_interval_s": 45,
+    "idle_interval_s": 600,
+    "mail_interval_s": 120,
+    "backoff_max_s": 900,
+    "jitter": 0.2
+  }
+}

@@ -1,0 +1,548 @@
+{
+  "schema_version": 1,
+  "description": "Synthetic filename-hint corpus for S6-15/S6-16. Names are fictional. Expected fields mirror legacy mirko.ingest.filename FilenameInfo (raw input kept in 'input'; name is basename; source_hints/self-reference/per-extension behavior preserved). 'focus' labels the layered parser stage 0..4; the expected 'tier' field mirrors the legacy heuristic output (1=primary, 3=hint-only, 4=unfiled).",
+  "coverage_stages": [
+    "tier0_normalization",
+    "tier1_primary",
+    "tier2_revision_version",
+    "tier3_source_hints",
+    "tier4_fallback"
+  ],
+  "cases": [
+    {
+      "name": "tier0_unicode_and_whitespace",
+      "focus": "tier0_normalization",
+      "series_prefix": "S3-26",
+      "input": "draft‑S3‑269001\t r1  .docx",
+      "expected": {
+        "name": "draft‑S3‑269001\t r1  .docx",
+        "normalized": "draft-S3-269001 r1 .docx",
+        "primary_tdoc": "S3-269001",
+        "working_rev": 1,
+        "document_version": null,
+        "source_hints": [],
+        "hint_kind": null,
+        "confidence": 0.75,
+        "tier": 1,
+        "extension": ".docx",
+        "is_shortcut": false,
+        "issues": []
+      }
+    },
+    {
+      "name": "tier1_draft_prefixed_wins_over_other_group",
+      "focus": "tier1_primary",
+      "series_prefix": "S3-26",
+      "input": "Draft LS reply (S3-269002 S6- 269399).docx",
+      "expected": {
+        "name": "Draft LS reply (S3-269002 S6- 269399).docx",
+        "normalized": "Draft LS reply (S3-269002 S6- 269399).docx",
+        "primary_tdoc": "S3-269002",
+        "working_rev": null,
+        "document_version": null,
+        "source_hints": [],
+        "hint_kind": null,
+        "confidence": 0.7,
+        "tier": 1,
+        "extension": ".docx",
+        "is_shortcut": false,
+        "issues": []
+      }
+    },
+    {
+      "name": "tier1_bare_canonical_zip",
+      "focus": "tier1_primary",
+      "series_prefix": "S3-26",
+      "input": "S3-269003.zip",
+      "expected": {
+        "name": "S3-269003.zip",
+        "normalized": "S3-269003.zip",
+        "primary_tdoc": "S3-269003",
+        "working_rev": null,
+        "document_version": null,
+        "source_hints": [],
+        "hint_kind": null,
+        "confidence": 0.7,
+        "tier": 1,
+        "extension": ".zip",
+        "is_shortcut": false,
+        "issues": []
+      }
+    },
+    {
+      "name": "tier1_typo_drafft_prefix",
+      "focus": "tier1_primary",
+      "series_prefix": "S3-26",
+      "input": "drafft_S3-269004-r2.docx",
+      "expected": {
+        "name": "drafft_S3-269004-r2.docx",
+        "normalized": "drafft_S3-269004-r2.docx",
+        "primary_tdoc": "S3-269004",
+        "working_rev": 2,
+        "document_version": null,
+        "source_hints": [],
+        "hint_kind": null,
+        "confidence": 0.75,
+        "tier": 1,
+        "extension": ".docx",
+        "is_shortcut": false,
+        "issues": []
+      }
+    },
+    {
+      "name": "tier2_attached_hyphen_r1",
+      "focus": "tier2_revision_version",
+      "series_prefix": "S3-26",
+      "input": "draft S3-269005-r1-New.docx",
+      "expected": {
+        "name": "draft S3-269005-r1-New.docx",
+        "normalized": "draft S3-269005-r1-New.docx",
+        "primary_tdoc": "S3-269005",
+        "working_rev": 1,
+        "document_version": null,
+        "source_hints": [],
+        "hint_kind": null,
+        "confidence": 0.75,
+        "tier": 1,
+        "extension": ".docx",
+        "is_shortcut": false,
+        "issues": []
+      }
+    },
+    {
+      "name": "tier2_spaced_dash_r3",
+      "focus": "tier2_revision_version",
+      "series_prefix": "S3-26",
+      "input": "draft_S3-269006 -r3 TR.docx",
+      "expected": {
+        "name": "draft_S3-269006 -r3 TR.docx",
+        "normalized": "draft_S3-269006 -r3 TR.docx",
+        "primary_tdoc": "S3-269006",
+        "working_rev": 3,
+        "document_version": null,
+        "source_hints": [],
+        "hint_kind": null,
+        "confidence": 0.75,
+        "tier": 1,
+        "extension": ".docx",
+        "is_shortcut": false,
+        "issues": []
+      }
+    },
+    {
+      "name": "tier2_underscore_r4",
+      "focus": "tier2_revision_version",
+      "series_prefix": "S3-26",
+      "input": "draft_S3-269007_r4.docx",
+      "expected": {
+        "name": "draft_S3-269007_r4.docx",
+        "normalized": "draft_S3-269007_r4.docx",
+        "primary_tdoc": "S3-269007",
+        "working_rev": 4,
+        "document_version": null,
+        "source_hints": [],
+        "hint_kind": null,
+        "confidence": 0.75,
+        "tier": 1,
+        "extension": ".docx",
+        "is_shortcut": false,
+        "issues": []
+      }
+    },
+    {
+      "name": "tier2_attached_no_sep_r5",
+      "focus": "tier2_revision_version",
+      "series_prefix": "S3-26",
+      "input": "draft S3-269008r5.docx",
+      "expected": {
+        "name": "draft S3-269008r5.docx",
+        "normalized": "draft S3-269008r5.docx",
+        "primary_tdoc": "S3-269008",
+        "working_rev": 5,
+        "document_version": null,
+        "source_hints": [],
+        "hint_kind": null,
+        "confidence": 0.75,
+        "tier": 1,
+        "extension": ".docx",
+        "is_shortcut": false,
+        "issues": []
+      }
+    },
+    {
+      "name": "tier2_document_version_v5",
+      "focus": "tier2_revision_version",
+      "series_prefix": "S3-26",
+      "input": "draft_S3-269009-v5-DetailedAgenda.docx",
+      "expected": {
+        "name": "draft_S3-269009-v5-DetailedAgenda.docx",
+        "normalized": "draft_S3-269009-v5-DetailedAgenda.docx",
+        "primary_tdoc": "S3-269009",
+        "working_rev": null,
+        "document_version": 5,
+        "source_hints": [],
+        "hint_kind": null,
+        "confidence": 0.75,
+        "tier": 1,
+        "extension": ".docx",
+        "is_shortcut": false,
+        "issues": []
+      }
+    },
+    {
+      "name": "tier2_revision_conflict",
+      "focus": "tier2_revision_version",
+      "series_prefix": "S3-26",
+      "input": "draft_S3-269010-r3 was 269011 r2.docx",
+      "expected": {
+        "name": "draft_S3-269010-r3 was 269011 r2.docx",
+        "normalized": "draft_S3-269010-r3 was 269011 r2.docx",
+        "primary_tdoc": "S3-269010",
+        "working_rev": 3,
+        "document_version": null,
+        "source_hints": [
+          "S3-269011"
+        ],
+        "hint_kind": "was",
+        "confidence": 0.85,
+        "tier": 1,
+        "extension": ".docx",
+        "is_shortcut": false,
+        "issues": [
+          "revision_conflict"
+        ]
+      }
+    },
+    {
+      "name": "tier2_trailing_r2",
+      "focus": "tier2_revision_version",
+      "series_prefix": "S3-26",
+      "input": "draft_S3-269012 notes r2.docx",
+      "expected": {
+        "name": "draft_S3-269012 notes r2.docx",
+        "normalized": "draft_S3-269012 notes r2.docx",
+        "primary_tdoc": "S3-269012",
+        "working_rev": 2,
+        "document_version": null,
+        "source_hints": [],
+        "hint_kind": null,
+        "confidence": 0.75,
+        "tier": 1,
+        "extension": ".docx",
+        "is_shortcut": false,
+        "issues": []
+      }
+    },
+    {
+      "name": "tier3_hints_only_was_bare",
+      "focus": "tier3_source_hints",
+      "series_prefix": "S3-26",
+      "input": "notes was 9017 and 9018.docx",
+      "expected": {
+        "name": "notes was 9017 and 9018.docx",
+        "normalized": "notes was 9017 and 9018.docx",
+        "primary_tdoc": null,
+        "working_rev": null,
+        "document_version": null,
+        "source_hints": [
+          "S3-269017",
+          "S3-269018"
+        ],
+        "hint_kind": "was",
+        "confidence": 0.4,
+        "tier": 3,
+        "extension": ".docx",
+        "is_shortcut": false,
+        "issues": []
+      }
+    },
+    {
+      "name": "tier3_hints_only_merging_hyphen",
+      "focus": "tier3_source_hints",
+      "series_prefix": "S3-26",
+      "input": "notes merging 9019-9020.docx",
+      "expected": {
+        "name": "notes merging 9019-9020.docx",
+        "normalized": "notes merging 9019-9020.docx",
+        "primary_tdoc": null,
+        "working_rev": null,
+        "document_version": null,
+        "source_hints": [
+          "S3-269019",
+          "S3-269020"
+        ],
+        "hint_kind": "merging",
+        "confidence": 0.4,
+        "tier": 3,
+        "extension": ".docx",
+        "is_shortcut": false,
+        "issues": []
+      }
+    },
+    {
+      "name": "tier4_meeting_notes",
+      "focus": "tier4_fallback",
+      "series_prefix": "S3-26",
+      "input": "Meeting notes for Monday lunch session (5.1.10).docx",
+      "expected": {
+        "name": "Meeting notes for Monday lunch session (5.1.10).docx",
+        "normalized": "Meeting notes for Monday lunch session (5.1.10).docx",
+        "primary_tdoc": null,
+        "working_rev": null,
+        "document_version": null,
+        "source_hints": [],
+        "hint_kind": null,
+        "confidence": 0.0,
+        "tier": 4,
+        "extension": ".docx",
+        "is_shortcut": false,
+        "issues": []
+      }
+    },
+    {
+      "name": "tier4_other_group",
+      "focus": "tier4_fallback",
+      "series_prefix": "S3-26",
+      "input": "SP-269999_2026-09-07_5G-ACIA-LS_2026-002.docx",
+      "expected": {
+        "name": "SP-269999_2026-09-07_5G-ACIA-LS_2026-002.docx",
+        "normalized": "SP-269999_2026-09-07_5G-ACIA-LS_2026-002.docx",
+        "primary_tdoc": null,
+        "working_rev": null,
+        "document_version": null,
+        "source_hints": [],
+        "hint_kind": null,
+        "confidence": 0.0,
+        "tier": 4,
+        "extension": ".docx",
+        "is_shortcut": false,
+        "issues": []
+      }
+    },
+    {
+      "name": "tier3_malformed_primary_hint_recovery",
+      "focus": "tier3_source_hints",
+      "series_prefix": "S3-26",
+      "input": "draft_S3-26abcd-r3 was 9025_A#8.docx",
+      "expected": {
+        "name": "draft_S3-26abcd-r3 was 9025_A#8.docx",
+        "normalized": "draft_S3-26abcd-r3 was 9025_A#8.docx",
+        "primary_tdoc": null,
+        "working_rev": null,
+        "document_version": null,
+        "source_hints": [
+          "S3-269025"
+        ],
+        "hint_kind": "was",
+        "confidence": 0.4,
+        "tier": 3,
+        "extension": ".docx",
+        "is_shortcut": false,
+        "issues": [
+          "malformed_tdoc:S3-26abcd"
+        ]
+      }
+    },
+    {
+      "name": "tier1_shortcut_lnk",
+      "focus": "tier1_primary",
+      "series_prefix": "S3-26",
+      "input": "draft_S3-269026-r4 was 9027 - A#9.docx.lnk",
+      "expected": {
+        "name": "draft_S3-269026-r4 was 9027 - A#9.docx.lnk",
+        "normalized": "draft_S3-269026-r4 was 9027 - A#9.docx.lnk",
+        "primary_tdoc": "S3-269026",
+        "working_rev": 4,
+        "document_version": null,
+        "source_hints": [
+          "S3-269027"
+        ],
+        "hint_kind": "was",
+        "confidence": 0.85,
+        "tier": 1,
+        "extension": ".lnk",
+        "is_shortcut": true,
+        "issues": []
+      }
+    },
+    {
+      "name": "tier4_bare_four_digits_no_hint",
+      "focus": "tier4_fallback",
+      "series_prefix": "S3-26",
+      "input": "3799.docx",
+      "expected": {
+        "name": "3799.docx",
+        "normalized": "3799.docx",
+        "primary_tdoc": null,
+        "working_rev": null,
+        "document_version": null,
+        "source_hints": [],
+        "hint_kind": null,
+        "confidence": 0.0,
+        "tier": 4,
+        "extension": ".docx",
+        "is_shortcut": false,
+        "issues": []
+      }
+    },
+    {
+      "name": "tier1_self_reference_removed",
+      "focus": "tier1_primary",
+      "series_prefix": "S3-26",
+      "input": "draft S3-269028-r1 merger of 9028 9029 and 9030.docx",
+      "expected": {
+        "name": "draft S3-269028-r1 merger of 9028 9029 and 9030.docx",
+        "normalized": "draft S3-269028-r1 merger of 9028 9029 and 9030.docx",
+        "primary_tdoc": "S3-269028",
+        "working_rev": 1,
+        "document_version": null,
+        "source_hints": [
+          "S3-269029",
+          "S3-269030"
+        ],
+        "hint_kind": "merger_of",
+        "confidence": 0.85,
+        "tier": 1,
+        "extension": ".docx",
+        "is_shortcut": false,
+        "issues": []
+      }
+    },
+    {
+      "name": "tier1_multi_separators",
+      "focus": "tier1_primary",
+      "series_prefix": "S3-26",
+      "input": "draft_S3-269031-r1 merger of 9032, 9033+9034_9035 and 9036.docx",
+      "expected": {
+        "name": "draft_S3-269031-r1 merger of 9032, 9033+9034_9035 and 9036.docx",
+        "normalized": "draft_S3-269031-r1 merger of 9032, 9033+9034_9035 and 9036.docx",
+        "primary_tdoc": "S3-269031",
+        "working_rev": 1,
+        "document_version": null,
+        "source_hints": [
+          "S3-269032",
+          "S3-269033",
+          "S3-269034",
+          "S3-269035",
+          "S3-269036"
+        ],
+        "hint_kind": "merger_of",
+        "confidence": 0.85,
+        "tier": 1,
+        "extension": ".docx",
+        "is_shortcut": false,
+        "issues": []
+      }
+    },
+    {
+      "name": "tier1_canonical_hint_token",
+      "focus": "tier1_primary",
+      "series_prefix": "S3-26",
+      "input": "draft_S3-269037-r1 was S3-269038.docx",
+      "expected": {
+        "name": "draft_S3-269037-r1 was S3-269038.docx",
+        "normalized": "draft_S3-269037-r1 was S3-269038.docx",
+        "primary_tdoc": "S3-269037",
+        "working_rev": 1,
+        "document_version": null,
+        "source_hints": [
+          "S3-269038"
+        ],
+        "hint_kind": "was",
+        "confidence": 0.85,
+        "tier": 1,
+        "extension": ".docx",
+        "is_shortcut": false,
+        "issues": []
+      }
+    },
+    {
+      "name": "tier1_bare_six_total_hint",
+      "focus": "tier1_primary",
+      "series_prefix": "S3-26",
+      "input": "S3-269039-was-269040.docx",
+      "expected": {
+        "name": "S3-269039-was-269040.docx",
+        "normalized": "S3-269039-was-269040.docx",
+        "primary_tdoc": "S3-269039",
+        "working_rev": null,
+        "document_version": null,
+        "source_hints": [
+          "S3-269040"
+        ],
+        "hint_kind": "was",
+        "confidence": 0.8,
+        "tier": 1,
+        "extension": ".docx",
+        "is_shortcut": false,
+        "issues": []
+      }
+    },
+    {
+      "name": "tier4_wrong_width_malformed",
+      "focus": "tier4_fallback",
+      "series_prefix": "S3-26",
+      "input": "draft S3-2690410-r1.docx",
+      "expected": {
+        "name": "draft S3-2690410-r1.docx",
+        "normalized": "draft S3-2690410-r1.docx",
+        "primary_tdoc": null,
+        "working_rev": null,
+        "document_version": null,
+        "source_hints": [],
+        "hint_kind": null,
+        "confidence": 0.0,
+        "tier": 4,
+        "extension": ".docx",
+        "is_shortcut": false,
+        "issues": [
+          "malformed_tdoc:S3-2690410"
+        ]
+      }
+    },
+    {
+      "name": "tier1_bare_total_prior_year",
+      "focus": "tier1_primary",
+      "series_prefix": "S3-26",
+      "input": "draft_S3-269042-r1 was 263713.docx",
+      "expected": {
+        "name": "draft_S3-269042-r1 was 263713.docx",
+        "normalized": "draft_S3-269042-r1 was 263713.docx",
+        "primary_tdoc": "S3-269042",
+        "working_rev": 1,
+        "document_version": null,
+        "source_hints": [
+          "S3-263713"
+        ],
+        "hint_kind": "was",
+        "confidence": 0.85,
+        "tier": 1,
+        "extension": ".docx",
+        "is_shortcut": false,
+        "issues": []
+      }
+    },
+    {
+      "name": "tier1_custom_series_prefix",
+      "focus": "tier1_primary",
+      "series_prefix": "S3-25",
+      "input": "Inbox/Drafts/draft_S3-269043-r1 was 9044.docx",
+      "expected": {
+        "name": "draft_S3-269043-r1 was 9044.docx",
+        "normalized": "draft_S3-269043-r1 was 9044.docx",
+        "primary_tdoc": "S3-269043",
+        "working_rev": 1,
+        "document_version": null,
+        "source_hints": [
+          "S3-259044"
+        ],
+        "hint_kind": "was",
+        "confidence": 0.85,
+        "tier": 1,
+        "extension": ".docx",
+        "is_shortcut": false,
+        "issues": []
+      }
+    }
+  ]
+}

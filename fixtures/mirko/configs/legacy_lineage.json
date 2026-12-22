@@ -1,0 +1,48 @@
+{
+  "schema_version": 1,
+  "meeting": {
+    "id": "SA3#900",
+    "title": "SA3#900 Legacy Lineage Filter Shapes",
+    "timezone": "Europe/Prague",
+    "days": [
+      "2026-10-12",
+      "2026-10-16"
+    ],
+    "tdoc_series_prefix": "S3-26"
+  },
+  "source": {
+    "kind": "local",
+    "protocol": "ftp",
+    "host": "ftp.example.invalid",
+    "base_path": "/Meetings_3GPP_SYNC/SA3"
+  },
+  "ui": {
+    "default_mode": "lineage",
+    "bar_color": "#1a2b3c",
+    "lineage_views": [
+      {
+        "id": "agenda-51",
+        "label": "Agenda 5.1 synthetic",
+        "filters": {
+          "agenda": "5.1",
+          "type": "CR",
+          "state": "revised",
+          "source": "Firma Alpha",
+          "tracked": true
+        }
+      },
+      {
+        "id": "hide-junk",
+        "label": "Hide withdrawn",
+        "filters": {
+          "include_ephemeral": false,
+          "hide_withdrawn": true,
+          "hide_not_treated": true,
+          "hide_unknown": false,
+          "show_hidden": false
+        }
+      }
+    ],
+    "active_lineage_view": "agenda-51"
+  }
+}

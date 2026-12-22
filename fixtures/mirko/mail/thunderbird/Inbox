@@ -1,0 +1,10 @@
+From alice@test.invalid Tue Oct 13 12:00:00 2026
+From: Alice Example <alice@test.invalid>
+To: delegates@example.invalid
+Subject: [SA3#900][S3-269030] Thunderbird Inbox root message
+Date: Tue, 13 Oct 2026 12:00:00 +0000
+Message-ID: <tb-inbox-001@mail.example.invalid>
+MIME-Version: 1.0
+Content-Type: text/plain; charset=utf-8
+
+Fictional Thunderbird Inbox message mentions S3-269031.

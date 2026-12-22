@@ -1,0 +1,9 @@
+From: carol@test.invalid
+To: delegates@example.invalid
+Subject: [SA3#901] Deep nested EML
+Date: Tue, 13 Oct 2026 11:00:00 +0000
+Message-ID: <eml-nested-deep-001@mail.example.invalid>
+MIME-Version: 1.0
+Content-Type: text/plain; charset=utf-8
+
+Fictional deeply nested EML message with an agenda item [5.4].
