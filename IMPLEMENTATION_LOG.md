@@ -286,8 +286,8 @@ Legacy references: `/home/ben/Workspace/sa3_document_manager`
 | S5-12 | SA3 web UI SSR (meeting select/upload, structured + advanced filter, tables, download selection, status) | Phase 5 / S5-05..08, S5-10 | glue-web sa3 templates/routes, templates.rs | I-SA3, M | pending |
 | S5-13 | SA3 progressive-enhancement TS island + focused TS tests | Phase 5 / S5-12 | web/src, web/tests, web/dist | I-SA3, frontend | pending |
 | S5-14 | MCP protocol/transport core in `glue mcp` (stdio default, loopback-only `--http 127.0.0.1:5555`) | Phase 5 / S5-01, S5-09 | glue-sa3::mcp, glue-cli mcp, CLI args | I-MCP | done (integrated b7a2e80; task commit 874e3c1; 9 protocol + 5 CLI tests; fmt/test/clippy pass; orchestrator normalized glue-sa3 workspace dep) |
-| S5-15 | MCP tools over real typed operations (`meetings`, `table`, `search`, `fetch`) | Phase 5 / S5-09, S5-14 (OpenAPI schema cross-check in S5-17) | glue-sa3::mcp::tools / glue-cli | I-MCP | assigned (worktree /tmp/opencode/wt-s5-15, branch task/S5-15) |
-| S5-16 | Nix SA3 config + process tests + docs (retire Tkinter/dummy MCP references) | Phase 5 / S5-01, S5-10, S5-14 | nix/module.nix, flake.nix, glue-cli tests, docs | M-nix, I-MCP, I-SA3 | pending |
+| S5-15 | MCP tools over real typed operations (`meetings`, `table`, `search`, `fetch`) | Phase 5 / S5-09, S5-14 (OpenAPI schema cross-check in S5-17) | glue-sa3::mcp::tools / glue-cli | I-MCP | done (integrated 529c6d6; task commit 23b6dd2; 5 library + 2 CLI tool tests; fmt/test/clippy pass) |
+| S5-16 | Nix SA3 config + process tests + docs (retire Tkinter/dummy MCP references) | Phase 5 / S5-01, S5-10, S5-14 | nix/module.nix, flake.nix, glue-cli tests, docs | M-nix, I-MCP, I-SA3 | assigned (worktree /tmp/opencode/wt-s5-16, branch task/S5-16) |
 | S5-17 | Phase 5 fixtures/goldens/parity docs/benchmark/exit gate | Phase 5 / S5-01..16 | fixtures/sa3, tests, docs/parity/SA3.md | P, G-SA3, I-SA3, I-MCP, B, M, gate | pending |
 
 ### Phase 5 planning notes / assumptions to resolve
@@ -691,3 +691,12 @@ production migration/cutover/archival work.
   route tests; orchestrator normalized glue-web workspace dep and updated
   `glue-cli` process test to accept legacy SA3 public manifest while keeping
   generic internal manifest checks. Full workspace fmt/test/clippy/TS pass.
+- S5-15 (529c6d6, task commit 23b6dd2): real MCP tools in
+  `glue_sa3::mcp::tools` registered by `glue mcp`: `meetings` (list/limit/
+  refresh over runtime archive), `table` (legacy Markdown/error shapes over
+  cached/selected index), `search` (real case-insensitive metadata search
+  across fields with legacy result keys/limits), `fetch` (TDoc metadata/
+  archive URL/artifact availability, no dummy/example.org), structural arg
+  validation via -32602, domain errors via `isError` + legacy error shapes,
+  deterministic compact JSON/structuredContent; 5 library + 2 CLI process
+  tests (stdio + loopback HTTP); fmt/test/clippy pass.
