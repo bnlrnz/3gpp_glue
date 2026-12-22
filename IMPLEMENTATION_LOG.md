@@ -416,11 +416,11 @@ for their specific Phase 6 prerequisites.
 
 | ID | Title | Phase / deps | Crate / scope | Acceptance | Status |
 | --- | --- | --- | --- | --- | --- |
-| S7-01 | Supervisor/session config extensions + canonical meetings paths | Phase 7 / none | glue-core config + tests | P, I-SUPERVISOR, I-AUTH | assigned (worktree /tmp/opencode/wt-s7-01, branch task/S7-01) |
+| S7-01 | Supervisor/session config extensions + canonical meetings paths | Phase 7 / none | glue-core config + tests | P, I-SUPERVISOR, I-AUTH | done (integrated ce787cf; task commit ff9635b; 18 config tests; fmt/test/clippy pass) |
 | S7-02 | Synthetic Phase 7 fixture corpus (mail trees, legacy configs, metadata) | Phase 7 / none | fixtures/mail, fixtures/mirko/phase7 | G-MAIL, G-MIRKO | pending |
 | S7-03 | Supervisor registry schema/migrations + session/credential/trash store | Phase 7 / none | glue-meetings::supervisor::{registry,models} | I-SUPERVISOR | assigned (worktree /tmp/opencode/wt-s7-03, branch task/S7-03) |
 | S7-04 | Credential hashing + one-time password generation/verify | Phase 7 / S7-03 | glue-meetings::supervisor::credentials | I-AUTH | pending |
-| S7-05 | Dynamic gateway streaming reverse-proxy engine over Unix sockets | Phase 7 / none | glue-web::gateway | I-GATEWAY | pending |
+| S7-05 | Dynamic gateway streaming reverse-proxy engine over Unix sockets | Phase 7 / none | glue-web::gateway | I-GATEWAY | assigned (worktree /tmp/opencode/wt-s7-05, branch task/S7-05) |
 | S7-06 | Supervisor process lifecycle: spawn/stop/restart/adoption/backoff/failed/logs | Phase 7 / S7-01, S7-03 | glue-meetings::supervisor::lifecycle | I-SUPERVISOR | pending |
 | S7-07 | Trash/purge folder store + double-confirmation primitives | Phase 7 / S7-03 | glue-meetings::supervisor::trash | I-SUPERVISOR | pending |
 | S7-08 | Supervisor runtime/service facade + typed session admin operations | Phase 7 / S7-03..07, S6-01/02/26/27 | glue-meetings::supervisor::{runtime,api} | I-SUPERVISOR, I-AUTH | pending |
@@ -1046,3 +1046,10 @@ production migration/cutover/archival work.
   module-eval + offline flake check. Phase 6 exit gate complete. Task noted
   disk-space pressure on root filesystem; build target redirected outside
   repo during task, no repo files affected.
+- S7-01 (ce787cf, task commit ff9635b): glue-core `MeetingsConfig` optional
+  trash/logs/locks paths, supervisor limits/backoff/health/mail/gateway
+  settings, session runtime id/slug/prefix/credential_hash(redacted Debug)/
+  supervisor sockets, `MeetingsPaths::from_config/from_state_dir` canonical
+  resolution, HubConfig `mirko_public_url` validation and
+  `supervisor_socket()` helper; 4 new config tests; fmt/test/clippy pass.
+  S7-05 assigned in parallel with still-running S7-03.
