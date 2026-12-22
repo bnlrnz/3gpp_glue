@@ -365,8 +365,8 @@ task}`, `glue-3gpp::{transport,workbook}`, `glue-web` auth/shell/SSE,
 | S6-30 | Typed /api/v1 models/routes + OpenAPI JSON document + schema/route tests | Phase 6 / S6-29 | glue-meetings::api, glue-web::openapi/session routes | I-MIRKO, I-OPENAPI | done (integrated 05766b0; task commit bde7ce6; 7 session API tests; OpenAPI golden fixture; full workspace fmt/test/clippy pass) |
 | S6-31 | Rust lineage filter/topology: filters, draft chaining, email distribution, tracked/html-connected sets | Phase 6 / S6-21 | glue-meetings::lineage::filter | P, G-MIRKO | done (integrated 39e6eba; task commit 2e02e91; 17 filter/draft tests; fmt/test/clippy pass) |
 | S6-32 | Rust lineage layout geometry: Kahn depth, agenda bands/lanes, baseline lane, boxes, canvas bounds | Phase 6 / S6-31 | glue-meetings::lineage::layout | G-MIRKO, P | done (integrated 3bf793e; task commit 0007462; 13 layout tests; fmt/test/clippy pass) |
-| S6-33 | Askama session SSR shell/pages: tabs/filters, graph host, detail/draft/mail/conflict/notification/log panels, forms | Phase 6 / S6-27, S6-30..32 | glue-web templates/routes | I-MIRKO, M | assigned (worktree /tmp/opencode/wt-s6-33, branch task/S6-33) |
-| S6-34 | Thin TS SVG island consuming Rust layout JSON + focused TS tests + browser smoke | Phase 6 / S6-32, S6-33 | web/src/mirko.ts, web/tests, web/dist | I-MIRKO, M | pending |
+| S6-33 | Askama session SSR shell/pages: tabs/filters, graph host, detail/draft/mail/conflict/notification/log panels, forms | Phase 6 / S6-27, S6-30..32 | glue-web templates/routes | I-MIRKO, M | done (integrated 2e7eec7; task commit a579884; 5 session UI tests; fmt/test/clippy pass) |
+| S6-34 | Thin TS SVG island consuming Rust layout JSON + focused TS tests + browser smoke | Phase 6 / S6-32, S6-33 | web/src/mirko.ts, web/tests, web/dist | I-MIRKO, M | assigned (worktree /tmp/opencode/wt-s6-34, branch task/S6-34) |
 | S6-35 | Phase 6 golden replay/parity docs/exit gate (legacy synthetic migration, export/lineage, SA3/SA2, local G-MAIL) | Phase 6 / S6-01..34 | fixtures/mirko, docs/parity/MIRKO.md, tests | G-MIRKO, P, I-MIRKO, G-MAIL, gate | pending |
 
 ### Phase 6 planning notes / assumptions to resolve
@@ -1018,3 +1018,10 @@ production migration/cutover/archival work.
   SSE envelope) and deterministic OpenAPI 3.0.3 document with golden
   fixture `fixtures/mirko/goldens/session_openapi.json`; 7 tests; full
   workspace fmt/test/clippy pass. S6-33 assigned.
+- S6-33 (2e7eec7, task commit a579884): `glue-web::session_ui` SSR shell/
+  pages/tabs (lineage with Rust layout JSON + no-JS fallback table, detail/
+  draft/mail/conflict/notification/log/discovery/settings panels), no-JS
+  forms for sync/track/fetch/notes/status/hidden/conflict resolve/assertions/
+  notifications/settings/lineage views/export/finalize/import excel/promote
+  with auth+CSRF redirects, data-mirko-lineage hooks for TS; 5 session UI
+  tests; fmt/test/clippy pass. S6-34 assigned.
