@@ -1,0 +1,5056 @@
+{
+  "central_messages": [
+    {
+      "body_sha256": "af637b390ed899f4896f69a02209810f4d6af7788a5832e92632ed32fe6019ab",
+      "cc_addrs": "",
+      "date_utc": "2026-10-13T10:00:00.000000Z",
+      "from_addr": "carol@test.invalid",
+      "in_reply_to": null,
+      "ingested_at": "2026-10-12T09:00:00Z",
+      "message_id": "eml-s7-deep-001@mail.example.invalid",
+      "normalized_subject": "[sa3#902] deep nested foreign eml synthetic message",
+      "occurrences": [
+        {
+          "discovered_at": "2026-10-12T09:00:00Z",
+          "file_key": "nested/deeper/two.eml",
+          "message_key": "nested/deeper/two.eml",
+          "raw_sha256": "1d1f32f51214871a7f655e688c951fe63b32970f29ae2b3605cca4aa598c7a79",
+          "seq": 1,
+          "source_name": "shared-eml"
+        }
+      ],
+      "parse_status": "ok",
+      "raw_sha256": "1d1f32f51214871a7f655e688c951fe63b32970f29ae2b3605cca4aa598c7a79",
+      "references": [],
+      "seq": 1,
+      "size_bytes": 335,
+      "subject": "[SA3#902] Deep nested foreign EML synthetic message",
+      "tags": [
+        {
+          "is_first": true,
+          "ordinal": 0,
+          "raw_sha256": "1d1f32f51214871a7f655e688c951fe63b32970f29ae2b3605cca4aa598c7a79",
+          "tag_norm": "SA3#902",
+          "tag_raw": "SA3#902"
+        }
+      ],
+      "to_addrs": "delegates@example.invalid"
+    },
+    {
+      "body_sha256": "77c342b2ecfe9dca947b8b056e0b71c7b35187154cb50f95aeff77dce8df1f26",
+      "cc_addrs": "",
+      "date_utc": "2026-10-12T11:45:00.000000Z",
+      "from_addr": "Alice Example <alice@test.invalid>",
+      "in_reply_to": null,
+      "ingested_at": "2026-10-12T09:00:00Z",
+      "message_id": "msg-s7-mbox-013@mail.example.invalid",
+      "normalized_subject": "[sa3#901][s3-269115] raw-identical duplicate across mbox and eml",
+      "occurrences": [
+        {
+          "discovered_at": "2026-10-12T09:00:00Z",
+          "file_key": "nested/duplicate.eml",
+          "message_key": "nested/duplicate.eml",
+          "raw_sha256": "8e4b076b6d402b4650e6dc40ec665bf1815ad4f2edac334fc122455918c27bab",
+          "seq": 2,
+          "source_name": "shared-eml"
+        },
+        {
+          "discovered_at": "2026-10-12T09:00:00Z",
+          "file_key": "shared.mbox",
+          "message_key": "shared.mbox@5588",
+          "raw_sha256": "8e4b076b6d402b4650e6dc40ec665bf1815ad4f2edac334fc122455918c27bab",
+          "seq": 17,
+          "source_name": "shared-mbox"
+        }
+      ],
+      "parse_status": "ok",
+      "raw_sha256": "8e4b076b6d402b4650e6dc40ec665bf1815ad4f2edac334fc122455918c27bab",
+      "references": [],
+      "seq": 2,
+      "size_bytes": 441,
+      "subject": "[SA3#901][S3-269115] Raw-identical duplicate across mbox and EML",
+      "tags": [
+        {
+          "is_first": true,
+          "ordinal": 0,
+          "raw_sha256": "8e4b076b6d402b4650e6dc40ec665bf1815ad4f2edac334fc122455918c27bab",
+          "tag_norm": "SA3#901",
+          "tag_raw": "SA3#901"
+        }
+      ],
+      "to_addrs": "SA3 Delegates <delegates@example.invalid>"
+    },
+    {
+      "body_sha256": "163a210a2300dd4e0dfa9bc980571035a842c525c20f49b01c13bee67fe09c00",
+      "cc_addrs": "",
+      "date_utc": "2026-10-13T09:30:00.000000Z",
+      "from_addr": "bob@test.invalid",
+      "in_reply_to": null,
+      "ingested_at": "2026-10-12T09:00:00Z",
+      "message_id": "eml-s7-nested-001@mail.example.invalid",
+      "normalized_subject": "[sa3#900][sa3#901] nested eml synthetic message",
+      "occurrences": [
+        {
+          "discovered_at": "2026-10-12T09:00:00Z",
+          "file_key": "nested/one.eml",
+          "message_key": "nested/one.eml",
+          "raw_sha256": "a8e1541ad88f38833097a088cfa08c4eb01aea2c512fdb0d6b5e35ba7792090c",
+          "seq": 3,
+          "source_name": "shared-eml"
+        }
+      ],
+      "parse_status": "ok",
+      "raw_sha256": "a8e1541ad88f38833097a088cfa08c4eb01aea2c512fdb0d6b5e35ba7792090c",
+      "references": [],
+      "seq": 3,
+      "size_bytes": 321,
+      "subject": "[SA3#900][SA3#901] Nested EML synthetic message",
+      "tags": [
+        {
+          "is_first": true,
+          "ordinal": 0,
+          "raw_sha256": "a8e1541ad88f38833097a088cfa08c4eb01aea2c512fdb0d6b5e35ba7792090c",
+          "tag_norm": "SA3#900",
+          "tag_raw": "SA3#900"
+        },
+        {
+          "is_first": false,
+          "ordinal": 1,
+          "raw_sha256": "a8e1541ad88f38833097a088cfa08c4eb01aea2c512fdb0d6b5e35ba7792090c",
+          "tag_norm": "SA3#901",
+          "tag_raw": "SA3#901"
+        }
+      ],
+      "to_addrs": "delegates@example.invalid"
+    },
+    {
+      "body_sha256": "869f57c0d362a121a66d729f2f02e7737aef1c186dfcd9154dbd838ab59f4e50",
+      "cc_addrs": "",
+      "date_utc": "2026-10-13T09:00:00.000000Z",
+      "from_addr": "alice@test.invalid",
+      "in_reply_to": null,
+      "ingested_at": "2026-10-12T09:00:00Z",
+      "message_id": "eml-s7-root-001@mail.example.invalid",
+      "normalized_subject": "[sa3#900][s3-269120] root eml synthetic message",
+      "occurrences": [
+        {
+          "discovered_at": "2026-10-12T09:00:00Z",
+          "file_key": "root.eml",
+          "message_key": "root.eml",
+          "raw_sha256": "3000f025ac1d7dca632b9ec1c00f39a190dc176564e08304910ab4c7a70c7949",
+          "seq": 4,
+          "source_name": "shared-eml"
+        }
+      ],
+      "parse_status": "ok",
+      "raw_sha256": "3000f025ac1d7dca632b9ec1c00f39a190dc176564e08304910ab4c7a70c7949",
+      "references": [],
+      "seq": 4,
+      "size_bytes": 319,
+      "subject": "[SA3#900][S3-269120] Root EML synthetic message",
+      "tags": [
+        {
+          "is_first": true,
+          "ordinal": 0,
+          "raw_sha256": "3000f025ac1d7dca632b9ec1c00f39a190dc176564e08304910ab4c7a70c7949",
+          "tag_norm": "SA3#900",
+          "tag_raw": "SA3#900"
+        }
+      ],
+      "to_addrs": "delegates@example.invalid"
+    },
+    {
+      "body_sha256": "c8717c4a47051633da24fa6b7cf969271f0267841e707827be030e053e666c24",
+      "cc_addrs": "",
+      "date_utc": "2026-10-12T09:00:00.000000Z",
+      "from_addr": "Alice Example <alice@test.invalid>",
+      "in_reply_to": null,
+      "ingested_at": "2026-10-12T09:00:00Z",
+      "message_id": "msg-s7-mbox-001@mail.example.invalid",
+      "normalized_subject": "[sa3#900][sa3#901][s3-269101] shared corpus multi-tag draft",
+      "occurrences": [
+        {
+          "discovered_at": "2026-10-12T09:00:00Z",
+          "file_key": "shared.mbox",
+          "message_key": "shared.mbox@0",
+          "raw_sha256": "f8e9be361e1f50ce7f2a662550dc88d9292d63ff51e8db60b6d57797ce1cbb56",
+          "seq": 5,
+          "source_name": "shared-mbox"
+        }
+      ],
+      "parse_status": "ok",
+      "raw_sha256": "f8e9be361e1f50ce7f2a662550dc88d9292d63ff51e8db60b6d57797ce1cbb56",
+      "references": [],
+      "seq": 5,
+      "size_bytes": 427,
+      "subject": "[SA3#900][SA3#901][S3-269101] Shared corpus multi-tag draft",
+      "tags": [
+        {
+          "is_first": true,
+          "ordinal": 0,
+          "raw_sha256": "f8e9be361e1f50ce7f2a662550dc88d9292d63ff51e8db60b6d57797ce1cbb56",
+          "tag_norm": "SA3#900",
+          "tag_raw": "SA3#900"
+        },
+        {
+          "is_first": false,
+          "ordinal": 1,
+          "raw_sha256": "f8e9be361e1f50ce7f2a662550dc88d9292d63ff51e8db60b6d57797ce1cbb56",
+          "tag_norm": "SA3#901",
+          "tag_raw": "SA3#901"
+        }
+      ],
+      "to_addrs": "SA3 Delegates <delegates@example.invalid>"
+    },
+    {
+      "body_sha256": "f3d58424f7f5e696663cfc57767acda93b1a7d3877c2067d24f89eb6a63dd92a",
+      "cc_addrs": "",
+      "date_utc": "2026-10-12T09:15:00.000000Z",
+      "from_addr": "Bob Example <bob@test.invalid>",
+      "in_reply_to": null,
+      "ingested_at": "2026-10-12T09:00:00Z",
+      "message_id": "msg-s7-mbox-002@mail.example.invalid",
+      "normalized_subject": "[sa3#900] [sa2#269] [s3-269103] cross-group tag indexing example",
+      "occurrences": [
+        {
+          "discovered_at": "2026-10-12T09:00:00Z",
+          "file_key": "shared.mbox",
+          "message_key": "shared.mbox@477",
+          "raw_sha256": "a1479324279599cb3cbacc5023dcc10d0f0149f9e1f6a329d05cddad36177fba",
+          "seq": 6,
+          "source_name": "shared-mbox"
+        }
+      ],
+      "parse_status": "ok",
+      "raw_sha256": "a1479324279599cb3cbacc5023dcc10d0f0149f9e1f6a329d05cddad36177fba",
+      "references": [],
+      "seq": 6,
+      "size_bytes": 419,
+      "subject": "[SA3#900] [SA2#269] [S3-269103] Cross-group tag indexing example",
+      "tags": [
+        {
+          "is_first": true,
+          "ordinal": 0,
+          "raw_sha256": "a1479324279599cb3cbacc5023dcc10d0f0149f9e1f6a329d05cddad36177fba",
+          "tag_norm": "SA3#900",
+          "tag_raw": "SA3#900"
+        },
+        {
+          "is_first": false,
+          "ordinal": 1,
+          "raw_sha256": "a1479324279599cb3cbacc5023dcc10d0f0149f9e1f6a329d05cddad36177fba",
+          "tag_norm": "SA2#269",
+          "tag_raw": "SA2#269"
+        }
+      ],
+      "to_addrs": "SA3 Delegates <delegates@example.invalid>"
+    },
+    {
+      "body_sha256": "e300715434ecd2415701cbfba36e08c9b7204b926208d0923fdaafc39b23f18c",
+      "cc_addrs": "",
+      "date_utc": "2026-10-12T09:30:00.000000Z",
+      "from_addr": "Carol Example <carol@test.invalid>",
+      "in_reply_to": null,
+      "ingested_at": "2026-10-12T09:00:00Z",
+      "message_id": "msg-s7-mbox-003@mail.example.invalid",
+      "normalized_subject": "[sa3#902][sa3#900] first foreign later accepted synthetic message",
+      "occurrences": [
+        {
+          "discovered_at": "2026-10-12T09:00:00Z",
+          "file_key": "shared.mbox",
+          "message_key": "shared.mbox@944",
+          "raw_sha256": "bcc6ef15877a886a97accba13998d696510546d10d650457e0e18ecfde2affa9",
+          "seq": 7,
+          "source_name": "shared-mbox"
+        }
+      ],
+      "parse_status": "ok",
+      "raw_sha256": "bcc6ef15877a886a97accba13998d696510546d10d650457e0e18ecfde2affa9",
+      "references": [],
+      "seq": 7,
+      "size_bytes": 417,
+      "subject": "[SA3#902][SA3#900] First foreign later accepted synthetic message",
+      "tags": [
+        {
+          "is_first": true,
+          "ordinal": 0,
+          "raw_sha256": "bcc6ef15877a886a97accba13998d696510546d10d650457e0e18ecfde2affa9",
+          "tag_norm": "SA3#902",
+          "tag_raw": "SA3#902"
+        },
+        {
+          "is_first": false,
+          "ordinal": 1,
+          "raw_sha256": "bcc6ef15877a886a97accba13998d696510546d10d650457e0e18ecfde2affa9",
+          "tag_norm": "SA3#900",
+          "tag_raw": "SA3#900"
+        }
+      ],
+      "to_addrs": "SA3 Delegates <delegates@example.invalid>"
+    },
+    {
+      "body_sha256": "1c69e87f48d777e966e465bef30008b64d097c9c88cbbce92339e2b4db7aba09",
+      "cc_addrs": "",
+      "date_utc": "2026-10-12T09:45:00.000000Z",
+      "from_addr": "Carol Example <carol@test.invalid>",
+      "in_reply_to": null,
+      "ingested_at": "2026-10-12T09:00:00Z",
+      "message_id": "msg-s7-mbox-004@mail.example.invalid",
+      "normalized_subject": "[sa3#902][s3-269105] foreign-only synthetic message",
+      "occurrences": [
+        {
+          "discovered_at": "2026-10-12T09:00:00Z",
+          "file_key": "shared.mbox",
+          "message_key": "shared.mbox@1411",
+          "raw_sha256": "efce711cfb422d589f347936be75412bcfa30db34fc0ffd331a0359deaeb7208",
+          "seq": 8,
+          "source_name": "shared-mbox"
+        }
+      ],
+      "parse_status": "ok",
+      "raw_sha256": "efce711cfb422d589f347936be75412bcfa30db34fc0ffd331a0359deaeb7208",
+      "references": [],
+      "seq": 8,
+      "size_bytes": 355,
+      "subject": "[SA3#902][S3-269105] Foreign-only synthetic message",
+      "tags": [
+        {
+          "is_first": true,
+          "ordinal": 0,
+          "raw_sha256": "efce711cfb422d589f347936be75412bcfa30db34fc0ffd331a0359deaeb7208",
+          "tag_norm": "SA3#902",
+          "tag_raw": "SA3#902"
+        }
+      ],
+      "to_addrs": "SA3 Delegates <delegates@example.invalid>"
+    },
+    {
+      "body_sha256": "58b7850a65a1097fce567c7ea91a945e68fb86e75131078dc4c25bc6f18db5d1",
+      "cc_addrs": "",
+      "date_utc": "2026-10-12T10:00:00.000000Z",
+      "from_addr": "Carol Example <carol@test.invalid>",
+      "in_reply_to": null,
+      "ingested_at": "2026-10-12T09:00:00Z",
+      "message_id": "msg-s7-mbox-005@mail.example.invalid",
+      "normalized_subject": "untagged synthetic corpus message",
+      "occurrences": [
+        {
+          "discovered_at": "2026-10-12T09:00:00Z",
+          "file_key": "shared.mbox",
+          "message_key": "shared.mbox@1816",
+          "raw_sha256": "32aade866eaabbf3c07cb6f737fefe0502e6418fb0cc889414976675513ce633",
+          "seq": 9,
+          "source_name": "shared-mbox"
+        }
+      ],
+      "parse_status": "ok",
+      "raw_sha256": "32aade866eaabbf3c07cb6f737fefe0502e6418fb0cc889414976675513ce633",
+      "references": [],
+      "seq": 9,
+      "size_bytes": 328,
+      "subject": "Untagged synthetic corpus message",
+      "tags": [],
+      "to_addrs": "SA3 Delegates <delegates@example.invalid>"
+    },
+    {
+      "body_sha256": "051b5b17bd812c9895fa3caeb6ba6256b537858f9bf65724195a2dbaa61df02b",
+      "cc_addrs": "",
+      "date_utc": "2026-10-12T10:10:00.000000Z",
+      "from_addr": "Bob Example <bob@test.invalid>",
+      "in_reply_to": null,
+      "ingested_at": "2026-10-12T09:00:00Z",
+      "message_id": "msg-s7-mbox-006@mail.example.invalid",
+      "normalized_subject": "[sa3#900] [5.2] [s3-269106] r2 bracket tdoc and revision example",
+      "occurrences": [
+        {
+          "discovered_at": "2026-10-12T09:00:00Z",
+          "file_key": "shared.mbox",
+          "message_key": "shared.mbox@2194",
+          "raw_sha256": "9624bec6cc92d3bc575ff9a251f73acdf0e3ca0584b0b852067963c9c27917f8",
+          "seq": 10,
+          "source_name": "shared-mbox"
+        }
+      ],
+      "parse_status": "ok",
+      "raw_sha256": "9624bec6cc92d3bc575ff9a251f73acdf0e3ca0584b0b852067963c9c27917f8",
+      "references": [],
+      "seq": 10,
+      "size_bytes": 370,
+      "subject": "[SA3#900] [5.2] [S3-269106] r2 Bracket TDoc and revision example",
+      "tags": [
+        {
+          "is_first": true,
+          "ordinal": 0,
+          "raw_sha256": "9624bec6cc92d3bc575ff9a251f73acdf0e3ca0584b0b852067963c9c27917f8",
+          "tag_norm": "SA3#900",
+          "tag_raw": "SA3#900"
+        }
+      ],
+      "to_addrs": "SA3 Delegates <delegates@example.invalid>"
+    },
+    {
+      "body_sha256": "30f10ef4ba6f4db62cdccaff91baed386897c512a72658789992faf115537c37",
+      "cc_addrs": "",
+      "date_utc": "2026-10-12T10:20:00.000000Z",
+      "from_addr": "Erin Example <erin@test.invalid>",
+      "in_reply_to": "msg-s7-mbox-002@mail.example.invalid",
+      "ingested_at": "2026-10-12T09:00:00Z",
+      "message_id": "msg-s7-mbox-007@mail.example.invalid",
+      "normalized_subject": "[sa3#900] reply with references and in-reply-to",
+      "occurrences": [
+        {
+          "discovered_at": "2026-10-12T09:00:00Z",
+          "file_key": "shared.mbox",
+          "message_key": "shared.mbox@2612",
+          "raw_sha256": "ba956d9d286101c36d30589854611bf697e778f73f71307e4fbec154af10fd26",
+          "seq": 11,
+          "source_name": "shared-mbox"
+        }
+      ],
+      "parse_status": "ok",
+      "raw_sha256": "ba956d9d286101c36d30589854611bf697e778f73f71307e4fbec154af10fd26",
+      "references": [
+        "msg-s7-mbox-001@mail.example.invalid",
+        "msg-s7-mbox-002@mail.example.invalid"
+      ],
+      "seq": 11,
+      "size_bytes": 489,
+      "subject": "[SA3#900] Reply with References and In-Reply-To",
+      "tags": [
+        {
+          "is_first": true,
+          "ordinal": 0,
+          "raw_sha256": "ba956d9d286101c36d30589854611bf697e778f73f71307e4fbec154af10fd26",
+          "tag_norm": "SA3#900",
+          "tag_raw": "SA3#900"
+        }
+      ],
+      "to_addrs": "SA3 Delegates <delegates@example.invalid>"
+    },
+    {
+      "body_sha256": "f18e229a2ce037d0dff3fc51e49da305a7e2127e01a857e1cbe0cae9bb13cadd",
+      "cc_addrs": "",
+      "date_utc": "2026-10-12T10:30:00.000000Z",
+      "from_addr": "Dave Example <dave@test.invalid>",
+      "in_reply_to": null,
+      "ingested_at": "2026-10-12T09:00:00Z",
+      "message_id": "msg-s7-mbox-008@mail.example.invalid",
+      "normalized_subject": "[sa3#901][s3-269108] café security update",
+      "occurrences": [
+        {
+          "discovered_at": "2026-10-12T09:00:00Z",
+          "file_key": "shared.mbox",
+          "message_key": "shared.mbox@3150",
+          "raw_sha256": "8703de84270955cce0f4a314ffab2fb66270e707938c4e27c1ad7831f90368b4",
+          "seq": 12,
+          "source_name": "shared-mbox"
+        }
+      ],
+      "parse_status": "ok",
+      "raw_sha256": "8703de84270955cce0f4a314ffab2fb66270e707938c4e27c1ad7831f90368b4",
+      "references": [],
+      "seq": 12,
+      "size_bytes": 378,
+      "subject": "[SA3#901][S3-269108] Café security update",
+      "tags": [
+        {
+          "is_first": true,
+          "ordinal": 0,
+          "raw_sha256": "8703de84270955cce0f4a314ffab2fb66270e707938c4e27c1ad7831f90368b4",
+          "tag_norm": "SA3#901",
+          "tag_raw": "SA3#901"
+        }
+      ],
+      "to_addrs": "SA3 Delegates <delegates@example.invalid>"
+    },
+    {
+      "body_sha256": "e034fb6fa4deef309453d2c82de6255b6b7b924b92860418df54e31d56b7c082",
+      "cc_addrs": "",
+      "date_utc": "2026-10-12T10:40:00.000000Z",
+      "from_addr": "Erin Example <erin@test.invalid>",
+      "in_reply_to": null,
+      "ingested_at": "2026-10-12T09:00:00Z",
+      "message_id": "msg-s7-mbox-009@mail.example.invalid",
+      "normalized_subject": "[sa3#900] html-only synthetic update",
+      "occurrences": [
+        {
+          "discovered_at": "2026-10-12T09:00:00Z",
+          "file_key": "shared.mbox",
+          "message_key": "shared.mbox@3577",
+          "raw_sha256": "6a7d7c5f34b2dbe737ace01164eaae2f3e83fe8a3c97dabe7934cf5a46906269",
+          "seq": 13,
+          "source_name": "shared-mbox"
+        }
+      ],
+      "parse_status": "ok",
+      "raw_sha256": "6a7d7c5f34b2dbe737ace01164eaae2f3e83fe8a3c97dabe7934cf5a46906269",
+      "references": [],
+      "seq": 13,
+      "size_bytes": 414,
+      "subject": "[SA3#900] HTML-only synthetic update",
+      "tags": [
+        {
+          "is_first": true,
+          "ordinal": 0,
+          "raw_sha256": "6a7d7c5f34b2dbe737ace01164eaae2f3e83fe8a3c97dabe7934cf5a46906269",
+          "tag_norm": "SA3#900",
+          "tag_raw": "SA3#900"
+        }
+      ],
+      "to_addrs": "SA3 Delegates <delegates@example.invalid>"
+    },
+    {
+      "body_sha256": "a3b3826295cfab1a9cbb3b7803ef89ff650f7c8cf8408392e237f1fad9b375fd",
+      "cc_addrs": "",
+      "date_utc": "2026-10-12T10:50:00.000000Z",
+      "from_addr": "Alice Example <alice@test.invalid>",
+      "in_reply_to": null,
+      "ingested_at": "2026-10-12T09:00:00Z",
+      "message_id": "msg-s7-mbox-010@mail.example.invalid",
+      "normalized_subject": "[sa3#900][s3-269111] simple text attachment example",
+      "occurrences": [
+        {
+          "discovered_at": "2026-10-12T09:00:00Z",
+          "file_key": "shared.mbox",
+          "message_key": "shared.mbox@4040",
+          "raw_sha256": "a1b7283409ef9dc2e09d54bacd9f794769deea4dbd2dec8ced9048b18d723396",
+          "seq": 14,
+          "source_name": "shared-mbox"
+        }
+      ],
+      "parse_status": "ok",
+      "raw_sha256": "a1b7283409ef9dc2e09d54bacd9f794769deea4dbd2dec8ced9048b18d723396",
+      "references": [],
+      "seq": 14,
+      "size_bytes": 659,
+      "subject": "[SA3#900][S3-269111] Simple text attachment example",
+      "tags": [
+        {
+          "is_first": true,
+          "ordinal": 0,
+          "raw_sha256": "a1b7283409ef9dc2e09d54bacd9f794769deea4dbd2dec8ced9048b18d723396",
+          "tag_norm": "SA3#900",
+          "tag_raw": "SA3#900"
+        }
+      ],
+      "to_addrs": "SA3 Delegates <delegates@example.invalid>"
+    },
+    {
+      "body_sha256": "571df425c4053b7d69c0b44dd46ff0060f4cfb4bd8217ebaf050f0245c674083",
+      "cc_addrs": "",
+      "date_utc": "2026-10-12T11:15:00.000000Z",
+      "from_addr": "Alice Example <alice@test.invalid>",
+      "in_reply_to": null,
+      "ingested_at": "2026-10-12T09:00:00Z",
+      "message_id": "msg-s7-mbox-001@mail.example.invalid",
+      "normalized_subject": "[sa3#900][sa3#901][s3-269101] shared corpus multi-tag draft",
+      "occurrences": [
+        {
+          "discovered_at": "2026-10-12T09:00:00Z",
+          "file_key": "shared.mbox",
+          "message_key": "shared.mbox@4749",
+          "raw_sha256": "d5255b62bccc47ac85723f837b938ef5521257b816d5eab3e899b66b4f44160c",
+          "seq": 15,
+          "source_name": "shared-mbox"
+        }
+      ],
+      "parse_status": "ok",
+      "raw_sha256": "d5255b62bccc47ac85723f837b938ef5521257b816d5eab3e899b66b4f44160c",
+      "references": [],
+      "seq": 15,
+      "size_bytes": 393,
+      "subject": "[SA3#900][SA3#901][S3-269101] Shared corpus multi-tag draft",
+      "tags": [
+        {
+          "is_first": true,
+          "ordinal": 0,
+          "raw_sha256": "d5255b62bccc47ac85723f837b938ef5521257b816d5eab3e899b66b4f44160c",
+          "tag_norm": "SA3#900",
+          "tag_raw": "SA3#900"
+        },
+        {
+          "is_first": false,
+          "ordinal": 1,
+          "raw_sha256": "d5255b62bccc47ac85723f837b938ef5521257b816d5eab3e899b66b4f44160c",
+          "tag_norm": "SA3#901",
+          "tag_raw": "SA3#901"
+        }
+      ],
+      "to_addrs": "SA3 Delegates <delegates@example.invalid>"
+    },
+    {
+      "body_sha256": "d55b8de6e59c887840763deec85b00c69446a54b9b6a6259136eef5ec42bd79d",
+      "cc_addrs": "",
+      "date_utc": null,
+      "from_addr": "Broken Sender <broken@test.invalid>",
+      "in_reply_to": null,
+      "ingested_at": "2026-10-12T09:00:00Z",
+      "message_id": null,
+      "normalized_subject": "[sa3#900][s3-269113] recovered malformed synthetic message",
+      "occurrences": [
+        {
+          "discovered_at": "2026-10-12T09:00:00Z",
+          "file_key": "shared.mbox",
+          "message_key": "shared.mbox@5192",
+          "raw_sha256": "06294d6f3bce58ac93374c5d0b1104a36acf18d0f8a394b6ffd757e701a3bddb",
+          "seq": 16,
+          "source_name": "shared-mbox"
+        }
+      ],
+      "parse_status": "recovered",
+      "raw_sha256": "06294d6f3bce58ac93374c5d0b1104a36acf18d0f8a394b6ffd757e701a3bddb",
+      "references": [],
+      "seq": 16,
+      "size_bytes": 345,
+      "subject": "[SA3#900][S3-269113] Recovered malformed synthetic message",
+      "tags": [
+        {
+          "is_first": true,
+          "ordinal": 0,
+          "raw_sha256": "06294d6f3bce58ac93374c5d0b1104a36acf18d0f8a394b6ffd757e701a3bddb",
+          "tag_norm": "SA3#900",
+          "tag_raw": "SA3#900"
+        }
+      ],
+      "to_addrs": "SA3 Delegates <delegates@example.invalid>"
+    },
+    {
+      "body_sha256": "5dffbdfdb08a3b52da75f4fcd19c416d6ab7d8c1fd3fe3300aa63a0a51ba50ab",
+      "cc_addrs": "",
+      "date_utc": "2026-10-13T11:00:00.000000Z",
+      "from_addr": "Alice Example <alice@test.invalid>",
+      "in_reply_to": null,
+      "ingested_at": "2026-10-12T09:00:00Z",
+      "message_id": "tb-s7-inbox-001@mail.example.invalid",
+      "normalized_subject": "[sa3#900][s3-269130] thunderbird inbox synthetic message",
+      "occurrences": [
+        {
+          "discovered_at": "2026-10-12T09:00:00Z",
+          "file_key": "Inbox",
+          "message_key": "Inbox@0",
+          "raw_sha256": "a6ded7e690ce699880788095ca5704b25f3564b8b936caf5f9999af9cecb3b35",
+          "seq": 18,
+          "source_name": "shared-thunderbird"
+        }
+      ],
+      "parse_status": "ok",
+      "raw_sha256": "a6ded7e690ce699880788095ca5704b25f3564b8b936caf5f9999af9cecb3b35",
+      "references": [],
+      "seq": 17,
+      "size_bytes": 357,
+      "subject": "[SA3#900][S3-269130] Thunderbird Inbox synthetic message",
+      "tags": [
+        {
+          "is_first": true,
+          "ordinal": 0,
+          "raw_sha256": "a6ded7e690ce699880788095ca5704b25f3564b8b936caf5f9999af9cecb3b35",
+          "tag_norm": "SA3#900",
+          "tag_raw": "SA3#900"
+        }
+      ],
+      "to_addrs": "SA3 Delegates <delegates@example.invalid>"
+    },
+    {
+      "body_sha256": "fac7a222109b0f66797a6a868b93d12894d3edcb10f298e6c6dc1944f2c7c035",
+      "cc_addrs": "",
+      "date_utc": "2026-10-13T11:30:00.000000Z",
+      "from_addr": "Bob Example <bob@test.invalid>",
+      "in_reply_to": null,
+      "ingested_at": "2026-10-12T09:00:00Z",
+      "message_id": "tb-s7-sa3-001@mail.example.invalid",
+      "normalized_subject": "[sa3#901] thunderbird sa3 child synthetic message",
+      "occurrences": [
+        {
+          "discovered_at": "2026-10-12T09:00:00Z",
+          "file_key": "Inbox.sbd/SA3",
+          "message_key": "Inbox.sbd/SA3@0",
+          "raw_sha256": "237edc5fe8358ab0e11c56f14b091b71bbff52e35e1da245c5dbbe4f42817005",
+          "seq": 19,
+          "source_name": "shared-thunderbird"
+        }
+      ],
+      "parse_status": "ok",
+      "raw_sha256": "237edc5fe8358ab0e11c56f14b091b71bbff52e35e1da245c5dbbe4f42817005",
+      "references": [],
+      "seq": 18,
+      "size_bytes": 351,
+      "subject": "[SA3#901] Thunderbird SA3 child synthetic message",
+      "tags": [
+        {
+          "is_first": true,
+          "ordinal": 0,
+          "raw_sha256": "237edc5fe8358ab0e11c56f14b091b71bbff52e35e1da245c5dbbe4f42817005",
+          "tag_norm": "SA3#901",
+          "tag_raw": "SA3#901"
+        }
+      ],
+      "to_addrs": "SA3 Delegates <delegates@example.invalid>"
+    },
+    {
+      "body_sha256": "96b375093c134e12a5426e2f31387d997e15a9776a87bb4d805a49362196226c",
+      "cc_addrs": "",
+      "date_utc": "2026-10-13T12:00:00.000000Z",
+      "from_addr": "Carol Example <carol@test.invalid>",
+      "in_reply_to": null,
+      "ingested_at": "2026-10-12T09:00:00Z",
+      "message_id": "tb-s7-sa3-002@mail.example.invalid",
+      "normalized_subject": "[sa3#902] thunderbird sa3 child foreign synthetic message",
+      "occurrences": [
+        {
+          "discovered_at": "2026-10-12T09:00:00Z",
+          "file_key": "Inbox.sbd/SA3",
+          "message_key": "Inbox.sbd/SA3@399",
+          "raw_sha256": "5926c33f8b8b428a2721d3c141acb207f85a28ea32edead7cb662f31c8f4ad08",
+          "seq": 20,
+          "source_name": "shared-thunderbird"
+        }
+      ],
+      "parse_status": "ok",
+      "raw_sha256": "5926c33f8b8b428a2721d3c141acb207f85a28ea32edead7cb662f31c8f4ad08",
+      "references": [],
+      "seq": 19,
+      "size_bytes": 359,
+      "subject": "[SA3#902] Thunderbird SA3 child foreign synthetic message",
+      "tags": [
+        {
+          "is_first": true,
+          "ordinal": 0,
+          "raw_sha256": "5926c33f8b8b428a2721d3c141acb207f85a28ea32edead7cb662f31c8f4ad08",
+          "tag_norm": "SA3#902",
+          "tag_raw": "SA3#902"
+        }
+      ],
+      "to_addrs": "SA3 Delegates <delegates@example.invalid>"
+    },
+    {
+      "body_sha256": "aa4b0103644193ffa28c0bddd0af21d3cc29d0f01b01fe4848524ddf82d5fe87",
+      "cc_addrs": "",
+      "date_utc": "2026-10-13T12:30:00.000000Z",
+      "from_addr": "Alice Example <alice@test.invalid>",
+      "in_reply_to": null,
+      "ingested_at": "2026-10-12T09:00:00Z",
+      "message_id": "tb-s7-archive-001@mail.example.invalid",
+      "normalized_subject": "[sa3#900][s3-269133] thunderbird nested archive synthetic message",
+      "occurrences": [
+        {
+          "discovered_at": "2026-10-12T09:00:00Z",
+          "file_key": "Inbox.sbd/SA3.sbd/Archive",
+          "message_key": "Inbox.sbd/SA3.sbd/Archive@0",
+          "raw_sha256": "c4f75cd4f12043a4673e55e74641dbabc27292a0aaeae3e3d396cced9c9e14da",
+          "seq": 21,
+          "source_name": "shared-thunderbird"
+        }
+      ],
+      "parse_status": "ok",
+      "raw_sha256": "c4f75cd4f12043a4673e55e74641dbabc27292a0aaeae3e3d396cced9c9e14da",
+      "references": [],
+      "seq": 20,
+      "size_bytes": 377,
+      "subject": "[SA3#900][S3-269133] Thunderbird nested Archive synthetic message",
+      "tags": [
+        {
+          "is_first": true,
+          "ordinal": 0,
+          "raw_sha256": "c4f75cd4f12043a4673e55e74641dbabc27292a0aaeae3e3d396cced9c9e14da",
+          "tag_norm": "SA3#900",
+          "tag_raw": "SA3#900"
+        }
+      ],
+      "to_addrs": "SA3 Delegates <delegates@example.invalid>"
+    }
+  ],
+  "central_store_unchanged_by_consumers": true,
+  "consumer_scenarios": [
+    {
+      "initial": {
+        "occurrence_queries": [
+          {
+            "after": 0,
+            "first_only": true,
+            "limit": 100,
+            "source": null,
+            "tag": "SA3#900"
+          }
+        ],
+        "persisted_cursor_state": {
+          "cursors": {
+            "SA3#900": 21
+          },
+          "explicit_selection": false,
+          "fingerprint": "39f5f11a5c8291ee0cebf0993be837b8ee3792865edca47a8f491eb4538fff94",
+          "last_run_at": "2026-10-16T12:00:00.000000Z",
+          "mode": "first_detected",
+          "selected_sources": [
+            "shared-eml",
+            "shared-mbox",
+            "shared-thunderbird"
+          ],
+          "selection_sources": [],
+          "version": 1
+        },
+        "report": {
+          "accepted_tags": [
+            "SA3#900"
+          ],
+          "backfill": true,
+          "cursor_state": {
+            "cursors": {
+              "SA3#900": 21
+            },
+            "explicit_selection": false,
+            "fingerprint": "39f5f11a5c8291ee0cebf0993be837b8ee3792865edca47a8f491eb4538fff94",
+            "last_run_at": "2026-10-16T12:00:00.000000Z",
+            "mode": "first_detected",
+            "selected_sources": [
+              "shared-eml",
+              "shared-mbox",
+              "shared-thunderbird"
+            ],
+            "selection_sources": [],
+            "version": 1
+          },
+          "errors": [],
+          "examined": 12,
+          "explicit_selection": false,
+          "finished_at": "2026-10-16T12:00:00.000000Z",
+          "mentions": 18,
+          "messages_fetched": 12,
+          "messages_skipped": 1,
+          "mode": "first_detected",
+          "new_messages": 11,
+          "occurrences_deduplicated": 0,
+          "occurrences_processed": 12,
+          "occurrences_skipped_source": 0,
+          "pages_fetched": 1,
+          "provisional": [
+            "S3-269122",
+            "S3-269120",
+            "S3-269121",
+            "S3-269101",
+            "S3-269102",
+            "S3-269103",
+            "S3-269104",
+            "S3-269106",
+            "S3-269107",
+            "S3-269110",
+            "S3-269111",
+            "S3-269112",
+            "S3-269113",
+            "S3-269114",
+            "S3-269130",
+            "S3-269131",
+            "S3-269133",
+            "S3-269134"
+          ],
+          "pruned": {
+            "emails": 0,
+            "fts_rows": 0,
+            "mentions": 0,
+            "tdocs": 0,
+            "threads": 0
+          },
+          "reset_reason": "initial backfill (no stored cursor state)",
+          "selected_sources": [
+            "shared-eml",
+            "shared-mbox",
+            "shared-thunderbird"
+          ],
+          "skipped": 1,
+          "started_at": "2026-10-16T12:00:00.000000Z",
+          "tags_processed": 1,
+          "threads_created": 10,
+          "warnings": []
+        },
+        "session_emails": [
+          {
+            "body_blob_hash": "163a210a2300dd4e0dfa9bc980571035a842c525c20f49b01c13bee67fe09c00",
+            "id": 1,
+            "inference": {
+              "agenda_items": [],
+              "hint_kind": null,
+              "meeting_id": "SA3#900",
+              "meeting_tags": [
+                "SA3#900",
+                "SA3#901"
+              ],
+              "message_id": "eml-s7-nested-001@mail.example.invalid",
+              "references": [],
+              "source_hints": [],
+              "tdocs": [],
+              "working_rev": null
+            },
+            "ingested_at": "2026-10-16T12:00:00.000000Z",
+            "meeting_id": "SA3#900",
+            "mentions": [
+              {
+                "confidence": 0.5,
+                "scope": "body",
+                "tdoc_number": "S3-269122"
+              }
+            ],
+            "message_id": "eml-s7-nested-001@mail.example.invalid",
+            "raw_blob_hash": "a8e1541ad88f38833097a088cfa08c4eb01aea2c512fdb0d6b5e35ba7792090c",
+            "subject": "[SA3#900][SA3#901] Nested EML synthetic message"
+          },
+          {
+            "body_blob_hash": "869f57c0d362a121a66d729f2f02e7737aef1c186dfcd9154dbd838ab59f4e50",
+            "id": 2,
+            "inference": {
+              "agenda_items": [],
+              "hint_kind": null,
+              "meeting_id": "SA3#900",
+              "meeting_tags": [
+                "SA3#900"
+              ],
+              "message_id": "eml-s7-root-001@mail.example.invalid",
+              "references": [],
+              "source_hints": [],
+              "tdocs": [
+                "S3-269120"
+              ],
+              "working_rev": null
+            },
+            "ingested_at": "2026-10-16T12:00:00.000000Z",
+            "meeting_id": "SA3#900",
+            "mentions": [
+              {
+                "confidence": 0.9,
+                "scope": "subject",
+                "tdoc_number": "S3-269120"
+              },
+              {
+                "confidence": 0.5,
+                "scope": "body",
+                "tdoc_number": "S3-269121"
+              }
+            ],
+            "message_id": "eml-s7-root-001@mail.example.invalid",
+            "raw_blob_hash": "3000f025ac1d7dca632b9ec1c00f39a190dc176564e08304910ab4c7a70c7949",
+            "subject": "[SA3#900][S3-269120] Root EML synthetic message"
+          },
+          {
+            "body_blob_hash": "c8717c4a47051633da24fa6b7cf969271f0267841e707827be030e053e666c24",
+            "id": 3,
+            "inference": {
+              "agenda_items": [],
+              "hint_kind": null,
+              "meeting_id": "SA3#900",
+              "meeting_tags": [
+                "SA3#900",
+                "SA3#901"
+              ],
+              "message_id": "msg-s7-mbox-001@mail.example.invalid",
+              "references": [],
+              "source_hints": [],
+              "tdocs": [
+                "S3-269101"
+              ],
+              "working_rev": null
+            },
+            "ingested_at": "2026-10-16T12:00:00.000000Z",
+            "meeting_id": "SA3#900",
+            "mentions": [
+              {
+                "confidence": 0.9,
+                "scope": "subject",
+                "tdoc_number": "S3-269101"
+              },
+              {
+                "confidence": 0.5,
+                "scope": "body",
+                "tdoc_number": "S3-269102"
+              }
+            ],
+            "message_id": "msg-s7-mbox-001@mail.example.invalid",
+            "raw_blob_hash": "f8e9be361e1f50ce7f2a662550dc88d9292d63ff51e8db60b6d57797ce1cbb56",
+            "subject": "[SA3#900][SA3#901][S3-269101] Shared corpus multi-tag draft"
+          },
+          {
+            "body_blob_hash": "f3d58424f7f5e696663cfc57767acda93b1a7d3877c2067d24f89eb6a63dd92a",
+            "id": 4,
+            "inference": {
+              "agenda_items": [],
+              "hint_kind": null,
+              "meeting_id": "SA3#900",
+              "meeting_tags": [
+                "SA3#900",
+                "SA2#269"
+              ],
+              "message_id": "msg-s7-mbox-002@mail.example.invalid",
+              "references": [],
+              "source_hints": [],
+              "tdocs": [
+                "S3-269103"
+              ],
+              "working_rev": null
+            },
+            "ingested_at": "2026-10-16T12:00:00.000000Z",
+            "meeting_id": "SA3#900",
+            "mentions": [
+              {
+                "confidence": 0.9,
+                "scope": "subject",
+                "tdoc_number": "S3-269103"
+              },
+              {
+                "confidence": 0.5,
+                "scope": "body",
+                "tdoc_number": "S3-269104"
+              }
+            ],
+            "message_id": "msg-s7-mbox-002@mail.example.invalid",
+            "raw_blob_hash": "a1479324279599cb3cbacc5023dcc10d0f0149f9e1f6a329d05cddad36177fba",
+            "subject": "[SA3#900] [SA2#269] [S3-269103] Cross-group tag indexing example"
+          },
+          {
+            "body_blob_hash": "051b5b17bd812c9895fa3caeb6ba6256b537858f9bf65724195a2dbaa61df02b",
+            "id": 5,
+            "inference": {
+              "agenda_items": [
+                "5.2"
+              ],
+              "hint_kind": null,
+              "meeting_id": "SA3#900",
+              "meeting_tags": [
+                "SA3#900"
+              ],
+              "message_id": "msg-s7-mbox-006@mail.example.invalid",
+              "references": [],
+              "source_hints": [],
+              "tdocs": [
+                "S3-269106"
+              ],
+              "working_rev": 2
+            },
+            "ingested_at": "2026-10-16T12:00:00.000000Z",
+            "meeting_id": "SA3#900",
+            "mentions": [
+              {
+                "confidence": 0.9,
+                "scope": "subject",
+                "tdoc_number": "S3-269106"
+              }
+            ],
+            "message_id": "msg-s7-mbox-006@mail.example.invalid",
+            "raw_blob_hash": "9624bec6cc92d3bc575ff9a251f73acdf0e3ca0584b0b852067963c9c27917f8",
+            "subject": "[SA3#900] [5.2] [S3-269106] r2 Bracket TDoc and revision example"
+          },
+          {
+            "body_blob_hash": "30f10ef4ba6f4db62cdccaff91baed386897c512a72658789992faf115537c37",
+            "id": 6,
+            "inference": {
+              "agenda_items": [],
+              "hint_kind": null,
+              "meeting_id": "SA3#900",
+              "meeting_tags": [
+                "SA3#900"
+              ],
+              "message_id": "msg-s7-mbox-007@mail.example.invalid",
+              "references": [
+                "msg-s7-mbox-001@mail.example.invalid",
+                "msg-s7-mbox-002@mail.example.invalid"
+              ],
+              "source_hints": [],
+              "tdocs": [],
+              "working_rev": null
+            },
+            "ingested_at": "2026-10-16T12:00:00.000000Z",
+            "meeting_id": "SA3#900",
+            "mentions": [
+              {
+                "confidence": 0.5,
+                "scope": "body",
+                "tdoc_number": "S3-269107"
+              }
+            ],
+            "message_id": "msg-s7-mbox-007@mail.example.invalid",
+            "raw_blob_hash": "ba956d9d286101c36d30589854611bf697e778f73f71307e4fbec154af10fd26",
+            "subject": "[SA3#900] Reply with References and In-Reply-To"
+          },
+          {
+            "body_blob_hash": "e034fb6fa4deef309453d2c82de6255b6b7b924b92860418df54e31d56b7c082",
+            "id": 7,
+            "inference": {
+              "agenda_items": [],
+              "hint_kind": null,
+              "meeting_id": "SA3#900",
+              "meeting_tags": [
+                "SA3#900"
+              ],
+              "message_id": "msg-s7-mbox-009@mail.example.invalid",
+              "references": [],
+              "source_hints": [],
+              "tdocs": [],
+              "working_rev": null
+            },
+            "ingested_at": "2026-10-16T12:00:00.000000Z",
+            "meeting_id": "SA3#900",
+            "mentions": [
+              {
+                "confidence": 0.5,
+                "scope": "body",
+                "tdoc_number": "S3-269110"
+              }
+            ],
+            "message_id": "msg-s7-mbox-009@mail.example.invalid",
+            "raw_blob_hash": "6a7d7c5f34b2dbe737ace01164eaae2f3e83fe8a3c97dabe7934cf5a46906269",
+            "subject": "[SA3#900] HTML-only synthetic update"
+          },
+          {
+            "body_blob_hash": "a3b3826295cfab1a9cbb3b7803ef89ff650f7c8cf8408392e237f1fad9b375fd",
+            "id": 8,
+            "inference": {
+              "agenda_items": [],
+              "hint_kind": null,
+              "meeting_id": "SA3#900",
+              "meeting_tags": [
+                "SA3#900"
+              ],
+              "message_id": "msg-s7-mbox-010@mail.example.invalid",
+              "references": [],
+              "source_hints": [],
+              "tdocs": [
+                "S3-269111"
+              ],
+              "working_rev": null
+            },
+            "ingested_at": "2026-10-16T12:00:00.000000Z",
+            "meeting_id": "SA3#900",
+            "mentions": [
+              {
+                "confidence": 0.9,
+                "scope": "subject",
+                "tdoc_number": "S3-269111"
+              },
+              {
+                "confidence": 0.5,
+                "scope": "body",
+                "tdoc_number": "S3-269112"
+              }
+            ],
+            "message_id": "msg-s7-mbox-010@mail.example.invalid",
+            "raw_blob_hash": "a1b7283409ef9dc2e09d54bacd9f794769deea4dbd2dec8ced9048b18d723396",
+            "subject": "[SA3#900][S3-269111] Simple text attachment example"
+          },
+          {
+            "body_blob_hash": "d55b8de6e59c887840763deec85b00c69446a54b9b6a6259136eef5ec42bd79d",
+            "id": 9,
+            "inference": {
+              "agenda_items": [],
+              "hint_kind": null,
+              "meeting_id": "SA3#900",
+              "meeting_tags": [
+                "SA3#900"
+              ],
+              "message_id": "mirko-06294d6f3bce58ac93374c5d0b1104a36acf18d0f8a394b6ffd757e701a3bddb@local",
+              "references": [],
+              "source_hints": [],
+              "tdocs": [
+                "S3-269113"
+              ],
+              "working_rev": null
+            },
+            "ingested_at": "2026-10-16T12:00:00.000000Z",
+            "meeting_id": "SA3#900",
+            "mentions": [
+              {
+                "confidence": 0.9,
+                "scope": "subject",
+                "tdoc_number": "S3-269113"
+              },
+              {
+                "confidence": 0.5,
+                "scope": "body",
+                "tdoc_number": "S3-269114"
+              }
+            ],
+            "message_id": "mirko-06294d6f3bce58ac93374c5d0b1104a36acf18d0f8a394b6ffd757e701a3bddb@local",
+            "raw_blob_hash": "06294d6f3bce58ac93374c5d0b1104a36acf18d0f8a394b6ffd757e701a3bddb",
+            "subject": "[SA3#900][S3-269113] Recovered malformed synthetic message"
+          },
+          {
+            "body_blob_hash": "5dffbdfdb08a3b52da75f4fcd19c416d6ab7d8c1fd3fe3300aa63a0a51ba50ab",
+            "id": 10,
+            "inference": {
+              "agenda_items": [],
+              "hint_kind": null,
+              "meeting_id": "SA3#900",
+              "meeting_tags": [
+                "SA3#900"
+              ],
+              "message_id": "tb-s7-inbox-001@mail.example.invalid",
+              "references": [],
+              "source_hints": [],
+              "tdocs": [
+                "S3-269130"
+              ],
+              "working_rev": null
+            },
+            "ingested_at": "2026-10-16T12:00:00.000000Z",
+            "meeting_id": "SA3#900",
+            "mentions": [
+              {
+                "confidence": 0.9,
+                "scope": "subject",
+                "tdoc_number": "S3-269130"
+              },
+              {
+                "confidence": 0.5,
+                "scope": "body",
+                "tdoc_number": "S3-269131"
+              }
+            ],
+            "message_id": "tb-s7-inbox-001@mail.example.invalid",
+            "raw_blob_hash": "a6ded7e690ce699880788095ca5704b25f3564b8b936caf5f9999af9cecb3b35",
+            "subject": "[SA3#900][S3-269130] Thunderbird Inbox synthetic message"
+          },
+          {
+            "body_blob_hash": "aa4b0103644193ffa28c0bddd0af21d3cc29d0f01b01fe4848524ddf82d5fe87",
+            "id": 11,
+            "inference": {
+              "agenda_items": [],
+              "hint_kind": null,
+              "meeting_id": "SA3#900",
+              "meeting_tags": [
+                "SA3#900"
+              ],
+              "message_id": "tb-s7-archive-001@mail.example.invalid",
+              "references": [],
+              "source_hints": [],
+              "tdocs": [
+                "S3-269133"
+              ],
+              "working_rev": null
+            },
+            "ingested_at": "2026-10-16T12:00:00.000000Z",
+            "meeting_id": "SA3#900",
+            "mentions": [
+              {
+                "confidence": 0.9,
+                "scope": "subject",
+                "tdoc_number": "S3-269133"
+              },
+              {
+                "confidence": 0.5,
+                "scope": "body",
+                "tdoc_number": "S3-269134"
+              }
+            ],
+            "message_id": "tb-s7-archive-001@mail.example.invalid",
+            "raw_blob_hash": "c4f75cd4f12043a4673e55e74641dbabc27292a0aaeae3e3d396cced9c9e14da",
+            "subject": "[SA3#900][S3-269133] Thunderbird nested Archive synthetic message"
+          }
+        ]
+      },
+      "name": "default_all_first_detected_backfill_and_idempotent_rescan",
+      "second_run": {
+        "occurrence_queries": [
+          {
+            "after": 21,
+            "first_only": true,
+            "limit": 100,
+            "source": null,
+            "tag": "SA3#900"
+          }
+        ],
+        "persisted_cursor_state": {
+          "cursors": {
+            "SA3#900": 21
+          },
+          "explicit_selection": false,
+          "fingerprint": "39f5f11a5c8291ee0cebf0993be837b8ee3792865edca47a8f491eb4538fff94",
+          "last_run_at": "2026-10-16T12:00:00.000000Z",
+          "mode": "first_detected",
+          "selected_sources": [
+            "shared-eml",
+            "shared-mbox",
+            "shared-thunderbird"
+          ],
+          "selection_sources": [],
+          "version": 1
+        },
+        "report": {
+          "accepted_tags": [
+            "SA3#900"
+          ],
+          "backfill": false,
+          "cursor_state": {
+            "cursors": {
+              "SA3#900": 21
+            },
+            "explicit_selection": false,
+            "fingerprint": "39f5f11a5c8291ee0cebf0993be837b8ee3792865edca47a8f491eb4538fff94",
+            "last_run_at": "2026-10-16T12:00:00.000000Z",
+            "mode": "first_detected",
+            "selected_sources": [
+              "shared-eml",
+              "shared-mbox",
+              "shared-thunderbird"
+            ],
+            "selection_sources": [],
+            "version": 1
+          },
+          "errors": [],
+          "examined": 0,
+          "explicit_selection": false,
+          "finished_at": "2026-10-16T12:00:00.000000Z",
+          "mentions": 0,
+          "messages_fetched": 0,
+          "messages_skipped": 0,
+          "mode": "first_detected",
+          "new_messages": 0,
+          "occurrences_deduplicated": 0,
+          "occurrences_processed": 0,
+          "occurrences_skipped_source": 0,
+          "pages_fetched": 1,
+          "provisional": [],
+          "pruned": {
+            "emails": 0,
+            "fts_rows": 0,
+            "mentions": 0,
+            "tdocs": 0,
+            "threads": 0
+          },
+          "reset_reason": null,
+          "selected_sources": [
+            "shared-eml",
+            "shared-mbox",
+            "shared-thunderbird"
+          ],
+          "skipped": 0,
+          "started_at": "2026-10-16T12:00:00.000000Z",
+          "tags_processed": 1,
+          "threads_created": 0,
+          "warnings": []
+        },
+        "session_emails": [
+          {
+            "body_blob_hash": "163a210a2300dd4e0dfa9bc980571035a842c525c20f49b01c13bee67fe09c00",
+            "id": 1,
+            "inference": {
+              "agenda_items": [],
+              "hint_kind": null,
+              "meeting_id": "SA3#900",
+              "meeting_tags": [
+                "SA3#900",
+                "SA3#901"
+              ],
+              "message_id": "eml-s7-nested-001@mail.example.invalid",
+              "references": [],
+              "source_hints": [],
+              "tdocs": [],
+              "working_rev": null
+            },
+            "ingested_at": "2026-10-16T12:00:00.000000Z",
+            "meeting_id": "SA3#900",
+            "mentions": [
+              {
+                "confidence": 0.5,
+                "scope": "body",
+                "tdoc_number": "S3-269122"
+              }
+            ],
+            "message_id": "eml-s7-nested-001@mail.example.invalid",
+            "raw_blob_hash": "a8e1541ad88f38833097a088cfa08c4eb01aea2c512fdb0d6b5e35ba7792090c",
+            "subject": "[SA3#900][SA3#901] Nested EML synthetic message"
+          },
+          {
+            "body_blob_hash": "869f57c0d362a121a66d729f2f02e7737aef1c186dfcd9154dbd838ab59f4e50",
+            "id": 2,
+            "inference": {
+              "agenda_items": [],
+              "hint_kind": null,
+              "meeting_id": "SA3#900",
+              "meeting_tags": [
+                "SA3#900"
+              ],
+              "message_id": "eml-s7-root-001@mail.example.invalid",
+              "references": [],
+              "source_hints": [],
+              "tdocs": [
+                "S3-269120"
+              ],
+              "working_rev": null
+            },
+            "ingested_at": "2026-10-16T12:00:00.000000Z",
+            "meeting_id": "SA3#900",
+            "mentions": [
+              {
+                "confidence": 0.9,
+                "scope": "subject",
+                "tdoc_number": "S3-269120"
+              },
+              {
+                "confidence": 0.5,
+                "scope": "body",
+                "tdoc_number": "S3-269121"
+              }
+            ],
+            "message_id": "eml-s7-root-001@mail.example.invalid",
+            "raw_blob_hash": "3000f025ac1d7dca632b9ec1c00f39a190dc176564e08304910ab4c7a70c7949",
+            "subject": "[SA3#900][S3-269120] Root EML synthetic message"
+          },
+          {
+            "body_blob_hash": "c8717c4a47051633da24fa6b7cf969271f0267841e707827be030e053e666c24",
+            "id": 3,
+            "inference": {
+              "agenda_items": [],
+              "hint_kind": null,
+              "meeting_id": "SA3#900",
+              "meeting_tags": [
+                "SA3#900",
+                "SA3#901"
+              ],
+              "message_id": "msg-s7-mbox-001@mail.example.invalid",
+              "references": [],
+              "source_hints": [],
+              "tdocs": [
+                "S3-269101"
+              ],
+              "working_rev": null
+            },
+            "ingested_at": "2026-10-16T12:00:00.000000Z",
+            "meeting_id": "SA3#900",
+            "mentions": [
+              {
+                "confidence": 0.9,
+                "scope": "subject",
+                "tdoc_number": "S3-269101"
+              },
+              {
+                "confidence": 0.5,
+                "scope": "body",
+                "tdoc_number": "S3-269102"
+              }
+            ],
+            "message_id": "msg-s7-mbox-001@mail.example.invalid",
+            "raw_blob_hash": "f8e9be361e1f50ce7f2a662550dc88d9292d63ff51e8db60b6d57797ce1cbb56",
+            "subject": "[SA3#900][SA3#901][S3-269101] Shared corpus multi-tag draft"
+          },
+          {
+            "body_blob_hash": "f3d58424f7f5e696663cfc57767acda93b1a7d3877c2067d24f89eb6a63dd92a",
+            "id": 4,
+            "inference": {
+              "agenda_items": [],
+              "hint_kind": null,
+              "meeting_id": "SA3#900",
+              "meeting_tags": [
+                "SA3#900",
+                "SA2#269"
+              ],
+              "message_id": "msg-s7-mbox-002@mail.example.invalid",
+              "references": [],
+              "source_hints": [],
+              "tdocs": [
+                "S3-269103"
+              ],
+              "working_rev": null
+            },
+            "ingested_at": "2026-10-16T12:00:00.000000Z",
+            "meeting_id": "SA3#900",
+            "mentions": [
+              {
+                "confidence": 0.9,
+                "scope": "subject",
+                "tdoc_number": "S3-269103"
+              },
+              {
+                "confidence": 0.5,
+                "scope": "body",
+                "tdoc_number": "S3-269104"
+              }
+            ],
+            "message_id": "msg-s7-mbox-002@mail.example.invalid",
+            "raw_blob_hash": "a1479324279599cb3cbacc5023dcc10d0f0149f9e1f6a329d05cddad36177fba",
+            "subject": "[SA3#900] [SA2#269] [S3-269103] Cross-group tag indexing example"
+          },
+          {
+            "body_blob_hash": "051b5b17bd812c9895fa3caeb6ba6256b537858f9bf65724195a2dbaa61df02b",
+            "id": 5,
+            "inference": {
+              "agenda_items": [
+                "5.2"
+              ],
+              "hint_kind": null,
+              "meeting_id": "SA3#900",
+              "meeting_tags": [
+                "SA3#900"
+              ],
+              "message_id": "msg-s7-mbox-006@mail.example.invalid",
+              "references": [],
+              "source_hints": [],
+              "tdocs": [
+                "S3-269106"
+              ],
+              "working_rev": 2
+            },
+            "ingested_at": "2026-10-16T12:00:00.000000Z",
+            "meeting_id": "SA3#900",
+            "mentions": [
+              {
+                "confidence": 0.9,
+                "scope": "subject",
+                "tdoc_number": "S3-269106"
+              }
+            ],
+            "message_id": "msg-s7-mbox-006@mail.example.invalid",
+            "raw_blob_hash": "9624bec6cc92d3bc575ff9a251f73acdf0e3ca0584b0b852067963c9c27917f8",
+            "subject": "[SA3#900] [5.2] [S3-269106] r2 Bracket TDoc and revision example"
+          },
+          {
+            "body_blob_hash": "30f10ef4ba6f4db62cdccaff91baed386897c512a72658789992faf115537c37",
+            "id": 6,
+            "inference": {
+              "agenda_items": [],
+              "hint_kind": null,
+              "meeting_id": "SA3#900",
+              "meeting_tags": [
+                "SA3#900"
+              ],
+              "message_id": "msg-s7-mbox-007@mail.example.invalid",
+              "references": [
+                "msg-s7-mbox-001@mail.example.invalid",
+                "msg-s7-mbox-002@mail.example.invalid"
+              ],
+              "source_hints": [],
+              "tdocs": [],
+              "working_rev": null
+            },
+            "ingested_at": "2026-10-16T12:00:00.000000Z",
+            "meeting_id": "SA3#900",
+            "mentions": [
+              {
+                "confidence": 0.5,
+                "scope": "body",
+                "tdoc_number": "S3-269107"
+              }
+            ],
+            "message_id": "msg-s7-mbox-007@mail.example.invalid",
+            "raw_blob_hash": "ba956d9d286101c36d30589854611bf697e778f73f71307e4fbec154af10fd26",
+            "subject": "[SA3#900] Reply with References and In-Reply-To"
+          },
+          {
+            "body_blob_hash": "e034fb6fa4deef309453d2c82de6255b6b7b924b92860418df54e31d56b7c082",
+            "id": 7,
+            "inference": {
+              "agenda_items": [],
+              "hint_kind": null,
+              "meeting_id": "SA3#900",
+              "meeting_tags": [
+                "SA3#900"
+              ],
+              "message_id": "msg-s7-mbox-009@mail.example.invalid",
+              "references": [],
+              "source_hints": [],
+              "tdocs": [],
+              "working_rev": null
+            },
+            "ingested_at": "2026-10-16T12:00:00.000000Z",
+            "meeting_id": "SA3#900",
+            "mentions": [
+              {
+                "confidence": 0.5,
+                "scope": "body",
+                "tdoc_number": "S3-269110"
+              }
+            ],
+            "message_id": "msg-s7-mbox-009@mail.example.invalid",
+            "raw_blob_hash": "6a7d7c5f34b2dbe737ace01164eaae2f3e83fe8a3c97dabe7934cf5a46906269",
+            "subject": "[SA3#900] HTML-only synthetic update"
+          },
+          {
+            "body_blob_hash": "a3b3826295cfab1a9cbb3b7803ef89ff650f7c8cf8408392e237f1fad9b375fd",
+            "id": 8,
+            "inference": {
+              "agenda_items": [],
+              "hint_kind": null,
+              "meeting_id": "SA3#900",
+              "meeting_tags": [
+                "SA3#900"
+              ],
+              "message_id": "msg-s7-mbox-010@mail.example.invalid",
+              "references": [],
+              "source_hints": [],
+              "tdocs": [
+                "S3-269111"
+              ],
+              "working_rev": null
+            },
+            "ingested_at": "2026-10-16T12:00:00.000000Z",
+            "meeting_id": "SA3#900",
+            "mentions": [
+              {
+                "confidence": 0.9,
+                "scope": "subject",
+                "tdoc_number": "S3-269111"
+              },
+              {
+                "confidence": 0.5,
+                "scope": "body",
+                "tdoc_number": "S3-269112"
+              }
+            ],
+            "message_id": "msg-s7-mbox-010@mail.example.invalid",
+            "raw_blob_hash": "a1b7283409ef9dc2e09d54bacd9f794769deea4dbd2dec8ced9048b18d723396",
+            "subject": "[SA3#900][S3-269111] Simple text attachment example"
+          },
+          {
+            "body_blob_hash": "d55b8de6e59c887840763deec85b00c69446a54b9b6a6259136eef5ec42bd79d",
+            "id": 9,
+            "inference": {
+              "agenda_items": [],
+              "hint_kind": null,
+              "meeting_id": "SA3#900",
+              "meeting_tags": [
+                "SA3#900"
+              ],
+              "message_id": "mirko-06294d6f3bce58ac93374c5d0b1104a36acf18d0f8a394b6ffd757e701a3bddb@local",
+              "references": [],
+              "source_hints": [],
+              "tdocs": [
+                "S3-269113"
+              ],
+              "working_rev": null
+            },
+            "ingested_at": "2026-10-16T12:00:00.000000Z",
+            "meeting_id": "SA3#900",
+            "mentions": [
+              {
+                "confidence": 0.9,
+                "scope": "subject",
+                "tdoc_number": "S3-269113"
+              },
+              {
+                "confidence": 0.5,
+                "scope": "body",
+                "tdoc_number": "S3-269114"
+              }
+            ],
+            "message_id": "mirko-06294d6f3bce58ac93374c5d0b1104a36acf18d0f8a394b6ffd757e701a3bddb@local",
+            "raw_blob_hash": "06294d6f3bce58ac93374c5d0b1104a36acf18d0f8a394b6ffd757e701a3bddb",
+            "subject": "[SA3#900][S3-269113] Recovered malformed synthetic message"
+          },
+          {
+            "body_blob_hash": "5dffbdfdb08a3b52da75f4fcd19c416d6ab7d8c1fd3fe3300aa63a0a51ba50ab",
+            "id": 10,
+            "inference": {
+              "agenda_items": [],
+              "hint_kind": null,
+              "meeting_id": "SA3#900",
+              "meeting_tags": [
+                "SA3#900"
+              ],
+              "message_id": "tb-s7-inbox-001@mail.example.invalid",
+              "references": [],
+              "source_hints": [],
+              "tdocs": [
+                "S3-269130"
+              ],
+              "working_rev": null
+            },
+            "ingested_at": "2026-10-16T12:00:00.000000Z",
+            "meeting_id": "SA3#900",
+            "mentions": [
+              {
+                "confidence": 0.9,
+                "scope": "subject",
+                "tdoc_number": "S3-269130"
+              },
+              {
+                "confidence": 0.5,
+                "scope": "body",
+                "tdoc_number": "S3-269131"
+              }
+            ],
+            "message_id": "tb-s7-inbox-001@mail.example.invalid",
+            "raw_blob_hash": "a6ded7e690ce699880788095ca5704b25f3564b8b936caf5f9999af9cecb3b35",
+            "subject": "[SA3#900][S3-269130] Thunderbird Inbox synthetic message"
+          },
+          {
+            "body_blob_hash": "aa4b0103644193ffa28c0bddd0af21d3cc29d0f01b01fe4848524ddf82d5fe87",
+            "id": 11,
+            "inference": {
+              "agenda_items": [],
+              "hint_kind": null,
+              "meeting_id": "SA3#900",
+              "meeting_tags": [
+                "SA3#900"
+              ],
+              "message_id": "tb-s7-archive-001@mail.example.invalid",
+              "references": [],
+              "source_hints": [],
+              "tdocs": [
+                "S3-269133"
+              ],
+              "working_rev": null
+            },
+            "ingested_at": "2026-10-16T12:00:00.000000Z",
+            "meeting_id": "SA3#900",
+            "mentions": [
+              {
+                "confidence": 0.9,
+                "scope": "subject",
+                "tdoc_number": "S3-269133"
+              },
+              {
+                "confidence": 0.5,
+                "scope": "body",
+                "tdoc_number": "S3-269134"
+              }
+            ],
+            "message_id": "tb-s7-archive-001@mail.example.invalid",
+            "raw_blob_hash": "c4f75cd4f12043a4673e55e74641dbabc27292a0aaeae3e3d396cced9c9e14da",
+            "subject": "[SA3#900][S3-269133] Thunderbird nested Archive synthetic message"
+          }
+        ]
+      }
+    },
+    {
+      "initial": {
+        "occurrence_queries": [
+          {
+            "after": 0,
+            "first_only": true,
+            "limit": 100,
+            "source": null,
+            "tag": "SA3#901"
+          }
+        ],
+        "persisted_cursor_state": {
+          "cursors": {
+            "SA3#901": 19
+          },
+          "explicit_selection": true,
+          "fingerprint": "203b86c7125c7c2b8eeebdcf853e70fa689d4033123c16d54e78a260153a72da",
+          "last_run_at": "2026-10-16T12:00:00.000000Z",
+          "mode": "first_detected",
+          "selected_sources": [
+            "shared-mbox",
+            "shared-eml"
+          ],
+          "selection_sources": [
+            "shared-mbox",
+            "shared-eml"
+          ],
+          "version": 1
+        },
+        "report": {
+          "accepted_tags": [
+            "SA3#901"
+          ],
+          "backfill": true,
+          "cursor_state": {
+            "cursors": {
+              "SA3#901": 19
+            },
+            "explicit_selection": true,
+            "fingerprint": "203b86c7125c7c2b8eeebdcf853e70fa689d4033123c16d54e78a260153a72da",
+            "last_run_at": "2026-10-16T12:00:00.000000Z",
+            "mode": "first_detected",
+            "selected_sources": [
+              "shared-mbox",
+              "shared-eml"
+            ],
+            "selection_sources": [
+              "shared-mbox",
+              "shared-eml"
+            ],
+            "version": 1
+          },
+          "errors": [],
+          "examined": 4,
+          "explicit_selection": true,
+          "finished_at": "2026-10-16T12:00:00.000000Z",
+          "mentions": 4,
+          "messages_fetched": 2,
+          "messages_skipped": 0,
+          "mode": "first_detected",
+          "new_messages": 2,
+          "occurrences_deduplicated": 1,
+          "occurrences_processed": 2,
+          "occurrences_skipped_source": 1,
+          "pages_fetched": 1,
+          "provisional": [
+            "S3-269115",
+            "S3-269116",
+            "S3-269108",
+            "S3-269109"
+          ],
+          "pruned": {
+            "emails": 0,
+            "fts_rows": 0,
+            "mentions": 0,
+            "tdocs": 0,
+            "threads": 0
+          },
+          "reset_reason": "initial backfill (no stored cursor state)",
+          "selected_sources": [
+            "shared-mbox",
+            "shared-eml"
+          ],
+          "skipped": 2,
+          "started_at": "2026-10-16T12:00:00.000000Z",
+          "tags_processed": 1,
+          "threads_created": 2,
+          "warnings": []
+        },
+        "session_emails": [
+          {
+            "body_blob_hash": "77c342b2ecfe9dca947b8b056e0b71c7b35187154cb50f95aeff77dce8df1f26",
+            "id": 1,
+            "inference": {
+              "agenda_items": [],
+              "hint_kind": null,
+              "meeting_id": "SA3#901",
+              "meeting_tags": [
+                "SA3#901"
+              ],
+              "message_id": "msg-s7-mbox-013@mail.example.invalid",
+              "references": [],
+              "source_hints": [],
+              "tdocs": [
+                "S3-269115"
+              ],
+              "working_rev": null
+            },
+            "ingested_at": "2026-10-16T12:00:00.000000Z",
+            "meeting_id": "SA3#901",
+            "mentions": [
+              {
+                "confidence": 0.9,
+                "scope": "subject",
+                "tdoc_number": "S3-269115"
+              },
+              {
+                "confidence": 0.5,
+                "scope": "body",
+                "tdoc_number": "S3-269116"
+              }
+            ],
+            "message_id": "msg-s7-mbox-013@mail.example.invalid",
+            "raw_blob_hash": "8e4b076b6d402b4650e6dc40ec665bf1815ad4f2edac334fc122455918c27bab",
+            "subject": "[SA3#901][S3-269115] Raw-identical duplicate across mbox and EML"
+          },
+          {
+            "body_blob_hash": "f18e229a2ce037d0dff3fc51e49da305a7e2127e01a857e1cbe0cae9bb13cadd",
+            "id": 2,
+            "inference": {
+              "agenda_items": [],
+              "hint_kind": null,
+              "meeting_id": "SA3#901",
+              "meeting_tags": [
+                "SA3#901"
+              ],
+              "message_id": "msg-s7-mbox-008@mail.example.invalid",
+              "references": [],
+              "source_hints": [],
+              "tdocs": [
+                "S3-269108"
+              ],
+              "working_rev": null
+            },
+            "ingested_at": "2026-10-16T12:00:00.000000Z",
+            "meeting_id": "SA3#901",
+            "mentions": [
+              {
+                "confidence": 0.9,
+                "scope": "subject",
+                "tdoc_number": "S3-269108"
+              },
+              {
+                "confidence": 0.5,
+                "scope": "body",
+                "tdoc_number": "S3-269109"
+              }
+            ],
+            "message_id": "msg-s7-mbox-008@mail.example.invalid",
+            "raw_blob_hash": "8703de84270955cce0f4a314ffab2fb66270e707938c4e27c1ad7831f90368b4",
+            "subject": "[SA3#901][S3-269108] Café security update"
+          }
+        ]
+      },
+      "name": "explicit_selection_first_detected"
+    },
+    {
+      "after_selection_change": {
+        "occurrence_queries": [
+          {
+            "after": 0,
+            "first_only": true,
+            "limit": 100,
+            "source": null,
+            "tag": "SA3#901"
+          }
+        ],
+        "persisted_cursor_state": {
+          "cursors": {
+            "SA3#901": 19
+          },
+          "explicit_selection": true,
+          "fingerprint": "203b86c7125c7c2b8eeebdcf853e70fa689d4033123c16d54e78a260153a72da",
+          "last_run_at": "2026-10-16T12:00:00.000000Z",
+          "mode": "first_detected",
+          "selected_sources": [
+            "shared-eml",
+            "shared-mbox"
+          ],
+          "selection_sources": [
+            "shared-eml",
+            "shared-mbox"
+          ],
+          "version": 1
+        },
+        "report": {
+          "accepted_tags": [
+            "SA3#901"
+          ],
+          "backfill": true,
+          "cursor_state": {
+            "cursors": {
+              "SA3#901": 19
+            },
+            "explicit_selection": true,
+            "fingerprint": "203b86c7125c7c2b8eeebdcf853e70fa689d4033123c16d54e78a260153a72da",
+            "last_run_at": "2026-10-16T12:00:00.000000Z",
+            "mode": "first_detected",
+            "selected_sources": [
+              "shared-eml",
+              "shared-mbox"
+            ],
+            "selection_sources": [
+              "shared-eml",
+              "shared-mbox"
+            ],
+            "version": 1
+          },
+          "errors": [],
+          "examined": 4,
+          "explicit_selection": true,
+          "finished_at": "2026-10-16T12:00:00.000000Z",
+          "mentions": 2,
+          "messages_fetched": 2,
+          "messages_skipped": 1,
+          "mode": "first_detected",
+          "new_messages": 1,
+          "occurrences_deduplicated": 1,
+          "occurrences_processed": 2,
+          "occurrences_skipped_source": 1,
+          "pages_fetched": 1,
+          "provisional": [
+            "S3-269108",
+            "S3-269109"
+          ],
+          "pruned": {
+            "emails": 0,
+            "fts_rows": 0,
+            "mentions": 0,
+            "tdocs": 0,
+            "threads": 0
+          },
+          "reset_reason": "tag match mode or source selection changed; resetting cursors for backfill",
+          "selected_sources": [
+            "shared-eml",
+            "shared-mbox"
+          ],
+          "skipped": 3,
+          "started_at": "2026-10-16T12:00:00.000000Z",
+          "tags_processed": 1,
+          "threads_created": 1,
+          "warnings": [
+            "tag match mode or source selection changed; resetting cursors for backfill"
+          ]
+        },
+        "session_emails": [
+          {
+            "body_blob_hash": "77c342b2ecfe9dca947b8b056e0b71c7b35187154cb50f95aeff77dce8df1f26",
+            "id": 1,
+            "inference": {
+              "agenda_items": [],
+              "hint_kind": null,
+              "meeting_id": "SA3#901",
+              "meeting_tags": [
+                "SA3#901"
+              ],
+              "message_id": "msg-s7-mbox-013@mail.example.invalid",
+              "references": [],
+              "source_hints": [],
+              "tdocs": [
+                "S3-269115"
+              ],
+              "working_rev": null
+            },
+            "ingested_at": "2026-10-16T12:00:00.000000Z",
+            "meeting_id": "SA3#901",
+            "mentions": [
+              {
+                "confidence": 0.9,
+                "scope": "subject",
+                "tdoc_number": "S3-269115"
+              },
+              {
+                "confidence": 0.5,
+                "scope": "body",
+                "tdoc_number": "S3-269116"
+              }
+            ],
+            "message_id": "msg-s7-mbox-013@mail.example.invalid",
+            "raw_blob_hash": "8e4b076b6d402b4650e6dc40ec665bf1815ad4f2edac334fc122455918c27bab",
+            "subject": "[SA3#901][S3-269115] Raw-identical duplicate across mbox and EML"
+          },
+          {
+            "body_blob_hash": "f18e229a2ce037d0dff3fc51e49da305a7e2127e01a857e1cbe0cae9bb13cadd",
+            "id": 2,
+            "inference": {
+              "agenda_items": [],
+              "hint_kind": null,
+              "meeting_id": "SA3#901",
+              "meeting_tags": [
+                "SA3#901"
+              ],
+              "message_id": "msg-s7-mbox-008@mail.example.invalid",
+              "references": [],
+              "source_hints": [],
+              "tdocs": [
+                "S3-269108"
+              ],
+              "working_rev": null
+            },
+            "ingested_at": "2026-10-16T12:00:00.000000Z",
+            "meeting_id": "SA3#901",
+            "mentions": [
+              {
+                "confidence": 0.9,
+                "scope": "subject",
+                "tdoc_number": "S3-269108"
+              },
+              {
+                "confidence": 0.5,
+                "scope": "body",
+                "tdoc_number": "S3-269109"
+              }
+            ],
+            "message_id": "msg-s7-mbox-008@mail.example.invalid",
+            "raw_blob_hash": "8703de84270955cce0f4a314ffab2fb66270e707938c4e27c1ad7831f90368b4",
+            "subject": "[SA3#901][S3-269108] Café security update"
+          }
+        ]
+      },
+      "initial": {
+        "occurrence_queries": [
+          {
+            "after": 0,
+            "first_only": true,
+            "limit": 100,
+            "source": null,
+            "tag": "SA3#901"
+          }
+        ],
+        "persisted_cursor_state": {
+          "cursors": {
+            "SA3#901": 19
+          },
+          "explicit_selection": true,
+          "fingerprint": "a21a23ba3ab30bf62a0061ee6234ae0b6b85e66c8e99faae3134b35798fd26e7",
+          "last_run_at": "2026-10-16T12:00:00.000000Z",
+          "mode": "first_detected",
+          "selected_sources": [
+            "shared-eml"
+          ],
+          "selection_sources": [
+            "shared-eml"
+          ],
+          "version": 1
+        },
+        "report": {
+          "accepted_tags": [
+            "SA3#901"
+          ],
+          "backfill": true,
+          "cursor_state": {
+            "cursors": {
+              "SA3#901": 19
+            },
+            "explicit_selection": true,
+            "fingerprint": "a21a23ba3ab30bf62a0061ee6234ae0b6b85e66c8e99faae3134b35798fd26e7",
+            "last_run_at": "2026-10-16T12:00:00.000000Z",
+            "mode": "first_detected",
+            "selected_sources": [
+              "shared-eml"
+            ],
+            "selection_sources": [
+              "shared-eml"
+            ],
+            "version": 1
+          },
+          "errors": [],
+          "examined": 4,
+          "explicit_selection": true,
+          "finished_at": "2026-10-16T12:00:00.000000Z",
+          "mentions": 2,
+          "messages_fetched": 1,
+          "messages_skipped": 0,
+          "mode": "first_detected",
+          "new_messages": 1,
+          "occurrences_deduplicated": 0,
+          "occurrences_processed": 1,
+          "occurrences_skipped_source": 3,
+          "pages_fetched": 1,
+          "provisional": [
+            "S3-269115",
+            "S3-269116"
+          ],
+          "pruned": {
+            "emails": 0,
+            "fts_rows": 0,
+            "mentions": 0,
+            "tdocs": 0,
+            "threads": 0
+          },
+          "reset_reason": "initial backfill (no stored cursor state)",
+          "selected_sources": [
+            "shared-eml"
+          ],
+          "skipped": 3,
+          "started_at": "2026-10-16T12:00:00.000000Z",
+          "tags_processed": 1,
+          "threads_created": 1,
+          "warnings": []
+        },
+        "session_emails": [
+          {
+            "body_blob_hash": "77c342b2ecfe9dca947b8b056e0b71c7b35187154cb50f95aeff77dce8df1f26",
+            "id": 1,
+            "inference": {
+              "agenda_items": [],
+              "hint_kind": null,
+              "meeting_id": "SA3#901",
+              "meeting_tags": [
+                "SA3#901"
+              ],
+              "message_id": "msg-s7-mbox-013@mail.example.invalid",
+              "references": [],
+              "source_hints": [],
+              "tdocs": [
+                "S3-269115"
+              ],
+              "working_rev": null
+            },
+            "ingested_at": "2026-10-16T12:00:00.000000Z",
+            "meeting_id": "SA3#901",
+            "mentions": [
+              {
+                "confidence": 0.9,
+                "scope": "subject",
+                "tdoc_number": "S3-269115"
+              },
+              {
+                "confidence": 0.5,
+                "scope": "body",
+                "tdoc_number": "S3-269116"
+              }
+            ],
+            "message_id": "msg-s7-mbox-013@mail.example.invalid",
+            "raw_blob_hash": "8e4b076b6d402b4650e6dc40ec665bf1815ad4f2edac334fc122455918c27bab",
+            "subject": "[SA3#901][S3-269115] Raw-identical duplicate across mbox and EML"
+          }
+        ]
+      },
+      "mail_sources_after_update": [
+        "shared-eml",
+        "shared-mbox"
+      ],
+      "name": "selection_change_reset_and_backfill"
+    },
+    {
+      "initial": {
+        "occurrence_queries": [
+          {
+            "after": 0,
+            "first_only": false,
+            "limit": 100,
+            "source": null,
+            "tag": "SA3#900"
+          }
+        ],
+        "persisted_cursor_state": {
+          "cursors": {
+            "SA3#900": 21
+          },
+          "explicit_selection": false,
+          "fingerprint": "e7c6018c0d9e79eff7ab787f00275c0381d1d9ac0b5d2d6d43a0837c08186152",
+          "last_run_at": "2026-10-16T12:00:00.000000Z",
+          "mode": "any_detected",
+          "selected_sources": [
+            "shared-eml",
+            "shared-mbox",
+            "shared-thunderbird"
+          ],
+          "selection_sources": [],
+          "version": 1
+        },
+        "report": {
+          "accepted_tags": [
+            "SA3#900"
+          ],
+          "backfill": true,
+          "cursor_state": {
+            "cursors": {
+              "SA3#900": 21
+            },
+            "explicit_selection": false,
+            "fingerprint": "e7c6018c0d9e79eff7ab787f00275c0381d1d9ac0b5d2d6d43a0837c08186152",
+            "last_run_at": "2026-10-16T12:00:00.000000Z",
+            "mode": "any_detected",
+            "selected_sources": [
+              "shared-eml",
+              "shared-mbox",
+              "shared-thunderbird"
+            ],
+            "selection_sources": [],
+            "version": 1
+          },
+          "errors": [],
+          "examined": 13,
+          "explicit_selection": false,
+          "finished_at": "2026-10-16T12:00:00.000000Z",
+          "mentions": 18,
+          "messages_fetched": 13,
+          "messages_skipped": 1,
+          "mode": "any_detected",
+          "new_messages": 12,
+          "occurrences_deduplicated": 0,
+          "occurrences_processed": 13,
+          "occurrences_skipped_source": 0,
+          "pages_fetched": 1,
+          "provisional": [
+            "S3-269122",
+            "S3-269120",
+            "S3-269121",
+            "S3-269101",
+            "S3-269102",
+            "S3-269103",
+            "S3-269104",
+            "S3-269106",
+            "S3-269107",
+            "S3-269110",
+            "S3-269111",
+            "S3-269112",
+            "S3-269113",
+            "S3-269114",
+            "S3-269130",
+            "S3-269131",
+            "S3-269133",
+            "S3-269134"
+          ],
+          "pruned": {
+            "emails": 0,
+            "fts_rows": 0,
+            "mentions": 0,
+            "tdocs": 0,
+            "threads": 0
+          },
+          "reset_reason": "initial backfill (no stored cursor state)",
+          "selected_sources": [
+            "shared-eml",
+            "shared-mbox",
+            "shared-thunderbird"
+          ],
+          "skipped": 1,
+          "started_at": "2026-10-16T12:00:00.000000Z",
+          "tags_processed": 1,
+          "threads_created": 11,
+          "warnings": []
+        },
+        "session_emails": [
+          {
+            "body_blob_hash": "163a210a2300dd4e0dfa9bc980571035a842c525c20f49b01c13bee67fe09c00",
+            "id": 1,
+            "inference": {
+              "agenda_items": [],
+              "hint_kind": null,
+              "meeting_id": "SA3#900",
+              "meeting_tags": [
+                "SA3#900",
+                "SA3#901"
+              ],
+              "message_id": "eml-s7-nested-001@mail.example.invalid",
+              "references": [],
+              "source_hints": [],
+              "tdocs": [],
+              "working_rev": null
+            },
+            "ingested_at": "2026-10-16T12:00:00.000000Z",
+            "meeting_id": "SA3#900",
+            "mentions": [
+              {
+                "confidence": 0.5,
+                "scope": "body",
+                "tdoc_number": "S3-269122"
+              }
+            ],
+            "message_id": "eml-s7-nested-001@mail.example.invalid",
+            "raw_blob_hash": "a8e1541ad88f38833097a088cfa08c4eb01aea2c512fdb0d6b5e35ba7792090c",
+            "subject": "[SA3#900][SA3#901] Nested EML synthetic message"
+          },
+          {
+            "body_blob_hash": "869f57c0d362a121a66d729f2f02e7737aef1c186dfcd9154dbd838ab59f4e50",
+            "id": 2,
+            "inference": {
+              "agenda_items": [],
+              "hint_kind": null,
+              "meeting_id": "SA3#900",
+              "meeting_tags": [
+                "SA3#900"
+              ],
+              "message_id": "eml-s7-root-001@mail.example.invalid",
+              "references": [],
+              "source_hints": [],
+              "tdocs": [
+                "S3-269120"
+              ],
+              "working_rev": null
+            },
+            "ingested_at": "2026-10-16T12:00:00.000000Z",
+            "meeting_id": "SA3#900",
+            "mentions": [
+              {
+                "confidence": 0.9,
+                "scope": "subject",
+                "tdoc_number": "S3-269120"
+              },
+              {
+                "confidence": 0.5,
+                "scope": "body",
+                "tdoc_number": "S3-269121"
+              }
+            ],
+            "message_id": "eml-s7-root-001@mail.example.invalid",
+            "raw_blob_hash": "3000f025ac1d7dca632b9ec1c00f39a190dc176564e08304910ab4c7a70c7949",
+            "subject": "[SA3#900][S3-269120] Root EML synthetic message"
+          },
+          {
+            "body_blob_hash": "c8717c4a47051633da24fa6b7cf969271f0267841e707827be030e053e666c24",
+            "id": 3,
+            "inference": {
+              "agenda_items": [],
+              "hint_kind": null,
+              "meeting_id": "SA3#900",
+              "meeting_tags": [
+                "SA3#900",
+                "SA3#901"
+              ],
+              "message_id": "msg-s7-mbox-001@mail.example.invalid",
+              "references": [],
+              "source_hints": [],
+              "tdocs": [
+                "S3-269101"
+              ],
+              "working_rev": null
+            },
+            "ingested_at": "2026-10-16T12:00:00.000000Z",
+            "meeting_id": "SA3#900",
+            "mentions": [
+              {
+                "confidence": 0.9,
+                "scope": "subject",
+                "tdoc_number": "S3-269101"
+              },
+              {
+                "confidence": 0.5,
+                "scope": "body",
+                "tdoc_number": "S3-269102"
+              }
+            ],
+            "message_id": "msg-s7-mbox-001@mail.example.invalid",
+            "raw_blob_hash": "f8e9be361e1f50ce7f2a662550dc88d9292d63ff51e8db60b6d57797ce1cbb56",
+            "subject": "[SA3#900][SA3#901][S3-269101] Shared corpus multi-tag draft"
+          },
+          {
+            "body_blob_hash": "f3d58424f7f5e696663cfc57767acda93b1a7d3877c2067d24f89eb6a63dd92a",
+            "id": 4,
+            "inference": {
+              "agenda_items": [],
+              "hint_kind": null,
+              "meeting_id": "SA3#900",
+              "meeting_tags": [
+                "SA3#900",
+                "SA2#269"
+              ],
+              "message_id": "msg-s7-mbox-002@mail.example.invalid",
+              "references": [],
+              "source_hints": [],
+              "tdocs": [
+                "S3-269103"
+              ],
+              "working_rev": null
+            },
+            "ingested_at": "2026-10-16T12:00:00.000000Z",
+            "meeting_id": "SA3#900",
+            "mentions": [
+              {
+                "confidence": 0.9,
+                "scope": "subject",
+                "tdoc_number": "S3-269103"
+              },
+              {
+                "confidence": 0.5,
+                "scope": "body",
+                "tdoc_number": "S3-269104"
+              }
+            ],
+            "message_id": "msg-s7-mbox-002@mail.example.invalid",
+            "raw_blob_hash": "a1479324279599cb3cbacc5023dcc10d0f0149f9e1f6a329d05cddad36177fba",
+            "subject": "[SA3#900] [SA2#269] [S3-269103] Cross-group tag indexing example"
+          },
+          {
+            "body_blob_hash": "e300715434ecd2415701cbfba36e08c9b7204b926208d0923fdaafc39b23f18c",
+            "id": 5,
+            "inference": {
+              "agenda_items": [],
+              "hint_kind": null,
+              "meeting_id": "SA3#902",
+              "meeting_tags": [
+                "SA3#902",
+                "SA3#900"
+              ],
+              "message_id": "msg-s7-mbox-003@mail.example.invalid",
+              "references": [],
+              "source_hints": [],
+              "tdocs": [],
+              "working_rev": null
+            },
+            "ingested_at": "2026-10-16T12:00:00.000000Z",
+            "meeting_id": "SA3#902",
+            "mentions": [],
+            "message_id": "msg-s7-mbox-003@mail.example.invalid",
+            "raw_blob_hash": "bcc6ef15877a886a97accba13998d696510546d10d650457e0e18ecfde2affa9",
+            "subject": "[SA3#902][SA3#900] First foreign later accepted synthetic message"
+          },
+          {
+            "body_blob_hash": "051b5b17bd812c9895fa3caeb6ba6256b537858f9bf65724195a2dbaa61df02b",
+            "id": 6,
+            "inference": {
+              "agenda_items": [
+                "5.2"
+              ],
+              "hint_kind": null,
+              "meeting_id": "SA3#900",
+              "meeting_tags": [
+                "SA3#900"
+              ],
+              "message_id": "msg-s7-mbox-006@mail.example.invalid",
+              "references": [],
+              "source_hints": [],
+              "tdocs": [
+                "S3-269106"
+              ],
+              "working_rev": 2
+            },
+            "ingested_at": "2026-10-16T12:00:00.000000Z",
+            "meeting_id": "SA3#900",
+            "mentions": [
+              {
+                "confidence": 0.9,
+                "scope": "subject",
+                "tdoc_number": "S3-269106"
+              }
+            ],
+            "message_id": "msg-s7-mbox-006@mail.example.invalid",
+            "raw_blob_hash": "9624bec6cc92d3bc575ff9a251f73acdf0e3ca0584b0b852067963c9c27917f8",
+            "subject": "[SA3#900] [5.2] [S3-269106] r2 Bracket TDoc and revision example"
+          },
+          {
+            "body_blob_hash": "30f10ef4ba6f4db62cdccaff91baed386897c512a72658789992faf115537c37",
+            "id": 7,
+            "inference": {
+              "agenda_items": [],
+              "hint_kind": null,
+              "meeting_id": "SA3#900",
+              "meeting_tags": [
+                "SA3#900"
+              ],
+              "message_id": "msg-s7-mbox-007@mail.example.invalid",
+              "references": [
+                "msg-s7-mbox-001@mail.example.invalid",
+                "msg-s7-mbox-002@mail.example.invalid"
+              ],
+              "source_hints": [],
+              "tdocs": [],
+              "working_rev": null
+            },
+            "ingested_at": "2026-10-16T12:00:00.000000Z",
+            "meeting_id": "SA3#900",
+            "mentions": [
+              {
+                "confidence": 0.5,
+                "scope": "body",
+                "tdoc_number": "S3-269107"
+              }
+            ],
+            "message_id": "msg-s7-mbox-007@mail.example.invalid",
+            "raw_blob_hash": "ba956d9d286101c36d30589854611bf697e778f73f71307e4fbec154af10fd26",
+            "subject": "[SA3#900] Reply with References and In-Reply-To"
+          },
+          {
+            "body_blob_hash": "e034fb6fa4deef309453d2c82de6255b6b7b924b92860418df54e31d56b7c082",
+            "id": 8,
+            "inference": {
+              "agenda_items": [],
+              "hint_kind": null,
+              "meeting_id": "SA3#900",
+              "meeting_tags": [
+                "SA3#900"
+              ],
+              "message_id": "msg-s7-mbox-009@mail.example.invalid",
+              "references": [],
+              "source_hints": [],
+              "tdocs": [],
+              "working_rev": null
+            },
+            "ingested_at": "2026-10-16T12:00:00.000000Z",
+            "meeting_id": "SA3#900",
+            "mentions": [
+              {
+                "confidence": 0.5,
+                "scope": "body",
+                "tdoc_number": "S3-269110"
+              }
+            ],
+            "message_id": "msg-s7-mbox-009@mail.example.invalid",
+            "raw_blob_hash": "6a7d7c5f34b2dbe737ace01164eaae2f3e83fe8a3c97dabe7934cf5a46906269",
+            "subject": "[SA3#900] HTML-only synthetic update"
+          },
+          {
+            "body_blob_hash": "a3b3826295cfab1a9cbb3b7803ef89ff650f7c8cf8408392e237f1fad9b375fd",
+            "id": 9,
+            "inference": {
+              "agenda_items": [],
+              "hint_kind": null,
+              "meeting_id": "SA3#900",
+              "meeting_tags": [
+                "SA3#900"
+              ],
+              "message_id": "msg-s7-mbox-010@mail.example.invalid",
+              "references": [],
+              "source_hints": [],
+              "tdocs": [
+                "S3-269111"
+              ],
+              "working_rev": null
+            },
+            "ingested_at": "2026-10-16T12:00:00.000000Z",
+            "meeting_id": "SA3#900",
+            "mentions": [
+              {
+                "confidence": 0.9,
+                "scope": "subject",
+                "tdoc_number": "S3-269111"
+              },
+              {
+                "confidence": 0.5,
+                "scope": "body",
+                "tdoc_number": "S3-269112"
+              }
+            ],
+            "message_id": "msg-s7-mbox-010@mail.example.invalid",
+            "raw_blob_hash": "a1b7283409ef9dc2e09d54bacd9f794769deea4dbd2dec8ced9048b18d723396",
+            "subject": "[SA3#900][S3-269111] Simple text attachment example"
+          },
+          {
+            "body_blob_hash": "d55b8de6e59c887840763deec85b00c69446a54b9b6a6259136eef5ec42bd79d",
+            "id": 10,
+            "inference": {
+              "agenda_items": [],
+              "hint_kind": null,
+              "meeting_id": "SA3#900",
+              "meeting_tags": [
+                "SA3#900"
+              ],
+              "message_id": "mirko-06294d6f3bce58ac93374c5d0b1104a36acf18d0f8a394b6ffd757e701a3bddb@local",
+              "references": [],
+              "source_hints": [],
+              "tdocs": [
+                "S3-269113"
+              ],
+              "working_rev": null
+            },
+            "ingested_at": "2026-10-16T12:00:00.000000Z",
+            "meeting_id": "SA3#900",
+            "mentions": [
+              {
+                "confidence": 0.9,
+                "scope": "subject",
+                "tdoc_number": "S3-269113"
+              },
+              {
+                "confidence": 0.5,
+                "scope": "body",
+                "tdoc_number": "S3-269114"
+              }
+            ],
+            "message_id": "mirko-06294d6f3bce58ac93374c5d0b1104a36acf18d0f8a394b6ffd757e701a3bddb@local",
+            "raw_blob_hash": "06294d6f3bce58ac93374c5d0b1104a36acf18d0f8a394b6ffd757e701a3bddb",
+            "subject": "[SA3#900][S3-269113] Recovered malformed synthetic message"
+          },
+          {
+            "body_blob_hash": "5dffbdfdb08a3b52da75f4fcd19c416d6ab7d8c1fd3fe3300aa63a0a51ba50ab",
+            "id": 11,
+            "inference": {
+              "agenda_items": [],
+              "hint_kind": null,
+              "meeting_id": "SA3#900",
+              "meeting_tags": [
+                "SA3#900"
+              ],
+              "message_id": "tb-s7-inbox-001@mail.example.invalid",
+              "references": [],
+              "source_hints": [],
+              "tdocs": [
+                "S3-269130"
+              ],
+              "working_rev": null
+            },
+            "ingested_at": "2026-10-16T12:00:00.000000Z",
+            "meeting_id": "SA3#900",
+            "mentions": [
+              {
+                "confidence": 0.9,
+                "scope": "subject",
+                "tdoc_number": "S3-269130"
+              },
+              {
+                "confidence": 0.5,
+                "scope": "body",
+                "tdoc_number": "S3-269131"
+              }
+            ],
+            "message_id": "tb-s7-inbox-001@mail.example.invalid",
+            "raw_blob_hash": "a6ded7e690ce699880788095ca5704b25f3564b8b936caf5f9999af9cecb3b35",
+            "subject": "[SA3#900][S3-269130] Thunderbird Inbox synthetic message"
+          },
+          {
+            "body_blob_hash": "aa4b0103644193ffa28c0bddd0af21d3cc29d0f01b01fe4848524ddf82d5fe87",
+            "id": 12,
+            "inference": {
+              "agenda_items": [],
+              "hint_kind": null,
+              "meeting_id": "SA3#900",
+              "meeting_tags": [
+                "SA3#900"
+              ],
+              "message_id": "tb-s7-archive-001@mail.example.invalid",
+              "references": [],
+              "source_hints": [],
+              "tdocs": [
+                "S3-269133"
+              ],
+              "working_rev": null
+            },
+            "ingested_at": "2026-10-16T12:00:00.000000Z",
+            "meeting_id": "SA3#900",
+            "mentions": [
+              {
+                "confidence": 0.9,
+                "scope": "subject",
+                "tdoc_number": "S3-269133"
+              },
+              {
+                "confidence": 0.5,
+                "scope": "body",
+                "tdoc_number": "S3-269134"
+              }
+            ],
+            "message_id": "tb-s7-archive-001@mail.example.invalid",
+            "raw_blob_hash": "c4f75cd4f12043a4673e55e74641dbabc27292a0aaeae3e3d396cced9c9e14da",
+            "subject": "[SA3#900][S3-269133] Thunderbird nested Archive synthetic message"
+          }
+        ]
+      },
+      "name": "any_detected_backfill"
+    },
+    {
+      "after_mode_switch": {
+        "occurrence_queries": [
+          {
+            "after": 0,
+            "first_only": false,
+            "limit": 100,
+            "source": null,
+            "tag": "SA3#900"
+          }
+        ],
+        "persisted_cursor_state": {
+          "cursors": {
+            "SA3#900": 21
+          },
+          "explicit_selection": false,
+          "fingerprint": "e7c6018c0d9e79eff7ab787f00275c0381d1d9ac0b5d2d6d43a0837c08186152",
+          "last_run_at": "2026-10-16T12:00:00.000000Z",
+          "mode": "any_detected",
+          "selected_sources": [
+            "shared-eml",
+            "shared-mbox",
+            "shared-thunderbird"
+          ],
+          "selection_sources": [],
+          "version": 1
+        },
+        "report": {
+          "accepted_tags": [
+            "SA3#900"
+          ],
+          "backfill": true,
+          "cursor_state": {
+            "cursors": {
+              "SA3#900": 21
+            },
+            "explicit_selection": false,
+            "fingerprint": "e7c6018c0d9e79eff7ab787f00275c0381d1d9ac0b5d2d6d43a0837c08186152",
+            "last_run_at": "2026-10-16T12:00:00.000000Z",
+            "mode": "any_detected",
+            "selected_sources": [
+              "shared-eml",
+              "shared-mbox",
+              "shared-thunderbird"
+            ],
+            "selection_sources": [],
+            "version": 1
+          },
+          "errors": [],
+          "examined": 13,
+          "explicit_selection": false,
+          "finished_at": "2026-10-16T12:00:00.000000Z",
+          "mentions": 0,
+          "messages_fetched": 13,
+          "messages_skipped": 12,
+          "mode": "any_detected",
+          "new_messages": 1,
+          "occurrences_deduplicated": 0,
+          "occurrences_processed": 13,
+          "occurrences_skipped_source": 0,
+          "pages_fetched": 1,
+          "provisional": [],
+          "pruned": {
+            "emails": 0,
+            "fts_rows": 0,
+            "mentions": 0,
+            "tdocs": 0,
+            "threads": 0
+          },
+          "reset_reason": "tag match mode or source selection changed; resetting cursors for backfill",
+          "selected_sources": [
+            "shared-eml",
+            "shared-mbox",
+            "shared-thunderbird"
+          ],
+          "skipped": 12,
+          "started_at": "2026-10-16T12:00:00.000000Z",
+          "tags_processed": 1,
+          "threads_created": 1,
+          "warnings": [
+            "tag match mode or source selection changed; resetting cursors for backfill"
+          ]
+        },
+        "session_emails": [
+          {
+            "body_blob_hash": "163a210a2300dd4e0dfa9bc980571035a842c525c20f49b01c13bee67fe09c00",
+            "id": 1,
+            "inference": {
+              "agenda_items": [],
+              "hint_kind": null,
+              "meeting_id": "SA3#900",
+              "meeting_tags": [
+                "SA3#900",
+                "SA3#901"
+              ],
+              "message_id": "eml-s7-nested-001@mail.example.invalid",
+              "references": [],
+              "source_hints": [],
+              "tdocs": [],
+              "working_rev": null
+            },
+            "ingested_at": "2026-10-16T12:00:00.000000Z",
+            "meeting_id": "SA3#900",
+            "mentions": [
+              {
+                "confidence": 0.5,
+                "scope": "body",
+                "tdoc_number": "S3-269122"
+              }
+            ],
+            "message_id": "eml-s7-nested-001@mail.example.invalid",
+            "raw_blob_hash": "a8e1541ad88f38833097a088cfa08c4eb01aea2c512fdb0d6b5e35ba7792090c",
+            "subject": "[SA3#900][SA3#901] Nested EML synthetic message"
+          },
+          {
+            "body_blob_hash": "869f57c0d362a121a66d729f2f02e7737aef1c186dfcd9154dbd838ab59f4e50",
+            "id": 2,
+            "inference": {
+              "agenda_items": [],
+              "hint_kind": null,
+              "meeting_id": "SA3#900",
+              "meeting_tags": [
+                "SA3#900"
+              ],
+              "message_id": "eml-s7-root-001@mail.example.invalid",
+              "references": [],
+              "source_hints": [],
+              "tdocs": [
+                "S3-269120"
+              ],
+              "working_rev": null
+            },
+            "ingested_at": "2026-10-16T12:00:00.000000Z",
+            "meeting_id": "SA3#900",
+            "mentions": [
+              {
+                "confidence": 0.9,
+                "scope": "subject",
+                "tdoc_number": "S3-269120"
+              },
+              {
+                "confidence": 0.5,
+                "scope": "body",
+                "tdoc_number": "S3-269121"
+              }
+            ],
+            "message_id": "eml-s7-root-001@mail.example.invalid",
+            "raw_blob_hash": "3000f025ac1d7dca632b9ec1c00f39a190dc176564e08304910ab4c7a70c7949",
+            "subject": "[SA3#900][S3-269120] Root EML synthetic message"
+          },
+          {
+            "body_blob_hash": "c8717c4a47051633da24fa6b7cf969271f0267841e707827be030e053e666c24",
+            "id": 3,
+            "inference": {
+              "agenda_items": [],
+              "hint_kind": null,
+              "meeting_id": "SA3#900",
+              "meeting_tags": [
+                "SA3#900",
+                "SA3#901"
+              ],
+              "message_id": "msg-s7-mbox-001@mail.example.invalid",
+              "references": [],
+              "source_hints": [],
+              "tdocs": [
+                "S3-269101"
+              ],
+              "working_rev": null
+            },
+            "ingested_at": "2026-10-16T12:00:00.000000Z",
+            "meeting_id": "SA3#900",
+            "mentions": [
+              {
+                "confidence": 0.9,
+                "scope": "subject",
+                "tdoc_number": "S3-269101"
+              },
+              {
+                "confidence": 0.5,
+                "scope": "body",
+                "tdoc_number": "S3-269102"
+              }
+            ],
+            "message_id": "msg-s7-mbox-001@mail.example.invalid",
+            "raw_blob_hash": "f8e9be361e1f50ce7f2a662550dc88d9292d63ff51e8db60b6d57797ce1cbb56",
+            "subject": "[SA3#900][SA3#901][S3-269101] Shared corpus multi-tag draft"
+          },
+          {
+            "body_blob_hash": "f3d58424f7f5e696663cfc57767acda93b1a7d3877c2067d24f89eb6a63dd92a",
+            "id": 4,
+            "inference": {
+              "agenda_items": [],
+              "hint_kind": null,
+              "meeting_id": "SA3#900",
+              "meeting_tags": [
+                "SA3#900",
+                "SA2#269"
+              ],
+              "message_id": "msg-s7-mbox-002@mail.example.invalid",
+              "references": [],
+              "source_hints": [],
+              "tdocs": [
+                "S3-269103"
+              ],
+              "working_rev": null
+            },
+            "ingested_at": "2026-10-16T12:00:00.000000Z",
+            "meeting_id": "SA3#900",
+            "mentions": [
+              {
+                "confidence": 0.9,
+                "scope": "subject",
+                "tdoc_number": "S3-269103"
+              },
+              {
+                "confidence": 0.5,
+                "scope": "body",
+                "tdoc_number": "S3-269104"
+              }
+            ],
+            "message_id": "msg-s7-mbox-002@mail.example.invalid",
+            "raw_blob_hash": "a1479324279599cb3cbacc5023dcc10d0f0149f9e1f6a329d05cddad36177fba",
+            "subject": "[SA3#900] [SA2#269] [S3-269103] Cross-group tag indexing example"
+          },
+          {
+            "body_blob_hash": "051b5b17bd812c9895fa3caeb6ba6256b537858f9bf65724195a2dbaa61df02b",
+            "id": 5,
+            "inference": {
+              "agenda_items": [
+                "5.2"
+              ],
+              "hint_kind": null,
+              "meeting_id": "SA3#900",
+              "meeting_tags": [
+                "SA3#900"
+              ],
+              "message_id": "msg-s7-mbox-006@mail.example.invalid",
+              "references": [],
+              "source_hints": [],
+              "tdocs": [
+                "S3-269106"
+              ],
+              "working_rev": 2
+            },
+            "ingested_at": "2026-10-16T12:00:00.000000Z",
+            "meeting_id": "SA3#900",
+            "mentions": [
+              {
+                "confidence": 0.9,
+                "scope": "subject",
+                "tdoc_number": "S3-269106"
+              }
+            ],
+            "message_id": "msg-s7-mbox-006@mail.example.invalid",
+            "raw_blob_hash": "9624bec6cc92d3bc575ff9a251f73acdf0e3ca0584b0b852067963c9c27917f8",
+            "subject": "[SA3#900] [5.2] [S3-269106] r2 Bracket TDoc and revision example"
+          },
+          {
+            "body_blob_hash": "30f10ef4ba6f4db62cdccaff91baed386897c512a72658789992faf115537c37",
+            "id": 6,
+            "inference": {
+              "agenda_items": [],
+              "hint_kind": null,
+              "meeting_id": "SA3#900",
+              "meeting_tags": [
+                "SA3#900"
+              ],
+              "message_id": "msg-s7-mbox-007@mail.example.invalid",
+              "references": [
+                "msg-s7-mbox-001@mail.example.invalid",
+                "msg-s7-mbox-002@mail.example.invalid"
+              ],
+              "source_hints": [],
+              "tdocs": [],
+              "working_rev": null
+            },
+            "ingested_at": "2026-10-16T12:00:00.000000Z",
+            "meeting_id": "SA3#900",
+            "mentions": [
+              {
+                "confidence": 0.5,
+                "scope": "body",
+                "tdoc_number": "S3-269107"
+              }
+            ],
+            "message_id": "msg-s7-mbox-007@mail.example.invalid",
+            "raw_blob_hash": "ba956d9d286101c36d30589854611bf697e778f73f71307e4fbec154af10fd26",
+            "subject": "[SA3#900] Reply with References and In-Reply-To"
+          },
+          {
+            "body_blob_hash": "e034fb6fa4deef309453d2c82de6255b6b7b924b92860418df54e31d56b7c082",
+            "id": 7,
+            "inference": {
+              "agenda_items": [],
+              "hint_kind": null,
+              "meeting_id": "SA3#900",
+              "meeting_tags": [
+                "SA3#900"
+              ],
+              "message_id": "msg-s7-mbox-009@mail.example.invalid",
+              "references": [],
+              "source_hints": [],
+              "tdocs": [],
+              "working_rev": null
+            },
+            "ingested_at": "2026-10-16T12:00:00.000000Z",
+            "meeting_id": "SA3#900",
+            "mentions": [
+              {
+                "confidence": 0.5,
+                "scope": "body",
+                "tdoc_number": "S3-269110"
+              }
+            ],
+            "message_id": "msg-s7-mbox-009@mail.example.invalid",
+            "raw_blob_hash": "6a7d7c5f34b2dbe737ace01164eaae2f3e83fe8a3c97dabe7934cf5a46906269",
+            "subject": "[SA3#900] HTML-only synthetic update"
+          },
+          {
+            "body_blob_hash": "a3b3826295cfab1a9cbb3b7803ef89ff650f7c8cf8408392e237f1fad9b375fd",
+            "id": 8,
+            "inference": {
+              "agenda_items": [],
+              "hint_kind": null,
+              "meeting_id": "SA3#900",
+              "meeting_tags": [
+                "SA3#900"
+              ],
+              "message_id": "msg-s7-mbox-010@mail.example.invalid",
+              "references": [],
+              "source_hints": [],
+              "tdocs": [
+                "S3-269111"
+              ],
+              "working_rev": null
+            },
+            "ingested_at": "2026-10-16T12:00:00.000000Z",
+            "meeting_id": "SA3#900",
+            "mentions": [
+              {
+                "confidence": 0.9,
+                "scope": "subject",
+                "tdoc_number": "S3-269111"
+              },
+              {
+                "confidence": 0.5,
+                "scope": "body",
+                "tdoc_number": "S3-269112"
+              }
+            ],
+            "message_id": "msg-s7-mbox-010@mail.example.invalid",
+            "raw_blob_hash": "a1b7283409ef9dc2e09d54bacd9f794769deea4dbd2dec8ced9048b18d723396",
+            "subject": "[SA3#900][S3-269111] Simple text attachment example"
+          },
+          {
+            "body_blob_hash": "d55b8de6e59c887840763deec85b00c69446a54b9b6a6259136eef5ec42bd79d",
+            "id": 9,
+            "inference": {
+              "agenda_items": [],
+              "hint_kind": null,
+              "meeting_id": "SA3#900",
+              "meeting_tags": [
+                "SA3#900"
+              ],
+              "message_id": "mirko-06294d6f3bce58ac93374c5d0b1104a36acf18d0f8a394b6ffd757e701a3bddb@local",
+              "references": [],
+              "source_hints": [],
+              "tdocs": [
+                "S3-269113"
+              ],
+              "working_rev": null
+            },
+            "ingested_at": "2026-10-16T12:00:00.000000Z",
+            "meeting_id": "SA3#900",
+            "mentions": [
+              {
+                "confidence": 0.9,
+                "scope": "subject",
+                "tdoc_number": "S3-269113"
+              },
+              {
+                "confidence": 0.5,
+                "scope": "body",
+                "tdoc_number": "S3-269114"
+              }
+            ],
+            "message_id": "mirko-06294d6f3bce58ac93374c5d0b1104a36acf18d0f8a394b6ffd757e701a3bddb@local",
+            "raw_blob_hash": "06294d6f3bce58ac93374c5d0b1104a36acf18d0f8a394b6ffd757e701a3bddb",
+            "subject": "[SA3#900][S3-269113] Recovered malformed synthetic message"
+          },
+          {
+            "body_blob_hash": "5dffbdfdb08a3b52da75f4fcd19c416d6ab7d8c1fd3fe3300aa63a0a51ba50ab",
+            "id": 10,
+            "inference": {
+              "agenda_items": [],
+              "hint_kind": null,
+              "meeting_id": "SA3#900",
+              "meeting_tags": [
+                "SA3#900"
+              ],
+              "message_id": "tb-s7-inbox-001@mail.example.invalid",
+              "references": [],
+              "source_hints": [],
+              "tdocs": [
+                "S3-269130"
+              ],
+              "working_rev": null
+            },
+            "ingested_at": "2026-10-16T12:00:00.000000Z",
+            "meeting_id": "SA3#900",
+            "mentions": [
+              {
+                "confidence": 0.9,
+                "scope": "subject",
+                "tdoc_number": "S3-269130"
+              },
+              {
+                "confidence": 0.5,
+                "scope": "body",
+                "tdoc_number": "S3-269131"
+              }
+            ],
+            "message_id": "tb-s7-inbox-001@mail.example.invalid",
+            "raw_blob_hash": "a6ded7e690ce699880788095ca5704b25f3564b8b936caf5f9999af9cecb3b35",
+            "subject": "[SA3#900][S3-269130] Thunderbird Inbox synthetic message"
+          },
+          {
+            "body_blob_hash": "aa4b0103644193ffa28c0bddd0af21d3cc29d0f01b01fe4848524ddf82d5fe87",
+            "id": 11,
+            "inference": {
+              "agenda_items": [],
+              "hint_kind": null,
+              "meeting_id": "SA3#900",
+              "meeting_tags": [
+                "SA3#900"
+              ],
+              "message_id": "tb-s7-archive-001@mail.example.invalid",
+              "references": [],
+              "source_hints": [],
+              "tdocs": [
+                "S3-269133"
+              ],
+              "working_rev": null
+            },
+            "ingested_at": "2026-10-16T12:00:00.000000Z",
+            "meeting_id": "SA3#900",
+            "mentions": [
+              {
+                "confidence": 0.9,
+                "scope": "subject",
+                "tdoc_number": "S3-269133"
+              },
+              {
+                "confidence": 0.5,
+                "scope": "body",
+                "tdoc_number": "S3-269134"
+              }
+            ],
+            "message_id": "tb-s7-archive-001@mail.example.invalid",
+            "raw_blob_hash": "c4f75cd4f12043a4673e55e74641dbabc27292a0aaeae3e3d396cced9c9e14da",
+            "subject": "[SA3#900][S3-269133] Thunderbird nested Archive synthetic message"
+          },
+          {
+            "body_blob_hash": "e300715434ecd2415701cbfba36e08c9b7204b926208d0923fdaafc39b23f18c",
+            "id": 12,
+            "inference": {
+              "agenda_items": [],
+              "hint_kind": null,
+              "meeting_id": "SA3#902",
+              "meeting_tags": [
+                "SA3#902",
+                "SA3#900"
+              ],
+              "message_id": "msg-s7-mbox-003@mail.example.invalid",
+              "references": [],
+              "source_hints": [],
+              "tdocs": [],
+              "working_rev": null
+            },
+            "ingested_at": "2026-10-16T12:00:00.000000Z",
+            "meeting_id": "SA3#902",
+            "mentions": [],
+            "message_id": "msg-s7-mbox-003@mail.example.invalid",
+            "raw_blob_hash": "bcc6ef15877a886a97accba13998d696510546d10d650457e0e18ecfde2affa9",
+            "subject": "[SA3#902][SA3#900] First foreign later accepted synthetic message"
+          }
+        ]
+      },
+      "initial": {
+        "occurrence_queries": [
+          {
+            "after": 0,
+            "first_only": true,
+            "limit": 100,
+            "source": null,
+            "tag": "SA3#900"
+          }
+        ],
+        "persisted_cursor_state": {
+          "cursors": {
+            "SA3#900": 21
+          },
+          "explicit_selection": false,
+          "fingerprint": "39f5f11a5c8291ee0cebf0993be837b8ee3792865edca47a8f491eb4538fff94",
+          "last_run_at": "2026-10-16T12:00:00.000000Z",
+          "mode": "first_detected",
+          "selected_sources": [
+            "shared-eml",
+            "shared-mbox",
+            "shared-thunderbird"
+          ],
+          "selection_sources": [],
+          "version": 1
+        },
+        "report": {
+          "accepted_tags": [
+            "SA3#900"
+          ],
+          "backfill": true,
+          "cursor_state": {
+            "cursors": {
+              "SA3#900": 21
+            },
+            "explicit_selection": false,
+            "fingerprint": "39f5f11a5c8291ee0cebf0993be837b8ee3792865edca47a8f491eb4538fff94",
+            "last_run_at": "2026-10-16T12:00:00.000000Z",
+            "mode": "first_detected",
+            "selected_sources": [
+              "shared-eml",
+              "shared-mbox",
+              "shared-thunderbird"
+            ],
+            "selection_sources": [],
+            "version": 1
+          },
+          "errors": [],
+          "examined": 12,
+          "explicit_selection": false,
+          "finished_at": "2026-10-16T12:00:00.000000Z",
+          "mentions": 18,
+          "messages_fetched": 12,
+          "messages_skipped": 1,
+          "mode": "first_detected",
+          "new_messages": 11,
+          "occurrences_deduplicated": 0,
+          "occurrences_processed": 12,
+          "occurrences_skipped_source": 0,
+          "pages_fetched": 1,
+          "provisional": [
+            "S3-269122",
+            "S3-269120",
+            "S3-269121",
+            "S3-269101",
+            "S3-269102",
+            "S3-269103",
+            "S3-269104",
+            "S3-269106",
+            "S3-269107",
+            "S3-269110",
+            "S3-269111",
+            "S3-269112",
+            "S3-269113",
+            "S3-269114",
+            "S3-269130",
+            "S3-269131",
+            "S3-269133",
+            "S3-269134"
+          ],
+          "pruned": {
+            "emails": 0,
+            "fts_rows": 0,
+            "mentions": 0,
+            "tdocs": 0,
+            "threads": 0
+          },
+          "reset_reason": "initial backfill (no stored cursor state)",
+          "selected_sources": [
+            "shared-eml",
+            "shared-mbox",
+            "shared-thunderbird"
+          ],
+          "skipped": 1,
+          "started_at": "2026-10-16T12:00:00.000000Z",
+          "tags_processed": 1,
+          "threads_created": 10,
+          "warnings": []
+        },
+        "session_emails": [
+          {
+            "body_blob_hash": "163a210a2300dd4e0dfa9bc980571035a842c525c20f49b01c13bee67fe09c00",
+            "id": 1,
+            "inference": {
+              "agenda_items": [],
+              "hint_kind": null,
+              "meeting_id": "SA3#900",
+              "meeting_tags": [
+                "SA3#900",
+                "SA3#901"
+              ],
+              "message_id": "eml-s7-nested-001@mail.example.invalid",
+              "references": [],
+              "source_hints": [],
+              "tdocs": [],
+              "working_rev": null
+            },
+            "ingested_at": "2026-10-16T12:00:00.000000Z",
+            "meeting_id": "SA3#900",
+            "mentions": [
+              {
+                "confidence": 0.5,
+                "scope": "body",
+                "tdoc_number": "S3-269122"
+              }
+            ],
+            "message_id": "eml-s7-nested-001@mail.example.invalid",
+            "raw_blob_hash": "a8e1541ad88f38833097a088cfa08c4eb01aea2c512fdb0d6b5e35ba7792090c",
+            "subject": "[SA3#900][SA3#901] Nested EML synthetic message"
+          },
+          {
+            "body_blob_hash": "869f57c0d362a121a66d729f2f02e7737aef1c186dfcd9154dbd838ab59f4e50",
+            "id": 2,
+            "inference": {
+              "agenda_items": [],
+              "hint_kind": null,
+              "meeting_id": "SA3#900",
+              "meeting_tags": [
+                "SA3#900"
+              ],
+              "message_id": "eml-s7-root-001@mail.example.invalid",
+              "references": [],
+              "source_hints": [],
+              "tdocs": [
+                "S3-269120"
+              ],
+              "working_rev": null
+            },
+            "ingested_at": "2026-10-16T12:00:00.000000Z",
+            "meeting_id": "SA3#900",
+            "mentions": [
+              {
+                "confidence": 0.9,
+                "scope": "subject",
+                "tdoc_number": "S3-269120"
+              },
+              {
+                "confidence": 0.5,
+                "scope": "body",
+                "tdoc_number": "S3-269121"
+              }
+            ],
+            "message_id": "eml-s7-root-001@mail.example.invalid",
+            "raw_blob_hash": "3000f025ac1d7dca632b9ec1c00f39a190dc176564e08304910ab4c7a70c7949",
+            "subject": "[SA3#900][S3-269120] Root EML synthetic message"
+          },
+          {
+            "body_blob_hash": "c8717c4a47051633da24fa6b7cf969271f0267841e707827be030e053e666c24",
+            "id": 3,
+            "inference": {
+              "agenda_items": [],
+              "hint_kind": null,
+              "meeting_id": "SA3#900",
+              "meeting_tags": [
+                "SA3#900",
+                "SA3#901"
+              ],
+              "message_id": "msg-s7-mbox-001@mail.example.invalid",
+              "references": [],
+              "source_hints": [],
+              "tdocs": [
+                "S3-269101"
+              ],
+              "working_rev": null
+            },
+            "ingested_at": "2026-10-16T12:00:00.000000Z",
+            "meeting_id": "SA3#900",
+            "mentions": [
+              {
+                "confidence": 0.9,
+                "scope": "subject",
+                "tdoc_number": "S3-269101"
+              },
+              {
+                "confidence": 0.5,
+                "scope": "body",
+                "tdoc_number": "S3-269102"
+              }
+            ],
+            "message_id": "msg-s7-mbox-001@mail.example.invalid",
+            "raw_blob_hash": "f8e9be361e1f50ce7f2a662550dc88d9292d63ff51e8db60b6d57797ce1cbb56",
+            "subject": "[SA3#900][SA3#901][S3-269101] Shared corpus multi-tag draft"
+          },
+          {
+            "body_blob_hash": "f3d58424f7f5e696663cfc57767acda93b1a7d3877c2067d24f89eb6a63dd92a",
+            "id": 4,
+            "inference": {
+              "agenda_items": [],
+              "hint_kind": null,
+              "meeting_id": "SA3#900",
+              "meeting_tags": [
+                "SA3#900",
+                "SA2#269"
+              ],
+              "message_id": "msg-s7-mbox-002@mail.example.invalid",
+              "references": [],
+              "source_hints": [],
+              "tdocs": [
+                "S3-269103"
+              ],
+              "working_rev": null
+            },
+            "ingested_at": "2026-10-16T12:00:00.000000Z",
+            "meeting_id": "SA3#900",
+            "mentions": [
+              {
+                "confidence": 0.9,
+                "scope": "subject",
+                "tdoc_number": "S3-269103"
+              },
+              {
+                "confidence": 0.5,
+                "scope": "body",
+                "tdoc_number": "S3-269104"
+              }
+            ],
+            "message_id": "msg-s7-mbox-002@mail.example.invalid",
+            "raw_blob_hash": "a1479324279599cb3cbacc5023dcc10d0f0149f9e1f6a329d05cddad36177fba",
+            "subject": "[SA3#900] [SA2#269] [S3-269103] Cross-group tag indexing example"
+          },
+          {
+            "body_blob_hash": "051b5b17bd812c9895fa3caeb6ba6256b537858f9bf65724195a2dbaa61df02b",
+            "id": 5,
+            "inference": {
+              "agenda_items": [
+                "5.2"
+              ],
+              "hint_kind": null,
+              "meeting_id": "SA3#900",
+              "meeting_tags": [
+                "SA3#900"
+              ],
+              "message_id": "msg-s7-mbox-006@mail.example.invalid",
+              "references": [],
+              "source_hints": [],
+              "tdocs": [
+                "S3-269106"
+              ],
+              "working_rev": 2
+            },
+            "ingested_at": "2026-10-16T12:00:00.000000Z",
+            "meeting_id": "SA3#900",
+            "mentions": [
+              {
+                "confidence": 0.9,
+                "scope": "subject",
+                "tdoc_number": "S3-269106"
+              }
+            ],
+            "message_id": "msg-s7-mbox-006@mail.example.invalid",
+            "raw_blob_hash": "9624bec6cc92d3bc575ff9a251f73acdf0e3ca0584b0b852067963c9c27917f8",
+            "subject": "[SA3#900] [5.2] [S3-269106] r2 Bracket TDoc and revision example"
+          },
+          {
+            "body_blob_hash": "30f10ef4ba6f4db62cdccaff91baed386897c512a72658789992faf115537c37",
+            "id": 6,
+            "inference": {
+              "agenda_items": [],
+              "hint_kind": null,
+              "meeting_id": "SA3#900",
+              "meeting_tags": [
+                "SA3#900"
+              ],
+              "message_id": "msg-s7-mbox-007@mail.example.invalid",
+              "references": [
+                "msg-s7-mbox-001@mail.example.invalid",
+                "msg-s7-mbox-002@mail.example.invalid"
+              ],
+              "source_hints": [],
+              "tdocs": [],
+              "working_rev": null
+            },
+            "ingested_at": "2026-10-16T12:00:00.000000Z",
+            "meeting_id": "SA3#900",
+            "mentions": [
+              {
+                "confidence": 0.5,
+                "scope": "body",
+                "tdoc_number": "S3-269107"
+              }
+            ],
+            "message_id": "msg-s7-mbox-007@mail.example.invalid",
+            "raw_blob_hash": "ba956d9d286101c36d30589854611bf697e778f73f71307e4fbec154af10fd26",
+            "subject": "[SA3#900] Reply with References and In-Reply-To"
+          },
+          {
+            "body_blob_hash": "e034fb6fa4deef309453d2c82de6255b6b7b924b92860418df54e31d56b7c082",
+            "id": 7,
+            "inference": {
+              "agenda_items": [],
+              "hint_kind": null,
+              "meeting_id": "SA3#900",
+              "meeting_tags": [
+                "SA3#900"
+              ],
+              "message_id": "msg-s7-mbox-009@mail.example.invalid",
+              "references": [],
+              "source_hints": [],
+              "tdocs": [],
+              "working_rev": null
+            },
+            "ingested_at": "2026-10-16T12:00:00.000000Z",
+            "meeting_id": "SA3#900",
+            "mentions": [
+              {
+                "confidence": 0.5,
+                "scope": "body",
+                "tdoc_number": "S3-269110"
+              }
+            ],
+            "message_id": "msg-s7-mbox-009@mail.example.invalid",
+            "raw_blob_hash": "6a7d7c5f34b2dbe737ace01164eaae2f3e83fe8a3c97dabe7934cf5a46906269",
+            "subject": "[SA3#900] HTML-only synthetic update"
+          },
+          {
+            "body_blob_hash": "a3b3826295cfab1a9cbb3b7803ef89ff650f7c8cf8408392e237f1fad9b375fd",
+            "id": 8,
+            "inference": {
+              "agenda_items": [],
+              "hint_kind": null,
+              "meeting_id": "SA3#900",
+              "meeting_tags": [
+                "SA3#900"
+              ],
+              "message_id": "msg-s7-mbox-010@mail.example.invalid",
+              "references": [],
+              "source_hints": [],
+              "tdocs": [
+                "S3-269111"
+              ],
+              "working_rev": null
+            },
+            "ingested_at": "2026-10-16T12:00:00.000000Z",
+            "meeting_id": "SA3#900",
+            "mentions": [
+              {
+                "confidence": 0.9,
+                "scope": "subject",
+                "tdoc_number": "S3-269111"
+              },
+              {
+                "confidence": 0.5,
+                "scope": "body",
+                "tdoc_number": "S3-269112"
+              }
+            ],
+            "message_id": "msg-s7-mbox-010@mail.example.invalid",
+            "raw_blob_hash": "a1b7283409ef9dc2e09d54bacd9f794769deea4dbd2dec8ced9048b18d723396",
+            "subject": "[SA3#900][S3-269111] Simple text attachment example"
+          },
+          {
+            "body_blob_hash": "d55b8de6e59c887840763deec85b00c69446a54b9b6a6259136eef5ec42bd79d",
+            "id": 9,
+            "inference": {
+              "agenda_items": [],
+              "hint_kind": null,
+              "meeting_id": "SA3#900",
+              "meeting_tags": [
+                "SA3#900"
+              ],
+              "message_id": "mirko-06294d6f3bce58ac93374c5d0b1104a36acf18d0f8a394b6ffd757e701a3bddb@local",
+              "references": [],
+              "source_hints": [],
+              "tdocs": [
+                "S3-269113"
+              ],
+              "working_rev": null
+            },
+            "ingested_at": "2026-10-16T12:00:00.000000Z",
+            "meeting_id": "SA3#900",
+            "mentions": [
+              {
+                "confidence": 0.9,
+                "scope": "subject",
+                "tdoc_number": "S3-269113"
+              },
+              {
+                "confidence": 0.5,
+                "scope": "body",
+                "tdoc_number": "S3-269114"
+              }
+            ],
+            "message_id": "mirko-06294d6f3bce58ac93374c5d0b1104a36acf18d0f8a394b6ffd757e701a3bddb@local",
+            "raw_blob_hash": "06294d6f3bce58ac93374c5d0b1104a36acf18d0f8a394b6ffd757e701a3bddb",
+            "subject": "[SA3#900][S3-269113] Recovered malformed synthetic message"
+          },
+          {
+            "body_blob_hash": "5dffbdfdb08a3b52da75f4fcd19c416d6ab7d8c1fd3fe3300aa63a0a51ba50ab",
+            "id": 10,
+            "inference": {
+              "agenda_items": [],
+              "hint_kind": null,
+              "meeting_id": "SA3#900",
+              "meeting_tags": [
+                "SA3#900"
+              ],
+              "message_id": "tb-s7-inbox-001@mail.example.invalid",
+              "references": [],
+              "source_hints": [],
+              "tdocs": [
+                "S3-269130"
+              ],
+              "working_rev": null
+            },
+            "ingested_at": "2026-10-16T12:00:00.000000Z",
+            "meeting_id": "SA3#900",
+            "mentions": [
+              {
+                "confidence": 0.9,
+                "scope": "subject",
+                "tdoc_number": "S3-269130"
+              },
+              {
+                "confidence": 0.5,
+                "scope": "body",
+                "tdoc_number": "S3-269131"
+              }
+            ],
+            "message_id": "tb-s7-inbox-001@mail.example.invalid",
+            "raw_blob_hash": "a6ded7e690ce699880788095ca5704b25f3564b8b936caf5f9999af9cecb3b35",
+            "subject": "[SA3#900][S3-269130] Thunderbird Inbox synthetic message"
+          },
+          {
+            "body_blob_hash": "aa4b0103644193ffa28c0bddd0af21d3cc29d0f01b01fe4848524ddf82d5fe87",
+            "id": 11,
+            "inference": {
+              "agenda_items": [],
+              "hint_kind": null,
+              "meeting_id": "SA3#900",
+              "meeting_tags": [
+                "SA3#900"
+              ],
+              "message_id": "tb-s7-archive-001@mail.example.invalid",
+              "references": [],
+              "source_hints": [],
+              "tdocs": [
+                "S3-269133"
+              ],
+              "working_rev": null
+            },
+            "ingested_at": "2026-10-16T12:00:00.000000Z",
+            "meeting_id": "SA3#900",
+            "mentions": [
+              {
+                "confidence": 0.9,
+                "scope": "subject",
+                "tdoc_number": "S3-269133"
+              },
+              {
+                "confidence": 0.5,
+                "scope": "body",
+                "tdoc_number": "S3-269134"
+              }
+            ],
+            "message_id": "tb-s7-archive-001@mail.example.invalid",
+            "raw_blob_hash": "c4f75cd4f12043a4673e55e74641dbabc27292a0aaeae3e3d396cced9c9e14da",
+            "subject": "[SA3#900][S3-269133] Thunderbird nested Archive synthetic message"
+          }
+        ]
+      },
+      "name": "mode_switch_reset_and_backfill"
+    }
+  ],
+  "fixed_clocks": {
+    "initial_cycle": "2026-10-12T09:00:00Z",
+    "rescan_and_verification": "2026-10-12T10:00:00Z",
+    "session_consumer": "2026-10-16T12:00:00.000000Z",
+    "sources_created_at": "2026-10-12T08:00:00Z"
+  },
+  "fixtures": [
+    "fixtures/mail/sources.json",
+    "fixtures/mail/mbox/shared.mbox",
+    "fixtures/mail/eml_tree/",
+    "fixtures/mail/thunderbird/",
+    "fixtures/mirko/phase7/metadata/mail_selection_cases.json"
+  ],
+  "health_after_initial_cycle": {
+    "blob_health": {
+      "contents_verified": false,
+      "corrupt": null,
+      "missing": 0,
+      "referenced_body": 20,
+      "referenced_raw": 20,
+      "stored_bytes": 9396,
+      "stored_files": 40,
+      "unreferenced": 0,
+      "unreferenced_bytes": 0
+    },
+    "checked_at": "2026-10-12T09:00:00Z",
+    "config_revision": "64b6ef63e809240c9d85a9e977fac8a4b0d4ad20070e6775d2d8429117f8fa4c",
+    "degraded_reasons": [],
+    "failing_sources": [],
+    "health_errors": [],
+    "healthy": true,
+    "last_cycle_at": "2026-10-12T09:00:00Z",
+    "last_cycle_error": null,
+    "last_cycle_finished_at": "2026-10-12T09:00:00Z",
+    "last_cycle_success": true,
+    "last_reload_at": "2026-10-12T09:00:00Z",
+    "last_reload_changed": true,
+    "last_reload_error": null,
+    "last_verification": null,
+    "last_verification_error": null,
+    "scan_interval_secs": 300,
+    "sources": [
+      {
+        "config_revision": 1,
+        "enabled": true,
+        "healthy": true,
+        "kind": "eml",
+        "last_error": null,
+        "last_scan_at": "2026-10-12T09:00:00Z",
+        "last_success_at": "2026-10-12T09:00:00Z",
+        "name": "shared-eml"
+      },
+      {
+        "config_revision": 1,
+        "enabled": true,
+        "healthy": true,
+        "kind": "mbox",
+        "last_error": null,
+        "last_scan_at": "2026-10-12T09:00:00Z",
+        "last_success_at": "2026-10-12T09:00:00Z",
+        "name": "shared-mbox"
+      },
+      {
+        "config_revision": 1,
+        "enabled": true,
+        "healthy": true,
+        "kind": "thunderbird",
+        "last_error": null,
+        "last_scan_at": "2026-10-12T09:00:00Z",
+        "last_success_at": "2026-10-12T09:00:00Z",
+        "name": "shared-thunderbird"
+      }
+    ],
+    "sources_enabled": 3,
+    "sources_total": 3,
+    "status": "healthy",
+    "storage": {
+      "body_blobs": 20,
+      "body_bytes": 1542,
+      "messages": 20,
+      "occurrences": 21,
+      "raw_blobs": 20,
+      "raw_bytes": 7854,
+      "source_files": 8,
+      "sources": 3,
+      "tags": 24,
+      "total_blob_bytes": 9396
+    },
+    "store_dir": "<mail_store>",
+    "warnings": [],
+    "worker_running": false
+  },
+  "idempotent_rescan_cycle": {
+    "error": null,
+    "finished_at": "2026-10-12T10:00:00Z",
+    "ingest": {
+      "all_succeeded": true,
+      "deduplicated_messages": 0,
+      "error_count": 0,
+      "errors": [],
+      "examined": 0,
+      "new_messages": 0,
+      "occurrences_added": 0,
+      "recovered_messages": 0,
+      "results": [
+        {
+          "config_revision": 1,
+          "cursor_updated": true,
+          "deduplicated_messages": 0,
+          "deferred_partial_messages": 0,
+          "error_count": 0,
+          "errors": [],
+          "examined": 0,
+          "kind": "eml",
+          "messages_seen": 0,
+          "new_messages": 0,
+          "occurrences_added": 0,
+          "path": "fixtures/mail/eml_tree",
+          "recovered_messages": 0,
+          "reset_file_count": 0,
+          "reset_files": [],
+          "skipped_messages": 0,
+          "source_name": "shared-eml",
+          "success": true,
+          "tags_indexed": 0,
+          "unchanged_files": 4,
+          "warning_count": 0,
+          "warnings": []
+        },
+        {
+          "config_revision": 1,
+          "cursor_updated": true,
+          "deduplicated_messages": 0,
+          "deferred_partial_messages": 0,
+          "error_count": 0,
+          "errors": [],
+          "examined": 0,
+          "kind": "mbox",
+          "messages_seen": 0,
+          "new_messages": 0,
+          "occurrences_added": 0,
+          "path": "fixtures/mail/mbox/shared.mbox",
+          "recovered_messages": 0,
+          "reset_file_count": 0,
+          "reset_files": [],
+          "skipped_messages": 0,
+          "source_name": "shared-mbox",
+          "success": true,
+          "tags_indexed": 0,
+          "unchanged_files": 1,
+          "warning_count": 0,
+          "warnings": []
+        },
+        {
+          "config_revision": 1,
+          "cursor_updated": true,
+          "deduplicated_messages": 0,
+          "deferred_partial_messages": 0,
+          "error_count": 0,
+          "errors": [],
+          "examined": 0,
+          "kind": "thunderbird",
+          "messages_seen": 0,
+          "new_messages": 0,
+          "occurrences_added": 0,
+          "path": "fixtures/mail/thunderbird",
+          "recovered_messages": 0,
+          "reset_file_count": 0,
+          "reset_files": [],
+          "skipped_messages": 0,
+          "source_name": "shared-thunderbird",
+          "success": true,
+          "tags_indexed": 0,
+          "unchanged_files": 3,
+          "warning_count": 0,
+          "warnings": []
+        }
+      ],
+      "skipped_messages": 0,
+      "sources_failed": 0,
+      "sources_processed": 3,
+      "sources_succeeded": 3,
+      "tags_indexed": 0,
+      "warning_count": 0,
+      "warnings": []
+    },
+    "reload": {
+      "changed": false,
+      "current_revision": "64b6ef63e809240c9d85a9e977fac8a4b0d4ad20070e6775d2d8429117f8fa4c",
+      "enabled_count": 3,
+      "previous_revision": "64b6ef63e809240c9d85a9e977fac8a4b0d4ad20070e6775d2d8429117f8fa4c",
+      "reloaded_at": "2026-10-12T10:00:00Z",
+      "source_count": 3,
+      "sources": [
+        {
+          "config_revision": 1,
+          "created_at": "2026-10-12T08:00:00Z",
+          "enabled": true,
+          "kind": "eml",
+          "last_error": null,
+          "last_scan_at": "2026-10-12T09:00:00Z",
+          "last_success_at": "2026-10-12T09:00:00Z",
+          "name": "shared-eml",
+          "path": "fixtures/mail/eml_tree",
+          "updated_at": "2026-10-12T08:00:00Z"
+        },
+        {
+          "config_revision": 1,
+          "created_at": "2026-10-12T08:00:00Z",
+          "enabled": true,
+          "kind": "mbox",
+          "last_error": null,
+          "last_scan_at": "2026-10-12T09:00:00Z",
+          "last_success_at": "2026-10-12T09:00:00Z",
+          "name": "shared-mbox",
+          "path": "fixtures/mail/mbox/shared.mbox",
+          "updated_at": "2026-10-12T08:00:00Z"
+        },
+        {
+          "config_revision": 1,
+          "created_at": "2026-10-12T08:00:00Z",
+          "enabled": true,
+          "kind": "thunderbird",
+          "last_error": null,
+          "last_scan_at": "2026-10-12T09:00:00Z",
+          "last_success_at": "2026-10-12T09:00:00Z",
+          "name": "shared-thunderbird",
+          "path": "fixtures/mail/thunderbird",
+          "updated_at": "2026-10-12T08:00:00Z"
+        }
+      ]
+    },
+    "started_at": "2026-10-12T10:00:00Z",
+    "success": true
+  },
+  "initial_cycle": {
+    "error": null,
+    "finished_at": "2026-10-12T09:00:00Z",
+    "ingest": {
+      "all_succeeded": true,
+      "deduplicated_messages": 1,
+      "error_count": 0,
+      "errors": [],
+      "examined": 21,
+      "new_messages": 20,
+      "occurrences_added": 21,
+      "recovered_messages": 1,
+      "results": [
+        {
+          "config_revision": 1,
+          "cursor_updated": true,
+          "deduplicated_messages": 0,
+          "deferred_partial_messages": 0,
+          "error_count": 0,
+          "errors": [],
+          "examined": 4,
+          "kind": "eml",
+          "messages_seen": 4,
+          "new_messages": 4,
+          "occurrences_added": 4,
+          "path": "fixtures/mail/eml_tree",
+          "recovered_messages": 0,
+          "reset_file_count": 0,
+          "reset_files": [],
+          "skipped_messages": 0,
+          "source_name": "shared-eml",
+          "success": true,
+          "tags_indexed": 5,
+          "unchanged_files": 0,
+          "warning_count": 0,
+          "warnings": []
+        },
+        {
+          "config_revision": 1,
+          "cursor_updated": true,
+          "deduplicated_messages": 1,
+          "deferred_partial_messages": 0,
+          "error_count": 0,
+          "errors": [],
+          "examined": 13,
+          "kind": "mbox",
+          "messages_seen": 13,
+          "new_messages": 12,
+          "occurrences_added": 13,
+          "path": "fixtures/mail/mbox/shared.mbox",
+          "recovered_messages": 1,
+          "reset_file_count": 0,
+          "reset_files": [],
+          "skipped_messages": 0,
+          "source_name": "shared-mbox",
+          "success": true,
+          "tags_indexed": 15,
+          "unchanged_files": 0,
+          "warning_count": 0,
+          "warnings": []
+        },
+        {
+          "config_revision": 1,
+          "cursor_updated": true,
+          "deduplicated_messages": 0,
+          "deferred_partial_messages": 0,
+          "error_count": 0,
+          "errors": [],
+          "examined": 4,
+          "kind": "thunderbird",
+          "messages_seen": 4,
+          "new_messages": 4,
+          "occurrences_added": 4,
+          "path": "fixtures/mail/thunderbird",
+          "recovered_messages": 0,
+          "reset_file_count": 0,
+          "reset_files": [],
+          "skipped_messages": 0,
+          "source_name": "shared-thunderbird",
+          "success": true,
+          "tags_indexed": 4,
+          "unchanged_files": 0,
+          "warning_count": 0,
+          "warnings": []
+        }
+      ],
+      "skipped_messages": 0,
+      "sources_failed": 0,
+      "sources_processed": 3,
+      "sources_succeeded": 3,
+      "tags_indexed": 24,
+      "warning_count": 0,
+      "warnings": []
+    },
+    "reload": {
+      "changed": true,
+      "current_revision": "64b6ef63e809240c9d85a9e977fac8a4b0d4ad20070e6775d2d8429117f8fa4c",
+      "enabled_count": 3,
+      "previous_revision": null,
+      "reloaded_at": "2026-10-12T09:00:00Z",
+      "source_count": 3,
+      "sources": [
+        {
+          "config_revision": 1,
+          "created_at": "2026-10-12T08:00:00Z",
+          "enabled": true,
+          "kind": "eml",
+          "last_error": null,
+          "last_scan_at": null,
+          "last_success_at": null,
+          "name": "shared-eml",
+          "path": "fixtures/mail/eml_tree",
+          "updated_at": "2026-10-12T08:00:00Z"
+        },
+        {
+          "config_revision": 1,
+          "created_at": "2026-10-12T08:00:00Z",
+          "enabled": true,
+          "kind": "mbox",
+          "last_error": null,
+          "last_scan_at": null,
+          "last_success_at": null,
+          "name": "shared-mbox",
+          "path": "fixtures/mail/mbox/shared.mbox",
+          "updated_at": "2026-10-12T08:00:00Z"
+        },
+        {
+          "config_revision": 1,
+          "created_at": "2026-10-12T08:00:00Z",
+          "enabled": true,
+          "kind": "thunderbird",
+          "last_error": null,
+          "last_scan_at": null,
+          "last_success_at": null,
+          "name": "shared-thunderbird",
+          "path": "fixtures/mail/thunderbird",
+          "updated_at": "2026-10-12T08:00:00Z"
+        }
+      ]
+    },
+    "started_at": "2026-10-12T09:00:00Z",
+    "success": true
+  },
+  "normalization": [
+    "Absolute fixture mailbox paths are normalized from the checkout path to fixtures/mail/...; temporary store directories are normalized to <mail_store> and temp dirs are never written.",
+    "The S7-15 source configuration fingerprint (config_revision/current_revision/previous_revision) is recomputed over normalized fixture paths using the documented canonical source-row formula; per-source integer config_revision values are exact.",
+    "Source-file cursor rows omit host-dependent inode and mtime_ns; file_key, size_bytes, prefix_sha256, last_complete_offset, status, error and fixed-clock updated_at stay exact.",
+    "Central message/occurrence/tag sequences are exact because ingestion order is deterministic (source-name ascending, reader file/offset order); all timestamps use the injected fixed clocks.",
+    "Session consumer scenarios use a deterministic store-backed CentralMailClient over the same temporary central store; session email rows are ordered by deterministic insertion id."
+  ],
+  "provenance": "Replay of fixtures/mail named sources and fixtures/mirko/phase7 metadata through S7-15 sources, S7-17 central ingestion, S7-18 central service, S7-16 durable cursors and S7-21 session consumer using a deterministic store-backed fake client; all data is synthetic/fictional.",
+  "schema_version": 1,
+  "source_files_after_rescan": {
+    "shared-eml": [
+      {
+        "error": null,
+        "file_key": "nested/deeper/two.eml",
+        "last_complete_offset": 0,
+        "prefix_sha256": "1d1f32f51214871a7f655e688c951fe63b32970f29ae2b3605cca4aa598c7a79",
+        "size_bytes": 335,
+        "status": "ok",
+        "updated_at": "2026-10-12T10:00:00Z"
+      },
+      {
+        "error": null,
+        "file_key": "nested/duplicate.eml",
+        "last_complete_offset": 0,
+        "prefix_sha256": "8e4b076b6d402b4650e6dc40ec665bf1815ad4f2edac334fc122455918c27bab",
+        "size_bytes": 441,
+        "status": "ok",
+        "updated_at": "2026-10-12T10:00:00Z"
+      },
+      {
+        "error": null,
+        "file_key": "nested/one.eml",
+        "last_complete_offset": 0,
+        "prefix_sha256": "a8e1541ad88f38833097a088cfa08c4eb01aea2c512fdb0d6b5e35ba7792090c",
+        "size_bytes": 321,
+        "status": "ok",
+        "updated_at": "2026-10-12T10:00:00Z"
+      },
+      {
+        "error": null,
+        "file_key": "root.eml",
+        "last_complete_offset": 0,
+        "prefix_sha256": "3000f025ac1d7dca632b9ec1c00f39a190dc176564e08304910ab4c7a70c7949",
+        "size_bytes": 319,
+        "status": "ok",
+        "updated_at": "2026-10-12T10:00:00Z"
+      }
+    ],
+    "shared-mbox": [
+      {
+        "error": null,
+        "file_key": "shared.mbox",
+        "last_complete_offset": 6078,
+        "prefix_sha256": "3aeeb297cc3624cca1e7a759580916d4480905793882b5ac0a84039efd7486bf",
+        "size_bytes": 6078,
+        "status": "ok",
+        "updated_at": "2026-10-12T10:00:00Z"
+      }
+    ],
+    "shared-thunderbird": [
+      {
+        "error": null,
+        "file_key": "Inbox",
+        "last_complete_offset": 406,
+        "prefix_sha256": "0771c4f623c6469d56d58c68de9493fb6524d2b6231e685488980370a1a63b3a",
+        "size_bytes": 406,
+        "status": "ok",
+        "updated_at": "2026-10-12T10:00:00Z"
+      },
+      {
+        "error": null,
+        "file_key": "Inbox.sbd/SA3",
+        "last_complete_offset": 807,
+        "prefix_sha256": "2972408e3fd5dce43bb382fc5be0e74db998acdadf20d8002e4390d19de674de",
+        "size_bytes": 807,
+        "status": "ok",
+        "updated_at": "2026-10-12T10:00:00Z"
+      },
+      {
+        "error": null,
+        "file_key": "Inbox.sbd/SA3.sbd/Archive",
+        "last_complete_offset": 426,
+        "prefix_sha256": "3d1915999c09ef5970ac8c50223a768743eb4685d111491895dfb79ef626a552",
+        "size_bytes": 426,
+        "status": "ok",
+        "updated_at": "2026-10-12T10:00:00Z"
+      }
+    ]
+  },
+  "source_selection_cases": {
+    "catalog_all_sources": [
+      "shared-eml",
+      "shared-mbox",
+      "shared-thunderbird"
+    ],
+    "config_selection_cases": [
+      {
+        "config": "configs/session_mail_selection.json",
+        "config_mail_sources": [
+          "shared-mbox",
+          "shared-eml"
+        ],
+        "name": "session_mail_selection_fixture_resolves",
+        "resolved": [
+          "shared-mbox",
+          "shared-eml"
+        ]
+      }
+    ],
+    "selection_cases": [
+      {
+        "name": "all_enabled_empty_selection",
+        "resolved": [
+          "shared-eml",
+          "shared-mbox"
+        ],
+        "selection": []
+      },
+      {
+        "name": "none_selection_means_all_enabled",
+        "resolved": [
+          "shared-eml",
+          "shared-mbox"
+        ],
+        "selection": null
+      },
+      {
+        "name": "explicit_names_preserve_given_order",
+        "resolved": [
+          "shared-mbox",
+          "shared-eml"
+        ],
+        "selection": [
+          "shared-mbox",
+          "shared-eml"
+        ]
+      },
+      {
+        "name": "explicit_single_source",
+        "resolved": [
+          "shared-eml"
+        ],
+        "selection": [
+          "shared-eml"
+        ]
+      },
+      {
+        "error_kind": "disabled",
+        "name": "disabled_source_rejected",
+        "selection": [
+          "shared-thunderbird"
+        ]
+      },
+      {
+        "error_kind": "unknown",
+        "name": "unknown_source_rejected",
+        "selection": [
+          "missing-source"
+        ]
+      },
+      {
+        "error_kind": "duplicate_selection",
+        "name": "duplicate_selection_rejected",
+        "selection": [
+          "shared-eml",
+          "shared-eml"
+        ]
+      },
+      {
+        "error_kind": "validation",
+        "name": "invalid_source_name_rejected",
+        "selection": [
+          "bad name"
+        ]
+      }
+    ]
+  },
+  "sources_after_rescan": [
+    {
+      "config_revision": 1,
+      "created_at": "2026-10-12T08:00:00Z",
+      "enabled": true,
+      "kind": "eml",
+      "last_error": null,
+      "last_scan_at": "2026-10-12T10:00:00Z",
+      "last_success_at": "2026-10-12T10:00:00Z",
+      "name": "shared-eml",
+      "path": "fixtures/mail/eml_tree",
+      "updated_at": "2026-10-12T08:00:00Z"
+    },
+    {
+      "config_revision": 1,
+      "created_at": "2026-10-12T08:00:00Z",
+      "enabled": true,
+      "kind": "mbox",
+      "last_error": null,
+      "last_scan_at": "2026-10-12T10:00:00Z",
+      "last_success_at": "2026-10-12T10:00:00Z",
+      "name": "shared-mbox",
+      "path": "fixtures/mail/mbox/shared.mbox",
+      "updated_at": "2026-10-12T08:00:00Z"
+    },
+    {
+      "config_revision": 1,
+      "created_at": "2026-10-12T08:00:00Z",
+      "enabled": true,
+      "kind": "thunderbird",
+      "last_error": null,
+      "last_scan_at": "2026-10-12T10:00:00Z",
+      "last_success_at": "2026-10-12T10:00:00Z",
+      "name": "shared-thunderbird",
+      "path": "fixtures/mail/thunderbird",
+      "updated_at": "2026-10-12T08:00:00Z"
+    }
+  ],
+  "storage_report": {
+    "body_blobs": 20,
+    "body_bytes": 1542,
+    "messages": 20,
+    "occurrences": 21,
+    "raw_blobs": 20,
+    "raw_bytes": 7854,
+    "source_files": 8,
+    "sources": 3,
+    "tags": 24,
+    "total_blob_bytes": 9396
+  },
+  "storage_verification": {
+    "healthy": true,
+    "storage": {
+      "body_blobs": 20,
+      "body_bytes": 1542,
+      "messages": 20,
+      "occurrences": 21,
+      "raw_blobs": 20,
+      "raw_bytes": 7854,
+      "source_files": 8,
+      "sources": 3,
+      "tags": 24,
+      "total_blob_bytes": 9396
+    },
+    "verification": {
+      "corrupt": [],
+      "missing": [],
+      "referenced_body": 20,
+      "referenced_raw": 20,
+      "stored_bytes": 9396,
+      "stored_files": 40,
+      "unreferenced": []
+    },
+    "verified_at": "2026-10-12T10:00:00Z"
+  },
+  "synthetic": true,
+  "tag_occurrence_queries": [
+    {
+      "accepted_tags": [
+        "SA3#900"
+      ],
+      "by_source": {
+        "shared-eml": 2,
+        "shared-mbox": 8,
+        "shared-thunderbird": 2
+      },
+      "distinct_message_ids": [
+        "eml-s7-nested-001@mail.example.invalid",
+        "eml-s7-root-001@mail.example.invalid",
+        "msg-s7-mbox-001@mail.example.invalid",
+        "msg-s7-mbox-002@mail.example.invalid",
+        "msg-s7-mbox-006@mail.example.invalid",
+        "msg-s7-mbox-007@mail.example.invalid",
+        "msg-s7-mbox-009@mail.example.invalid",
+        "msg-s7-mbox-010@mail.example.invalid",
+        "tb-s7-archive-001@mail.example.invalid",
+        "tb-s7-inbox-001@mail.example.invalid"
+      ],
+      "mode": "first_detected",
+      "name": "sa3_900_first_tag_compatibility",
+      "occurrences": [
+        {
+          "file_key": "nested/one.eml",
+          "message_id": "eml-s7-nested-001@mail.example.invalid",
+          "message_key": "nested/one.eml",
+          "occurrence_seq": 3,
+          "parse_status": "ok",
+          "raw_sha256": "a8e1541ad88f38833097a088cfa08c4eb01aea2c512fdb0d6b5e35ba7792090c",
+          "source_name": "shared-eml"
+        },
+        {
+          "file_key": "root.eml",
+          "message_id": "eml-s7-root-001@mail.example.invalid",
+          "message_key": "root.eml",
+          "occurrence_seq": 4,
+          "parse_status": "ok",
+          "raw_sha256": "3000f025ac1d7dca632b9ec1c00f39a190dc176564e08304910ab4c7a70c7949",
+          "source_name": "shared-eml"
+        },
+        {
+          "file_key": "shared.mbox",
+          "message_id": "msg-s7-mbox-001@mail.example.invalid",
+          "message_key": "shared.mbox@0",
+          "occurrence_seq": 5,
+          "parse_status": "ok",
+          "raw_sha256": "f8e9be361e1f50ce7f2a662550dc88d9292d63ff51e8db60b6d57797ce1cbb56",
+          "source_name": "shared-mbox"
+        },
+        {
+          "file_key": "shared.mbox",
+          "message_id": "msg-s7-mbox-002@mail.example.invalid",
+          "message_key": "shared.mbox@477",
+          "occurrence_seq": 6,
+          "parse_status": "ok",
+          "raw_sha256": "a1479324279599cb3cbacc5023dcc10d0f0149f9e1f6a329d05cddad36177fba",
+          "source_name": "shared-mbox"
+        },
+        {
+          "file_key": "shared.mbox",
+          "message_id": "msg-s7-mbox-006@mail.example.invalid",
+          "message_key": "shared.mbox@2194",
+          "occurrence_seq": 10,
+          "parse_status": "ok",
+          "raw_sha256": "9624bec6cc92d3bc575ff9a251f73acdf0e3ca0584b0b852067963c9c27917f8",
+          "source_name": "shared-mbox"
+        },
+        {
+          "file_key": "shared.mbox",
+          "message_id": "msg-s7-mbox-007@mail.example.invalid",
+          "message_key": "shared.mbox@2612",
+          "occurrence_seq": 11,
+          "parse_status": "ok",
+          "raw_sha256": "ba956d9d286101c36d30589854611bf697e778f73f71307e4fbec154af10fd26",
+          "source_name": "shared-mbox"
+        },
+        {
+          "file_key": "shared.mbox",
+          "message_id": "msg-s7-mbox-009@mail.example.invalid",
+          "message_key": "shared.mbox@3577",
+          "occurrence_seq": 13,
+          "parse_status": "ok",
+          "raw_sha256": "6a7d7c5f34b2dbe737ace01164eaae2f3e83fe8a3c97dabe7934cf5a46906269",
+          "source_name": "shared-mbox"
+        },
+        {
+          "file_key": "shared.mbox",
+          "message_id": "msg-s7-mbox-010@mail.example.invalid",
+          "message_key": "shared.mbox@4040",
+          "occurrence_seq": 14,
+          "parse_status": "ok",
+          "raw_sha256": "a1b7283409ef9dc2e09d54bacd9f794769deea4dbd2dec8ced9048b18d723396",
+          "source_name": "shared-mbox"
+        },
+        {
+          "file_key": "shared.mbox",
+          "message_id": "msg-s7-mbox-001@mail.example.invalid",
+          "message_key": "shared.mbox@4749",
+          "occurrence_seq": 15,
+          "parse_status": "ok",
+          "raw_sha256": "d5255b62bccc47ac85723f837b938ef5521257b816d5eab3e899b66b4f44160c",
+          "source_name": "shared-mbox"
+        },
+        {
+          "file_key": "shared.mbox",
+          "message_id": null,
+          "message_key": "shared.mbox@5192",
+          "occurrence_seq": 16,
+          "parse_status": "recovered",
+          "raw_sha256": "06294d6f3bce58ac93374c5d0b1104a36acf18d0f8a394b6ffd757e701a3bddb",
+          "source_name": "shared-mbox"
+        },
+        {
+          "file_key": "Inbox",
+          "message_id": "tb-s7-inbox-001@mail.example.invalid",
+          "message_key": "Inbox@0",
+          "occurrence_seq": 18,
+          "parse_status": "ok",
+          "raw_sha256": "a6ded7e690ce699880788095ca5704b25f3564b8b936caf5f9999af9cecb3b35",
+          "source_name": "shared-thunderbird"
+        },
+        {
+          "file_key": "Inbox.sbd/SA3.sbd/Archive",
+          "message_id": "tb-s7-archive-001@mail.example.invalid",
+          "message_key": "Inbox.sbd/SA3.sbd/Archive@0",
+          "occurrence_seq": 21,
+          "parse_status": "ok",
+          "raw_sha256": "c4f75cd4f12043a4673e55e74641dbabc27292a0aaeae3e3d396cced9c9e14da",
+          "source_name": "shared-thunderbird"
+        }
+      ],
+      "total_occurrences": 12
+    },
+    {
+      "accepted_tags": [
+        "SA3#900"
+      ],
+      "by_source": {
+        "shared-eml": 2,
+        "shared-mbox": 9,
+        "shared-thunderbird": 2
+      },
+      "distinct_message_ids": [
+        "eml-s7-nested-001@mail.example.invalid",
+        "eml-s7-root-001@mail.example.invalid",
+        "msg-s7-mbox-001@mail.example.invalid",
+        "msg-s7-mbox-002@mail.example.invalid",
+        "msg-s7-mbox-003@mail.example.invalid",
+        "msg-s7-mbox-006@mail.example.invalid",
+        "msg-s7-mbox-007@mail.example.invalid",
+        "msg-s7-mbox-009@mail.example.invalid",
+        "msg-s7-mbox-010@mail.example.invalid",
+        "tb-s7-archive-001@mail.example.invalid",
+        "tb-s7-inbox-001@mail.example.invalid"
+      ],
+      "mode": "any_detected",
+      "name": "sa3_900_any_detected_backfill",
+      "occurrences": [
+        {
+          "file_key": "nested/one.eml",
+          "message_id": "eml-s7-nested-001@mail.example.invalid",
+          "message_key": "nested/one.eml",
+          "occurrence_seq": 3,
+          "parse_status": "ok",
+          "raw_sha256": "a8e1541ad88f38833097a088cfa08c4eb01aea2c512fdb0d6b5e35ba7792090c",
+          "source_name": "shared-eml"
+        },
+        {
+          "file_key": "root.eml",
+          "message_id": "eml-s7-root-001@mail.example.invalid",
+          "message_key": "root.eml",
+          "occurrence_seq": 4,
+          "parse_status": "ok",
+          "raw_sha256": "3000f025ac1d7dca632b9ec1c00f39a190dc176564e08304910ab4c7a70c7949",
+          "source_name": "shared-eml"
+        },
+        {
+          "file_key": "shared.mbox",
+          "message_id": "msg-s7-mbox-001@mail.example.invalid",
+          "message_key": "shared.mbox@0",
+          "occurrence_seq": 5,
+          "parse_status": "ok",
+          "raw_sha256": "f8e9be361e1f50ce7f2a662550dc88d9292d63ff51e8db60b6d57797ce1cbb56",
+          "source_name": "shared-mbox"
+        },
+        {
+          "file_key": "shared.mbox",
+          "message_id": "msg-s7-mbox-002@mail.example.invalid",
+          "message_key": "shared.mbox@477",
+          "occurrence_seq": 6,
+          "parse_status": "ok",
+          "raw_sha256": "a1479324279599cb3cbacc5023dcc10d0f0149f9e1f6a329d05cddad36177fba",
+          "source_name": "shared-mbox"
+        },
+        {
+          "file_key": "shared.mbox",
+          "message_id": "msg-s7-mbox-003@mail.example.invalid",
+          "message_key": "shared.mbox@944",
+          "occurrence_seq": 7,
+          "parse_status": "ok",
+          "raw_sha256": "bcc6ef15877a886a97accba13998d696510546d10d650457e0e18ecfde2affa9",
+          "source_name": "shared-mbox"
+        },
+        {
+          "file_key": "shared.mbox",
+          "message_id": "msg-s7-mbox-006@mail.example.invalid",
+          "message_key": "shared.mbox@2194",
+          "occurrence_seq": 10,
+          "parse_status": "ok",
+          "raw_sha256": "9624bec6cc92d3bc575ff9a251f73acdf0e3ca0584b0b852067963c9c27917f8",
+          "source_name": "shared-mbox"
+        },
+        {
+          "file_key": "shared.mbox",
+          "message_id": "msg-s7-mbox-007@mail.example.invalid",
+          "message_key": "shared.mbox@2612",
+          "occurrence_seq": 11,
+          "parse_status": "ok",
+          "raw_sha256": "ba956d9d286101c36d30589854611bf697e778f73f71307e4fbec154af10fd26",
+          "source_name": "shared-mbox"
+        },
+        {
+          "file_key": "shared.mbox",
+          "message_id": "msg-s7-mbox-009@mail.example.invalid",
+          "message_key": "shared.mbox@3577",
+          "occurrence_seq": 13,
+          "parse_status": "ok",
+          "raw_sha256": "6a7d7c5f34b2dbe737ace01164eaae2f3e83fe8a3c97dabe7934cf5a46906269",
+          "source_name": "shared-mbox"
+        },
+        {
+          "file_key": "shared.mbox",
+          "message_id": "msg-s7-mbox-010@mail.example.invalid",
+          "message_key": "shared.mbox@4040",
+          "occurrence_seq": 14,
+          "parse_status": "ok",
+          "raw_sha256": "a1b7283409ef9dc2e09d54bacd9f794769deea4dbd2dec8ced9048b18d723396",
+          "source_name": "shared-mbox"
+        },
+        {
+          "file_key": "shared.mbox",
+          "message_id": "msg-s7-mbox-001@mail.example.invalid",
+          "message_key": "shared.mbox@4749",
+          "occurrence_seq": 15,
+          "parse_status": "ok",
+          "raw_sha256": "d5255b62bccc47ac85723f837b938ef5521257b816d5eab3e899b66b4f44160c",
+          "source_name": "shared-mbox"
+        },
+        {
+          "file_key": "shared.mbox",
+          "message_id": null,
+          "message_key": "shared.mbox@5192",
+          "occurrence_seq": 16,
+          "parse_status": "recovered",
+          "raw_sha256": "06294d6f3bce58ac93374c5d0b1104a36acf18d0f8a394b6ffd757e701a3bddb",
+          "source_name": "shared-mbox"
+        },
+        {
+          "file_key": "Inbox",
+          "message_id": "tb-s7-inbox-001@mail.example.invalid",
+          "message_key": "Inbox@0",
+          "occurrence_seq": 18,
+          "parse_status": "ok",
+          "raw_sha256": "a6ded7e690ce699880788095ca5704b25f3564b8b936caf5f9999af9cecb3b35",
+          "source_name": "shared-thunderbird"
+        },
+        {
+          "file_key": "Inbox.sbd/SA3.sbd/Archive",
+          "message_id": "tb-s7-archive-001@mail.example.invalid",
+          "message_key": "Inbox.sbd/SA3.sbd/Archive@0",
+          "occurrence_seq": 21,
+          "parse_status": "ok",
+          "raw_sha256": "c4f75cd4f12043a4673e55e74641dbabc27292a0aaeae3e3d396cced9c9e14da",
+          "source_name": "shared-thunderbird"
+        }
+      ],
+      "total_occurrences": 13
+    },
+    {
+      "accepted_tags": [
+        "SA3#901"
+      ],
+      "by_source": {
+        "shared-eml": 1,
+        "shared-mbox": 2,
+        "shared-thunderbird": 1
+      },
+      "distinct_message_ids": [
+        "msg-s7-mbox-008@mail.example.invalid",
+        "msg-s7-mbox-013@mail.example.invalid",
+        "tb-s7-sa3-001@mail.example.invalid"
+      ],
+      "mode": "first_detected",
+      "name": "sa3_901_first_tag_compatibility",
+      "occurrences": [
+        {
+          "file_key": "nested/duplicate.eml",
+          "message_id": "msg-s7-mbox-013@mail.example.invalid",
+          "message_key": "nested/duplicate.eml",
+          "occurrence_seq": 2,
+          "parse_status": "ok",
+          "raw_sha256": "8e4b076b6d402b4650e6dc40ec665bf1815ad4f2edac334fc122455918c27bab",
+          "source_name": "shared-eml"
+        },
+        {
+          "file_key": "shared.mbox",
+          "message_id": "msg-s7-mbox-008@mail.example.invalid",
+          "message_key": "shared.mbox@3150",
+          "occurrence_seq": 12,
+          "parse_status": "ok",
+          "raw_sha256": "8703de84270955cce0f4a314ffab2fb66270e707938c4e27c1ad7831f90368b4",
+          "source_name": "shared-mbox"
+        },
+        {
+          "file_key": "shared.mbox",
+          "message_id": "msg-s7-mbox-013@mail.example.invalid",
+          "message_key": "shared.mbox@5588",
+          "occurrence_seq": 17,
+          "parse_status": "ok",
+          "raw_sha256": "8e4b076b6d402b4650e6dc40ec665bf1815ad4f2edac334fc122455918c27bab",
+          "source_name": "shared-mbox"
+        },
+        {
+          "file_key": "Inbox.sbd/SA3",
+          "message_id": "tb-s7-sa3-001@mail.example.invalid",
+          "message_key": "Inbox.sbd/SA3@0",
+          "occurrence_seq": 19,
+          "parse_status": "ok",
+          "raw_sha256": "237edc5fe8358ab0e11c56f14b091b71bbff52e35e1da245c5dbbe4f42817005",
+          "source_name": "shared-thunderbird"
+        }
+      ],
+      "total_occurrences": 4
+    },
+    {
+      "accepted_tags": [
+        "SA3#901"
+      ],
+      "by_source": {
+        "shared-eml": 2,
+        "shared-mbox": 4,
+        "shared-thunderbird": 1
+      },
+      "distinct_message_ids": [
+        "eml-s7-nested-001@mail.example.invalid",
+        "msg-s7-mbox-001@mail.example.invalid",
+        "msg-s7-mbox-008@mail.example.invalid",
+        "msg-s7-mbox-013@mail.example.invalid",
+        "tb-s7-sa3-001@mail.example.invalid"
+      ],
+      "mode": "any_detected",
+      "name": "sa3_901_any_detected_backfill",
+      "occurrences": [
+        {
+          "file_key": "nested/duplicate.eml",
+          "message_id": "msg-s7-mbox-013@mail.example.invalid",
+          "message_key": "nested/duplicate.eml",
+          "occurrence_seq": 2,
+          "parse_status": "ok",
+          "raw_sha256": "8e4b076b6d402b4650e6dc40ec665bf1815ad4f2edac334fc122455918c27bab",
+          "source_name": "shared-eml"
+        },
+        {
+          "file_key": "nested/one.eml",
+          "message_id": "eml-s7-nested-001@mail.example.invalid",
+          "message_key": "nested/one.eml",
+          "occurrence_seq": 3,
+          "parse_status": "ok",
+          "raw_sha256": "a8e1541ad88f38833097a088cfa08c4eb01aea2c512fdb0d6b5e35ba7792090c",
+          "source_name": "shared-eml"
+        },
+        {
+          "file_key": "shared.mbox",
+          "message_id": "msg-s7-mbox-001@mail.example.invalid",
+          "message_key": "shared.mbox@0",
+          "occurrence_seq": 5,
+          "parse_status": "ok",
+          "raw_sha256": "f8e9be361e1f50ce7f2a662550dc88d9292d63ff51e8db60b6d57797ce1cbb56",
+          "source_name": "shared-mbox"
+        },
+        {
+          "file_key": "shared.mbox",
+          "message_id": "msg-s7-mbox-008@mail.example.invalid",
+          "message_key": "shared.mbox@3150",
+          "occurrence_seq": 12,
+          "parse_status": "ok",
+          "raw_sha256": "8703de84270955cce0f4a314ffab2fb66270e707938c4e27c1ad7831f90368b4",
+          "source_name": "shared-mbox"
+        },
+        {
+          "file_key": "shared.mbox",
+          "message_id": "msg-s7-mbox-001@mail.example.invalid",
+          "message_key": "shared.mbox@4749",
+          "occurrence_seq": 15,
+          "parse_status": "ok",
+          "raw_sha256": "d5255b62bccc47ac85723f837b938ef5521257b816d5eab3e899b66b4f44160c",
+          "source_name": "shared-mbox"
+        },
+        {
+          "file_key": "shared.mbox",
+          "message_id": "msg-s7-mbox-013@mail.example.invalid",
+          "message_key": "shared.mbox@5588",
+          "occurrence_seq": 17,
+          "parse_status": "ok",
+          "raw_sha256": "8e4b076b6d402b4650e6dc40ec665bf1815ad4f2edac334fc122455918c27bab",
+          "source_name": "shared-mbox"
+        },
+        {
+          "file_key": "Inbox.sbd/SA3",
+          "message_id": "tb-s7-sa3-001@mail.example.invalid",
+          "message_key": "Inbox.sbd/SA3@0",
+          "occurrence_seq": 19,
+          "parse_status": "ok",
+          "raw_sha256": "237edc5fe8358ab0e11c56f14b091b71bbff52e35e1da245c5dbbe4f42817005",
+          "source_name": "shared-thunderbird"
+        }
+      ],
+      "total_occurrences": 7
+    },
+    {
+      "accepted_tags": [
+        "SA3#900",
+        "SA3#901"
+      ],
+      "by_source": {
+        "shared-eml": 3,
+        "shared-mbox": 10,
+        "shared-thunderbird": 3
+      },
+      "distinct_message_ids": [
+        "eml-s7-nested-001@mail.example.invalid",
+        "eml-s7-root-001@mail.example.invalid",
+        "msg-s7-mbox-001@mail.example.invalid",
+        "msg-s7-mbox-002@mail.example.invalid",
+        "msg-s7-mbox-006@mail.example.invalid",
+        "msg-s7-mbox-007@mail.example.invalid",
+        "msg-s7-mbox-008@mail.example.invalid",
+        "msg-s7-mbox-009@mail.example.invalid",
+        "msg-s7-mbox-010@mail.example.invalid",
+        "msg-s7-mbox-013@mail.example.invalid",
+        "tb-s7-archive-001@mail.example.invalid",
+        "tb-s7-inbox-001@mail.example.invalid",
+        "tb-s7-sa3-001@mail.example.invalid"
+      ],
+      "mode": "first_detected",
+      "name": "sa3_900_901_first_detected_compatibility",
+      "occurrences": [
+        {
+          "file_key": "nested/duplicate.eml",
+          "message_id": "msg-s7-mbox-013@mail.example.invalid",
+          "message_key": "nested/duplicate.eml",
+          "occurrence_seq": 2,
+          "parse_status": "ok",
+          "raw_sha256": "8e4b076b6d402b4650e6dc40ec665bf1815ad4f2edac334fc122455918c27bab",
+          "source_name": "shared-eml"
+        },
+        {
+          "file_key": "nested/one.eml",
+          "message_id": "eml-s7-nested-001@mail.example.invalid",
+          "message_key": "nested/one.eml",
+          "occurrence_seq": 3,
+          "parse_status": "ok",
+          "raw_sha256": "a8e1541ad88f38833097a088cfa08c4eb01aea2c512fdb0d6b5e35ba7792090c",
+          "source_name": "shared-eml"
+        },
+        {
+          "file_key": "root.eml",
+          "message_id": "eml-s7-root-001@mail.example.invalid",
+          "message_key": "root.eml",
+          "occurrence_seq": 4,
+          "parse_status": "ok",
+          "raw_sha256": "3000f025ac1d7dca632b9ec1c00f39a190dc176564e08304910ab4c7a70c7949",
+          "source_name": "shared-eml"
+        },
+        {
+          "file_key": "shared.mbox",
+          "message_id": "msg-s7-mbox-001@mail.example.invalid",
+          "message_key": "shared.mbox@0",
+          "occurrence_seq": 5,
+          "parse_status": "ok",
+          "raw_sha256": "f8e9be361e1f50ce7f2a662550dc88d9292d63ff51e8db60b6d57797ce1cbb56",
+          "source_name": "shared-mbox"
+        },
+        {
+          "file_key": "shared.mbox",
+          "message_id": "msg-s7-mbox-002@mail.example.invalid",
+          "message_key": "shared.mbox@477",
+          "occurrence_seq": 6,
+          "parse_status": "ok",
+          "raw_sha256": "a1479324279599cb3cbacc5023dcc10d0f0149f9e1f6a329d05cddad36177fba",
+          "source_name": "shared-mbox"
+        },
+        {
+          "file_key": "shared.mbox",
+          "message_id": "msg-s7-mbox-006@mail.example.invalid",
+          "message_key": "shared.mbox@2194",
+          "occurrence_seq": 10,
+          "parse_status": "ok",
+          "raw_sha256": "9624bec6cc92d3bc575ff9a251f73acdf0e3ca0584b0b852067963c9c27917f8",
+          "source_name": "shared-mbox"
+        },
+        {
+          "file_key": "shared.mbox",
+          "message_id": "msg-s7-mbox-007@mail.example.invalid",
+          "message_key": "shared.mbox@2612",
+          "occurrence_seq": 11,
+          "parse_status": "ok",
+          "raw_sha256": "ba956d9d286101c36d30589854611bf697e778f73f71307e4fbec154af10fd26",
+          "source_name": "shared-mbox"
+        },
+        {
+          "file_key": "shared.mbox",
+          "message_id": "msg-s7-mbox-008@mail.example.invalid",
+          "message_key": "shared.mbox@3150",
+          "occurrence_seq": 12,
+          "parse_status": "ok",
+          "raw_sha256": "8703de84270955cce0f4a314ffab2fb66270e707938c4e27c1ad7831f90368b4",
+          "source_name": "shared-mbox"
+        },
+        {
+          "file_key": "shared.mbox",
+          "message_id": "msg-s7-mbox-009@mail.example.invalid",
+          "message_key": "shared.mbox@3577",
+          "occurrence_seq": 13,
+          "parse_status": "ok",
+          "raw_sha256": "6a7d7c5f34b2dbe737ace01164eaae2f3e83fe8a3c97dabe7934cf5a46906269",
+          "source_name": "shared-mbox"
+        },
+        {
+          "file_key": "shared.mbox",
+          "message_id": "msg-s7-mbox-010@mail.example.invalid",
+          "message_key": "shared.mbox@4040",
+          "occurrence_seq": 14,
+          "parse_status": "ok",
+          "raw_sha256": "a1b7283409ef9dc2e09d54bacd9f794769deea4dbd2dec8ced9048b18d723396",
+          "source_name": "shared-mbox"
+        },
+        {
+          "file_key": "shared.mbox",
+          "message_id": "msg-s7-mbox-001@mail.example.invalid",
+          "message_key": "shared.mbox@4749",
+          "occurrence_seq": 15,
+          "parse_status": "ok",
+          "raw_sha256": "d5255b62bccc47ac85723f837b938ef5521257b816d5eab3e899b66b4f44160c",
+          "source_name": "shared-mbox"
+        },
+        {
+          "file_key": "shared.mbox",
+          "message_id": null,
+          "message_key": "shared.mbox@5192",
+          "occurrence_seq": 16,
+          "parse_status": "recovered",
+          "raw_sha256": "06294d6f3bce58ac93374c5d0b1104a36acf18d0f8a394b6ffd757e701a3bddb",
+          "source_name": "shared-mbox"
+        },
+        {
+          "file_key": "shared.mbox",
+          "message_id": "msg-s7-mbox-013@mail.example.invalid",
+          "message_key": "shared.mbox@5588",
+          "occurrence_seq": 17,
+          "parse_status": "ok",
+          "raw_sha256": "8e4b076b6d402b4650e6dc40ec665bf1815ad4f2edac334fc122455918c27bab",
+          "source_name": "shared-mbox"
+        },
+        {
+          "file_key": "Inbox",
+          "message_id": "tb-s7-inbox-001@mail.example.invalid",
+          "message_key": "Inbox@0",
+          "occurrence_seq": 18,
+          "parse_status": "ok",
+          "raw_sha256": "a6ded7e690ce699880788095ca5704b25f3564b8b936caf5f9999af9cecb3b35",
+          "source_name": "shared-thunderbird"
+        },
+        {
+          "file_key": "Inbox.sbd/SA3",
+          "message_id": "tb-s7-sa3-001@mail.example.invalid",
+          "message_key": "Inbox.sbd/SA3@0",
+          "occurrence_seq": 19,
+          "parse_status": "ok",
+          "raw_sha256": "237edc5fe8358ab0e11c56f14b091b71bbff52e35e1da245c5dbbe4f42817005",
+          "source_name": "shared-thunderbird"
+        },
+        {
+          "file_key": "Inbox.sbd/SA3.sbd/Archive",
+          "message_id": "tb-s7-archive-001@mail.example.invalid",
+          "message_key": "Inbox.sbd/SA3.sbd/Archive@0",
+          "occurrence_seq": 21,
+          "parse_status": "ok",
+          "raw_sha256": "c4f75cd4f12043a4673e55e74641dbabc27292a0aaeae3e3d396cced9c9e14da",
+          "source_name": "shared-thunderbird"
+        }
+      ],
+      "total_occurrences": 16
+    },
+    {
+      "accepted_tags": [
+        "SA3#900",
+        "SA3#901"
+      ],
+      "by_source": {
+        "shared-eml": 3,
+        "shared-mbox": 11,
+        "shared-thunderbird": 3
+      },
+      "distinct_message_ids": [
+        "eml-s7-nested-001@mail.example.invalid",
+        "eml-s7-root-001@mail.example.invalid",
+        "msg-s7-mbox-001@mail.example.invalid",
+        "msg-s7-mbox-002@mail.example.invalid",
+        "msg-s7-mbox-003@mail.example.invalid",
+        "msg-s7-mbox-006@mail.example.invalid",
+        "msg-s7-mbox-007@mail.example.invalid",
+        "msg-s7-mbox-008@mail.example.invalid",
+        "msg-s7-mbox-009@mail.example.invalid",
+        "msg-s7-mbox-010@mail.example.invalid",
+        "msg-s7-mbox-013@mail.example.invalid",
+        "tb-s7-archive-001@mail.example.invalid",
+        "tb-s7-inbox-001@mail.example.invalid",
+        "tb-s7-sa3-001@mail.example.invalid"
+      ],
+      "mode": "any_detected",
+      "name": "sa3_900_901_any_detected_backfill",
+      "occurrences": [
+        {
+          "file_key": "nested/duplicate.eml",
+          "message_id": "msg-s7-mbox-013@mail.example.invalid",
+          "message_key": "nested/duplicate.eml",
+          "occurrence_seq": 2,
+          "parse_status": "ok",
+          "raw_sha256": "8e4b076b6d402b4650e6dc40ec665bf1815ad4f2edac334fc122455918c27bab",
+          "source_name": "shared-eml"
+        },
+        {
+          "file_key": "nested/one.eml",
+          "message_id": "eml-s7-nested-001@mail.example.invalid",
+          "message_key": "nested/one.eml",
+          "occurrence_seq": 3,
+          "parse_status": "ok",
+          "raw_sha256": "a8e1541ad88f38833097a088cfa08c4eb01aea2c512fdb0d6b5e35ba7792090c",
+          "source_name": "shared-eml"
+        },
+        {
+          "file_key": "root.eml",
+          "message_id": "eml-s7-root-001@mail.example.invalid",
+          "message_key": "root.eml",
+          "occurrence_seq": 4,
+          "parse_status": "ok",
+          "raw_sha256": "3000f025ac1d7dca632b9ec1c00f39a190dc176564e08304910ab4c7a70c7949",
+          "source_name": "shared-eml"
+        },
+        {
+          "file_key": "shared.mbox",
+          "message_id": "msg-s7-mbox-001@mail.example.invalid",
+          "message_key": "shared.mbox@0",
+          "occurrence_seq": 5,
+          "parse_status": "ok",
+          "raw_sha256": "f8e9be361e1f50ce7f2a662550dc88d9292d63ff51e8db60b6d57797ce1cbb56",
+          "source_name": "shared-mbox"
+        },
+        {
+          "file_key": "shared.mbox",
+          "message_id": "msg-s7-mbox-002@mail.example.invalid",
+          "message_key": "shared.mbox@477",
+          "occurrence_seq": 6,
+          "parse_status": "ok",
+          "raw_sha256": "a1479324279599cb3cbacc5023dcc10d0f0149f9e1f6a329d05cddad36177fba",
+          "source_name": "shared-mbox"
+        },
+        {
+          "file_key": "shared.mbox",
+          "message_id": "msg-s7-mbox-003@mail.example.invalid",
+          "message_key": "shared.mbox@944",
+          "occurrence_seq": 7,
+          "parse_status": "ok",
+          "raw_sha256": "bcc6ef15877a886a97accba13998d696510546d10d650457e0e18ecfde2affa9",
+          "source_name": "shared-mbox"
+        },
+        {
+          "file_key": "shared.mbox",
+          "message_id": "msg-s7-mbox-006@mail.example.invalid",
+          "message_key": "shared.mbox@2194",
+          "occurrence_seq": 10,
+          "parse_status": "ok",
+          "raw_sha256": "9624bec6cc92d3bc575ff9a251f73acdf0e3ca0584b0b852067963c9c27917f8",
+          "source_name": "shared-mbox"
+        },
+        {
+          "file_key": "shared.mbox",
+          "message_id": "msg-s7-mbox-007@mail.example.invalid",
+          "message_key": "shared.mbox@2612",
+          "occurrence_seq": 11,
+          "parse_status": "ok",
+          "raw_sha256": "ba956d9d286101c36d30589854611bf697e778f73f71307e4fbec154af10fd26",
+          "source_name": "shared-mbox"
+        },
+        {
+          "file_key": "shared.mbox",
+          "message_id": "msg-s7-mbox-008@mail.example.invalid",
+          "message_key": "shared.mbox@3150",
+          "occurrence_seq": 12,
+          "parse_status": "ok",
+          "raw_sha256": "8703de84270955cce0f4a314ffab2fb66270e707938c4e27c1ad7831f90368b4",
+          "source_name": "shared-mbox"
+        },
+        {
+          "file_key": "shared.mbox",
+          "message_id": "msg-s7-mbox-009@mail.example.invalid",
+          "message_key": "shared.mbox@3577",
+          "occurrence_seq": 13,
+          "parse_status": "ok",
+          "raw_sha256": "6a7d7c5f34b2dbe737ace01164eaae2f3e83fe8a3c97dabe7934cf5a46906269",
+          "source_name": "shared-mbox"
+        },
+        {
+          "file_key": "shared.mbox",
+          "message_id": "msg-s7-mbox-010@mail.example.invalid",
+          "message_key": "shared.mbox@4040",
+          "occurrence_seq": 14,
+          "parse_status": "ok",
+          "raw_sha256": "a1b7283409ef9dc2e09d54bacd9f794769deea4dbd2dec8ced9048b18d723396",
+          "source_name": "shared-mbox"
+        },
+        {
+          "file_key": "shared.mbox",
+          "message_id": "msg-s7-mbox-001@mail.example.invalid",
+          "message_key": "shared.mbox@4749",
+          "occurrence_seq": 15,
+          "parse_status": "ok",
+          "raw_sha256": "d5255b62bccc47ac85723f837b938ef5521257b816d5eab3e899b66b4f44160c",
+          "source_name": "shared-mbox"
+        },
+        {
+          "file_key": "shared.mbox",
+          "message_id": null,
+          "message_key": "shared.mbox@5192",
+          "occurrence_seq": 16,
+          "parse_status": "recovered",
+          "raw_sha256": "06294d6f3bce58ac93374c5d0b1104a36acf18d0f8a394b6ffd757e701a3bddb",
+          "source_name": "shared-mbox"
+        },
+        {
+          "file_key": "shared.mbox",
+          "message_id": "msg-s7-mbox-013@mail.example.invalid",
+          "message_key": "shared.mbox@5588",
+          "occurrence_seq": 17,
+          "parse_status": "ok",
+          "raw_sha256": "8e4b076b6d402b4650e6dc40ec665bf1815ad4f2edac334fc122455918c27bab",
+          "source_name": "shared-mbox"
+        },
+        {
+          "file_key": "Inbox",
+          "message_id": "tb-s7-inbox-001@mail.example.invalid",
+          "message_key": "Inbox@0",
+          "occurrence_seq": 18,
+          "parse_status": "ok",
+          "raw_sha256": "a6ded7e690ce699880788095ca5704b25f3564b8b936caf5f9999af9cecb3b35",
+          "source_name": "shared-thunderbird"
+        },
+        {
+          "file_key": "Inbox.sbd/SA3",
+          "message_id": "tb-s7-sa3-001@mail.example.invalid",
+          "message_key": "Inbox.sbd/SA3@0",
+          "occurrence_seq": 19,
+          "parse_status": "ok",
+          "raw_sha256": "237edc5fe8358ab0e11c56f14b091b71bbff52e35e1da245c5dbbe4f42817005",
+          "source_name": "shared-thunderbird"
+        },
+        {
+          "file_key": "Inbox.sbd/SA3.sbd/Archive",
+          "message_id": "tb-s7-archive-001@mail.example.invalid",
+          "message_key": "Inbox.sbd/SA3.sbd/Archive@0",
+          "occurrence_seq": 21,
+          "parse_status": "ok",
+          "raw_sha256": "c4f75cd4f12043a4673e55e74641dbabc27292a0aaeae3e3d396cced9c9e14da",
+          "source_name": "shared-thunderbird"
+        }
+      ],
+      "total_occurrences": 17
+    }
+  ]
+}
