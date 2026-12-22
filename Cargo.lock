@@ -443,11 +443,14 @@ version = "0.1.0"
 dependencies = [
  "chrono",
  "glue-3gpp",
+ "glue-core",
+ "rusqlite",
  "serde",
  "serde_json",
  "strsim",
  "tempfile",
  "thiserror",
+ "zip",
 ]
 
 [[package]]
