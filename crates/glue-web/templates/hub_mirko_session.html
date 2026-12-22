@@ -1,0 +1,256 @@
+{% extends "base.html" %}
+{% block title %}Session {{ slug }} · Meetings · {{ shell.role_name }} · Glue{% endblock %}
+{% block content %}
+  <div class="page-header">
+    <div>
+      <h1>Session <code>{{ session_id }}</code></h1>
+      <p class="muted">
+        Slug <code>{{ slug }}</code>
+        {% if has_display_name %} · {{ display_name }}{% endif %}
+        · <a href="/meetings">Back to all meetings</a>
+      </p>
+    </div>
+  </div>
+
+  {% if has_notice %}
+    <p class="notice" role="status">{{ notice }}</p>
+  {% endif %}
+  {% if has_action_result %}
+    <p class="notice" role="status">{{ action_result }}</p>
+  {% endif %}
+
+  <section class="card stack" aria-labelledby="mirko-session-summary-heading">
+    <h2 id="mirko-session-summary-heading">Status and health</h2>
+    <div class="row">
+      <span class="pill">{{ state }}</span>
+      {% if health_ok %}
+        <span class="pill pill-ok">healthy</span>
+      {% else %}
+        <span class="pill pill-warn">degraded</span>
+      {% endif %}
+      {% if routable %}
+        <span class="pill pill-ok">routable</span>
+      {% else %}
+        <span class="pill pill-warn">not routable</span>
+      {% endif %}
+      {% if credential_configured %}
+        <span class="pill pill-ok">credential configured</span>
+      {% else %}
+        <span class="pill pill-warn">no credential</span>
+      {% endif %}
+      {% if trashed %}
+        <span class="pill pill-danger">trashed</span>
+      {% endif %}
+    </div>
+    <p>{{ health_detail }}</p>
+    {% if has_degraded_reasons %}
+      <ul>
+        {% for reason in degraded_reasons %}
+          <li>{{ reason }}</li>
+        {% endfor %}
+      </ul>
+    {% endif %}
+    <dl class="meta-list">
+      <dt>Session id</dt><dd><code>{{ session_id }}</code></dd>
+      <dt>Slug</dt><dd><code>{{ slug }}</code></dd>
+      <dt>Display name</dt><dd>{% if has_display_name %}{{ display_name }}{% else %}—{% endif %}</dd>
+      <dt>Meeting tags</dt><dd>{{ tags_display }}</dd>
+      <dt>Desired state</dt><dd>{{ desired_state }}</dd>
+      <dt>PID</dt><dd>{% if has_pid %}{{ pid }}{% else %}—{% endif %}</dd>
+      <dt>Restart count</dt><dd>{{ restart_count }}</dd>
+      <dt>Created</dt><dd><time datetime="{{ created_at }}" data-timestamp="{{ created_at }}">{{ created_at }}</time></dd>
+      <dt>Updated</dt><dd><time datetime="{{ updated_at }}" data-timestamp="{{ updated_at }}">{{ updated_at }}</time></dd>
+      {% if has_started_at %}
+        <dt>Started</dt><dd><time datetime="{{ started_at }}" data-timestamp="{{ started_at }}">{{ started_at }}</time></dd>
+      {% endif %}
+      {% if has_last_health_at %}
+        <dt>Last health check</dt><dd><time datetime="{{ last_health_at }}" data-timestamp="{{ last_health_at }}">{{ last_health_at }}</time></dd>
+      {% endif %}
+      {% if has_next_restart_at %}
+        <dt>Next restart</dt><dd><time datetime="{{ next_restart_at }}" data-timestamp="{{ next_restart_at }}">{{ next_restart_at }}</time></dd>
+      {% endif %}
+      {% if has_last_error %}
+        <dt>Last error</dt><dd>{{ last_error }}</dd>
+      {% endif %}
+      {% if has_trashed_at %}
+        <dt>Trashed</dt><dd><time datetime="{{ trashed_at }}" data-timestamp="{{ trashed_at }}">{{ trashed_at }}</time></dd>
+      {% endif %}
+      <dt>Finalized</dt><dd>{% if finalized %}yes{% else %}no{% endif %}{% if has_finalized_at %} ({{ finalized_at }}){% endif %}</dd>
+      {% if has_export_path %}
+        <dt>Export path</dt><dd><code>{{ export_path }}</code></dd>
+      {% endif %}
+      <dt>Share path</dt><dd><code>{{ share_path }}</code></dd>
+      <dt>Share link</dt>
+      <dd>
+        {% if has_share_url %}
+          <a href="{{ share_url }}" rel="noreferrer">{{ share_url }}</a>
+        {% else %}
+          <span class="muted">No public base URL configured; use the share path.</span>
+        {% endif %}
+      </dd>
+    </dl>
+    <div class="table-wrap">
+      <table class="data-table">
+        <caption>Session domain counts</caption>
+        <thead>
+          <tr>
+            <th scope="col">TDocs</th>
+            <th scope="col">Tracked</th>
+            <th scope="col">Artifacts</th>
+            <th scope="col">Emails</th>
+            <th scope="col">Open conflicts</th>
+            <th scope="col">Notes</th>
+            <th scope="col">Operations</th>
+            <th scope="col">Events</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>{{ counts_tdocs }}</td>
+            <td>{{ counts_tracked }}</td>
+            <td>{{ counts_artifacts }}</td>
+            <td>{{ counts_emails }}</td>
+            <td>{{ counts_open_conflicts }}</td>
+            <td>{{ counts_notes }}</td>
+            <td>{{ counts_operations }}</td>
+            <td>{{ counts_events }}</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="card stack" aria-labelledby="mirko-lifecycle-heading">
+    <h2 id="mirko-lifecycle-heading">Lifecycle and operations</h2>
+    <div class="row">
+      <form method="post" action="{{ action_base }}/start" class="inline-form">
+        <input type="hidden" name="_csrf" value="{{ shell.csrf_token }}">
+        <button type="submit" class="btn btn-secondary">Start</button>
+      </form>
+      <form method="post" action="{{ action_base }}/stop" data-confirm="Stop this session?" class="inline-form">
+        <input type="hidden" name="_csrf" value="{{ shell.csrf_token }}">
+        <button type="submit" class="btn btn-secondary">Stop</button>
+      </form>
+      <form method="post" action="{{ action_base }}/restart" data-confirm="Restart this session?" class="inline-form">
+        <input type="hidden" name="_csrf" value="{{ shell.csrf_token }}">
+        <button type="submit" class="btn btn-secondary">Restart</button>
+      </form>
+      <form method="post" action="{{ action_base }}/retry" class="inline-form">
+        <input type="hidden" name="_csrf" value="{{ shell.csrf_token }}">
+        <button type="submit" class="btn btn-secondary">Retry</button>
+      </form>
+    </div>
+    <div class="row">
+      <form method="post" action="{{ action_base }}/sync" class="inline-form">
+        <input type="hidden" name="_csrf" value="{{ shell.csrf_token }}">
+        <button type="submit" class="btn btn-secondary">Trigger sync</button>
+      </form>
+      <form method="post" action="{{ action_base }}/finalize" data-confirm="Trigger finalize for this session?" class="inline-form">
+        <input type="hidden" name="_csrf" value="{{ shell.csrf_token }}">
+        <button type="submit" class="btn btn-secondary">Trigger finalize</button>
+      </form>
+      <form method="post" action="{{ action_base }}/fetch" class="inline-form">
+        <input type="hidden" name="_csrf" value="{{ shell.csrf_token }}">
+        <button type="submit" class="btn btn-secondary">Trigger fetch</button>
+      </form>
+      <form method="post" action="{{ action_base }}/export" data-confirm="Trigger export for this session?" class="inline-form">
+        <input type="hidden" name="_csrf" value="{{ shell.csrf_token }}">
+        <button type="submit" class="btn btn-secondary">Trigger export</button>
+      </form>
+    </div>
+  </section>
+
+  <section class="card stack" aria-labelledby="mirko-edit-heading">
+    <h2 id="mirko-edit-heading">Edit session</h2>
+    <p class="muted">
+      Session id, slug, meeting tags and folder path are immutable after creation. Supply settings
+      JSON or lineage views JSON (not both) and an optional display name. If the session is
+      running, the supervisor restarts it and the restart result is shown above.
+    </p>
+    <form method="post" action="{{ action_base }}/edit" class="stack">
+      <input type="hidden" name="_csrf" value="{{ shell.csrf_token }}">
+      <div class="field">
+        <label for="mirko-edit-display-name">Display name (leave empty to keep current)</label>
+        <input id="mirko-edit-display-name" name="display_name" type="text" autocomplete="off" value="{% if has_display_name %}{{ display_name }}{% endif %}">
+      </div>
+      <div class="field">
+        <label for="mirko-edit-clear-display-name">
+          <input id="mirko-edit-clear-display-name" name="clear_display_name" type="checkbox" value="true">
+          Clear display name
+        </label>
+      </div>
+      <div class="field">
+        <label for="mirko-edit-settings">Settings patch (JSON object, optional)</label>
+        <textarea id="mirko-edit-settings" name="settings" rows="5" placeholder="{&quot;meeting&quot;: {&quot;title&quot;: &quot;Updated title&quot;}}"></textarea>
+      </div>
+      <div class="field">
+        <label for="mirko-edit-lineage">Lineage views update (JSON object, optional)</label>
+        <textarea id="mirko-edit-lineage" name="lineage_views" rows="4" placeholder="{&quot;views&quot;: [], &quot;active_id&quot;: null}"></textarea>
+      </div>
+      <button type="submit" class="btn">Save changes</button>
+    </form>
+  </section>
+
+  <section class="card stack" aria-labelledby="mirko-settings-heading">
+    <h2 id="mirko-settings-heading">Settings summary</h2>
+    {% if has_settings %}
+      <pre>{{ settings_pretty }}</pre>
+    {% else %}
+      <p class="muted">No settings summary reported (the folder may be unreadable or trashed).</p>
+    {% endif %}
+  </section>
+
+  <section class="card stack" aria-labelledby="mirko-logs-heading">
+    <h2 id="mirko-logs-heading">Supervisor log tail</h2>
+    <p class="muted">Bounded to 8192 bytes; secrets and credentials are never included.</p>
+    {% if has_log_note %}
+      <p class="notice notice-warn">{{ log_note }}</p>
+    {% endif %}
+    {% if log_truncated %}
+      <p class="notice notice-warn">The log tail was truncated to the requested byte limit.</p>
+    {% endif %}
+    <pre>{{ log_tail }}</pre>
+  </section>
+
+  <section class="card stack" aria-labelledby="mirko-credential-heading">
+    <h2 id="mirko-credential-heading">Reset credential</h2>
+    <p>
+      Resetting generates a new one-time password and invalidates the old password immediately.
+      The new password is shown once on the next page and cannot be recovered.
+    </p>
+    <form method="post" action="{{ action_base }}/reset-credential" data-confirm="Reset this session's credential? The old password stops working immediately." class="inline-form">
+      <input type="hidden" name="_csrf" value="{{ shell.csrf_token }}">
+      <button type="submit" class="btn btn-secondary">Reset credential</button>
+    </form>
+  </section>
+
+  <section class="card stack" aria-labelledby="mirko-delete-heading">
+    <h2 id="mirko-delete-heading">Delete session (move to trash)</h2>
+    <p>
+      Deleting stops and unregisters the session and moves its folder to a timestamped trash
+      location. Shared central mail is untouched. A trashed session can still be inspected or
+      permanently purged below.
+    </p>
+    <form method="post" action="{{ action_base }}/delete" data-confirm="Move this session to trash? Its folder is moved to the trash area; shared central mail is not touched." class="inline-form">
+      <input type="hidden" name="_csrf" value="{{ shell.csrf_token }}">
+      <button type="submit" class="btn btn-danger">Delete session (trash)</button>
+    </form>
+  </section>
+
+  <section class="card stack" aria-labelledby="mirko-purge-heading">
+    <h2 id="mirko-purge-heading">Permanent purge</h2>
+    <p class="notice notice-danger">
+      Purging permanently removes the session database, blobs, notes and exports from the trash
+      folder and cannot be undone. Shared central mail is retained. Only trashed sessions can be
+      purged; active sessions are rejected with a conflict.
+    </p>
+    <form method="post" action="{{ action_base }}/purge" data-confirm="Permanently purge this session? This cannot be undone. Shared central mail is retained." class="stack">
+      <input type="hidden" name="_csrf" value="{{ shell.csrf_token }}">
+      <div class="field">
+        <label for="mirko-purge-confirmation">Type the exact session slug <code>{{ purge_slug }}</code> to confirm permanent purge</label>
+        <input id="mirko-purge-confirmation" name="confirmation" type="text" required autocomplete="off" spellcheck="false">
+      </div>
+      <button type="submit" class="btn btn-danger">Permanently purge session</button>
+    </form>
+  </section>
+{% endblock %}

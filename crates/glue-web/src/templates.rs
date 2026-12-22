@@ -116,6 +116,11 @@ fn nav_for_role(role: Role, active: &str) -> Vec<NavItem> {
                 href: "/ais-report",
                 active: active == "ais_report",
             },
+            NavItem {
+                label: "Meetings",
+                href: "/meetings",
+                active: active == "meetings",
+            },
         ],
         Role::Scas => vec![
             NavItem {

@@ -1,0 +1,149 @@
+{% extends "base.html" %}
+{% block title %}Meetings · {{ shell.role_name }} · Glue{% endblock %}
+{% block content %}
+  <div class="page-header">
+    <div>
+      <h1>Meetings</h1>
+      <p class="muted">
+        Mirko session administration through the supervisor internal API. Create isolated meeting
+        sessions, share their links and one-time passwords, and manage their lifecycle. No session
+        is configured in Nix; the Hub never reads supervisor or mail files directly.
+      </p>
+    </div>
+  </div>
+
+  {% if has_notice %}
+    <p class="notice" role="status">{{ notice }}</p>
+  {% endif %}
+
+  <section class="card stack" aria-labelledby="mirko-status-heading">
+    <h2 id="mirko-status-heading">Supervisor status</h2>
+    <div class="row">
+      {% if status_healthy %}
+        <span class="pill pill-ok">healthy</span>
+      {% else %}
+        <span class="pill pill-warn">degraded</span>
+      {% endif %}
+      <span class="muted">{{ status_detail }}</span>
+    </div>
+    <dl class="meta-list">
+      <dt>Total sessions</dt><dd>{{ counts_total }}</dd>
+      <dt>Active sessions</dt><dd>{{ counts_active }}</dd>
+      <dt>Running</dt><dd>{{ counts_running }}</dd>
+      <dt>Starting</dt><dd>{{ counts_starting }}</dd>
+      <dt>Stopped</dt><dd>{{ counts_stopped }}</dd>
+      <dt>Failed</dt><dd>{{ counts_failed }}</dd>
+      <dt>Trashed</dt><dd>{{ counts_trashed }}</dd>
+      <dt>Slots</dt><dd>{{ slots_available }} available of {{ max_sessions }}</dd>
+    </dl>
+  </section>
+
+  <section class="card stack" aria-labelledby="mirko-sessions-heading">
+    <h2 id="mirko-sessions-heading">Sessions</h2>
+    {% if has_sessions %}
+      <div class="table-wrap">
+        <table class="data-table">
+          <caption>Mirko sessions, including trashed sessions available for purge</caption>
+          <thead>
+            <tr>
+              <th scope="col">Session</th>
+              <th scope="col">Slug</th>
+              <th scope="col">Display name</th>
+              <th scope="col">Tags</th>
+              <th scope="col">State</th>
+              <th scope="col">Desired</th>
+              <th scope="col">PID</th>
+              <th scope="col">Restarts</th>
+              <th scope="col">Health</th>
+              <th scope="col">Trash</th>
+              <th scope="col">Routing</th>
+              <th scope="col">Share link</th>
+              <th scope="col">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for session in sessions %}
+              <tr>
+                <td><a href="{{ session.detail_href }}"><code>{{ session.id }}</code></a></td>
+                <td><code>{{ session.slug }}</code></td>
+                <td>{% if session.has_display_name %}{{ session.display_name }}{% else %}—{% endif %}</td>
+                <td>{{ session.tags_display }}</td>
+                <td><span class="pill">{{ session.state }}</span></td>
+                <td>{{ session.desired_state }}</td>
+                <td>{% if session.has_pid %}{{ session.pid }}{% else %}—{% endif %}</td>
+                <td>{{ session.restart_count }}</td>
+                <td>
+                  {% if session.health_ok %}
+                    <span class="pill pill-ok">{{ session.health }}</span>
+                  {% else %}
+                    <span class="pill pill-warn">{{ session.health }}</span>
+                  {% endif %}
+                  {% if session.has_last_error %}<div class="muted">{{ session.last_error }}</div>{% endif %}
+                </td>
+                <td>
+                  {% if session.trashed %}
+                    <span class="pill pill-warn">trashed</span>
+                    {% if session.has_trashed_at %}
+                      <div class="muted"><time datetime="{{ session.trashed_at }}" data-timestamp="{{ session.trashed_at }}">{{ session.trashed_at }}</time></div>
+                    {% endif %}
+                  {% else %}
+                    —
+                  {% endif %}
+                </td>
+                <td>{{ session.routing }}</td>
+                <td>
+                  {% if session.has_share_url %}
+                    <a href="{{ session.share_url }}" rel="noreferrer">{{ session.share_url }}</a>
+                  {% else %}
+                    <code>{{ session.share_path }}</code>
+                  {% endif %}
+                </td>
+                <td><a href="{{ session.detail_href }}">Manage</a></td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <p class="muted">No sessions registered yet.</p>
+    {% endif %}
+  </section>
+
+  <section class="card stack" aria-labelledby="mirko-create-heading">
+    <h2 id="mirko-create-heading">Create session</h2>
+    <p class="muted">
+      Creating a session creates a portable meeting folder and returns a one-time password. The
+      password is shown once and cannot be recovered. No Nix or Caddy change is required.
+    </p>
+    <form method="post" action="/meetings/sessions" class="stack">
+      <input type="hidden" name="_csrf" value="{{ shell.csrf_token }}">
+      <div class="field">
+        <label for="mirko-create-id">Session id</label>
+        <input id="mirko-create-id" name="id" type="text" required autocomplete="off" placeholder="SA3_130">
+      </div>
+      <div class="field">
+        <label for="mirko-create-slug">Public slug (optional)</label>
+        <input id="mirko-create-slug" name="slug" type="text" autocomplete="off" placeholder="sa3-130">
+      </div>
+      <div class="field">
+        <label for="mirko-create-display-name">Display name (optional)</label>
+        <input id="mirko-create-display-name" name="display_name" type="text" autocomplete="off" placeholder="SA3 #130">
+      </div>
+      <div class="field">
+        <label for="mirko-create-tags">Meeting tags (comma or whitespace separated)</label>
+        <input id="mirko-create-tags" name="meeting_tags" type="text" autocomplete="off" placeholder="SA3_130, SA3">
+      </div>
+      <div class="field">
+        <label for="mirko-create-config">meeting.json config (JSON object, optional)</label>
+        <textarea id="mirko-create-config" name="config" rows="6" placeholder="{&quot;meeting&quot;: {&quot;id&quot;: &quot;SA3_130&quot;}}"></textarea>
+      </div>
+      <div class="field">
+        <label for="mirko-create-auto-start">
+          <input id="mirko-create-auto-start" name="auto_start" type="checkbox" value="true" checked>
+          Start the session immediately after creation
+        </label>
+      </div>
+      <button type="submit" class="btn">Create session</button>
+    </form>
+  </section>
+{% endblock %}

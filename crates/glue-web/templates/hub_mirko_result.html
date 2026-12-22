@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% block title %}{{ heading }} · Meetings · {{ shell.role_name }} · Glue{% endblock %}
+{% block content %}
+  <div class="page-header">
+    <div>
+      <h1>{{ heading }}</h1>
+      <p class="muted">
+        Session <code>{{ session_id }}</code> · slug <code>{{ slug }}</code>
+        {% if has_display_name %} · {{ display_name }}{% endif %}
+      </p>
+    </div>
+  </div>
+
+  {% if is_reset %}
+    <p class="notice notice-danger" role="alert">
+      The previous password has been invalidated. Save this new password now: it is shown only once and cannot be recovered.
+    </p>
+  {% else %}
+    <p class="notice notice-warn" role="alert">
+      Save this one-time password now: it is shown only once and cannot be recovered.
+    </p>
+  {% endif %}
+
+  <section class="card stack" aria-labelledby="mirko-result-credential-heading">
+    <h2 id="mirko-result-credential-heading">One-time password</h2>
+    <p><strong>Password:</strong> <code id="mirko-otp">{{ password }}</code></p>
+    <p class="muted">URLs carry no credentials. Only a password hash is stored by the supervisor.</p>
+  </section>
+
+  <section class="card stack" aria-labelledby="mirko-result-session-heading">
+    <h2 id="mirko-result-session-heading">Share details</h2>
+    <dl class="meta-list">
+      <dt>Session id</dt><dd><code>{{ session_id }}</code></dd>
+      <dt>Slug</dt><dd><code>{{ slug }}</code></dd>
+      <dt>Display name</dt><dd>{% if has_display_name %}{{ display_name }}{% else %}—{% endif %}</dd>
+      <dt>Meeting tags</dt><dd>{{ tags_display }}</dd>
+      <dt>State</dt><dd><span class="pill">{{ state }}</span></dd>
+      <dt>Share path</dt><dd><code>{{ share_path }}</code></dd>
+      <dt>Share link</dt>
+      <dd>
+        {% if has_share_url %}
+          <a href="{{ share_url }}" rel="noreferrer">{{ share_url }}</a>
+        {% else %}
+          <span class="muted">No public base URL configured; use the share path.</span>
+        {% endif %}
+      </dd>
+      {% if is_reset %}
+        <dt>Restarted</dt><dd>{% if restarted %}yes{% else %}no{% endif %}</dd>
+        {% if has_restart_error %}
+          <dt>Restart error</dt><dd>{{ restart_error }}</dd>
+        {% endif %}
+      {% else %}
+        <dt>Started</dt><dd>{% if started %}yes{% else %}no{% endif %}</dd>
+        {% if has_start_error %}
+          <dt>Start error</dt><dd>{{ start_error }}</dd>
+        {% endif %}
+      {% endif %}
+    </dl>
+    <div class="row">
+      <a class="btn btn-secondary" href="{{ detail_href }}">Open session management</a>
+      <a class="btn btn-secondary" href="/meetings">Back to all meetings</a>
+    </div>
+  </section>
+{% endblock %}
