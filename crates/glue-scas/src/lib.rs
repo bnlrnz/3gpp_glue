@@ -18,8 +18,8 @@ pub mod parser;
 pub mod pdf;
 pub mod render;
 pub mod search;
-pub mod tables;
 pub mod status;
+pub mod tables;
 pub mod updates;
 
 pub use db::{Capabilities, ScasDb, ScasError};
