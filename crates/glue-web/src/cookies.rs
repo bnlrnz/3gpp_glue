@@ -1,5 +1,10 @@
 //! Minimal cookie parsing and `Set-Cookie` construction for the operator
 //! session cookie. No secrets are logged.
+//!
+//! Cookie settings come from `[auth]` when present (`cookie_name`,
+//! `secure_cookie`); generated session configs without `[auth]` default to
+//! `glue_session` with `Secure` enabled. The cookie `Path` is the session's
+//! public `/<slug>` prefix when configured, otherwise `/`.
 
 use axum::http::{header, HeaderMap, HeaderValue};
 
@@ -39,12 +44,19 @@ pub(crate) fn cookie_value(headers: &HeaderMap, name: &str) -> Option<String> {
     None
 }
 
-/// Cookie path currently used for direct session/role cookies.
+/// Cookie path used for direct/session cookies.
 ///
-/// The structured helper supports a future per-session prefix path (Phase 7
-/// S7-12); the Phase 6 direct runner serves at the root, so `Path=/`.
-pub(crate) fn cookie_path(_state: &AppState) -> &'static str {
-    "/"
+/// Generated supervisor sessions mount under a public `/<slug>` prefix, so
+/// their cookie is scoped to that prefix (isolating sessions on the same host
+/// and preventing the cookie from being sent to other session paths). Legacy
+/// direct sessions and all other roles use `Path=/`.
+pub(crate) fn cookie_path(state: &AppState) -> &str {
+    let prefix = state.public_prefix();
+    if prefix.is_empty() {
+        "/"
+    } else {
+        prefix
+    }
 }
 
 /// Builds a `Set-Cookie` value for an explicit path with `HttpOnly`,

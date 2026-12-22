@@ -5,17 +5,19 @@
 //! - `is_operator` / `session_for_request` inspect the configured session
 //!   cookie for the current request.
 //! - `require_operator_page` protects SSR page/action routes and redirects
-//!   unauthenticated browsers with `303 See Other` to `/login?next=...`.
+//!   unauthenticated browsers with `303 See Other` to `/<prefix>/login?next=...`
+//!   (or `/login?next=...` when no session prefix is configured).
 //! - `require_operator_api` protects JSON/API routes and returns `401` JSON.
 //! - `verify_csrf` checks a supplied token (form field `_csrf` or header
 //!   `X-CSRF-Token`) against the current session in constant time.
 //! - `require_csrf` returns a `403` JSON response when verification fails.
 //!
-//! Login (`GET`/`POST /login`) is mounted only for roles with `[auth]`
-//! configured. A missing or invalid CSRF token on login returns `403`; an
-//! invalid operator token returns `401` with the login form and leaves the
-//! session unauthenticated and unrotated. On success the session ID rotates
-//! and the cookie is set to the new opaque server-side session ID.
+//! Login (`GET`/`POST /login`) is mounted only for roles with operator auth
+//! configured (for role `session`: a `[meetings].credential_hash` or legacy
+//! `[auth]` credential). A missing or invalid CSRF token on login returns
+//! `403`; an invalid operator token returns `401` with the login form and
+//! leaves the session unauthenticated and unrotated. On success the session ID
+//! rotates and the cookie is set to the new opaque server-side session ID.
 
 use axum::body::Bytes;
 use axum::extract::{Query, State};
@@ -45,8 +47,9 @@ pub fn constant_time_eq(left: &str, right: &str) -> bool {
 }
 
 /// Validates a redirect target: must be an absolute local path starting with
-/// `/`, must not start with `//`, and must not contain backslashes or control
-/// characters. Anything else collapses to `/`.
+/// `/`, must not start with `//`, and must not contain backslashes, control
+/// characters, dot-segment traversal (`.`, `..`) or percent-encoded slash,
+/// backslash or dot sequences. Anything else collapses to `/`.
 pub fn safe_next_path(value: &str) -> String {
     if value
         .chars()
@@ -55,11 +58,31 @@ pub fn safe_next_path(value: &str) -> String {
         return "/".to_owned();
     }
     let value = value.trim();
-    if value.starts_with('/') && !value.starts_with("//") {
-        value.to_owned()
-    } else {
-        "/".to_owned()
+    if !value.starts_with('/') || value.starts_with("//") {
+        return "/".to_owned();
     }
+    let path = value.split(['?', '#']).next().unwrap_or("");
+    let lowercase = path.to_ascii_lowercase();
+    if lowercase.contains("%2e") || lowercase.contains("%2f") || lowercase.contains("%5c") {
+        return "/".to_owned();
+    }
+    if path
+        .split('/')
+        .any(|segment| segment == "." || segment == "..")
+    {
+        return "/".to_owned();
+    }
+    value.to_owned()
+}
+
+/// Validates `next` and maps it onto the session's public prefix (if any).
+///
+/// Internal paths such as `/` or `/?tab=conflicts` become `/<slug>/` or
+/// `/<slug>/?tab=conflicts`; already-prefixed local paths are kept as-is; all
+/// non-local or unsafe values collapse to the prefixed session root.
+pub(crate) fn safe_next_for_state(state: &AppState, value: &str) -> String {
+    let safe = safe_next_path(value);
+    state.public_url(&safe)
 }
 
 /// Percent-encodes a query component using RFC 3986 unreserved characters.
@@ -78,10 +101,12 @@ fn percent_encode_component(value: &str) -> String {
     encoded
 }
 
-pub(crate) fn login_href(next_path: &str) -> String {
+pub(crate) fn login_href(state: &AppState, next_path: &str) -> String {
+    let next = safe_next_for_state(state, next_path);
     format!(
-        "/login?next={}",
-        percent_encode_component(&safe_next_path(next_path))
+        "{}?next={}",
+        state.public_url("/login"),
+        percent_encode_component(&next)
     )
 }
 
@@ -139,9 +164,11 @@ pub fn require_operator_page(
     if is_operator(state, headers) {
         return Ok(());
     }
-    let location = login_href(next_path);
-    let location =
-        HeaderValue::from_str(&location).unwrap_or_else(|_| HeaderValue::from_static("/login"));
+    let location = login_href(state, next_path);
+    let fallback = state.public_url("/login");
+    let location = HeaderValue::from_str(&location).unwrap_or_else(|_| {
+        HeaderValue::from_str(&fallback).unwrap_or_else(|_| HeaderValue::from_static("/"))
+    });
     Err(redirect_303(location).into_response())
 }
 
@@ -207,7 +234,7 @@ pub(crate) async fn login_page(
     headers: HeaderMap,
     Query(query): Query<LoginQuery>,
 ) -> Response {
-    let next = safe_next_path(query.next.as_deref().unwrap_or(""));
+    let next = safe_next_for_state(&state, query.next.as_deref().unwrap_or(""));
     let (session_id, session, created) = match state.session_for_headers(&headers) {
         Some((session_id, session)) => (session_id, session, false),
         None => {
@@ -247,7 +274,7 @@ pub(crate) async fn login_submit(
         .filter(|value| !value.is_empty())
         .or(query.next.as_deref())
         .unwrap_or("");
-    let next = safe_next_path(next_raw);
+    let next = safe_next_for_state(&state, next_raw);
 
     let Some((session_id, session)) = state.session_for_headers(&headers) else {
         let fresh = state.create_anonymous_session();
@@ -289,7 +316,7 @@ pub(crate) async fn login_submit(
         );
     }
 
-    if !state.verify_operator_token(&form.token) {
+    if !state.verify_operator_token_async(&form.token).await {
         return login_failure(
             &state,
             &session,
@@ -301,7 +328,10 @@ pub(crate) async fn login_submit(
     }
 
     let rotated = state.rotate_to_operator(Some(&session_id));
-    let location = HeaderValue::from_str(&next).unwrap_or_else(|_| HeaderValue::from_static("/"));
+    let fallback = state.public_url("/");
+    let location = HeaderValue::from_str(&next).unwrap_or_else(|_| {
+        HeaderValue::from_str(&fallback).unwrap_or_else(|_| HeaderValue::from_static("/"))
+    });
     let mut response = redirect_303(location).into_response();
     cookies::append_set_cookie(
         response.headers_mut(),
@@ -347,7 +377,10 @@ pub(crate) async fn logout(
     if let Some((session_id, _)) = state.session_for_headers(&headers) {
         state.remove_session(&session_id);
     }
-    let mut response = redirect_303(HeaderValue::from_static("/")).into_response();
+    let fallback = state.public_url("/");
+    let location =
+        HeaderValue::from_str(&fallback).unwrap_or_else(|_| HeaderValue::from_static("/"));
+    let mut response = redirect_303(location).into_response();
     cookies::append_set_cookie(
         response.headers_mut(),
         cookies::set_cookie_value(&state, "", Some(0)),

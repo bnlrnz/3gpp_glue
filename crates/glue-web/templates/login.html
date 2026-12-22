@@ -15,7 +15,7 @@
         <p class="notice notice-danger" role="alert">{{ message }}</p>
       {% when None %}
     {% endmatch %}
-    <form method="post" action="/login" class="card stack">
+    <form method="post" action="{{ shell.prefix }}/login" class="card stack">
       <input type="hidden" name="_csrf" value="{{ csrf_token }}">
       <input type="hidden" name="next" value="{{ next }}">
       <div>

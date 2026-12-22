@@ -11,7 +11,7 @@
       </p>
     </div>
     <div class="row">
-      <form method="post" action="/ui/sync" class="inline-form">
+      <form method="post" action="{{ shell.prefix }}/ui/sync" class="inline-form">
         <input type="hidden" name="_csrf" value="{{ shell.csrf_token }}">
         <input type="hidden" name="return_tab" value="{{ return_tab }}">
         <input type="hidden" name="return_tdoc" value="{{ return_tdoc }}">
@@ -20,8 +20,8 @@
         <input type="hidden" name="return_view" value="{{ return_view }}">
         <button type="submit">Sync Now</button>
       </form>
-      <a class="btn btn-secondary" href="/?tab=settings#export-heading">Export</a>
-      <a class="btn btn-secondary" href="/?tab=settings">Settings</a>
+      <a class="btn btn-secondary" href="{{ shell.prefix }}/?tab=settings#export-heading">Export</a>
+      <a class="btn btn-secondary" href="{{ shell.prefix }}/?tab=settings">Settings</a>
     </div>
   </div>
 
@@ -53,7 +53,7 @@
         {% endfor %}
       </nav>
 
-      <form method="get" action="/" class="stack" aria-label="Lineage filters">
+      <form method="get" action="{{ shell.prefix }}/" class="stack" aria-label="Lineage filters">
         <input type="hidden" name="tab" value="lineage">
         <input type="hidden" name="view" value="{{ active_view_id }}">
         <input type="hidden" name="filter" value="1">
@@ -132,8 +132,8 @@
            data-view-id="{{ active_view_id }}"
            data-selected-tdoc="{{ return_tdoc }}"
            data-selected-draft="{{ return_draft }}"
-           data-layout-api="/api/v1/lineage/layout"
-           data-tabs-api="/api/v1/lineage-views"
+           data-layout-api="{{ shell.prefix }}/api/v1/lineage/layout"
+           data-tabs-api="{{ shell.prefix }}/api/v1/lineage-views"
            aria-label="Interactive lineage graph">
         <p class="muted">The interactive SVG lineage graph requires JavaScript. The node and edge tables below contain the same filtered, chained and laid-out graph data.</p>
       </div>
@@ -147,7 +147,7 @@
                 <a href="{{ row.href }}"><strong>{{ row.tdoc_number }}</strong> {{ row.title }}</a>
                 {% if row.is_provisional %}<span class="pill pill-warn">new</span>{% endif %}
                 {% if row.has_conflict %}<span class="pill pill-danger">conflict</span>{% endif %}
-                <form method="post" action="/ui/track" class="inline-form">
+                <form method="post" action="{{ shell.prefix }}/ui/track" class="inline-form">
                   <input type="hidden" name="_csrf" value="{{ shell.csrf_token }}">
                   <input type="hidden" name="return_tab" value="lineage">
                   <input type="hidden" name="return_tdoc" value="{{ return_tdoc }}">
@@ -278,7 +278,7 @@
   {% if show_conflicts %}
     <section class="card stack" aria-labelledby="conflicts-heading">
       <h2 id="conflicts-heading">Conflicts</h2>
-      <form method="get" action="/" class="row">
+      <form method="get" action="{{ shell.prefix }}/" class="row">
         <input type="hidden" name="tab" value="conflicts">
         <label for="conflict-status">Conflict status</label>
         <select id="conflict-status" name="status">
@@ -322,7 +322,7 @@
                 </ul>
               {% endif %}
               {% if conflict.is_open %}
-                <form method="post" action="/ui/conflicts/{{ conflict.id }}/resolve" class="stack">
+                <form method="post" action="{{ shell.prefix }}/ui/conflicts/{{ conflict.id }}/resolve" class="stack">
                   <input type="hidden" name="_csrf" value="{{ shell.csrf_token }}">
                   <input type="hidden" name="return_tab" value="{{ return_tab }}">
                   <input type="hidden" name="return_tdoc" value="{{ return_tdoc }}">
@@ -364,7 +364,7 @@
     <section class="card stack" aria-labelledby="notifications-heading">
       <h2 id="notifications-heading">Notifications <span class="pill">{{ unread_count }} unread</span></h2>
       {% if has_unseen_notifications %}
-        <form method="post" action="/ui/notifications/seen" class="stack">
+        <form method="post" action="{{ shell.prefix }}/ui/notifications/seen" class="stack">
           <input type="hidden" name="_csrf" value="{{ shell.csrf_token }}">
           <input type="hidden" name="return_tab" value="{{ return_tab }}">
           <input type="hidden" name="return_tdoc" value="{{ return_tdoc }}">
@@ -414,7 +414,7 @@
                 </ul>
               {% endif %}
               {% if item.has_action_track %}
-                <form method="post" action="/ui/track" class="inline-form">
+                <form method="post" action="{{ shell.prefix }}/ui/track" class="inline-form">
                   <input type="hidden" name="_csrf" value="{{ shell.csrf_token }}">
                   <input type="hidden" name="return_tab" value="{{ return_tab }}">
                   <input type="hidden" name="return_tdoc" value="{{ return_tdoc }}">
@@ -428,7 +428,7 @@
                 </form>
               {% endif %}
               {% if !item.seen %}
-                <form method="post" action="/ui/notifications/seen" class="inline-form">
+                <form method="post" action="{{ shell.prefix }}/ui/notifications/seen" class="inline-form">
                   <input type="hidden" name="_csrf" value="{{ shell.csrf_token }}">
                   <input type="hidden" name="return_tab" value="{{ return_tab }}">
                   <input type="hidden" name="return_tdoc" value="{{ return_tdoc }}">
@@ -520,7 +520,7 @@
   {% if show_mail %}
     <section class="card stack" aria-labelledby="mail-heading">
       <h2 id="mail-heading">Mail</h2>
-      <form method="get" action="/" class="row" aria-label="Search mail">
+      <form method="get" action="{{ shell.prefix }}/" class="row" aria-label="Search mail">
         <input type="hidden" name="tab" value="mail">
         <div>
           <label for="mail-q">Search text</label>
@@ -674,7 +674,7 @@
                 </div>
               {% endif %}
               {% if item.is_provisional %}
-                <form method="post" action="/ui/track" class="inline-form">
+                <form method="post" action="{{ shell.prefix }}/ui/track" class="inline-form">
                   <input type="hidden" name="_csrf" value="{{ shell.csrf_token }}">
                   <input type="hidden" name="return_tab" value="{{ return_tab }}">
                   <input type="hidden" name="return_tdoc" value="{{ return_tdoc }}">
@@ -688,7 +688,7 @@
                 </form>
               {% endif %}
               {% if item.is_filename_hint %}
-                <form method="post" action="/ui/promote" class="inline-form">
+                <form method="post" action="{{ shell.prefix }}/ui/promote" class="inline-form">
                   <input type="hidden" name="_csrf" value="{{ shell.csrf_token }}">
                   <input type="hidden" name="return_tab" value="{{ return_tab }}">
                   <input type="hidden" name="return_tdoc" value="{{ return_tdoc }}">
@@ -715,7 +715,7 @@
       <h2 id="settings-heading">Settings</h2>
       <p class="muted">Saved to this meeting's meeting.json. Password values are never shown; leave blank to keep current credentials.</p>
 
-      <form method="post" action="/ui/settings" class="stack" aria-label="Meeting settings">
+      <form method="post" action="{{ shell.prefix }}/ui/settings" class="stack" aria-label="Meeting settings">
         <input type="hidden" name="_csrf" value="{{ shell.csrf_token }}">
         <input type="hidden" name="return_tab" value="{{ return_tab }}">
         <input type="hidden" name="return_tdoc" value="{{ return_tdoc }}">
@@ -832,7 +832,7 @@
     <section class="card stack" aria-labelledby="workbook-heading">
       <h2 id="workbook-heading">Allocation workbook</h2>
       <p class="muted">Current: <code>{{ settings.excel }}</code></p>
-      <form method="post" action="/ui/import/excel" enctype="multipart/form-data" class="stack">
+      <form method="post" action="{{ shell.prefix }}/ui/import/excel" enctype="multipart/form-data" class="stack">
         <input type="hidden" name="_csrf" value="{{ shell.csrf_token }}">
         <input type="hidden" name="return_tab" value="{{ return_tab }}">
         <input type="hidden" name="return_tdoc" value="{{ return_tdoc }}">
@@ -850,7 +850,7 @@
 
     <section class="card stack" aria-labelledby="export-heading">
       <h2 id="export-heading">Export and finalize</h2>
-      <form method="post" action="/ui/export" class="stack" aria-label="Export Markdown">
+      <form method="post" action="{{ shell.prefix }}/ui/export" class="stack" aria-label="Export Markdown">
         <input type="hidden" name="_csrf" value="{{ shell.csrf_token }}">
         <input type="hidden" name="export_form" value="1">
         <fieldset>
@@ -880,7 +880,7 @@
           <button type="submit" name="download" value="1" class="btn-secondary">Download Markdown</button>
         </div>
       </form>
-      <form method="post" action="/ui/finalize" class="stack" data-confirm="Finalize the meeting export and mirror?">
+      <form method="post" action="{{ shell.prefix }}/ui/finalize" class="stack" data-confirm="Finalize the meeting export and mirror?">
         <input type="hidden" name="_csrf" value="{{ shell.csrf_token }}">
         <input type="hidden" name="finalize_form" value="1">
         <input type="hidden" name="return_tab" value="{{ return_tab }}">
@@ -913,7 +913,7 @@
               <span class="muted">{{ view.filter_summary }}</span>
             </div>
             <div class="row">
-              <form method="post" action="/ui/lineage-views" class="inline-form">
+              <form method="post" action="{{ shell.prefix }}/ui/lineage-views" class="inline-form">
                 <input type="hidden" name="_csrf" value="{{ shell.csrf_token }}">
                 <input type="hidden" name="return_tab" value="{{ return_tab }}">
                 <input type="hidden" name="return_tdoc" value="{{ return_tdoc }}">
@@ -924,7 +924,7 @@
                 <input type="hidden" name="view_id" value="{{ view.id }}">
                 <button type="submit" class="btn-secondary">Select</button>
               </form>
-              <form method="post" action="/ui/lineage-views" class="inline-form" data-confirm="Delete lineage view {{ view.id }}?">
+              <form method="post" action="{{ shell.prefix }}/ui/lineage-views" class="inline-form" data-confirm="Delete lineage view {{ view.id }}?">
                 <input type="hidden" name="_csrf" value="{{ shell.csrf_token }}">
                 <input type="hidden" name="return_tab" value="{{ return_tab }}">
                 <input type="hidden" name="return_tdoc" value="{{ return_tdoc }}">
@@ -936,7 +936,7 @@
                 <button type="submit" class="btn-danger">Delete</button>
               </form>
             </div>
-            <form method="post" action="/ui/lineage-views" class="stack">
+            <form method="post" action="{{ shell.prefix }}/ui/lineage-views" class="stack">
               <input type="hidden" name="_csrf" value="{{ shell.csrf_token }}">
               <input type="hidden" name="return_tab" value="{{ return_tab }}">
               <input type="hidden" name="return_tdoc" value="{{ return_tdoc }}">
@@ -972,7 +972,7 @@
         <p class="muted">No saved lineage views. The default Lineage view is used until one is created.</p>
       {% endif %}
 
-      <form method="post" action="/ui/lineage-views" class="stack" aria-label="Create lineage view">
+      <form method="post" action="{{ shell.prefix }}/ui/lineage-views" class="stack" aria-label="Create lineage view">
         <input type="hidden" name="_csrf" value="{{ shell.csrf_token }}">
         <input type="hidden" name="return_tab" value="{{ return_tab }}">
         <input type="hidden" name="return_tdoc" value="{{ return_tdoc }}">
@@ -1013,7 +1013,7 @@
       <aside class="card stack detail-panel" aria-label="TDoc detail for {{ detail.tdoc_number }}">
         <div class="row">
           <h2>{{ detail.tdoc_number }}</h2>
-          <form method="post" action="/ui/track" class="inline-form">
+          <form method="post" action="{{ shell.prefix }}/ui/track" class="inline-form">
             <input type="hidden" name="_csrf" value="{{ shell.csrf_token }}">
             <input type="hidden" name="return_tab" value="{{ return_tab }}">
             <input type="hidden" name="return_tdoc" value="{{ return_tdoc }}">
@@ -1102,7 +1102,7 @@
           {% else %}
             <p class="muted">No cached artifacts.</p>
           {% endif %}
-          <form method="post" action="/ui/fetch" class="inline-form">
+          <form method="post" action="{{ shell.prefix }}/ui/fetch" class="inline-form">
             <input type="hidden" name="_csrf" value="{{ shell.csrf_token }}">
             <input type="hidden" name="return_tab" value="{{ return_tab }}">
             <input type="hidden" name="return_tdoc" value="{{ return_tdoc }}">
@@ -1132,7 +1132,7 @@
 
         <section>
           <h3>Action</h3>
-          <form method="post" action="/ui/status" class="row">
+          <form method="post" action="{{ shell.prefix }}/ui/status" class="row">
             <input type="hidden" name="_csrf" value="{{ shell.csrf_token }}">
             <input type="hidden" name="return_tab" value="{{ return_tab }}">
             <input type="hidden" name="return_tdoc" value="{{ return_tdoc }}">
@@ -1154,7 +1154,7 @@
 
         <section>
           <h3>Visibility</h3>
-          <form method="post" action="/ui/hidden" class="inline-form">
+          <form method="post" action="{{ shell.prefix }}/ui/hidden" class="inline-form">
             <input type="hidden" name="_csrf" value="{{ shell.csrf_token }}">
             <input type="hidden" name="return_tab" value="{{ return_tab }}">
             <input type="hidden" name="return_tdoc" value="{{ return_tdoc }}">
@@ -1184,7 +1184,7 @@
                     {{ note.byline }}
                     {% if note.has_created %} · <time datetime="{{ note.created_raw }}" data-timestamp="{{ note.created_raw }}">{{ note.created_display }}</time>{% endif %}
                   </small>
-                  <form method="post" action="/ui/notes" class="row">
+                  <form method="post" action="{{ shell.prefix }}/ui/notes" class="row">
                     <input type="hidden" name="_csrf" value="{{ shell.csrf_token }}">
                     <input type="hidden" name="return_tab" value="{{ return_tab }}">
                     <input type="hidden" name="return_tdoc" value="{{ return_tdoc }}">
@@ -1197,7 +1197,7 @@
                     <input id="note-body-{{ note.id }}" name="body" type="text" value="{{ note.body }}" required>
                     <button type="submit" class="btn-secondary btn-sm">Update note</button>
                   </form>
-                  <form method="post" action="/ui/notes" class="inline-form" data-confirm="Delete note {{ note.id }}?">
+                  <form method="post" action="{{ shell.prefix }}/ui/notes" class="inline-form" data-confirm="Delete note {{ note.id }}?">
                     <input type="hidden" name="_csrf" value="{{ shell.csrf_token }}">
                     <input type="hidden" name="return_tab" value="{{ return_tab }}">
                     <input type="hidden" name="return_tdoc" value="{{ return_tdoc }}">
@@ -1214,7 +1214,7 @@
           {% else %}
             <p class="muted">No notes yet.</p>
           {% endif %}
-          <form method="post" action="/ui/notes" class="stack">
+          <form method="post" action="{{ shell.prefix }}/ui/notes" class="stack">
             <input type="hidden" name="_csrf" value="{{ shell.csrf_token }}">
             <input type="hidden" name="return_tab" value="{{ return_tab }}">
             <input type="hidden" name="return_tdoc" value="{{ return_tdoc }}">
@@ -1258,7 +1258,7 @@
                     </ul>
                   {% endif %}
                   {% if conflict.is_open %}
-                    <form method="post" action="/ui/conflicts/{{ conflict.id }}/resolve" class="stack">
+                    <form method="post" action="{{ shell.prefix }}/ui/conflicts/{{ conflict.id }}/resolve" class="stack">
                       <input type="hidden" name="_csrf" value="{{ shell.csrf_token }}">
                       <input type="hidden" name="return_tab" value="{{ return_tab }}">
                       <input type="hidden" name="return_tdoc" value="{{ return_tdoc }}">
@@ -1316,7 +1316,7 @@
           {% else %}
             <p class="muted">No assertions.</p>
           {% endif %}
-          <form method="post" action="/ui/assertions" class="stack" aria-label="Add manual assertion link">
+          <form method="post" action="{{ shell.prefix }}/ui/assertions" class="stack" aria-label="Add manual assertion link">
             <input type="hidden" name="_csrf" value="{{ shell.csrf_token }}">
             <input type="hidden" name="return_tab" value="{{ return_tab }}">
             <input type="hidden" name="return_tdoc" value="{{ return_tdoc }}">
@@ -1413,7 +1413,7 @@
           </section>
           <section>
             <h3>Action</h3>
-            <form method="post" action="/ui/status" class="row">
+            <form method="post" action="{{ shell.prefix }}/ui/status" class="row">
               <input type="hidden" name="_csrf" value="{{ shell.csrf_token }}">
               <input type="hidden" name="return_tab" value="{{ return_tab }}">
               <input type="hidden" name="return_tdoc" value="{{ return_tdoc }}">
@@ -1434,7 +1434,7 @@
           </section>
           <section>
             <h3>Visibility</h3>
-            <form method="post" action="/ui/hidden" class="inline-form">
+            <form method="post" action="{{ shell.prefix }}/ui/hidden" class="inline-form">
               <input type="hidden" name="_csrf" value="{{ shell.csrf_token }}">
               <input type="hidden" name="return_tab" value="{{ return_tab }}">
               <input type="hidden" name="return_tdoc" value="{{ return_tdoc }}">
@@ -1463,7 +1463,7 @@
                       {{ note.byline }}
                       {% if note.has_created %} · <time datetime="{{ note.created_raw }}" data-timestamp="{{ note.created_raw }}">{{ note.created_display }}</time>{% endif %}
                     </small>
-                    <form method="post" action="/ui/notes" class="row">
+                    <form method="post" action="{{ shell.prefix }}/ui/notes" class="row">
                       <input type="hidden" name="_csrf" value="{{ shell.csrf_token }}">
                       <input type="hidden" name="return_tab" value="{{ return_tab }}">
                       <input type="hidden" name="return_tdoc" value="{{ return_tdoc }}">
@@ -1476,7 +1476,7 @@
                       <input id="draft-note-body-{{ note.id }}" name="body" type="text" value="{{ note.body }}" required>
                       <button type="submit" class="btn-secondary btn-sm">Update note</button>
                     </form>
-                    <form method="post" action="/ui/notes" class="inline-form" data-confirm="Delete note {{ note.id }}?">
+                    <form method="post" action="{{ shell.prefix }}/ui/notes" class="inline-form" data-confirm="Delete note {{ note.id }}?">
                       <input type="hidden" name="_csrf" value="{{ shell.csrf_token }}">
                       <input type="hidden" name="return_tab" value="{{ return_tab }}">
                       <input type="hidden" name="return_tdoc" value="{{ return_tdoc }}">
@@ -1493,7 +1493,7 @@
             {% else %}
               <p class="muted">No notes yet.</p>
             {% endif %}
-            <form method="post" action="/ui/notes" class="stack">
+            <form method="post" action="{{ shell.prefix }}/ui/notes" class="stack">
               <input type="hidden" name="_csrf" value="{{ shell.csrf_token }}">
               <input type="hidden" name="return_tab" value="{{ return_tab }}">
               <input type="hidden" name="return_tdoc" value="{{ return_tdoc }}">
