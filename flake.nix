@@ -28,6 +28,7 @@
                 ./Cargo.toml
                 ./Cargo.lock
                 ./crates
+                ./fixtures
                 ./web/dist
               ];
             };

@@ -71,19 +71,19 @@ Legacy reference summary: `/home/ben/Workspace/3gpp_spec_butler`
 
 | ID | Title | Phase / deps | Crates / scope | Acceptance | Status |
 | --- | --- | --- | --- | --- | --- |
-| P1-01 | Release/SpecRef/archive filename/version parsing rules | Phase 1 / P0-GATE | glue-3gpp::{release,filename}.rs + tests | P, G-SPEC parser tables (butler/downloader fixtures) | pending |
-| P1-02 | Title catalog model/parser/merge/check + packaged seed | Phase 1 / P1-01 | glue-3gpp::catalog, seed JSON, tests | P, G-SPEC catalog/merge/HTML parser | pending |
-| P1-03 | Specs archive discovery/index entries (fallback/duplicate/latest/sort) | Phase 1 / P1-01, P1-02 | glue-specs::index | P, G-SPEC | pending |
-| P1-04 | Specs search scoring/filter/ranking | Phase 1 / P1-03 | glue-specs::search | P, G-SPEC, I-SPEC | pending |
-| P1-05 | Specs index scanner/watcher/status + atomic snapshot | Phase 1 / P1-03, P1-04 | glue-specs::{store,watcher} | I-SPEC, P | pending |
-| P1-06 | Shared native FTP/HTTPS transport (retries/limits/temp/atomic/hash) | Phase 1 / P0-GATE | glue-3gpp::transport + offline fake FTP/HTTP tests | I-SPEC, M-network (live gate not runnable offline; record) | pending |
-| P1-07 | Downloader selection/document list/PDF source discovery | Phase 1 / P1-01 | glue-3gpp::downloader::{select,list,pdf_source} | P, G-SPEC | pending |
-| P1-08 | Archive preparation pipeline (safe ZIP, converter boundary, jobs) | Phase 1 / P1-06, P1-07 | glue-3gpp::downloader::{archive,convert,jobs} | G-SPEC, I-SPEC | pending |
-| P1-09 | Specs fetch/sync operations + one-run lock/status | Phase 1 / P1-05..08, P0-03 | glue-specs::{fetch,sync} | I-SPEC, I-TASK | pending |
-| P1-10 | Specs settings/env compatibility + role service assembly | Phase 1 / P0-04, P1-05, P1-09 | glue-specs::config, glue-web/cli role wiring | I-SPEC (env equivalence) | pending |
-| P1-11 | Specs public HTTP compatibility routes + UI + static serving | Phase 1 / P1-10, P0-06 | glue-web specs routes/templates, glue-cli | I-SPEC | pending |
-| P1-12 | Specs golden replay + 50k search/memory benchmark + parity links | Phase 1 / P1-01..11 | fixtures/, benches/tests, PARITY notes | G-SPEC, B | pending |
-| P1-GATE | Phase 1 exit gate | Phase 1 / all above | verification only | P, G-SPEC, I-SPEC, B, fmt/clippy/tests/TS/nix; lftp connectivity gate documented as not run (offline) | pending |
+| P1-01 | Release/SpecRef/archive filename/version parsing rules | Phase 1 / P0-GATE | glue-3gpp::{release,filename}.rs + tests | P, G-SPEC parser tables (butler/downloader fixtures) | done (integrated 1c3a2d5; task commit f7d6ffb; fmt/test/clippy pass; 16 glue-3gpp tests) |
+| P1-02 | Title catalog model/parser/merge/check + packaged seed | Phase 1 / P1-01 | glue-3gpp::catalog, seed JSON, tests | P, G-SPEC catalog/merge/HTML parser | done (integrated 93b4e4b; task commit 70d114a; fmt/test/clippy/npm pass; 16 catalog tests, 3814-entry seed) |
+| P1-03 | Specs archive discovery/index entries (fallback/duplicate/latest/sort) | Phase 1 / P1-01, P1-02 | glue-specs::index | P, G-SPEC | done (integrated c9997f5; task commit 50ca6e5; follow-up 924188a preserved legacy doc->docx format field; fmt/test/clippy pass) |
+| P1-04 | Specs search scoring/filter/ranking | Phase 1 / P1-03 | glue-specs::search | P, G-SPEC, I-SPEC | done (integrated 929e575; task commit aaf8ff5; fmt/test/clippy pass; deterministic fuzzy approximation documented) |
+| P1-05 | Specs index scanner/watcher/status + atomic snapshot | Phase 1 / P1-03, P1-04 | glue-specs::{store,watcher} | I-SPEC, P | done (integrated 4f14805; task commit 4e4c0bc; fmt/test/clippy pass; 13 new store/watcher tests; missing-dir retains snapshot/error assumption logged) |
+| P1-06 | Shared native FTP/HTTPS transport (retries/limits/temp/atomic/hash) | Phase 1 / P0-GATE | glue-3gpp::transport + offline fake FTP/HTTP tests | I-SPEC, M-network (live gate not runnable offline; record) | done (integrated 4260e3c; task commit 34b61ff; 16 offline fake FTP/HTTP tests; fmt/test/clippy/nix build pass; live connectivity gate not run offline) |
+| P1-07 | Downloader selection/document list/PDF source discovery | Phase 1 / P1-01 | glue-3gpp::downloader::{select,list,pdf_source} | P, G-SPEC | done (integrated 58a64a9; task commit cbac4b8; 17 downloader tests; fmt/test/clippy pass) |
+| P1-08 | Archive preparation pipeline (safe ZIP, converter boundary, jobs) | Phase 1 / P1-06, P1-07 | glue-3gpp::downloader::{archive,convert,jobs} | G-SPEC, I-SPEC | done (integrated 06e23ee; task commit 17e0067; 27 new archive/convert/jobs tests; fmt/test/clippy/nix build pass) |
+| P1-09 | Specs fetch/sync operations + one-run lock/status | Phase 1 / P1-05..08, P0-03 | glue-specs::{fetch,sync} | I-SPEC, I-TASK | done (integrated 37b9438; task commit 96b440c; 16 new fetch/sync tests; fmt/test/clippy pass) |
+| P1-10 | Specs settings/env compatibility + role service assembly | Phase 1 / P0-04, P1-05, P1-09 | glue-specs::config, glue-web/cli role wiring | I-SPEC (env equivalence) | done (integrated 5dffbc7; task commit a2d5ad6; 28 new env/runtime tests; fmt/test/clippy pass) |
+| P1-11 | Specs public HTTP compatibility routes + UI + static serving | Phase 1 / P1-10, P0-06 | glue-web specs routes/templates, glue-cli | I-SPEC | done (integrated 6112c90; task commit b5a6d3b; 9 new Specs HTTP/UI/static/fetch tests; fmt/test/clippy/npm pass) |
+| P1-12 | Specs golden replay + 50k search/memory benchmark + parity links | Phase 1 / P1-01..11 | fixtures/, benches/tests, PARITY notes | G-SPEC, B | done (integrated 551804a; task commit fddc8a7; goldens replay + 50k benchmark baseline p95 69-196ms/release peak RSS ~60MiB; docs/parity/SPECS.md coverage) |
+| P1-GATE | Phase 1 exit gate | Phase 1 / all above | verification only | P, G-SPEC, I-SPEC, B, fmt/clippy/tests/TS/nix; lftp connectivity gate documented as not run (offline) | done (2026-12-22: fmt, tests, clippy, TS checks, nix flake check pass; flake fileset fixed to include fixtures; benchmark recorded; live-network/M-network, live catalog CLI, real soffice/browser checks remain manual/not run per docs/parity/SPECS.md) |
 
 Phase 1 assumptions recorded from legacy exploration:
 - Preserve exact legacy filename/version quirks where tests specify them
@@ -105,6 +105,59 @@ Phase 1 assumptions recorded from legacy exploration:
   `3gpp_spec_butler/data/spec_titles.json`; include provenance note.
 - Legacy fetch 409 body quirk and other exact quirks will be documented in
   P1-09/P1-11 if normalized or preserved.
+
+## Phase 2 — SCAS read path and parser spikes (task graph)
+
+Phase goal (ROADMAP.md §Phase 2): port SCAS read-only viewer against existing
+`scas.db` (release matrix, editions, tests, search, compare/diff, exports, AIS
+views, updates, health, public routes) and resolve two mandatory spikes
+(DOCX/PDF IR adapters + chart/GIF rendering stack).
+
+Legacy references: `/home/ben/Workspace/scas_browser` (`scas_browser.py`,
+`templates/`, tests) and `/home/ben/Workspace/scas_doc_processor` (`text_extr.py`,
+`ais_extractor.py`, `nesas_report.py`, tests). Current schema: `doc(doc_id PK,
+doc_number, nf_name, release, mid_v, min_v)`, `test(test_id PK, section_nr,
+section_title, threat_refs, test_name, req_name, req_ref, req_desc, purpose,
+pre_conditions, exec_steps, exp_results, evidence_form)`, `test_to_doc(doc_id,
+test_id)`; optional AIS tables `ais_doc`, `ais_refinement`,
+`ais_refinement_field`, `ais_refinement_span`, `ais_refinement_link`.
+
+| ID | Title | Phase / deps | Crate / scope | Acceptance | Status |
+| --- | --- | --- | --- | --- | --- |
+| S2-01 | SCAS read-only DB layer, capability detection, models/helpers, status snapshot | Phase 2 / P1-GATE | glue-scas::{db,models,status}.rs | P, G-SCAS, I-MANIFEST | pending |
+| S2-02 | Synthetic SCAS fixture DB corpus + golden replay harness | Phase 2 / S2-01 | fixtures/scas/, glue-scas tests | G-SCAS | pending |
+| S2-03 | Release matrix + family/document read models | Phase 2 / S2-01 | glue-scas::matrix | G-SCAS, I-SCAS | pending |
+| S2-04 | Edition/tests, version chain, Markdown/reference rendering | Phase 2 / S2-01 | glue-scas::tests, render | P, G-SCAS | pending |
+| S2-05 | SCAS search read model | Phase 2 / S2-01 | glue-scas::search | G-SCAS, I-SCAS | pending |
+| S2-06 | Compare/diff engine (pairing, diff opcodes, anchors, visibility) | Phase 2 / S2-04 | glue-scas::compare | P, G-SCAS, I-SCAS | pending |
+| S2-07 | Document and comparison exports CSV/JSON/Markdown | Phase 2 / S2-04, S2-06 | glue-scas::export | G-SCAS, I-SCAS | pending |
+| S2-08 | AIS refinement/field/span/link query + attachment model | Phase 2 / S2-01 | glue-scas::ais | P, G-SCAS, I-SCAS | pending |
+| S2-09 | Updates log + SCAS status/health manifest helpers | Phase 2 / S2-01 | glue-scas::{updates,status} | I-MANIFEST | pending |
+| S2-10 | SCAS public HTTP routes, Askama views, static assets + role wiring | Phase 2 / S2-03..09, P0-04 | glue-web scas routes/templates, glue-cli | I-SCAS, I-MANIFEST, G-SCAS | pending |
+| S2-11 | Spike: DOCX/PDF structured IR adapters + soffice boundary decision | Phase 2 / S2-02 | spike fixtures/module + decision note | P, G-SCAS, M-doc | pending |
+| S2-12 | Spike: chart/GIF rendering stack + bundled font + sidecar/dimension check | Phase 2 / P1-GATE | spike module/decision note | B, M (future G-STATS) | pending |
+| S2-GATE | Phase 2 exit gate | Phase 2 / all above | verification only | G-SCAS, I-SCAS, spikes resolved, fmt/clippy/tests/TS/nix; M-doc/M on real state documented as not run | pending |
+
+Phase 2 assumptions recorded from legacy exploration:
+- Preserve legacy root routes (`/<doc_num>`, `/<doc_num>/<doc_id>`,
+  `/<doc_num>/<doc_id1>/<doc_id2>`, `/compare/<doc_num>`, `/search`,
+  `/updates`) as compatibility contract; `/doc/<num>` / `/scas/<doc>` in SPEC
+  may be additive aliases/redirects decided in S2-10.
+- DB text fields rendered as trusted Markdown/HTML in legacy; S2-04/S2-10 must
+  pin rendering/goldens and avoid silent sanitization drift, while escaping
+  update log lines and using shared shell. No schema changes/migrations in
+  read path; `glue_scas_meta` only if needed later.
+- AIS absent/partial tables tolerated; `ais_refinements` status count counts all
+  rows across versions; UI uses latest AIS version selection rules.
+- Legacy quirk: DB column `evidence_form` vs browser model `evidence_for`;
+  exports keep per-interface names. Compare export always excludes unchanged
+  and ignores `only_changed`/`ais_only` visibility filters.
+- `release < 17` collapses to "Other" column; latest cell is lexicographically
+  last `doc_id`; pairing is greedy by rank with test_name all-or-nothing.
+- `${STATIC}`/config paths defaults: canonical `state_dir/scas.db`,
+  `state_dir/update.log`, `state_dir/reports` unless ScasConfig overrides.
+- Real `scas.db`/update.log in legacy repos are untracked generated data; use
+  only synthetic/minimized fixtures in committed goldens.
 
 ## Integration log
 
