@@ -8,11 +8,12 @@
 //! public router.
 
 use std::collections::BTreeMap;
+use std::path::Path;
 use std::time::Duration;
 
 use axum::body::{Body, Bytes};
-use axum::extract::{Query, State};
-use axum::http::{header, HeaderMap, HeaderValue, StatusCode};
+use axum::extract::{OriginalUri, Query, State};
+use axum::http::{header, HeaderMap, HeaderValue, Method, StatusCode};
 use axum::middleware;
 use axum::response::{IntoResponse, Response};
 use axum::routing::{get, post};
@@ -22,9 +23,14 @@ use glue_core::config::Role;
 use glue_core::events::{Event, EventLog};
 use glue_core::ops::Operation;
 use glue_core::task::{SubmitOutcome, DEFAULT_DB_FILENAME};
-use serde::{Deserialize, Serialize};
-use serde_json::json;
+use glue_specs::{
+    CatalogStatus, DocumentsInput, FetchStatus, IndexStatus, SpecEntry, SpecsOpsError, SpecsRuntime,
+};
+use serde::ser::SerializeMap;
+use serde::{Deserialize, Serialize, Serializer};
+use serde_json::{json, Map, Value};
 use tokio_stream::wrappers::ReceiverStream;
+use tokio_util::io::ReaderStream;
 
 use crate::assets::{app_css, app_js};
 use crate::auth;
@@ -37,7 +43,8 @@ use crate::security::security_headers;
 use crate::state::AppState;
 use crate::templates::{
     manifest_name, render_response, role_display_name, ActivityTemplate, EventRow, HealthTemplate,
-    HomeTemplate, HubOverview, OperationRow, PageShell, APP_VERSION,
+    HomeTemplate, HubOverview, OperationRow, PageShell, ReleaseOption, SpecsHomeTemplate,
+    APP_VERSION,
 };
 
 /// Stable health JSON returned by `/healthz`, `/internal/v1/health` and the
@@ -82,6 +89,65 @@ pub struct StatusManifest {
     pub data: ManifestData,
     pub capabilities: Vec<String>,
     pub links: ManifestLinks,
+}
+
+/// Legacy Specs capability descriptor shown to existing `/api/status`
+/// consumers when fetching is configured.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+pub struct LegacyCapability {
+    pub id: String,
+    pub label: String,
+    pub method: String,
+    pub path: String,
+    pub input: String,
+}
+
+/// Links reported by the Specs compatibility `/api/status` manifest.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+pub struct SpecsManifestLinks {
+    pub home: String,
+    pub search: String,
+    pub health: String,
+    pub status: String,
+}
+
+/// Specs public `/api/status`: legacy index status keys (flattened) plus the
+/// shared Glue manifest keys (`name`, `role`, `version`, `health`, `data`,
+/// `capabilities`, `links`).
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+pub struct SpecsPublicStatus {
+    #[serde(flatten)]
+    pub index: IndexStatus,
+    pub name: String,
+    pub role: String,
+    pub version: String,
+    pub health: ManifestHealth,
+    pub data: ManifestData,
+    pub capabilities: Vec<LegacyCapability>,
+    pub links: SpecsManifestLinks,
+}
+
+/// Specs `/healthz` response: legacy `status`/`count`/`revision` plus the
+/// shared Glue `role`/`version` keys.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+pub struct SpecsHealthResponse {
+    pub status: String,
+    pub role: String,
+    pub version: String,
+    pub count: usize,
+    pub revision: u64,
+}
+
+/// Legacy Specs search response shape used by `/api/search` and `/api/specs`.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+pub struct SpecsSearchResponse {
+    pub query: String,
+    pub count: usize,
+    pub total: usize,
+    pub latest_only: bool,
+    pub release: Option<i64>,
+    pub specs: Vec<SpecEntry>,
+    pub status: IndexStatus,
 }
 
 /// Query parameters for public aggregated event feed and SSE handlers.
@@ -173,12 +239,708 @@ fn json_error(status: StatusCode, code: &str, message: impl Into<String>) -> Res
         .into_response()
 }
 
-async fn healthz(State(state): State<AppState>) -> Json<HealthResponse> {
+/// Legacy-compatible single-`error` JSON error body.
+fn simple_error(status: StatusCode, message: impl Into<String>) -> Response {
+    (status, Json(json!({ "error": message.into() }))).into_response()
+}
+
+fn not_found() -> Response {
+    (StatusCode::NOT_FOUND, "not found").into_response()
+}
+
+fn empty_index_status() -> IndexStatus {
+    IndexStatus {
+        count: 0,
+        pdf_count: 0,
+        docx_count: 0,
+        spec_count: 0,
+        scan_count: 0,
+        scanning: false,
+        scan_interval: glue_specs::DEFAULT_SCAN_INTERVAL,
+        last_scan_epoch: None,
+        last_scan: None,
+        revision: 0,
+        last_error: None,
+        static_dir: String::new(),
+        catalog: CatalogStatus {
+            path: String::new(),
+            count: 0,
+            generated_at: None,
+            source: None,
+            error: None,
+        },
+        releases: Vec::new(),
+        series: Vec::new(),
+    }
+}
+
+fn status_counts(status: &IndexStatus) -> BTreeMap<String, u64> {
+    let mut counts = BTreeMap::new();
+    counts.insert(
+        "pdfs".to_owned(),
+        u64::try_from(status.pdf_count).unwrap_or(u64::MAX),
+    );
+    counts.insert(
+        "docx".to_owned(),
+        u64::try_from(status.docx_count).unwrap_or(u64::MAX),
+    );
+    counts.insert(
+        "specs".to_owned(),
+        u64::try_from(status.spec_count).unwrap_or(u64::MAX),
+    );
+    counts.insert(
+        "releases".to_owned(),
+        u64::try_from(status.releases.len()).unwrap_or(u64::MAX),
+    );
+    counts
+}
+
+fn index_health(status: &IndexStatus) -> ManifestHealth {
+    ManifestHealth {
+        ok: status.last_error.is_none(),
+        detail: status
+            .last_error
+            .clone()
+            .unwrap_or_else(|| "Index is healthy".to_owned()),
+    }
+}
+
+fn specs_status_manifest(runtime: Option<&SpecsRuntime>) -> StatusManifest {
+    let status = runtime
+        .map(|runtime| runtime.status())
+        .unwrap_or_else(empty_index_status);
+    let fetch_configured = runtime.is_some_and(SpecsRuntime::fetch_configured);
+    StatusManifest {
+        name: manifest_name(Role::Specs).to_owned(),
+        role: Role::Specs.as_str().to_owned(),
+        version: APP_VERSION.to_owned(),
+        health: index_health(&status),
+        data: ManifestData {
+            updated_at: status.last_scan.clone(),
+            counts: status_counts(&status),
+        },
+        capabilities: if fetch_configured {
+            vec!["fetch_documents".to_owned()]
+        } else {
+            Vec::new()
+        },
+        links: ManifestLinks {
+            home: "/".to_owned(),
+            health: "/healthz".to_owned(),
+            status: "/api/status".to_owned(),
+        },
+    }
+}
+
+fn specs_public_status(runtime: Option<&SpecsRuntime>) -> SpecsPublicStatus {
+    let status = runtime
+        .map(|runtime| runtime.status())
+        .unwrap_or_else(empty_index_status);
+    let fetch_configured = runtime.is_some_and(SpecsRuntime::fetch_configured);
+    let health = index_health(&status);
+    let data = ManifestData {
+        updated_at: status.last_scan.clone(),
+        counts: status_counts(&status),
+    };
+    let capabilities = if fetch_configured {
+        vec![LegacyCapability {
+            id: "fetch_documents".to_owned(),
+            label: "Fetch documents".to_owned(),
+            method: "POST".to_owned(),
+            path: "/api/fetch".to_owned(),
+            input: "documents".to_owned(),
+        }]
+    } else {
+        Vec::new()
+    };
+    SpecsPublicStatus {
+        index: status,
+        name: manifest_name(Role::Specs).to_owned(),
+        role: Role::Specs.as_str().to_owned(),
+        version: APP_VERSION.to_owned(),
+        health,
+        data,
+        capabilities,
+        links: SpecsManifestLinks {
+            home: "/".to_owned(),
+            search: "/api/search".to_owned(),
+            health: "/healthz".to_owned(),
+            status: "/api/status".to_owned(),
+        },
+    }
+}
+
+fn is_truthy_token(value: &str) -> bool {
+    matches!(
+        value.trim().to_ascii_lowercase().as_str(),
+        "1" | "true" | "yes" | "on"
+    )
+}
+
+fn as_bool_str(value: Option<&str>) -> bool {
+    value.is_some_and(is_truthy_token)
+}
+
+fn as_bool_json(value: Option<&Value>) -> bool {
+    match value {
+        None | Some(Value::Null) => false,
+        Some(Value::Bool(value)) => *value,
+        Some(Value::String(value)) => is_truthy_token(value),
+        Some(Value::Number(value)) => is_truthy_token(&value.to_string()),
+        Some(_) => false,
+    }
+}
+
+fn as_release_str(value: Option<&str>) -> Option<i64> {
+    let raw = value?;
+    if raw.is_empty() || raw.eq_ignore_ascii_case("all") {
+        return None;
+    }
+    raw.trim().parse::<i64>().ok()
+}
+
+fn as_release_json(value: Option<&Value>) -> Option<i64> {
+    match value? {
+        Value::Null => None,
+        Value::String(raw) => {
+            if raw.is_empty() || raw.eq_ignore_ascii_case("all") {
+                None
+            } else {
+                raw.trim().parse::<i64>().ok()
+            }
+        }
+        Value::Number(number) => {
+            if let Some(value) = number.as_i64() {
+                Some(value)
+            } else if let Some(value) = number.as_u64() {
+                i64::try_from(value).ok()
+            } else {
+                number.as_f64().and_then(|value| {
+                    if value.is_finite() {
+                        Some(value.trunc() as i64)
+                    } else {
+                        None
+                    }
+                })
+            }
+        }
+        Value::Bool(value) => Some(i64::from(*value)),
+        _ => None,
+    }
+}
+
+fn python_str(value: &Value) -> String {
+    match value {
+        Value::String(text) => text.clone(),
+        Value::Null => "None".to_owned(),
+        Value::Bool(true) => "True".to_owned(),
+        Value::Bool(false) => "False".to_owned(),
+        Value::Number(number) => number.to_string(),
+        other => other.to_string(),
+    }
+}
+
+fn query_value_to_string(value: Option<&Value>) -> String {
+    match value {
+        None | Some(Value::Null) => String::new(),
+        Some(Value::Bool(false)) => String::new(),
+        Some(Value::Bool(true)) => "True".to_owned(),
+        Some(Value::Number(number)) if number.as_f64() == Some(0.0) => String::new(),
+        Some(Value::String(text)) => text.clone(),
+        Some(Value::Array(items)) if items.is_empty() => String::new(),
+        Some(Value::Object(map)) if map.is_empty() => String::new(),
+        Some(other) => python_str(other),
+    }
+}
+
+fn normalize_query(raw: &str) -> String {
+    raw.trim().chars().take(200).collect()
+}
+
+fn parse_json_value(body: &[u8]) -> Option<Value> {
+    if body.iter().all(u8::is_ascii_whitespace) {
+        return None;
+    }
+    serde_json::from_slice(body).ok()
+}
+
+fn parse_json_object(body: &[u8]) -> Option<Map<String, Value>> {
+    match parse_json_value(body) {
+        Some(Value::Object(map)) => Some(map),
+        _ => None,
+    }
+}
+
+fn search_index_entries(
+    runtime: &SpecsRuntime,
+    query: &str,
+    latest_only: bool,
+    release: Option<i64>,
+) -> Vec<SpecEntry> {
+    match release {
+        Some(value) => match u32::try_from(value) {
+            Ok(release) => runtime.index().search(query, latest_only, Some(release)),
+            Err(_) => Vec::new(),
+        },
+        None => runtime.index().search(query, latest_only, None),
+    }
+}
+
+fn specs_search_response(
+    runtime: Option<&SpecsRuntime>,
+    query: String,
+    latest_only: bool,
+    release: Option<i64>,
+) -> SpecsSearchResponse {
+    let status = runtime
+        .map(|runtime| runtime.status())
+        .unwrap_or_else(empty_index_status);
+    let specs = runtime
+        .map(|runtime| search_index_entries(runtime, &query, latest_only, release))
+        .unwrap_or_default();
+    SpecsSearchResponse {
+        query,
+        count: specs.len(),
+        total: status.count,
+        latest_only,
+        release,
+        specs,
+        status,
+    }
+}
+
+#[derive(Debug, Default, Deserialize)]
+struct SearchQuery {
+    q: Option<String>,
+    search_input: Option<String>,
+    latest: Option<String>,
+    release: Option<String>,
+}
+
+async fn api_search(
+    State(state): State<AppState>,
+    method: Method,
+    Query(params): Query<SearchQuery>,
+    body: Bytes,
+) -> Response {
+    let runtime = state.specs_runtime().map(|runtime| runtime.as_ref());
+    let (raw_query, latest_only, release) = if method == Method::POST {
+        let payload = parse_json_object(&body).unwrap_or_default();
+        let query_value = payload.get("query").or_else(|| payload.get("search_term"));
+        let query = query_value_to_string(query_value);
+        let latest_value = payload.get("latest_only").or_else(|| payload.get("latest"));
+        let latest_only = as_bool_json(latest_value);
+        let release = as_release_json(payload.get("release"));
+        (query, latest_only, release)
+    } else {
+        let query = params
+            .q
+            .clone()
+            .or_else(|| params.search_input.clone())
+            .unwrap_or_default();
+        let latest_only = as_bool_str(params.latest.as_deref());
+        let release = as_release_str(params.release.as_deref());
+        (query, latest_only, release)
+    };
+    let query = normalize_query(&raw_query);
+    Json(specs_search_response(runtime, query, latest_only, release)).into_response()
+}
+
+#[derive(Debug, Default, Deserialize)]
+struct FilterQuery {
+    search_input: Option<String>,
+}
+
+struct OrderedMap(Vec<(String, String)>);
+
+impl Serialize for OrderedMap {
+    fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
+    where
+        S: Serializer,
+    {
+        let mut map = serializer.serialize_map(Some(self.0.len()))?;
+        for (key, value) in &self.0 {
+            map.serialize_entry(key, value)?;
+        }
+        map.end()
+    }
+}
+
+async fn legacy_filter(
+    State(state): State<AppState>,
+    method: Method,
+    Query(params): Query<FilterQuery>,
+    body: Bytes,
+) -> Response {
+    let payload = if method == Method::POST {
+        parse_json_object(&body).unwrap_or_default()
+    } else {
+        Map::new()
+    };
+    let raw_query = match payload.get("search_term") {
+        Some(value) => query_value_to_string(Some(value)),
+        None => params.search_input.clone().unwrap_or_default(),
+    };
+    let query = raw_query.trim();
+    let entries = match state.specs_runtime() {
+        Some(runtime) => runtime.index().search(query, false, None),
+        None => Vec::new(),
+    };
+    let mapping = entries
+        .into_iter()
+        .map(|entry| {
+            let value = if entry.title.is_empty() {
+                entry.doc_number
+            } else {
+                entry.title
+            };
+            (entry.filename, value)
+        })
+        .collect();
+    Json(OrderedMap(mapping)).into_response()
+}
+
+#[derive(Debug, Default, Deserialize)]
+struct SpecsHomeQuery {
+    q: Option<String>,
+    search_input: Option<String>,
+    latest: Option<String>,
+    release: Option<String>,
+}
+
+async fn specs_home(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(params): Query<SpecsHomeQuery>,
+) -> Response {
+    let runtime = state.specs_runtime().map(|runtime| runtime.as_ref());
+    let raw_query = params.q.or(params.search_input).unwrap_or_default();
+    let query = normalize_query(&raw_query);
+    let latest_only = as_bool_str(params.latest.as_deref());
+    let release = as_release_str(params.release.as_deref());
+    let status = runtime
+        .map(|runtime| runtime.status())
+        .unwrap_or_else(empty_index_status);
+    let results = runtime
+        .map(|runtime| search_index_entries(runtime, &query, latest_only, release))
+        .unwrap_or_default();
+    let health = index_health(&status);
+    let releases = status
+        .releases
+        .iter()
+        .map(|release_number| ReleaseOption {
+            value: *release_number,
+            label: format!("Rel-{release_number}"),
+            selected: release == Some(i64::from(*release_number)),
+        })
+        .collect();
+    let counts_summary = format!(
+        "{} documents · {} PDF · {} fallback · {} specs · {} releases",
+        status.count,
+        status.pdf_count,
+        status.docx_count,
+        status.spec_count,
+        status.releases.len(),
+    );
+    let catalog_summary = format!(
+        "Title catalog: {} titles{}",
+        status.catalog.count,
+        status
+            .last_scan
+            .as_deref()
+            .map(|scan| format!(" · last scan {scan}"))
+            .unwrap_or_default()
+    );
+    let no_results_message = if query.is_empty() {
+        "No specifications are indexed yet.".to_owned()
+    } else {
+        format!("No specifications match “{query}”.")
+    };
+    let fetch_note = if runtime.is_some_and(SpecsRuntime::fetch_configured) {
+        "Document fetching is configured; operators can trigger it via POST /api/fetch after logging in."
+            .to_owned()
+    } else {
+        "Document fetching is not configured.".to_owned()
+    };
+    let session = auth::session_for_request(&state, &headers);
+    let shell = PageShell::new(&state, session.as_ref(), "home", "/");
+    let template = SpecsHomeTemplate {
+        shell,
+        query,
+        latest_only,
+        release_selected_all: release.is_none(),
+        releases,
+        result_count: results.len(),
+        total: status.count,
+        results,
+        health_label: if health.ok {
+            "operational".to_owned()
+        } else {
+            "degraded".to_owned()
+        },
+        health_detail: health.detail,
+        health_ok: health.ok,
+        counts_summary,
+        catalog_summary,
+        catalog_error: status.catalog.error.unwrap_or_default(),
+        no_results_message,
+        fetch_note,
+    };
+    render_response(&template, StatusCode::OK)
+}
+
+async fn current_fetch_status(runtime: &SpecsRuntime) -> FetchStatus {
+    let operations = runtime.operations();
+    tokio::task::spawn_blocking(move || operations.fetch_status())
+        .await
+        .unwrap_or_else(|_| FetchStatus::idle())
+}
+
+async fn api_fetch_status(State(state): State<AppState>) -> Response {
+    let Some(runtime) = state.specs_runtime().cloned() else {
+        return Json(FetchStatus::idle()).into_response();
+    };
+    Json(current_fetch_status(&runtime).await).into_response()
+}
+
+async fn api_fetch(State(state): State<AppState>, headers: HeaderMap, body: Bytes) -> Response {
+    if let Err(response) = auth::require_operator_api(&state, &headers) {
+        return response;
+    }
+    let parsed = parse_json_value(&body);
+    // CSRF is accepted from the shared header or a JSON `_csrf` field. Invalid
+    // JSON is tolerated here and handled as an empty payload below so the
+    // legacy `documents must be a list...` validation still applies.
+    let form_token = parsed
+        .as_ref()
+        .and_then(Value::as_object)
+        .and_then(|map| map.get("_csrf"))
+        .and_then(Value::as_str);
+    if let Err(response) = auth::require_csrf(&state, &headers, form_token) {
+        return response;
+    }
+    let Some(runtime) = state.specs_runtime().cloned() else {
+        return simple_error(
+            StatusCode::SERVICE_UNAVAILABLE,
+            "no downloader configured (set SPEC_DOWNLOADER)",
+        );
+    };
+    if !runtime.fetch_configured() {
+        return simple_error(
+            StatusCode::SERVICE_UNAVAILABLE,
+            "no downloader configured (set SPEC_DOWNLOADER)",
+        );
+    }
+    let payload = parsed
+        .as_ref()
+        .and_then(Value::as_object)
+        .cloned()
+        .unwrap_or_default();
+    let raw = payload.get("documents").or_else(|| payload.get("document"));
+    let documents = match raw {
+        Some(Value::String(text)) => text
+            .split(',')
+            .map(str::trim)
+            .filter(|part| !part.is_empty())
+            .map(str::to_owned)
+            .collect::<Vec<_>>(),
+        Some(Value::Array(items)) => items
+            .iter()
+            .map(python_str)
+            .map(|part| part.trim().to_owned())
+            .filter(|part| !part.is_empty())
+            .collect::<Vec<_>>(),
+        _ => {
+            return simple_error(
+                StatusCode::BAD_REQUEST,
+                "documents must be a list or comma-separated string",
+            )
+        }
+    };
+
+    let operations = runtime.operations();
+    let outcome = tokio::task::spawn_blocking(move || {
+        operations.start_fetch(DocumentsInput::List(documents))
+    })
+    .await;
+    match outcome {
+        Ok(Ok(_operation)) => {
+            let status = current_fetch_status(&runtime).await;
+            (StatusCode::ACCEPTED, Json(status)).into_response()
+        }
+        Ok(Err(SpecsOpsError::NoDownloaderConfigured)) => simple_error(
+            StatusCode::SERVICE_UNAVAILABLE,
+            "no downloader configured (set SPEC_DOWNLOADER)",
+        ),
+        Ok(Err(SpecsOpsError::InvalidInput(message))) => {
+            simple_error(StatusCode::BAD_REQUEST, message)
+        }
+        Ok(Err(SpecsOpsError::Busy { .. })) => {
+            // Legacy quirk preserved from `{"error": str(error), **fetch.status()}`:
+            // the fetch status dict is spread after `error`, so `status.error`
+            // (normally null while running) overwrites the busy message.
+            let status = current_fetch_status(&runtime).await;
+            (StatusCode::CONFLICT, Json(status)).into_response()
+        }
+        Ok(Err(error)) => json_error(
+            StatusCode::INTERNAL_SERVER_ERROR,
+            "internal_error",
+            error.to_string(),
+        ),
+        Err(error) => json_error(
+            StatusCode::INTERNAL_SERVER_ERROR,
+            "internal_error",
+            error.to_string(),
+        ),
+    }
+}
+
+fn percent_decode_path(input: &str) -> Option<String> {
+    fn hex_digit(byte: u8) -> Option<u8> {
+        match byte {
+            b'0'..=b'9' => Some(byte - b'0'),
+            b'a'..=b'f' => Some(byte - b'a' + 10),
+            b'A'..=b'F' => Some(byte - b'A' + 10),
+            _ => None,
+        }
+    }
+    let bytes = input.as_bytes();
+    let mut decoded = Vec::with_capacity(bytes.len());
+    let mut index = 0;
+    while index < bytes.len() {
+        if bytes[index] == b'%' {
+            if index + 2 >= bytes.len() {
+                return None;
+            }
+            let high = hex_digit(bytes[index + 1])?;
+            let low = hex_digit(bytes[index + 2])?;
+            decoded.push((high << 4) | low);
+            index += 3;
+        } else {
+            decoded.push(bytes[index]);
+            index += 1;
+        }
+    }
+    String::from_utf8(decoded).ok()
+}
+
+fn archive_content_type(path: &str) -> &'static str {
+    let lower = path.to_ascii_lowercase();
+    if lower.ends_with(".pdf") {
+        "application/pdf"
+    } else if lower.ends_with(".docx") {
+        "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+    } else if lower.ends_with(".doc") {
+        "application/msword"
+    } else {
+        "application/octet-stream"
+    }
+}
+
+async fn specs_static(State(state): State<AppState>, OriginalUri(uri): OriginalUri) -> Response {
+    let request_path = uri.path();
+    if request_path == "/static/app.css" {
+        return app_css().await.into_response();
+    }
+    if request_path == "/static/app.js" {
+        return app_js().await.into_response();
+    }
+    let Some(encoded) = request_path.strip_prefix("/static/") else {
+        return not_found();
+    };
+    let Some(decoded) = percent_decode_path(encoded) else {
+        return not_found();
+    };
+    if decoded.is_empty() || decoded.contains('\0') {
+        return not_found();
+    }
+    let Some(runtime) = state.specs_runtime() else {
+        return not_found();
+    };
+    let archive_root = runtime.settings().archive_dir.clone();
+    let joined = match glue_core::paths::contained_join(&archive_root, Path::new(&decoded)) {
+        Ok(path) => path,
+        Err(_) => return not_found(),
+    };
+    let canonical_root = match tokio::fs::canonicalize(&archive_root).await {
+        Ok(path) => path,
+        Err(_) => return not_found(),
+    };
+    let canonical_target = match tokio::fs::canonicalize(&joined).await {
+        Ok(path) => path,
+        Err(_) => return not_found(),
+    };
+    if glue_core::paths::ensure_under(&canonical_root, &canonical_target).is_err() {
+        return not_found();
+    }
+    let file = match tokio::fs::File::open(&canonical_target).await {
+        Ok(file) => file,
+        Err(_) => return not_found(),
+    };
+    let metadata = match file.metadata().await {
+        Ok(metadata) => metadata,
+        Err(_) => return not_found(),
+    };
+    if !metadata.is_file() {
+        return not_found();
+    }
+    let mut response = Response::new(Body::from_stream(ReaderStream::new(file)));
+    *response.status_mut() = StatusCode::OK;
+    let headers = response.headers_mut();
+    headers.insert(
+        header::CONTENT_TYPE,
+        HeaderValue::from_static(archive_content_type(&decoded)),
+    );
+    if let Ok(value) = HeaderValue::from_str(&metadata.len().to_string()) {
+        headers.insert(header::CONTENT_LENGTH, value);
+    }
+    response
+}
+
+async fn internal_health(State(state): State<AppState>) -> Json<HealthResponse> {
     Json(health_manifest(state.role()))
 }
 
-async fn api_status(State(state): State<AppState>) -> Json<StatusManifest> {
-    Json(status_manifest(state.role()))
+async fn healthz(State(state): State<AppState>) -> Response {
+    if state.role() == Role::Specs {
+        let status = state
+            .specs_runtime()
+            .map(|runtime| runtime.status())
+            .unwrap_or_else(empty_index_status);
+        return Json(SpecsHealthResponse {
+            status: if status.last_error.is_none() {
+                "ok".to_owned()
+            } else {
+                "degraded".to_owned()
+            },
+            role: Role::Specs.as_str().to_owned(),
+            version: APP_VERSION.to_owned(),
+            count: status.count,
+            revision: status.revision,
+        })
+        .into_response();
+    }
+    Json(health_manifest(state.role())).into_response()
+}
+
+async fn api_status(State(state): State<AppState>) -> Response {
+    if state.role() == Role::Specs {
+        return Json(specs_public_status(
+            state.specs_runtime().map(|runtime| runtime.as_ref()),
+        ))
+        .into_response();
+    }
+    Json(status_manifest(state.role())).into_response()
+}
+
+async fn internal_api_status(State(state): State<AppState>) -> Response {
+    if state.role() == Role::Specs {
+        return Json(specs_status_manifest(
+            state.specs_runtime().map(|runtime| runtime.as_ref()),
+        ))
+        .into_response();
+    }
+    Json(status_manifest(state.role())).into_response()
 }
 
 async fn internal_events(
@@ -586,8 +1348,8 @@ async fn pull_hub(runtime: std::sync::Arc<HubRuntime>) -> Vec<String> {
 /// Internal router mounted on the separate internal listener for every role.
 pub fn internal_router(state: &AppState) -> Router {
     let mut router = Router::new()
-        .route("/internal/v1/health", get(healthz))
-        .route("/internal/v1/status", get(api_status))
+        .route("/internal/v1/health", get(internal_health))
+        .route("/internal/v1/status", get(internal_api_status))
         .route("/internal/v1/events", get(internal_events));
     if state.role() == Role::Hub {
         router = router
@@ -742,6 +1504,19 @@ fn simple_role_routes() -> Router<AppState> {
     health_routes().route("/", get(role_home))
 }
 
+fn specs_routes() -> Router<AppState> {
+    Router::new()
+        .route("/healthz", get(healthz))
+        .route("/api/status", get(api_status))
+        .route("/", get(specs_home))
+        .route("/api/search", get(api_search).post(api_search))
+        .route("/api/specs", get(api_search).post(api_search))
+        .route("/api/fetch", post(api_fetch))
+        .route("/api/fetch/status", get(api_fetch_status))
+        .route("/filter", get(legacy_filter).post(legacy_filter))
+        .route("/static/{*path}", get(specs_static))
+}
+
 fn sa3_routes() -> Router<AppState> {
     health_routes()
         .route("/", get(role_home))
@@ -763,12 +1538,15 @@ fn build_public_router(state: &AppState) -> Option<Router> {
 
     let mut router = match role {
         Role::Hub => hub_routes(),
-        Role::Specs | Role::Scas => simple_role_routes(),
+        Role::Specs => specs_routes(),
+        Role::Scas => simple_role_routes(),
         Role::Sa3 => sa3_routes(),
         Role::MeetingsSupervisor => supervisor_public_routes(),
         Role::Stats | Role::Session => return None,
     };
-    router = router.merge(static_routes());
+    if role != Role::Specs {
+        router = router.merge(static_routes());
+    }
     if state.auth_config().is_some() {
         router = router
             .route("/login", get(auth::login_page).post(auth::login_submit))
@@ -794,10 +1572,20 @@ pub struct RoleApp {
 pub fn build_role_app(
     config: glue_core::config::Config,
 ) -> Result<RoleApp, crate::error::WebError> {
+    build_role_app_with_specs(config, None)
+}
+
+/// Like [`build_role_app`], with an optional pre-built Specs runtime injected
+/// for embedding or tests. `None` assembles the Specs runtime from config and
+/// the process environment as usual.
+pub fn build_role_app_with_specs(
+    config: glue_core::config::Config,
+    specs: Option<SpecsRuntime>,
+) -> Result<RoleApp, crate::error::WebError> {
     config
         .validate()
         .map_err(|error| crate::error::WebError::InvalidConfig(error.to_string()))?;
-    let state = AppState::from_config(config)?;
+    let state = AppState::from_config_with_specs(config, specs)?;
     let public = build_public_router(&state);
     let internal = internal_router(&state);
     Ok(RoleApp {

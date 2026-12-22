@@ -190,7 +190,14 @@ async fn public_and_internal_manifests_and_separation() {
             .is_some_and(|name| !name.is_empty()));
         assert_eq!(manifest["health"]["ok"], true);
         assert!(manifest["health"]["detail"].is_string());
-        assert!(manifest["data"]["updated_at"].is_null());
+        if role == Role::Specs {
+            assert!(
+                manifest["data"]["updated_at"].is_string(),
+                "Specs internal status reports the live last_scan: {manifest}"
+            );
+        } else {
+            assert!(manifest["data"]["updated_at"].is_null());
+        }
         assert!(manifest["data"]["counts"].is_object());
         assert!(manifest["capabilities"].is_array());
         assert_eq!(manifest["links"]["home"], "/");
