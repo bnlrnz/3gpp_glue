@@ -22,14 +22,27 @@
 //! top of these primitives.
 
 pub mod animation;
+pub mod bars;
+pub mod canvas;
 pub mod chart;
 pub mod font;
+pub mod gif_encode;
+pub mod heatmap;
+pub mod line;
+pub mod pie;
+pub mod scatter;
 pub mod sidecar;
 
 pub use animation::{
     render_bar_gif, render_rich_bar_gif, AnimationFrame, AnimationOptions, AnimationScale,
     RichAnimationOptions, RichFrame, GIF_MAX_CENTISECOND_DELAY, MAX_ANIMATION_FRAMES,
 };
+pub use bars::{
+    render_horizontal_bar_png, render_horizontal_bar_rgb, render_stacked_bar_png,
+    render_stacked_bar_rgb, HorizontalBarSpec, StackedBarRow, StackedBarSeries, StackedBarSpec,
+    HORIZONTAL_BAR_DEFAULT_COLOR,
+};
+pub use canvas::{compose_horizontal, compose_vertical, ChartOptions, MarkerShape, RgbImage};
 pub use chart::{
     encode_rgb_png, render_static_bar_png, render_static_bar_png_sized, render_static_overlay_png,
     render_static_overlay_png_sized, ChartSpec, Dimensions, OverlayBarSpec, OverlayCategory,
@@ -37,6 +50,19 @@ pub use chart::{
     OVERLAY_FOREGROUND_COLOR, STATIC_DPI,
 };
 pub use font::{load_bundled_font, BUNDLED_FONT_BOLD, BUNDLED_FONT_REGULAR, FONT_FAMILY};
+pub use gif_encode::{encode_rgb_gif, GifFrame};
+pub use heatmap::{
+    render_heatmap_png, render_heatmap_rgb, DivergingPalette, HeatmapColorMap, HeatmapSpec,
+    SequentialPalette, HEATMAP_MISSING_COLOR,
+};
+pub use line::{render_line_chart_png, render_line_chart_rgb, LineChartSpec, LineSeries};
+pub use pie::{
+    render_pie_png, render_pie_rgb, LegendPosition, PieSlice, PieSpec, DEFAULT_PIE_COLORS,
+};
+pub use scatter::{
+    render_scatter_png, render_scatter_rgb, ScatterLegendEntry, ScatterMarker, ScatterPoint,
+    ScatterReferenceLine, ScatterSpec,
+};
 pub use sidecar::{
     chart_sidecar_path, format_sidecar_number, ChartSidecar, ANIMATION_DATA_FORMAT,
     ANIMATION_TIMELINE_KIND, STATIC_CHART_KIND,
@@ -52,6 +78,9 @@ pub const MAX_PIXELS: u64 = 16_000_000;
 
 /// Largest allowed number of bar categories in one chart or animation.
 pub const MAX_CATEGORIES: usize = 512;
+
+/// Largest allowed number of series in one line chart.
+pub const MAX_SERIES: usize = 64;
 
 /// Largest allowed absolute numeric value rendered on a bar.
 pub const MAX_ABS_VALUE: f64 = 1e15;
@@ -147,6 +176,44 @@ pub enum RenderError {
 
     #[error("too many animation frames: {count} (limit {max})")]
     TooManyFrames { count: usize, max: usize },
+
+    #[error("too many series: {count} (limit {max})")]
+    TooManySeries { count: usize, max: usize },
+
+    #[error("series {field} has {got} values, expected {expected}")]
+    MismatchedSeriesLength {
+        field: &'static str,
+        expected: usize,
+        got: usize,
+    },
+
+    #[error(
+        "GIF frame {frame} has dimensions {width}x{height}, expected {expected_width}x{expected_height}"
+    )]
+    MismatchedFrameDimensions {
+        frame: usize,
+        expected_width: u32,
+        expected_height: u32,
+        width: u32,
+        height: u32,
+    },
+
+    #[error("invalid {field} axis range {min}..{max}")]
+    InvalidAxisRange {
+        field: &'static str,
+        min: f64,
+        max: f64,
+    },
+
+    #[error("{context} value is invalid: {value} ({reason})")]
+    InvalidValue {
+        context: String,
+        value: f64,
+        reason: &'static str,
+    },
+
+    #[error("invalid option {field}: {reason}")]
+    InvalidOption { field: &'static str, reason: String },
 
     #[error("label for {field} contains control characters: {value:?}")]
     InvalidLabel { field: &'static str, value: String },
