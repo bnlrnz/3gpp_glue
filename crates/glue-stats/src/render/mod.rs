@@ -1,0 +1,232 @@
+//! Pure-Rust chart and GIF rendering foundation for the Stats role.
+//!
+//! Static charts and animated GIFs are drawn with `plotters` using the
+//! `ab_glyph` backend and a bundled DejaVu Sans font. No system fonts,
+//! subprocesses, clocks or randomness are used, so identical inputs produce
+//! identical bytes on every run.
+//!
+//! The module provides:
+//! - [`Dimensions`] / dpi-to-pixel helpers with bounded canvas sizes,
+//! - [`ChartSpec`] and [`render_static_bar_png`] for deterministic PNG bar charts,
+//! - [`AnimationFrame`], [`AnimationOptions`] and [`render_bar_gif`] for
+//!   deterministic GIF bar-chart animations,
+//! - [`ChartSidecar`] for deterministic `# key: value` metadata plus CSV rows,
+//!   written next to the image with the same stem and a `.txt` extension.
+//!
+//! Phase 4 builds the legacy chart classes, recipes and chart descriptions on
+//! top of these primitives.
+
+pub mod animation;
+pub mod chart;
+pub mod font;
+pub mod sidecar;
+
+pub use animation::{
+    render_bar_gif, AnimationFrame, AnimationOptions, GIF_MAX_CENTISECOND_DELAY,
+    MAX_ANIMATION_FRAMES,
+};
+pub use chart::{
+    render_static_bar_png, render_static_bar_png_sized, ChartSpec, Dimensions, STATIC_DPI,
+};
+pub use font::{load_bundled_font, BUNDLED_FONT_BOLD, BUNDLED_FONT_REGULAR, FONT_FAMILY};
+pub use sidecar::{
+    chart_sidecar_path, ChartSidecar, ANIMATION_DATA_FORMAT, ANIMATION_TIMELINE_KIND,
+    STATIC_CHART_KIND,
+};
+
+use thiserror::Error;
+
+/// Largest allowed width or height in pixels.
+pub const MAX_DIMENSION_PX: u32 = 8192;
+
+/// Largest allowed total pixel count (`width * height`) to bound memory.
+pub const MAX_PIXELS: u64 = 16_000_000;
+
+/// Largest allowed number of bar categories in one chart or animation.
+pub const MAX_CATEGORIES: usize = 512;
+
+/// Largest allowed absolute numeric value rendered on a bar.
+pub const MAX_ABS_VALUE: f64 = 1e15;
+
+/// Default figure size in inches (legacy animation default).
+pub const DEFAULT_FIGSIZE_IN: (f64, f64) = (12.0, 7.0);
+
+/// Default animation dpi matching [`DEFAULT_FIGSIZE_IN`].
+pub const DEFAULT_DPI: u32 = 120;
+
+/// RGB colour in the public rendering API (independent of plotters types).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub struct RgbColor {
+    pub r: u8,
+    pub g: u8,
+    pub b: u8,
+}
+
+impl RgbColor {
+    pub const fn new(r: u8, g: u8, b: u8) -> Self {
+        Self { r, g, b }
+    }
+}
+
+/// Stable 20-colour palette following matplotlib's `tab20` colours.
+pub const TAB20: [RgbColor; 20] = [
+    RgbColor::new(31, 119, 180),
+    RgbColor::new(174, 199, 232),
+    RgbColor::new(255, 127, 14),
+    RgbColor::new(255, 187, 120),
+    RgbColor::new(44, 160, 44),
+    RgbColor::new(152, 223, 138),
+    RgbColor::new(214, 39, 40),
+    RgbColor::new(255, 152, 150),
+    RgbColor::new(148, 103, 189),
+    RgbColor::new(197, 176, 213),
+    RgbColor::new(140, 86, 75),
+    RgbColor::new(196, 156, 148),
+    RgbColor::new(227, 119, 194),
+    RgbColor::new(247, 182, 210),
+    RgbColor::new(127, 127, 127),
+    RgbColor::new(199, 199, 199),
+    RgbColor::new(188, 189, 34),
+    RgbColor::new(219, 219, 141),
+    RgbColor::new(23, 190, 207),
+    RgbColor::new(158, 218, 229),
+];
+
+/// Default static bar colour (`tab:blue`).
+pub const DEFAULT_BAR_COLOR: RgbColor = TAB20[0];
+
+/// Colour used for folded `Other` categories, matching legacy `0.6` grey.
+pub const OTHER_COLOR: RgbColor = RgbColor::new(153, 153, 153);
+
+/// Errors from chart/GIF rendering and sidecar generation.
+#[derive(Debug, Error)]
+pub enum RenderError {
+    #[error("chart has no data categories")]
+    EmptyData,
+
+    #[error("animation has no frames")]
+    EmptyAnimation,
+
+    #[error("animation frame {frame:?} has no data categories")]
+    EmptyFrame { frame: String },
+
+    #[error("invalid dimensions {width}x{height}: {reason}")]
+    InvalidDimensions {
+        width: u32,
+        height: u32,
+        reason: &'static str,
+    },
+
+    #[error("invalid figure size {width_in}x{height_in} at {dpi} dpi")]
+    InvalidFigsize {
+        width_in: f64,
+        height_in: f64,
+        dpi: u32,
+    },
+
+    #[error(
+        "dimensions {width}x{height} exceed the limit of {max_dimension}px per side and {max_pixels} pixels"
+    )]
+    DimensionsTooLarge {
+        width: u32,
+        height: u32,
+        max_dimension: u32,
+        max_pixels: u64,
+    },
+
+    #[error("too many categories: {count} (limit {max})")]
+    TooManyCategories { count: usize, max: usize },
+
+    #[error("too many animation frames: {count} (limit {max})")]
+    TooManyFrames { count: usize, max: usize },
+
+    #[error("label for {field} contains control characters: {value:?}")]
+    InvalidLabel { field: &'static str, value: String },
+
+    #[error("value for category {category:?} is not finite: {value}")]
+    NonFiniteValue { category: String, value: f64 },
+
+    #[error("value for category {category:?} is outside the supported range: {value}")]
+    ValueOutOfRange { category: String, value: f64 },
+
+    #[error("duplicate category {category:?} in frame {frame:?}")]
+    DuplicateCategory { frame: String, category: String },
+
+    #[error("invalid timing: {reason}")]
+    InvalidTiming { reason: String },
+
+    #[error("duplicate sidecar setting {0:?}")]
+    DuplicateSetting(String),
+
+    #[error("sidecar row has {got} fields, expected {expected}")]
+    RowWidthMismatch { expected: usize, got: usize },
+
+    #[error("sidecar image path has no file name: {0}")]
+    MissingImageFileName(String),
+
+    #[error("failed to register bundled font: {0}")]
+    Font(String),
+
+    #[error("drawing backend error: {0}")]
+    Drawing(String),
+
+    #[error("PNG encoding error: {0}")]
+    Png(#[from] png::EncodingError),
+
+    #[error("GIF encoding error: {0}")]
+    Gif(#[from] gif::EncodingError),
+
+    #[error(transparent)]
+    Sidecar(#[from] glue_core::SidecarError),
+
+    #[error(transparent)]
+    Fs(#[from] glue_core::FsError),
+}
+
+pub(crate) fn validate_single_line(field: &'static str, value: &str) -> Result<(), RenderError> {
+    if value.chars().any(char::is_control) {
+        return Err(RenderError::InvalidLabel {
+            field,
+            value: value.to_owned(),
+        });
+    }
+    Ok(())
+}
+
+pub(crate) fn validate_value(category: &str, value: f64) -> Result<(), RenderError> {
+    if !value.is_finite() {
+        return Err(RenderError::NonFiniteValue {
+            category: category.to_owned(),
+            value,
+        });
+    }
+    if value.abs() > MAX_ABS_VALUE {
+        return Err(RenderError::ValueOutOfRange {
+            category: category.to_owned(),
+            value,
+        });
+    }
+    Ok(())
+}
+
+pub(crate) fn format_number(value: f64) -> String {
+    let value = if value == 0.0 { 0.0 } else { value };
+    if !value.is_finite() {
+        return value.to_string();
+    }
+    if value.fract() == 0.0 && value.abs() < 1e15 {
+        return format!("{value:.0}");
+    }
+    let mut text = format!("{value:.3}");
+    while text.ends_with('0') {
+        text.pop();
+    }
+    if text.ends_with('.') {
+        text.pop();
+    }
+    if text == "-0" {
+        "0".to_owned()
+    } else {
+        text
+    }
+}
