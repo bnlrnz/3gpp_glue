@@ -9,6 +9,7 @@ use axum::response::{IntoResponse, Response};
 use axum::routing::{get as route_get, post as route_post};
 use axum::{Json, Router};
 use glue_core::config::{Config, ListenerSpec, Role};
+use glue_meetings::folder::MeetingFolder;
 use glue_web::listener::{
     bind_config_listeners, bind_listener, serve_bound_listeners, BoundAddr, BoundListener,
 };
@@ -19,9 +20,36 @@ use tower::ServiceExt;
 
 const OPERATOR_TOKEN: &str = "glue-test-operator-token-value";
 
+fn session_folder_config(source_root: &Path) -> serde_json::Value {
+    serde_json::json!({
+        "schema_version": 1,
+        "meeting": {
+            "id": "SA3#900",
+            "title": "SA3#900 Synthetic Fictional Meeting",
+            "timezone": "UTC",
+            "days": ["2026-10-16"],
+            "tdoc_series_prefix": "S3-26"
+        },
+        "source": {
+            "kind": "local",
+            "protocol": "ftp",
+            "host": "local.invalid",
+            "port": 21,
+            "base_path": source_root.to_string_lossy(),
+            "username": "anonymous"
+        }
+    })
+}
+
 fn fixture_with(role: Role, auth: bool, secure_cookie: bool, public: bool) -> (TempDir, RoleApp) {
     let dir = tempfile::tempdir().expect("tempdir");
     let state = dir.path().join("state");
+    if role == Role::Session {
+        let source = dir.path().join("source");
+        fs::create_dir_all(&source).expect("create synthetic source directory");
+        MeetingFolder::create(&state, session_folder_config(&source))
+            .expect("create session folder");
+    }
     let public_socket = dir.path().join("run/public.sock");
     let internal_socket = dir.path().join("run/internal.sock");
     let mut toml = format!(
@@ -50,7 +78,7 @@ fn fixture_with(role: Role, auth: bool, secure_cookie: bool, public: bool) -> (T
 }
 
 fn fixture(role: Role, secure_cookie: bool) -> (TempDir, RoleApp) {
-    let auth = role.requires_operator_auth();
+    let auth = role.requires_operator_auth() || role == Role::Session;
     let public = role.requires_public_listener() || role == Role::MeetingsSupervisor;
     fixture_with(role, auth, secure_cookie, public)
 }

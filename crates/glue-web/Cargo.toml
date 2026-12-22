@@ -13,6 +13,7 @@ axum = { workspace = true }
 chrono = { workspace = true }
 getrandom = { workspace = true }
 glue-core = { workspace = true }
+glue-meetings = { workspace = true }
 glue-sa3 = { workspace = true }
 glue-scas = { workspace = true }
 glue-specs = { workspace = true }

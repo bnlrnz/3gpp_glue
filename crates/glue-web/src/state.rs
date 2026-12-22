@@ -11,6 +11,8 @@ use std::sync::{Arc, Mutex, MutexGuard};
 use std::time::{Duration, Instant};
 
 use glue_core::config::{AuthConfig, Config, Role};
+use glue_meetings::folder::MeetingFolder;
+use glue_meetings::runtime::SessionRuntime;
 use glue_sa3::Sa3Runtime;
 use glue_scas::operations::ScasRuntime;
 use glue_scas::ScasPaths;
@@ -101,6 +103,7 @@ pub(crate) struct Inner {
     scas_runtime: Option<Arc<ScasRuntime>>,
     stats: Option<Arc<StatsRuntime>>,
     sa3: Option<Arc<Sa3Runtime>>,
+    session: Option<Arc<SessionRuntime>>,
 }
 
 /// Cloneable shared state for all role routers.
@@ -118,7 +121,7 @@ impl AppState {
     /// `specs` the role runtime is assembled from config and the process
     /// environment.
     pub fn from_config(config: Config) -> Result<Self, WebError> {
-        Self::from_config_with_runtimes(config, None, None, None, None)
+        Self::from_config_with_runtimes(config, None, None, None, None, None)
     }
 
     /// Like [`Self::from_config`], with an optional pre-built Specs runtime
@@ -128,7 +131,7 @@ impl AppState {
         config: Config,
         specs: Option<SpecsRuntime>,
     ) -> Result<Self, WebError> {
-        Self::from_config_with_runtimes(config, specs, None, None, None)
+        Self::from_config_with_runtimes(config, specs, None, None, None, None)
     }
 
     /// Like [`Self::from_config`], with optional pre-resolved SCAS paths for
@@ -139,7 +142,7 @@ impl AppState {
         config: Config,
         scas_paths: impl Into<Option<ScasPaths>>,
     ) -> Result<Self, WebError> {
-        Self::from_config_with_runtimes(config, None, scas_paths.into(), None, None)
+        Self::from_config_with_runtimes(config, None, scas_paths.into(), None, None, None)
     }
 
     /// Like [`Self::from_config`], with an optional pre-built Stats runtime
@@ -150,14 +153,26 @@ impl AppState {
         config: Config,
         stats: Option<StatsRuntime>,
     ) -> Result<Self, WebError> {
-        Self::from_config_with_runtimes(config, None, None, stats, None)
+        Self::from_config_with_runtimes(config, None, None, stats, None, None)
     }
 
     /// Like [`Self::from_config`], with an optional pre-built SA3 runtime for
     /// embedding/tests. Passing `None` for role `sa3` assembles the runtime
     /// from config; supplying an SA3 runtime for any other role is rejected.
     pub fn from_config_with_sa3(config: Config, sa3: Option<Sa3Runtime>) -> Result<Self, WebError> {
-        Self::from_config_with_runtimes(config, None, None, None, sa3)
+        Self::from_config_with_runtimes(config, None, None, None, sa3, None)
+    }
+
+    /// Like [`Self::from_config`], with an optional pre-built Session runtime
+    /// for embedding/tests. Passing `None` for role `session` opens the
+    /// portable meeting folder at `config.state_dir` and builds the runtime
+    /// there; supplying a Session runtime for any other role is rejected.
+    /// Role `session` fails closed when no `[auth]` credential is configured.
+    pub fn from_config_with_session(
+        config: Config,
+        session: Option<SessionRuntime>,
+    ) -> Result<Self, WebError> {
+        Self::from_config_with_runtimes(config, None, None, None, None, session)
     }
 
     pub(crate) fn from_config_with_runtimes(
@@ -166,6 +181,7 @@ impl AppState {
         scas_paths: Option<ScasPaths>,
         stats: Option<StatsRuntime>,
         sa3: Option<Sa3Runtime>,
+        session: Option<SessionRuntime>,
     ) -> Result<Self, WebError> {
         let credential = match &config.auth {
             Some(auth) => {
@@ -191,6 +207,9 @@ impl AppState {
         };
 
         if config.role.requires_operator_auth() && credential.is_none() {
+            return Err(WebError::MissingAuth(config.role.as_str().to_owned()));
+        }
+        if config.role == Role::Session && credential.is_none() {
             return Err(WebError::MissingAuth(config.role.as_str().to_owned()));
         }
 
@@ -269,6 +288,26 @@ impl AppState {
             None
         };
 
+        let session = if config.role == Role::Session {
+            let runtime = match session {
+                Some(runtime) => runtime,
+                None => {
+                    let folder = MeetingFolder::open(&config.state_dir)
+                        .map_err(|error| WebError::SessionRuntime(error.to_string()))?;
+                    SessionRuntime::from_folder(folder)
+                        .map_err(|error| WebError::SessionRuntime(error.to_string()))?
+                }
+            };
+            Some(Arc::new(runtime))
+        } else {
+            if session.is_some() {
+                return Err(WebError::InvalidConfig(
+                    "a Session runtime was supplied for a non-session role".to_owned(),
+                ));
+            }
+            None
+        };
+
         Ok(Self {
             inner: Arc::new(Inner {
                 config,
@@ -280,6 +319,7 @@ impl AppState {
                 scas_runtime,
                 stats,
                 sa3,
+                session,
             }),
         })
     }
@@ -315,6 +355,18 @@ impl AppState {
     /// selected-meeting state), present only for the SA3 role.
     pub fn sa3_runtime(&self) -> Option<&Arc<Sa3Runtime>> {
         self.inner.sa3.as_ref()
+    }
+
+    /// Mirko session runtime (portable meeting folder, typed operations,
+    /// sync/fetch/export, artifact store and sidecar control log), present
+    /// only for the Session role.
+    pub fn session_runtime(&self) -> Option<&Arc<SessionRuntime>> {
+        self.inner.session.as_ref()
+    }
+
+    /// Alias for [`Self::session_runtime`].
+    pub fn meeting_runtime(&self) -> Option<&Arc<SessionRuntime>> {
+        self.session_runtime()
     }
 
     /// The role configuration used to build this state.

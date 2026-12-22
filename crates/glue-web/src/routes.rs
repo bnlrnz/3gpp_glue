@@ -964,7 +964,45 @@ async fn internal_api_status(State(state): State<AppState>) -> Response {
     if state.role() == Role::Scas {
         return Json(glue_scas::scas_manifest(scas_status_snapshot(&state))).into_response();
     }
+    if state.role() == Role::Session {
+        return Json(session_status_manifest(&state)).into_response();
+    }
     Json(status_manifest(state.role())).into_response()
+}
+
+fn session_status_manifest(state: &AppState) -> StatusManifest {
+    let Some(runtime) = state.session_runtime() else {
+        return status_manifest(Role::Session);
+    };
+    let status = runtime.status();
+    let mut counts = BTreeMap::new();
+    counts.insert("tdocs".to_owned(), status.counts.tdocs);
+    counts.insert("tracked".to_owned(), status.counts.tracked);
+    counts.insert("artifacts".to_owned(), status.counts.artifacts);
+    counts.insert("emails".to_owned(), status.counts.emails);
+    counts.insert("open_conflicts".to_owned(), status.counts.open_conflicts);
+    counts.insert("notes".to_owned(), status.counts.notes);
+    counts.insert("operations".to_owned(), status.counts.operations);
+    counts.insert("events".to_owned(), status.counts.events);
+    StatusManifest {
+        name: status.name,
+        role: Role::Session.as_str().to_owned(),
+        version: APP_VERSION.to_owned(),
+        health: ManifestHealth {
+            ok: status.health.ok,
+            detail: status.health.detail,
+        },
+        data: ManifestData {
+            updated_at: status.sync.last_success_at,
+            counts,
+        },
+        capabilities: status.capabilities,
+        links: ManifestLinks {
+            home: "/".to_owned(),
+            health: "/healthz".to_owned(),
+            status: "/api/status".to_owned(),
+        },
+    }
 }
 
 async fn internal_events(
@@ -1390,6 +1428,9 @@ pub fn internal_router(state: &AppState) -> Router {
     if state.role() == Role::Sa3 {
         router = router.merge(crate::sa3_api::sa3_internal_routes());
     }
+    if state.role() == Role::Session {
+        router = router.merge(crate::session::session_routes());
+    }
     router
         .with_state(state.clone())
         .layer(middleware::from_fn(security_headers))
@@ -1419,11 +1460,11 @@ fn home_message(role: Role) -> &'static str {
         Role::MeetingsSupervisor => {
             "The supervisor shell is running. Gateway routing and session lifecycle arrive in later tasks."
         }
-        Role::Session => "The Mirko session shell is running. Session features arrive in later tasks.",
+        Role::Session => "The Mirko meeting session service is running.",
     }
 }
 
-async fn role_home(State(state): State<AppState>, headers: HeaderMap) -> Response {
+pub(crate) async fn role_home(State(state): State<AppState>, headers: HeaderMap) -> Response {
     let role = state.role();
     let session = auth::session_for_request(&state, &headers);
     let shell = PageShell::new(&state, session.as_ref(), "home", "/");
@@ -1509,7 +1550,7 @@ async fn redirect_to_activity() -> Response {
         .into_response()
 }
 
-fn static_routes() -> Router<AppState> {
+pub(crate) fn static_routes() -> Router<AppState> {
     Router::new()
         .route("/static/app.css", get(app_css))
         .route("/static/app.js", get(app_js))
@@ -1658,7 +1699,7 @@ pub fn build_role_app_with_specs(
     config: glue_core::config::Config,
     specs: Option<SpecsRuntime>,
 ) -> Result<RoleApp, crate::error::WebError> {
-    build_role_app_with_runtimes(config, specs, None, None, None)
+    build_role_app_with_runtimes(config, specs, None, None, None, None)
 }
 
 /// Like [`build_role_app`], with optional pre-resolved SCAS paths injected for
@@ -1668,7 +1709,7 @@ pub fn build_role_app_with_scas(
     config: glue_core::config::Config,
     scas_paths: impl Into<Option<glue_scas::ScasPaths>>,
 ) -> Result<RoleApp, crate::error::WebError> {
-    build_role_app_with_runtimes(config, None, scas_paths.into(), None, None)
+    build_role_app_with_runtimes(config, None, scas_paths.into(), None, None, None)
 }
 
 /// Like [`build_role_app`], with an optional pre-built Stats runtime injected
@@ -1679,7 +1720,7 @@ pub fn build_role_app_with_stats(
     config: glue_core::config::Config,
     stats: Option<StatsRuntime>,
 ) -> Result<RoleApp, crate::error::WebError> {
-    build_role_app_with_runtimes(config, None, None, stats, None)
+    build_role_app_with_runtimes(config, None, None, stats, None, None)
 }
 
 /// Like [`build_role_app`], with an optional pre-built SA3 runtime injected
@@ -1689,7 +1730,19 @@ pub fn build_role_app_with_sa3(
     config: glue_core::config::Config,
     sa3: Option<glue_sa3::Sa3Runtime>,
 ) -> Result<RoleApp, crate::error::WebError> {
-    build_role_app_with_runtimes(config, None, None, None, sa3)
+    build_role_app_with_runtimes(config, None, None, None, sa3, None)
+}
+
+/// Like [`build_role_app`], with an optional pre-built Session runtime
+/// injected for embedding or tests. `None` opens the portable meeting folder
+/// at `config.state_dir` and builds the runtime for role `session`; supplying
+/// a runtime for a non-session role is rejected. Role `session` requires
+/// `[auth]` and fails closed when it or its resolved credential is missing.
+pub fn build_role_app_with_session(
+    config: glue_core::config::Config,
+    session: Option<glue_meetings::runtime::SessionRuntime>,
+) -> Result<RoleApp, crate::error::WebError> {
+    build_role_app_with_runtimes(config, None, None, None, None, session)
 }
 
 fn build_role_app_with_runtimes(
@@ -1698,11 +1751,13 @@ fn build_role_app_with_runtimes(
     scas_paths: Option<glue_scas::ScasPaths>,
     stats: Option<StatsRuntime>,
     sa3: Option<glue_sa3::Sa3Runtime>,
+    session: Option<glue_meetings::runtime::SessionRuntime>,
 ) -> Result<RoleApp, crate::error::WebError> {
     config
         .validate()
         .map_err(|error| crate::error::WebError::InvalidConfig(error.to_string()))?;
-    let state = AppState::from_config_with_runtimes(config, specs, scas_paths, stats, sa3)?;
+    let state =
+        AppState::from_config_with_runtimes(config, specs, scas_paths, stats, sa3, session)?;
     let public = build_public_router(&state);
     let internal = internal_router(&state);
     Ok(RoleApp {
