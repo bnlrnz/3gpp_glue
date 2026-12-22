@@ -7,6 +7,7 @@
 //! the role process.
 
 mod mcp;
+mod meeting_cli;
 mod stats;
 
 use std::collections::BTreeMap;
@@ -31,6 +32,8 @@ use glue_web::WebError;
 const USAGE: &str = "usage: glue -c <config> serve --role <role>
        glue serve --role <role> -c <config>
        glue meeting --session <id> --config <session-config>
+       glue meeting <command> [args] [-c <supervisor-config> | --socket <path>] [--json]
+         commands: list [--include-trashed] | show|status|logs|edit|reset-credential|start|stop|restart|retry|delete|sync|finalize|fetch|export|share <id_or_slug> | create <id> ... | purge <id_or_slug> --confirm <slug> | help
        glue scas ingest (-d <zip> | -f <dir>) [--db <db>] [--update-log <path>] [-c <config>]
        glue scas etsi [--db <db>] [--specs 028,029,...] [--latest-only] [--cache-dir <dir>] [--update-log <path>] [-c <config>]
        glue scas report [--db <db>] --verz-old <path> [--verz-new <path>] [--new-source latest|verzeichnisse] [--ais-pdf <path>] [--ais-version <v>] [--extra-old-dir <dir>] [--extra-new-dir <dir>] [--check-latest|--no-check-latest] --out <path> [--json <path>] [--update-log <path>] [-c <config>]
@@ -228,6 +231,9 @@ fn split_meeting_args(args: &[String]) -> Option<Vec<String>> {
 }
 
 fn run_meeting(args: &[String]) -> Result<(), CliError> {
+    if meeting_cli::is_admin_invocation(args) {
+        return meeting_cli::run_admin(args);
+    }
     let parsed = parse_meeting_args(args.iter().cloned())?;
     let config = Config::load(&parsed.config).map_err(GlueError::from)?;
     if config.role != Role::Session {
