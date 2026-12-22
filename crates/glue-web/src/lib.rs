@@ -13,6 +13,7 @@ pub mod assets;
 pub mod auth;
 mod cookies;
 pub mod error;
+pub mod gateway;
 pub mod hub;
 pub mod internal_http;
 pub mod listener;
