@@ -10,6 +10,7 @@ pub mod model;
 pub mod render;
 pub mod search;
 pub mod status;
+pub mod updates;
 
 pub use db::{Capabilities, ScasDb, ScasError};
 pub use edition::{
@@ -32,4 +33,9 @@ pub use render::{
     field_label, render_markdown, render_markdown_with_base, specs_search_link, specs_search_query,
     text_to_doc_link, DEFAULT_SPECS_BASE_URL, DIFF_FIELDS, FIELD_LABELS, MARKDOWN_FIELDS,
 };
-pub use status::{status_snapshot, ScasCounts, StatusSnapshot};
+pub use status::{
+    scas_health, scas_manifest, status_snapshot, ScasCounts, ScasHealth, ScasHealthResponse,
+    ScasManifest, ScasManifestData, ScasManifestHealth, ScasManifestLinks, ScasPaths,
+    StatusSnapshot,
+};
+pub use updates::{read_update_log, update_log_lines, DEFAULT_UPDATE_LOG_LINES};
