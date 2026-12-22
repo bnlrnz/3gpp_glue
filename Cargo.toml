@@ -20,6 +20,7 @@ publish = false
 [workspace.dependencies]
 glue-core = { path = "crates/glue-core" }
 glue-3gpp = { path = "crates/glue-3gpp" }
+glue-meetings = { path = "crates/glue-meetings" }
 glue-specs = { path = "crates/glue-specs" }
 glue-scas = { path = "crates/glue-scas" }
 glue-sa3 = { path = "crates/glue-sa3" }

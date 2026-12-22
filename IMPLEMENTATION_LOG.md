@@ -360,8 +360,8 @@ task}`, `glue-3gpp::{transport,workbook}`, `glue-web` auth/shell/SSE,
 | S6-25 | Deterministic Markdown export options, finalize, latest-agenda reingest, mirror materialization | Phase 6 / S6-04, S6-13, S6-20, S6-21 | glue-meetings::export | G-MIRKO | done (integrated 6195684; task commit c3abec0; 12 export tests; fmt/test/clippy pass) |
 | S6-26 | Settings and lineage-views mutations, raw config preservation, password write-only/clear | Phase 6 / S6-02 | glue-meetings::{config,settings} | P, G-MIRKO, I-MIRKO | done (integrated bac6f4d; task commit 74a0500; 9 settings/lineage tests; fmt/test/clippy pass) |
 | S6-27 | Session runtime/service facade: sync worker cycle, operations, serialisation lock, events, health | Phase 6 / S6-08..10, S6-13, S6-14, S6-16, S6-19, S6-23..26 | glue-meetings::runtime | I-MIRKO, G-MIRKO | done (integrated e92a43d; task commit 66ff034; 7 runtime tests; fmt/test/clippy pass) |
-| S6-28 | Artifact service: blob streaming metadata/read, safe materialization, allow-listed open, upload import | Phase 6 / S6-04, S6-25, S6-27 | glue-meetings::artifacts | G-MIRKO, I-MIRKO | assigned (worktree /tmp/opencode/wt-s6-28, branch task/S6-28) |
-| S6-29 | Session HTTP router: legacy /api compatibility, per-session auth/CSRF/prefix, live SSE, internal status, CLI runner | Phase 6 / S6-27, S6-28 | glue-web session module, glue-cli | I-MIRKO, I-AUTH | pending |
+| S6-28 | Artifact service: blob streaming metadata/read, safe materialization, allow-listed open, upload import | Phase 6 / S6-04, S6-25, S6-27 | glue-meetings::artifacts | G-MIRKO, I-MIRKO | done (integrated 2bf9736; task commit 248cfb0; 6 artifact tests; fmt/test/clippy pass) |
+| S6-29 | Session HTTP router: legacy /api compatibility, per-session auth/CSRF/prefix, live SSE, internal status, CLI runner | Phase 6 / S6-27, S6-28 | glue-web session module, glue-cli | I-MIRKO, I-AUTH | assigned (worktree /tmp/opencode/wt-s6-29, branch task/S6-29) |
 | S6-30 | Typed /api/v1 models/routes + OpenAPI JSON document + schema/route tests | Phase 6 / S6-29 | glue-meetings::api, glue-web::openapi/session routes | I-MIRKO, I-OPENAPI | pending |
 | S6-31 | Rust lineage filter/topology: filters, draft chaining, email distribution, tracked/html-connected sets | Phase 6 / S6-21 | glue-meetings::lineage::filter | P, G-MIRKO | done (integrated 39e6eba; task commit 2e02e91; 17 filter/draft tests; fmt/test/clippy pass) |
 | S6-32 | Rust lineage layout geometry: Kahn depth, agenda bands/lanes, baseline lane, boxes, canvas bounds | Phase 6 / S6-31 | glue-meetings::lineage::layout | G-MIRKO, P | done (integrated 3bf793e; task commit 0007462; 13 layout tests; fmt/test/clippy pass) |
@@ -992,3 +992,12 @@ production migration/cutover/archival work.
   graceful degradation and sync_state health/next_due, typed
   fetch/upload/ingest/export/finalize/mirror operations, read-only
   status/health; 7 tests; fmt/test/clippy pass. S6-28 assigned.
+- S6-28 (2bf9736, task commit 248cfb0): `glue_meetings::artifacts`
+  ArtifactService metadata/list with SHA-256 verified availability/media types,
+  bounded streaming/chunk/range reads with digest verification and typed
+  errors, safe contained materialization copy/symlink under mirror/imports/
+  exports, allow-listed open service (owned roots/kind/extension, headless
+  default no OS opener), safe atomic upload/import into imports/ with
+  filename sanitization/size limit/no overwrite; 6 tests; fmt/test/clippy
+  pass. Orchestrator added glue-meetings workspace dependency; S6-29
+  assigned.
