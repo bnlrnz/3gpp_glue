@@ -437,10 +437,10 @@ for their specific Phase 6 prerequisites.
 | S7-19 | Supervisor internal mail API + blob streaming + state wiring | Phase 7 / S7-18, S7-09 | glue-web::meetings_mail_api | I-MAIL, G-MAIL | done (integrated 572bae3; task commit 9d47c0d; 6 mail API tests; fmt/test/clippy pass) |
 | S7-20 | Hub mail sources operator UI/API | Phase 7 / S7-19, S7-10 | glue-web hub mail routes/templates | I-MAIL, M | done (integrated c2188ca; task commit 54186c7; 7 hub_mail tests; fmt/test/clippy pass) |
 | S7-21 | Session central mail consumer: backfill/first-tag compat/all-tag index/session cursors | Phase 7 / S6-17/19/27, S7-19 | glue-meetings::mail::consumer + session wiring | G-MAIL, G-MIRKO, I-MAIL | done (integrated 2e3a9e4; task commit 13aea55; 7 consumer + 4 occurrence API tests; fmt/test/clippy pass) |
-| S7-22 | Session mail settings/UI: read-only global sources, selection/backfill status | Phase 7 / S7-21, S6-26/33 | glue-web session templates/routes | G-MIRKO, I-MAIL, I-AUTH | assigned (worktree /tmp/opencode/wt-s7-22, branch task/S7-22) |
+| S7-22 | Session mail settings/UI: read-only global sources, selection/backfill status | Phase 7 / S7-21, S6-26/33 | glue-web session templates/routes | G-MIRKO, I-MAIL, I-AUTH | done (integrated a8d3e54; task commit 140ba4b; 3+6 session mail tests; fmt/test/clippy pass) |
 | S7-23 | `glue meeting` session/admin CLI over supervisor API | Phase 7 / S7-09, S7-01 | glue-cli | I-SUPERVISOR | done (integrated c1d9c48; task commit cc0dadf; 15 meeting CLI tests; fmt/test/clippy pass) |
 | S7-24 | `glue meeting mail ...` CLI (sources/reload/scan/prune) | Phase 7 / S7-19, S7-18 | glue-cli | I-MAIL, I-SUPERVISOR | done (integrated 92edef8; task commit 6dba6da; 6 mail CLI tests; fmt/test/clippy pass) |
-| S7-25 | Shared/prefix-aware OpenAPI for Mirko sessions + SA3/MCP verification | Phase 7 / S6-30, S5-11, S7-12/13 | glue-web::openapi + session routes | I-OPENAPI, I-MIRKO | pending |
+| S7-25 | Shared/prefix-aware OpenAPI for Mirko sessions + SA3/MCP verification | Phase 7 / S6-30, S5-11, S7-12/13 | glue-web::openapi + session routes | I-OPENAPI, I-MIRKO | assigned (worktree /tmp/opencode/wt-s7-25, branch task/S7-25) |
 | S7-26 | NixOS supervisor/hub config/hardening/session survival + flake checks | Phase 7 / S7-01/11/19 | nix/module.nix, flake.nix | M-nix, I-SUPERVISOR | done (integrated a525851; task commit 7a8c20e; offline flake/module-eval/nixfmt pass) |
 | S7-27 | Process/integration tests: supervisor lifecycle + gateway/auth | Phase 7 / S7-06/08/11/12/13/23, S6-29 | glue-cli/tests + support | I-SUPERVISOR, I-GATEWAY, I-AUTH | assigned (worktree /tmp/opencode/wt-s7-27, branch task/S7-27) |
 | S7-28 | Integration tests: shared mail sources/reload/backfill/migration | Phase 7 / S7-15/17/18/19/21, S6-19, S7-27 | glue-cli/tests + fixtures | I-MAIL, G-MAIL | pending |
@@ -1217,8 +1217,6 @@ production migration/cutover/archival work.
   all targets true; in-process measurement caveats documented; fmt/test/
   clippy pass. S7-13 still running; S7-22 next after S7-13 glue-web conflict
   clears.
-- S7-22 assigned in parallel with S7-13 using disjoint session UI/settings
-  files (no routes/state/lib/supervisor overlap).
 - S7-13 (ca33f2a, task commit 7553070): `glue-web::supervisor` dynamic public
   gateway router `/{slug}`, `/{slug}/`, `/{slug}/{*rest}` with slug/reserved/
   traversal validation, routable-session lookup, GatewayProxy prefix strip/
@@ -1226,6 +1224,15 @@ production migration/cutover/archival work.
   from gateway_max_request_bytes, injected-proxy test seam, public/internal
   route separation; 7 gateway tests; web+cli fmt/test/clippy pass. S7-27
   assigned in parallel with still-running S7-22.
+- S7-22 assigned in parallel with S7-13 using disjoint session UI/settings
+  files (no routes/state/lib/supervisor overlap).
+- S7-22 (a8d3e54, task commit 140ba4b): session shared-mail settings/UI:
+  `settings::update_mail_sources` + consumer `load_central_mail_state`,
+  `/api/v1/mail/settings` GET/PUT and `/api/v1/mail/backfill` POST,
+  read-only global source table/selection checkboxes/cursor-backfill status
+  and trigger in Settings tab, prefix-aware redirects/CSRF/auth, client
+  unavailable degradation; 3 glue-meetings + 6 glue-web tests; fmt/test/
+  clippy pass. S7-25 assigned in parallel with still-running S7-27.
 - S7-21 (2e3a9e4, task commit 13aea55): session central mail consumer:
   `mail::consumer` CentralMailClient trait + bounded Unix HTTP client,
   CentralMailConsumer source selection/first-vs-any tag queries/per-tag
