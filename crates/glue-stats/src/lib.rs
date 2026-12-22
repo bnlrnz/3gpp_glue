@@ -12,14 +12,17 @@ pub mod control;
 pub mod db;
 pub mod fetch;
 pub mod ingest;
+pub mod operations;
 pub mod recipes;
 pub mod render;
 pub mod resolve;
 pub mod runs;
+pub mod runtime;
 pub mod sa3;
 pub mod schema;
 pub mod settings;
 pub mod snapshots;
+pub mod status;
 
 pub use artifacts::{
     artifact_media_type, classify_artifact_kind, encode_bundle_zip, resolve_contained_path,
@@ -35,6 +38,13 @@ pub use control::{
 pub use db::{
     backup_path, rebuild_stats_database, restore_stats_backup, validate_stats_database,
     StatsDatabaseValidation, StatsDb, StatsDbError, StatsRebuildOutcome,
+};
+pub use operations::{
+    ResolveApplyOptions, ResolveApplySummary, ResolveExportOptions, ResolveExportSummary,
+    StatsOperationOutcome, StatsOpsError, DEFAULT_RESOLVE_VERSION, DEFAULT_REVIEW_MIN_ATTENDANCE,
+    MAX_OPERATION_ERROR_CHARS, OP_FETCH_MEETINGS, OP_FETCH_PARTICIPANTS, OP_INGEST,
+    OP_LEGACY_IMPORT, OP_PRUNE, OP_RECIPE, OP_RESOLVE_APPLY, OP_RESOLVE_EXPORT,
+    RESOLVE_OVERRIDES_FILENAME, RESOLVE_REVIEW_FILENAME,
 };
 pub use recipes::{
     execute_recipe, execute_recipe_at, execute_recipe_with_db, execute_run_spec,
@@ -60,11 +70,19 @@ pub use render::{
     ANIMATION_DATA_FORMAT, ANIMATION_TIMELINE_KIND, BUNDLED_FONT_BOLD, BUNDLED_FONT_REGULAR,
     DEFAULT_DPI, DEFAULT_FIGSIZE_IN, FONT_FAMILY, STATIC_CHART_KIND, STATIC_DPI,
 };
+pub use resolve::{
+    apply_review, export_review, read_merge_overrides, read_review_decisions, ResolveError,
+    Resolver,
+};
 pub use runs::{
     canonical_json, canonical_json_pretty, ArtifactStreamSummary, ImportSource, LegacyImportReport,
     PruneReport, PrunedRun, RunError, RunHandle, RunManifest, RunOrigin, RunRecord, RunSpec,
     RunStatus, RunStore, SkippedLegacyFile, LEGACY_IMPORT_RECIPE, MAX_ERROR_CHARS,
     MAX_EVENT_TEXT_CHARS, MAX_LEGACY_DEPTH,
+};
+pub use runtime::{
+    bounded_message, StatsRuntime, STATS_DB_RESOURCE, STATS_FETCH_RESOURCE, STATS_RESOLVE_RESOURCE,
+    STATS_RUNS_RESOURCE,
 };
 pub use schema::{
     ensure_stats_schema, has_required_tables, missing_required_tables, stats_migrations,
@@ -78,4 +96,8 @@ pub use snapshots::{
     latest_fetch_log, list_fetch_log, list_snapshot_keys, list_snapshot_kinds, record_fetch_log,
     sha256_hex, snapshot_by_sha, snapshot_size_bytes, snapshots_with_sha, store_snapshot,
     FetchLogRecord, SnapshotError, SnapshotRecord, SnapshotStore,
+};
+pub use status::{
+    collect_status, StatsData, StatsHealth, StatsLastFetch, StatsLatestRun, StatsLinks,
+    StatsManifest, StatsStatus, STATS_CAPABILITIES, STATS_ROLE, STATS_STATUS_NAME,
 };
