@@ -22,6 +22,7 @@
 //! top of these primitives.
 
 pub mod animation;
+pub mod attendance;
 pub mod bars;
 pub mod canvas;
 pub mod chart;
@@ -36,6 +37,22 @@ pub mod sidecar;
 pub use animation::{
     render_bar_gif, render_rich_bar_gif, AnimationFrame, AnimationOptions, AnimationScale,
     RichAnimationOptions, RichFrame, GIF_MAX_CENTISECOND_DELAY, MAX_ANIMATION_FRAMES,
+};
+pub use attendance::{
+    animated_pie, animated_pie_with_rows, chart_description, collapse_header_value, country_pie,
+    country_pie_with_shares, country_timeline, country_timeline_with_rows, format_compact_number,
+    format_csv_number, group_bridges_heatmap, group_bridges_heatmap_from_bridges, org_lift_heatmap,
+    period_setting, prepare_group_bridges_heatmap, prepare_org_lift_heatmap, render_animated_pie,
+    render_country_pie, render_country_timeline, render_group_bridges_heatmap,
+    render_org_lift_heatmap, render_roles_pie, roles_pie, roles_pie_with_shares,
+    write_stats_sidecar, AnimatedPieOptions, AnimatedPieOutput, AnimatedPieRow,
+    AttendanceRenderError, AttendanceSidecar, AttendanceSidecarValue, CountryPieOptions,
+    CountryPieOutput, CountryPieRow, CountryTimelineOptions, CountryTimelineOutput,
+    CountryTimelineRow, GroupBridgesHeatmapData, GroupBridgesHeatmapOutput, OrgLiftHeatmapData,
+    OrgLiftHeatmapOutput, OrgLiftHeatmapRow, OrgLiftSource, RolesPieOptions, RolesPieOutput,
+    RolesPieRow, CHART_DESCRIPTIONS, DEFAULT_ANIMATED_PIE_FILE, DEFAULT_COUNTRY_PIE_FILE,
+    DEFAULT_COUNTRY_TIMELINE_FILE, DEFAULT_GROUP_BRIDGES_FILE, DEFAULT_GROUP_BRIDGES_MAX_GROUPS,
+    DEFAULT_ORG_LIFT_FILE, DEFAULT_ROLES_PIE_FILE,
 };
 pub use bars::{
     render_horizontal_bar_png, render_horizontal_bar_rgb, render_stacked_bar_png,
