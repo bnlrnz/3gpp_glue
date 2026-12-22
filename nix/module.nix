@@ -60,6 +60,20 @@ let
     && lib.strings.trim value != ""
     && builtins.match "[^\r\n\t]+" value != null;
 
+  isSa3Host =
+    value:
+    lib.isString value
+    && value != ""
+    && builtins.match ".*[[:space:][:cntrl:]/\\\\].*" value == null;
+
+  isSa3RemotePath =
+    value:
+    lib.isString value
+    && value != ""
+    && lib.hasPrefix "/" value
+    && builtins.match ".*[[:space:][:cntrl:]].*" value == null
+    && !(lib.elem ".." (lib.splitString "/" value));
+
   isSystemdTimeSpan =
     value:
     lib.isString value
@@ -322,6 +336,48 @@ let
         downloadsDir = mkPathOption "SA3 selected document downloads directory." (
           "${config.services.glue.stateDir}/sa3/downloads"
         );
+        ftpServer = lib.mkOption {
+          type = lib.types.str;
+          default = "ftp.3gpp.org";
+          description = ''
+            SA3 archive FTP host name. Must be non-empty and must not contain
+            whitespace, control characters or path separators.
+          '';
+        };
+        ftpPort = lib.mkOption {
+          type = lib.types.int;
+          default = 21;
+          description = "SA3 archive FTP port (1..65535).";
+        };
+        basePath = lib.mkOption {
+          type = lib.types.str;
+          default = "/tsg_sa/WG3_Security";
+          description = ''
+            SA3 remote meeting base path. Must start with `/` and must not
+            contain whitespace, control characters or `..` segments.
+          '';
+        };
+        syncPath = lib.mkOption {
+          type = lib.types.str;
+          default = "/Meetings_3GPP_SYNC/SA3";
+          description = ''
+            SA3 remote sync base path. Must start with `/` and must not contain
+            whitespace, control characters or `..` segments.
+          '';
+        };
+        myCompany = lib.mkOption {
+          type = lib.types.str;
+          default = "BSI";
+          description = ''
+            Company used for own/other SA3 contribution tables. Must not be
+            empty or whitespace-only.
+          '';
+        };
+        timeoutSecs = lib.mkOption {
+          type = lib.types.int;
+          default = 30;
+          description = "SA3 archive network timeout in seconds (greater than zero).";
+        };
       };
 
     meetingsSupervisor =
@@ -578,6 +634,12 @@ let
           sa3 = {
             workbooks_dir = cfg.sa3.workbooksDir;
             downloads_dir = cfg.sa3.downloadsDir;
+            ftp_server = cfg.sa3.ftpServer;
+            ftp_port = cfg.sa3.ftpPort;
+            base_path = cfg.sa3.basePath;
+            sync_path = cfg.sa3.syncPath;
+            my_company = cfg.sa3.myCompany;
+            timeout_secs = cfg.sa3.timeoutSecs;
           };
         }
       else if entry.key == "meetingsSupervisor" then
@@ -715,6 +777,30 @@ let
     {
       assertion = isSystemdTimeSpan cfg.stats.fetch.randomizedDelaySec;
       message = "services.glue.stats.fetch.randomizedDelaySec must be a systemd time span such as `1h` or `30min`.";
+    }
+    {
+      assertion = !cfg.sa3.enable || isSa3Host cfg.sa3.ftpServer;
+      message = "services.glue.sa3.ftpServer must be a non-empty host name without whitespace, control characters or path separators.";
+    }
+    {
+      assertion = !cfg.sa3.enable || (cfg.sa3.ftpPort >= 1 && cfg.sa3.ftpPort <= 65535);
+      message = "services.glue.sa3.ftpPort must be between 1 and 65535.";
+    }
+    {
+      assertion = !cfg.sa3.enable || isSa3RemotePath cfg.sa3.basePath;
+      message = "services.glue.sa3.basePath must start with `/` and must not contain whitespace, control characters or `..` segments.";
+    }
+    {
+      assertion = !cfg.sa3.enable || isSa3RemotePath cfg.sa3.syncPath;
+      message = "services.glue.sa3.syncPath must start with `/` and must not contain whitespace, control characters or `..` segments.";
+    }
+    {
+      assertion = !cfg.sa3.enable || lib.strings.trim cfg.sa3.myCompany != "";
+      message = "services.glue.sa3.myCompany must not be empty.";
+    }
+    {
+      assertion = !cfg.sa3.enable || cfg.sa3.timeoutSecs > 0;
+      message = "services.glue.sa3.timeoutSecs must be greater than zero.";
     }
     {
       assertion = lib.all (

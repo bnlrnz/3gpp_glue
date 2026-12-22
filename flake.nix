@@ -116,6 +116,12 @@
                   sa3 = {
                     enable = true;
                     auth.operatorTokenEnv = "GLUE_SA3_OPERATOR_TOKEN";
+                    ftpServer = "ftp.example.test";
+                    ftpPort = 2121;
+                    basePath = "/tsg_sa/WG3_Security/Custom";
+                    syncPath = "/Meetings_3GPP_SYNC/SA3_Custom";
+                    myCompany = "Example Corp";
+                    timeoutSecs = 45;
                   };
                   meetingsSupervisor = {
                     enable = true;
@@ -142,6 +148,28 @@
               }
             ];
           };
+          evalInvalidSa3System = lib.nixosSystem {
+            system = system;
+            modules = [
+              self.nixosModules.default
+              {
+                system.stateVersion = "24.11";
+                services.glue = {
+                  enable = true;
+                  sa3 = {
+                    enable = true;
+                    auth.operatorTokenEnv = "GLUE_SA3_OPERATOR_TOKEN";
+                    ftpServer = "ftp.example.org/path";
+                    ftpPort = 0;
+                    basePath = "relative/path";
+                    syncPath = "/Meetings_3GPP_SYNC/../SA3";
+                    myCompany = "   ";
+                    timeoutSecs = 0;
+                  };
+                };
+              }
+            ];
+          };
           evalConfig = evalSystem.config;
           etc = evalConfig.environment.etc;
           glueAssertions = evalConfig.services.glue._assertions;
@@ -151,6 +179,13 @@
           fetchStatsService = fetchConfig.systemd.services.glue-stats;
           fetchService = fetchConfig.systemd.services.glue-stats-fetch;
           fetchTimer = fetchConfig.systemd.timers.glue-stats-fetch;
+          invalidSa3Assertions = evalInvalidSa3System.config.services.glue._assertions;
+          failedInvalidSa3Assertions = builtins.filter (
+            assertion: !assertion.assertion
+          ) invalidSa3Assertions;
+          failedInvalidSa3Messages = lib.concatStringsSep "\n" (
+            map (assertion: assertion.message) failedInvalidSa3Assertions
+          );
 
           moduleEval =
             assert lib.assertMsg (lib.all (
@@ -159,6 +194,15 @@
             assert lib.assertMsg (lib.all (
               assertion: assertion.assertion
             ) fetchAssertions) "services.glue assertions failed in the stats-fetch module-eval fixture";
+            assert lib.assertMsg (
+              builtins.length failedInvalidSa3Assertions == 6
+              && lib.hasInfix "services.glue.sa3.ftpServer" failedInvalidSa3Messages
+              && lib.hasInfix "services.glue.sa3.ftpPort" failedInvalidSa3Messages
+              && lib.hasInfix "services.glue.sa3.basePath" failedInvalidSa3Messages
+              && lib.hasInfix "services.glue.sa3.syncPath" failedInvalidSa3Messages
+              && lib.hasInfix "services.glue.sa3.myCompany" failedInvalidSa3Messages
+              && lib.hasInfix "services.glue.sa3.timeoutSecs" failedInvalidSa3Messages
+            ) "invalid SA3 settings must fail the six SA3 module assertions: ${failedInvalidSa3Messages}";
             pkgs.runCommand "glue-module-eval"
               {
                 hubConfig = etc."glue/hub.toml".source;
@@ -182,6 +226,10 @@
                   evalConfig.systemd.services.glue-hub.serviceConfig.SupplementaryGroups or [ ]
                 );
                 statsUser = evalConfig.systemd.services.glue-stats.serviceConfig.User;
+                sa3User = evalConfig.systemd.services.glue-sa3.serviceConfig.User;
+                sa3ReadWritePaths = lib.concatStringsSep " " (
+                  evalConfig.systemd.services.glue-sa3.serviceConfig.ReadWritePaths
+                );
 
                 fetchStatsConfig = fetchEtc."glue/stats.toml".source;
                 fetchServiceUnits = pkgs.writeText "glue-stats-fetch-service-units" (
@@ -248,6 +296,7 @@
                 test "$hubUser" = "glue-hub"
                 test "$hubGroup" = "glue-hub"
                 test "$statsUser" = "glue-stats"
+                test "$sa3User" = "glue-sa3"
                 for group in glue-specs glue-scas glue-stats glue-sa3 glue-meetings-supervisor; do
                   case " $hubSupplementaryGroups " in
                     *" $group "*) ;;
@@ -273,6 +322,19 @@
                 grep -Eq 'GLUE_SPECS_OPERATOR_TOKEN' "$out/specs.toml"
                 grep -Eq '^public_listener = "127.0.0.1:18082"$' "$out/scas.toml"
                 grep -Eq 'GLUE_SA3_OPERATOR_TOKEN' "$out/sa3.toml"
+                grep -Eq '^role = "sa3"$' "$out/sa3.toml"
+                grep -Eq '^state_dir = "/var/lib/glue/sa3"$' "$out/sa3.toml"
+                grep -Eq '^public_listener = "unix:/run/glue/sa3/public.sock"$' "$out/sa3.toml"
+                grep -Eq '^internal_listener = "/run/glue/sa3/internal.sock"$' "$out/sa3.toml"
+                grep -Eq '^\[sa3\]$' "$out/sa3.toml"
+                grep -Eq '^workbooks_dir = "/var/lib/glue/sa3/workbooks"$' "$out/sa3.toml"
+                grep -Eq '^downloads_dir = "/var/lib/glue/sa3/downloads"$' "$out/sa3.toml"
+                grep -Eq '^ftp_server = "ftp.example.test"$' "$out/sa3.toml"
+                grep -Eq '^ftp_port = 2121$' "$out/sa3.toml"
+                grep -Eq '^base_path = "/tsg_sa/WG3_Security/Custom"$' "$out/sa3.toml"
+                grep -Eq '^sync_path = "/Meetings_3GPP_SYNC/SA3_Custom"$' "$out/sa3.toml"
+                grep -Eq '^my_company = "Example Corp"$' "$out/sa3.toml"
+                grep -Eq '^timeout_secs = 45$' "$out/sa3.toml"
                 if grep -Eq '^public_listener' "$out/stats.toml"; then
                   echo "stats config must not have a public listener" >&2
                   exit 1
@@ -291,6 +353,19 @@
                 grep -Fxq 'd /run/glue/hub 0750 glue-hub glue-hub -' "$out/tmpfiles.rules"
                 grep -Fxq 'd /var/lib/glue/specs 0750 glue-specs glue-specs -' "$out/tmpfiles.rules"
                 grep -Fxq 'd /run/glue/specs 0750 glue-specs glue-specs -' "$out/tmpfiles.rules"
+                grep -Fxq 'd /var/lib/glue/sa3 0750 glue-sa3 glue-sa3 -' "$out/tmpfiles.rules"
+                grep -Fxq 'd /var/lib/glue/sa3/workbooks 0750 glue-sa3 glue-sa3 -' "$out/tmpfiles.rules"
+                grep -Fxq 'd /var/lib/glue/sa3/downloads 0750 glue-sa3 glue-sa3 -' "$out/tmpfiles.rules"
+                grep -Fxq 'd /run/glue/sa3 0750 glue-sa3 glue-sa3 -' "$out/tmpfiles.rules"
+                for path in /var/lib/glue/sa3 /var/lib/glue/sa3/workbooks /var/lib/glue/sa3/downloads /run/glue/sa3; do
+                  case " $sa3ReadWritePaths " in
+                    *" $path "*) ;;
+                    *)
+                      echo "sa3 service cannot write $path: $sa3ReadWritePaths" >&2
+                      exit 1
+                      ;;
+                  esac
+                done
 
                 mkdir -p "$out/stats-fetch"
                 cp "$fetchStatsConfig" "$out/stats-fetch/stats.toml"
