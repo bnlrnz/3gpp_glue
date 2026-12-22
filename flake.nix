@@ -78,6 +78,7 @@
         system: pkgs:
         let
           glue = self.packages.${system}.glue;
+          boolText = value: if value then "true" else "false";
 
           evalSystem = lib.nixosSystem {
             system = system;
@@ -124,14 +125,40 @@
               }
             ];
           };
+          evalFetchSystem = lib.nixosSystem {
+            system = system;
+            modules = [
+              self.nixosModules.default
+              {
+                system.stateVersion = "24.11";
+                services.glue = {
+                  enable = true;
+                  stats = {
+                    enable = true;
+                    extraEnvironmentFile = "/run/secrets/glue-stats.env";
+                    fetch.enable = true;
+                  };
+                };
+              }
+            ];
+          };
           evalConfig = evalSystem.config;
           etc = evalConfig.environment.etc;
           glueAssertions = evalConfig.services.glue._assertions;
+          fetchConfig = evalFetchSystem.config;
+          fetchEtc = fetchConfig.environment.etc;
+          fetchAssertions = fetchConfig.services.glue._assertions;
+          fetchStatsService = fetchConfig.systemd.services.glue-stats;
+          fetchService = fetchConfig.systemd.services.glue-stats-fetch;
+          fetchTimer = fetchConfig.systemd.timers.glue-stats-fetch;
 
           moduleEval =
             assert lib.assertMsg (lib.all (
               assertion: assertion.assertion
             ) glueAssertions) "services.glue assertions failed in the module-eval fixture";
+            assert lib.assertMsg (lib.all (
+              assertion: assertion.assertion
+            ) fetchAssertions) "services.glue assertions failed in the stats-fetch module-eval fixture";
             pkgs.runCommand "glue-module-eval"
               {
                 hubConfig = etc."glue/hub.toml".source;
@@ -146,12 +173,45 @@
                 serviceUnits = pkgs.writeText "glue-service-units" (
                   lib.concatStringsSep "\n" (builtins.attrNames evalConfig.systemd.services)
                 );
+                timerUnits = pkgs.writeText "glue-timer-units" (
+                  lib.concatStringsSep "\n" (builtins.attrNames evalConfig.systemd.timers)
+                );
                 hubUser = evalConfig.systemd.services.glue-hub.serviceConfig.User;
                 hubGroup = evalConfig.systemd.services.glue-hub.serviceConfig.Group;
                 hubSupplementaryGroups = lib.concatStringsSep " " (
                   evalConfig.systemd.services.glue-hub.serviceConfig.SupplementaryGroups or [ ]
                 );
                 statsUser = evalConfig.systemd.services.glue-stats.serviceConfig.User;
+
+                fetchStatsConfig = fetchEtc."glue/stats.toml".source;
+                fetchServiceUnits = pkgs.writeText "glue-stats-fetch-service-units" (
+                  lib.concatStringsSep "\n" (builtins.attrNames fetchConfig.systemd.services)
+                );
+                fetchTimerUnits = pkgs.writeText "glue-stats-fetch-timer-units" (
+                  lib.concatStringsSep "\n" (builtins.attrNames fetchConfig.systemd.timers)
+                );
+                fetchScript = fetchService.serviceConfig.ExecStart;
+                fetchServiceUser = fetchService.serviceConfig.User;
+                fetchServiceGroup = fetchService.serviceConfig.Group;
+                fetchServiceType = fetchService.serviceConfig.Type;
+                fetchServicePrivateTmp = boolText fetchService.serviceConfig.PrivateTmp;
+                fetchServiceProtectHome = boolText fetchService.serviceConfig.ProtectHome;
+                fetchServiceProtectSystem = fetchService.serviceConfig.ProtectSystem;
+                fetchServiceNoNewPrivileges = boolText fetchService.serviceConfig.NoNewPrivileges;
+                fetchServiceReadWritePaths = lib.concatStringsSep " " (
+                  fetchService.serviceConfig.ReadWritePaths
+                );
+                fetchServiceEnvironment = lib.concatStringsSep " " (
+                  fetchService.serviceConfig.Environment
+                );
+                fetchServiceHasEnvironmentFile =
+                  if fetchService.serviceConfig ? EnvironmentFile then "1" else "0";
+                fetchStatsRoleEnvironmentFile =
+                  fetchStatsService.serviceConfig.EnvironmentFile or "";
+                fetchTimerOnCalendar = fetchTimer.timerConfig.OnCalendar;
+                fetchTimerPersistent = boolText fetchTimer.timerConfig.Persistent;
+                fetchTimerRandomizedDelaySec = fetchTimer.timerConfig.RandomizedDelaySec;
+                fetchTimerWantedBy = lib.concatStringsSep " " (fetchTimer.wantedBy or [ ]);
               }
               ''
                 set -euo pipefail
@@ -164,6 +224,7 @@
                 cp "$supervisorConfig" "$out/meetings-supervisor.toml"
                 cp "$tmpfilesRules" "$out/tmpfiles.rules"
                 cp "$serviceUnits" "$out/service-units"
+                cp "$timerUnits" "$out/timer-units"
 
                 grep -Fxq 'glue-hub' "$out/service-units"
                 grep -Fxq 'glue-specs' "$out/service-units"
@@ -173,6 +234,14 @@
                 grep -Fxq 'glue-meetings-supervisor' "$out/service-units"
                 if grep -Fxq 'glue-hub-daily' "$out/service-units"; then
                   echo "daily service must be disabled by default" >&2
+                  exit 1
+                fi
+                if grep -Fxq 'glue-stats-fetch' "$out/service-units"; then
+                  echo "stats fetch service must be disabled by default" >&2
+                  exit 1
+                fi
+                if grep -Fxq 'glue-stats-fetch' "$out/timer-units"; then
+                  echo "stats fetch timer must be disabled by default" >&2
                   exit 1
                 fi
 
@@ -222,6 +291,74 @@
                 grep -Fxq 'd /run/glue/hub 0750 glue-hub glue-hub -' "$out/tmpfiles.rules"
                 grep -Fxq 'd /var/lib/glue/specs 0750 glue-specs glue-specs -' "$out/tmpfiles.rules"
                 grep -Fxq 'd /run/glue/specs 0750 glue-specs glue-specs -' "$out/tmpfiles.rules"
+
+                mkdir -p "$out/stats-fetch"
+                cp "$fetchStatsConfig" "$out/stats-fetch/stats.toml"
+                cp "$fetchServiceUnits" "$out/stats-fetch/service-units"
+                cp "$fetchTimerUnits" "$out/stats-fetch/timer-units"
+                cp "$fetchScript" "$out/stats-fetch/script"
+
+                grep -Fxq 'glue-stats' "$out/stats-fetch/service-units"
+                grep -Fxq 'glue-stats-fetch' "$out/stats-fetch/service-units"
+                grep -Fxq 'glue-stats-fetch' "$out/stats-fetch/timer-units"
+                test "$fetchServiceUser" = "glue-stats"
+                test "$fetchServiceGroup" = "glue-stats"
+                test "$fetchServiceType" = "oneshot"
+                test "$fetchServicePrivateTmp" = "true"
+                test "$fetchServiceProtectHome" = "true"
+                test "$fetchServiceProtectSystem" = "strict"
+                test "$fetchServiceNoNewPrivileges" = "true"
+                test "$fetchServiceHasEnvironmentFile" = "0"
+                test "$fetchStatsRoleEnvironmentFile" = "/run/secrets/glue-stats.env"
+                test "$fetchServiceEnvironment" = "HOME=/var/lib/glue/stats"
+                case " $fetchServiceReadWritePaths " in
+                  *" /run/glue/stats "*) ;;
+                  *)
+                    echo "stats fetch service cannot access the stats listener directory" >&2
+                    exit 1
+                    ;;
+                esac
+                test "$fetchTimerOnCalendar" = "Sun *-*-* 03:00:00"
+                test "$fetchTimerPersistent" = "true"
+                test "$fetchTimerRandomizedDelaySec" = "1h"
+                case " $fetchTimerWantedBy " in
+                  *" timers.target "*) ;;
+                  *)
+                    echo "stats fetch timer must be wanted by timers.target" >&2
+                    exit 1
+                    ;;
+                esac
+
+                grep -Eq '^role = "stats"$' "$out/stats-fetch/stats.toml"
+                grep -Eq '^\[stats\]$' "$out/stats-fetch/stats.toml"
+                if grep -Eq '^public_listener' "$out/stats-fetch/stats.toml"; then
+                  echo "stats config must not have a public listener" >&2
+                  exit 1
+                fi
+                if grep -Eq '^\[auth\]' "$out/stats-fetch/stats.toml"; then
+                  echo "stats config must not have an auth section" >&2
+                  exit 1
+                fi
+
+                grep -Fq 'set -euo pipefail' "$out/stats-fetch/script"
+                grep -Fq -- '--fail --silent --show-error' "$out/stats-fetch/script"
+                grep -Fq -- '--unix-socket' "$out/stats-fetch/script"
+                grep -Fq -- "/run/glue/stats/internal.sock" "$out/stats-fetch/script"
+                grep -Fq -- "-X POST -H 'Content-Type: application/json' -d '{}'" "$out/stats-fetch/script"
+                meetings_line=$(grep -nF '/internal/v1/stats/fetch/meetings' "$out/stats-fetch/script" | cut -d: -f1 | head -n 1)
+                participants_line=$(grep -nF '/internal/v1/stats/fetch/participants' "$out/stats-fetch/script" | cut -d: -f1 | head -n 1)
+                ingest_line=$(grep -nF '/internal/v1/stats/ingest' "$out/stats-fetch/script" | cut -d: -f1 | head -n 1)
+                test -n "$meetings_line"
+                test -n "$participants_line"
+                test -n "$ingest_line"
+                test "$meetings_line" -lt "$participants_line"
+                test "$participants_line" -lt "$ingest_line"
+                for forbidden in GPPSTATS_USER GPPSTATS_PASSWORD /run/secrets systemctl sudo; do
+                  if grep -Fq -- "$forbidden" "$out/stats-fetch/script"; then
+                    echo "stats fetch script must not reference $forbidden" >&2
+                    exit 1
+                  fi
+                done
               '';
         in
         {
