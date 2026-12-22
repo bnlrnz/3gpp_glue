@@ -2,7 +2,9 @@
 //! Stats role: portal ingest, resolution, analytics and chart/GIF rendering.
 //!
 //! The rendering foundation lives in [`render`]; Phase 4 adds the legacy chart
-//! classes, recipes and analytics on top of it.
+//! classes, recipes and analytics on top of it. The canonical SQLite schema,
+//! atomic rebuild helpers, immutable snapshot/fetch-log storage and settings
+//! path resolution live in [`schema`], [`db`], [`snapshots`] and [`settings`].
 
 pub mod db;
 pub mod render;
@@ -10,9 +12,26 @@ pub mod schema;
 pub mod settings;
 pub mod snapshots;
 
+pub use db::{
+    backup_path, rebuild_stats_database, restore_stats_backup, validate_stats_database,
+    StatsDatabaseValidation, StatsDb, StatsDbError, StatsRebuildOutcome,
+};
 pub use render::{
     chart_sidecar_path, load_bundled_font, render_bar_gif, render_static_bar_png, AnimationFrame,
     AnimationOptions, ChartSidecar, ChartSpec, Dimensions, RenderError, RgbColor,
     ANIMATION_DATA_FORMAT, ANIMATION_TIMELINE_KIND, BUNDLED_FONT_BOLD, BUNDLED_FONT_REGULAR,
     DEFAULT_DPI, DEFAULT_FIGSIZE_IN, FONT_FAMILY, STATIC_CHART_KIND, STATIC_DPI,
+};
+pub use schema::{
+    ensure_stats_schema, has_required_tables, missing_required_tables, stats_migrations,
+    table_names, REQUIRED_TABLES, STATS_DB_MIGRATIONS, STATS_SCHEMA_SQL,
+};
+pub use settings::{
+    EnvMap, StatsPaths, StatsSettings, DEFAULT_PERIOD_START, ENV_DATA_DIR, ENV_DB, ENV_RAW_DIR,
+};
+pub use snapshots::{
+    count_fetch_log, count_fetch_log_for_key, fetch_log_for_key, get_latest_snapshot,
+    latest_fetch_log, list_fetch_log, list_snapshot_keys, list_snapshot_kinds, record_fetch_log,
+    sha256_hex, snapshot_by_sha, snapshot_size_bytes, snapshots_with_sha, store_snapshot,
+    FetchLogRecord, SnapshotError, SnapshotRecord, SnapshotStore,
 };
