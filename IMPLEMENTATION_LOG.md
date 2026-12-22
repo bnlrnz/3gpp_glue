@@ -232,8 +232,9 @@ sidecar helpers) and `glue-core::sidecar`.
 | P4-12 | Attendance/country analytics + series/HHI/newcomers/churn/graph builders | Phase 4 / P4-02, P4-03 | glue-stats::analytics::{aggregates,series,graph} + tests | G-STATS | done (integrated 1b004fa; task commit 318b84f; 14 analytics tests; fmt/test/clippy pass) |
 | P4-13 | Contribution analytics (host/negative host/all-groups/by-year/gov/portfolio/cooperation/lifecycle) | Phase 4 / P4-04, P4-07, P4-12 | glue-stats::analytics::contributions + tests | G-STATS | done (integrated bf0c0ed; task commit 449b093; 28 contribution analytics tests; fmt/test/clippy pass) |
 | P4-14 | Attendance chart renderers (6 classes) + sidecars | Phase 4 / P4-09, P4-12 | glue-stats::render::attendance + tests | G-STATS | done (integrated bd222b6; task commit d7ee947; 8 attendance render tests; fmt/test/clippy pass) |
-| P4-15 | Contribution chart renderers (22 classes) + sidecars | Phase 4 / P4-09, P4-13 | glue-stats::render::contributions + tests | G-STATS | pending |
-| P4-16 | Runs/manifests/artifacts/import/prune/visible bundle ZIP + control DB ops/events | Phase 4 / P4-02, P4-10, P4-11, P4-14, P4-15 | glue-stats::{runs,artifacts,ops} + tests | I-ARTIFACT, G-STATS | pending |
+| P4-15 | Contribution chart renderers (22 classes) + sidecars | Phase 4 / P4-09, P4-13 | glue-stats::render::contributions + tests | G-STATS | assigned (worktree /tmp/opencode/wt-p4-15, branch task/P4-15) |
+| P4-16a | Stats control DB, run manifest/artifact store, visible bundle ZIP, import/prune, ops/events | Phase 4 / P4-02 | glue-stats::{control,runs,artifacts} + tests | I-ARTIFACT, G-STATS | done (integrated 70a47ae; task commit e490b1e; 15 run-store tests + full workspace fmt/test/clippy/TS pass; integration fix fixed multibyte sidecar candidate scan) |
+| P4-16b | Stats recipe-to-run executor wiring all chart/analytics renderers into immutable runs | Phase 4 / P4-15, P4-16a | glue-stats::recipes/runs executor + tests | I-ARTIFACT, G-STATS | pending |
 | P4-17 | Stats runtime/typed operations/status manifest + `glue stats` CLI | Phase 4 / P4-05, P4-06, P4-16 | glue-stats::runtime/operations/status, glue-cli | I-ARTIFACT, I-TASK | pending |
 | P4-18 | Stats internal API (`/internal/v1/stats/...`) + artifact streaming + AppState wiring | Phase 4 / P4-17 | glue-web stats routes/state + tests | I-ARTIFACT, I-MANIFEST | pending |
 | P4-19 | Hub Analytics gallery (recipes, runs, manifests, downloads, visible ZIP, live status, Run) | Phase 4 / P4-18 | glue-web hub analytics routes/templates + tests | I-ARTIFACT, G-STATS | pending |
@@ -251,6 +252,62 @@ sidecar helpers) and `glue-core::sidecar`.
 - Reuse pure Rust renderer decision from S2-12; legacy sidecar order/formatting
   and intentional numeric parity rules are pinned per chart class.
 - M-network/M-real/visual spot checks remain manual and are not run offline.
+
+## Phase 5 — SA3 Document Manager and MCP (task graph)
+
+Phase goal (ROADMAP.md §Phase 5): port FTP meeting listing/index cache, filter
+AST (legacy syntax), structured builder + advanced mode, contribution tables,
+document downloads, public API routes and web UI; implement `glue mcp` stdio and
+optional loopback HTTP with real `meetings`, `table`, `search`, `fetch`.
+
+Legacy references: `/home/ben/Workspace/sa3_document_manager`
+(`sa3_document_manager.py`, `sa3_document_manager_api.py`,
+`sa3_document_manager_mcp_server.py`, `sa3_document_manager_gui.py`,
+`tests/test_status.py`). Existing Rust pieces: `glue-3gpp::workbook`,
+`glue-3gpp::transport`, `glue-core::{config,fs,paths,lock,ops,events,task}`,
+`glue-web` role/auth/shell infrastructure. `glue-sa3` is currently empty.
+
+| ID | Title | Phase / deps | Crate / scope | Acceptance | Status |
+| --- | --- | --- | --- | --- | --- |
+| S5-01 | SA3 config/paths/models/status types | Phase 5 / P4-GATE | glue-core Sa3Config additions, glue-sa3::{config,model,status,paths} | P, I-SA3, I-MANIFEST | pending |
+| S5-02 | Meeting archive listing + cache + selection + URL derivation | Phase 5 / S5-01 | glue-sa3::meetings (uses glue-3gpp::transport, fake FTP tests) | I-SA3, M-network | pending |
+| S5-03 | SA3 index workbook dialect/loading, Spec repair, filter options extraction | Phase 5 / S5-01 | glue-sa3::{workbook,index} | P, G-SA3 | pending |
+| S5-04 | Index composition cache + manifest, conditional download, manual upload/selection | Phase 5 / S5-01..03 | glue-sa3::index_cache | I-SA3, G-SA3 | pending |
+| S5-05 | Filter AST + legacy parser (quoted keywords, boolean/simple/fallback/OR) + structured builder | Phase 5 / S5-01 | glue-sa3::filter::{ast,parse,builder} | P, G-SA3 | pending |
+| S5-06 | Filter evaluator + filter options JSON/order | Phase 5 / S5-03, S5-05 | glue-sa3::filter::{eval,options} | P, G-SA3 | pending |
+| S5-07 | Contribution tables own/others/company/all, sorting, Markdown export | Phase 5 / S5-03 | glue-sa3::table | G-SA3 | pending |
+| S5-08 | Document download selection/plan/execution with extension precedence and safety | Phase 5 / S5-02, S5-03 | glue-sa3::downloads | I-SA3 | pending |
+| S5-09 | SA3 runtime/service facade + typed operations/status manifest/locks | Phase 5 / S5-02..08 | glue-sa3::{runtime,operations,status} | I-SA3, I-TASK, I-MANIFEST | pending |
+| S5-10 | Public legacy compatibility routes `/health`, `/api/status`, `/meetings`, `/filter_options`, `/table`, `/webui`, `/` | Phase 5 / S5-09 | glue-web sa3 routes/state/routes, glue-cli | I-SA3, I-MANIFEST | pending |
+| S5-11 | Typed `/api/v1` + internal API + OpenAPI JSON | Phase 5 / S5-09, S5-10 | glue-web sa3_api, routes, glue-sa3 api types | I-SA3, I-MANIFEST, I-OPENAPI | pending |
+| S5-12 | SA3 web UI SSR (meeting select/upload, structured + advanced filter, tables, download selection, status) | Phase 5 / S5-05..08, S5-10 | glue-web sa3 templates/routes, templates.rs | I-SA3, M | pending |
+| S5-13 | SA3 progressive-enhancement TS island + focused TS tests | Phase 5 / S5-12 | web/src, web/tests, web/dist | I-SA3, frontend | pending |
+| S5-14 | MCP protocol/transport core in `glue mcp` (stdio default, loopback-only `--http 127.0.0.1:5555`) | Phase 5 / S5-01 | glue-sa3::mcp or glue-cli mcp, CLI args | I-MCP | pending |
+| S5-15 | MCP tools over real typed operations (`meetings`, `table`, `search`, `fetch`) | Phase 5 / S5-09, S5-11, S5-14 | glue-sa3::mcp::tools / glue-cli | I-MCP | pending |
+| S5-16 | Nix SA3 config + process tests + docs (retire Tkinter/dummy MCP references) | Phase 5 / S5-01, S5-10, S5-14 | nix/module.nix, flake.nix, glue-cli tests, docs | M-nix, I-MCP, I-SA3 | pending |
+| S5-17 | Phase 5 fixtures/goldens/parity docs/benchmark/exit gate | Phase 5 / S5-01..16 | fixtures/sa3, tests, docs/parity/SA3.md | P, G-SA3, I-SA3, I-MCP, B, M, gate | pending |
+
+### Phase 5 planning notes / assumptions to resolve
+
+- Legacy references are read-only; use synthetic `.xlsx`/FTP fixtures only. Do
+  not copy legacy `meeting_index_TSGS3_*.xlsx` or real downloaded archives.
+- Public `/api/status` legacy exact shape vs generic role manifest: decide in
+  S5-10 (preserve legacy shape on public `/api/status`; keep generic manifest
+  on `/internal/v1` and `/api/v1`, or document an additive compatibility
+  exception) and keep process tests aligned.
+- Preserve legacy filter semantics for parity (left-to-right boolean without
+  precedence, naive operator detection, fallback chain incl. the simple OR
+  fallback quirks); structured builder emits the same AST. Log any intentional
+  divergence explicitly in P/G-SA3.
+- Decide stateless per-request API vs locked last-selected compatibility state;
+  keep cross-process locks for mutations and downloads.
+- MCP `search`/`fetch` must call real typed operations; define their exact
+  result schemas in S5-15 and retire dummy `example.org` responses.
+- Generated Markdown timestamp must be deterministic via injected clock for
+  goldens; web display uses local 24h timestamps per SPEC §8.2.
+- Source splitting/company semantics: retain legacy SA3 substring/comma behavior
+  for parity unless explicitly moved to shared glue-3gpp helpers in a
+  documented task.
 
 ## Run status / resumable next steps
 
@@ -292,4 +349,13 @@ production migration/cutover/archival work.
 
 ## Integration log
 
-(Entries appended after each integrated task.)
+- P4-16a (70a47ae, task commit e490b1e): Stats control DB (core + Stats
+  migration v2 runs/run_artifacts), immutable recipe+params-keyed runs with
+  atomic staging/publish and inspectable manifests, artifact store with
+  path containment/visibility/sidecar association, deterministic visible
+  bundle ZIP, legacy output import, prune/cap and stats events. Orchestrator
+  fix after integration: `sidecar_image_candidates` no longer slices a
+  multibyte UTF-8 string by byte index without a boundary check (added
+  regression test). Verification: cargo fmt --check, cargo test --workspace,
+  cargo clippy --workspace --all-targets -- -D warnings, web typecheck/test/
+  build all pass. Nix flake check deferred to phase gate / P4-20.

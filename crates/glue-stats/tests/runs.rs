@@ -1793,3 +1793,24 @@ fn list_runs_paginates_newest_first_and_persists_manifest_across_reopen() {
     assert_eq!(record.recipe, "chart.plot");
     assert_eq!(record.params, json!({"index": 0}));
 }
+
+#[test]
+fn sidecar_candidate_scan_handles_multibyte_names_without_panicking() {
+    use glue_stats::artifacts::sidecar_image_candidates;
+
+    assert!(sidecar_image_candidates("😀é").is_empty());
+    assert_eq!(
+        sidecar_image_candidates("😀é.txt"),
+        vec!["😀é.png".to_owned(), "😀é.gif".to_owned()]
+    );
+    assert_eq!(
+        sidecar_image_candidates("chart.png.txt")
+            .first()
+            .map(String::as_str),
+        Some("chart.png")
+    );
+    assert_eq!(
+        sidecar_image_candidates("chart.txt"),
+        vec!["chart.png".to_owned(), "chart.gif".to_owned()]
+    );
+}

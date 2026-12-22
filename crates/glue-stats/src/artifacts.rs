@@ -308,7 +308,8 @@ impl BundleSummary {
 /// Returns candidate image names for a `.txt` sidecar: first the image path
 /// itself for `name.png.txt`, then `name.png`/`name.gif` for `name.txt`.
 pub fn sidecar_image_candidates(name: &str) -> Vec<String> {
-    if name.len() < 4 || !name[name.len() - 4..].eq_ignore_ascii_case(".txt") {
+    let bytes = name.as_bytes();
+    if bytes.len() < 4 || !bytes[bytes.len() - 4..].eq_ignore_ascii_case(b".txt") {
         return Vec::new();
     }
     let prefix = &name[..name.len() - 4];
