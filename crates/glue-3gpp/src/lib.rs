@@ -6,6 +6,7 @@ pub mod catalog;
 pub mod filename;
 pub mod release;
 pub mod spec_ref;
+pub mod transport;
 
 pub use catalog::{
     check_catalog, detect_series, display_title, merge_packaged_seed, merge_series_update,
@@ -22,3 +23,8 @@ pub use release::{
     parse_release_dir_letter, parse_release_dir_number, release_dir_letter, Release,
 };
 pub use spec_ref::{parse_document, validate_document_number, SpecRef, SpecRefError};
+pub use transport::{
+    join_remote_path, normalize_remote_path, sha256_hex_bytes, sha256_hex_file, DownloadOptions,
+    DownloadOutcome, DownloadStatus, NativeTransport, RemoteEntry, RemoteMetadata, RemoteTransport,
+    RetryPolicy, SkipReason, TransportConfig, TransportEndpoint, TransportError,
+};

@@ -9,10 +9,16 @@ workspace = true
 
 [dependencies]
 glue-core = { workspace = true }
+chrono = { workspace = true }
 regex = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
+sha2 = { workspace = true }
 thiserror = { workspace = true }
+ureq = { workspace = true }
+rustls = { workspace = true }
+webpki-roots = { workspace = true }
+url = { workspace = true }
 
 [dev-dependencies]
 tempfile = { workspace = true }
