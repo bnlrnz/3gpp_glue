@@ -1,0 +1,1518 @@
+{% extends "base.html" %}
+{% block title %}{{ meeting_title }} · Mirko Session · Glue{% endblock %}
+{% block content %}
+  <div class="page-header">
+    <div>
+      <h1>{{ meeting_title }}</h1>
+      <p class="muted">
+        <code>{{ meeting_id }}</code> · {{ meeting_endpoint }} ·
+        <span class="pill">health {{ meeting_health }}</span> ·
+        <span class="muted">server time <time datetime="{{ server_time_raw }}" data-timestamp="{{ server_time_raw }}">{{ server_time_display }}</time></span>
+      </p>
+    </div>
+    <div class="row">
+      <form method="post" action="/ui/sync" class="inline-form">
+        <input type="hidden" name="_csrf" value="{{ shell.csrf_token }}">
+        <input type="hidden" name="return_tab" value="{{ return_tab }}">
+        <input type="hidden" name="return_tdoc" value="{{ return_tdoc }}">
+        <input type="hidden" name="return_draft" value="{{ return_draft }}">
+        <input type="hidden" name="return_mail" value="{{ return_mail }}">
+        <input type="hidden" name="return_view" value="{{ return_view }}">
+        <button type="submit">Sync Now</button>
+      </form>
+      <a class="btn btn-secondary" href="/?tab=settings#export-heading">Export</a>
+      <a class="btn btn-secondary" href="/?tab=settings">Settings</a>
+    </div>
+  </div>
+
+  {% if has_notice %}
+    <p class="notice notice-ok" role="status">{{ notice }}</p>
+  {% endif %}
+  {% if has_error %}
+    <p class="notice notice-danger" role="alert">{{ error }}</p>
+  {% endif %}
+
+  <nav class="row" aria-label="Session views">
+    {% for tab in nav_tabs %}
+      <a class="btn btn-secondary" href="{{ tab.href }}"{% if tab.active %} aria-current="page"{% endif %}>
+        {{ tab.label }}
+        {% if tab.has_count %}<span class="pill">{{ tab.count }}</span>{% endif %}
+      </a>
+    {% endfor %}
+  </nav>
+
+  {% if show_lineage %}
+    <section class="card stack" aria-labelledby="lineage-heading">
+      <div class="row">
+        <h2 id="lineage-heading">{{ active_view_label }}</h2>
+        <span class="muted">{{ node_count }} node(s) · {{ edge_count }} edge(s)</span>
+      </div>
+      <nav class="row" aria-label="Lineage views">
+        {% for view in views %}
+          <a class="btn btn-secondary" href="{{ view.href }}"{% if view.active %} aria-current="page"{% endif %}>{{ view.label }}</a>
+        {% endfor %}
+      </nav>
+
+      <form method="get" action="/" class="stack" aria-label="Lineage filters">
+        <input type="hidden" name="tab" value="lineage">
+        <input type="hidden" name="view" value="{{ active_view_id }}">
+        <input type="hidden" name="filter" value="1">
+        <fieldset>
+          <legend>Agenda</legend>
+          {% if filters.agenda.is_empty() %}
+            <span class="muted">None</span>
+          {% else %}
+            {% for option in filters.agenda %}
+              <label>
+                <input type="checkbox" name="agenda" value="{{ option.value }}"{% if option.checked %} checked{% endif %}>
+                {{ option.label }}
+              </label>
+            {% endfor %}
+          {% endif %}
+        </fieldset>
+        <fieldset>
+          <legend>Type</legend>
+          {% if filters.types.is_empty() %}
+            <span class="muted">None</span>
+          {% else %}
+            {% for option in filters.types %}
+              <label>
+                <input type="checkbox" name="type" value="{{ option.value }}"{% if option.checked %} checked{% endif %}>
+                {{ option.label }}
+              </label>
+            {% endfor %}
+          {% endif %}
+        </fieldset>
+        <fieldset>
+          <legend>State</legend>
+          {% if filters.states.is_empty() %}
+            <span class="muted">None</span>
+          {% else %}
+            {% for option in filters.states %}
+              <label>
+                <input type="checkbox" name="state" value="{{ option.value }}"{% if option.checked %} checked{% endif %}>
+                {{ option.label }}
+              </label>
+            {% endfor %}
+          {% endif %}
+        </fieldset>
+        <fieldset>
+          <legend>Source</legend>
+          {% if filters.sources.is_empty() %}
+            <span class="muted">None</span>
+          {% else %}
+            {% for option in filters.sources %}
+              <label>
+                <input type="checkbox" name="source" value="{{ option.value }}"{% if option.checked %} checked{% endif %}>
+                {{ option.label }}
+              </label>
+            {% endfor %}
+          {% endif %}
+        </fieldset>
+        <fieldset>
+          <legend>Display</legend>
+          <label><input type="checkbox" name="tracked" value="1"{% if filters.tracked %} checked{% endif %}> Tracked only</label>
+          <label><input type="checkbox" name="include_ephemeral" value="1"{% if filters.include_ephemeral %} checked{% endif %}> Include Drafts</label>
+          <label><input type="checkbox" name="hide_withdrawn" value="1"{% if filters.hide_withdrawn %} checked{% endif %}> Hide withdrawn</label>
+          <label><input type="checkbox" name="hide_not_treated" value="1"{% if filters.hide_not_treated %} checked{% endif %}> Hide not treated</label>
+          <label><input type="checkbox" name="hide_unknown" value="1"{% if filters.hide_unknown %} checked{% endif %}> Hide unknown</label>
+          <label><input type="checkbox" name="show_hidden" value="1"{% if filters.show_hidden %} checked{% endif %}> Show hidden</label>
+        </fieldset>
+        <div class="row">
+          <button type="submit">Apply filters</button>
+          <a href="{{ filters.clear_href }}">Clear</a>
+        </div>
+      </form>
+
+      <div id="lineageGraph"
+           class="card"
+           data-mirko-lineage
+           data-layout="{{ layout_json }}"
+           data-tabs="{{ tabs_json }}"
+           data-view-id="{{ active_view_id }}"
+           data-selected-tdoc="{{ return_tdoc }}"
+           data-selected-draft="{{ return_draft }}"
+           data-layout-api="/api/v1/lineage/layout"
+           data-tabs-api="/api/v1/lineage-views"
+           aria-label="Interactive lineage graph">
+        <p class="muted">The interactive SVG lineage graph requires JavaScript. The node and edge tables below contain the same filtered, chained and laid-out graph data.</p>
+      </div>
+
+      <aside class="card" aria-label="Tracked TDoc favourites">
+        <h3>Favourites</h3>
+        {% if has_tracked_tdocs %}
+          <ul>
+            {% for row in tracked_tdocs %}
+              <li>
+                <a href="{{ row.href }}"><strong>{{ row.tdoc_number }}</strong> {{ row.title }}</a>
+                {% if row.is_provisional %}<span class="pill pill-warn">new</span>{% endif %}
+                {% if row.has_conflict %}<span class="pill pill-danger">conflict</span>{% endif %}
+                <form method="post" action="/ui/track" class="inline-form">
+                  <input type="hidden" name="_csrf" value="{{ shell.csrf_token }}">
+                  <input type="hidden" name="return_tab" value="lineage">
+                  <input type="hidden" name="return_tdoc" value="{{ return_tdoc }}">
+                  <input type="hidden" name="return_draft" value="{{ return_draft }}">
+                  <input type="hidden" name="return_mail" value="{{ return_mail }}">
+                  <input type="hidden" name="return_view" value="{{ return_view }}">
+                  <input type="hidden" name="target_kind" value="tdoc">
+                  <input type="hidden" name="target_ref" value="{{ row.tdoc_number }}">
+                  <input type="hidden" name="tracked" value="0">
+                  <button type="submit" class="btn btn-secondary btn-sm" aria-label="Untrack {{ row.tdoc_number }}">Untrack</button>
+                </form>
+              </li>
+            {% endfor %}
+          </ul>
+        {% else %}
+          <p class="muted">Track a TDoc to keep it in this list.</p>
+        {% endif %}
+      </aside>
+
+      <section id="lineageFallback" data-mirko-lineage-fallback aria-label="Lineage nodes and edges">
+        <h3>Lineage nodes ({{ node_count }})</h3>
+        {% if has_nodes %}
+          <div class="table-wrap">
+            <table>
+              <caption>Visible lineage nodes (filtered and chained)</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Node</th>
+                  <th scope="col">Kind</th>
+                  <th scope="col">Title</th>
+                  <th scope="col">Agenda</th>
+                  <th scope="col">Type</th>
+                  <th scope="col">State</th>
+                  <th scope="col">Source</th>
+                  <th scope="col">Tracked</th>
+                  <th scope="col">Flags</th>
+                  <th scope="col">Notes</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for node in nodes %}
+                  <tr>
+                    <th scope="row">
+                      {% if node.has_href %}<a href="{{ node.href }}">{{ node.id }}</a>{% else %}{{ node.id }}{% endif %}
+                    </th>
+                    <td><span class="pill">{{ node.kind }}</span></td>
+                    <td>{{ node.title }}{% if node.topic != "" %}<div class="muted">{{ node.topic }}</div>{% endif %}</td>
+                    <td>{% if node.agenda_item != "" %}<span class="pill">{{ node.agenda_item }}</span>{% endif %}</td>
+                    <td>{% if node.tdoc_type != "" %}<span class="pill">{{ node.tdoc_type }}</span>{% endif %}</td>
+                    <td>{% if node.state != "" %}<span class="pill">{{ node.state }}</span>{% endif %}</td>
+                    <td>{% if node.source != "" %}<span class="pill">{{ node.source }}</span>{% endif %}</td>
+                    <td>{% if node.tracked %}<span class="pill pill-info">tracked</span>{% endif %}</td>
+                    <td>
+                      {% if node.provisional %}<span class="pill pill-warn">provisional</span>{% endif %}
+                      {% if node.hidden %}<span class="pill pill-muted">hidden</span>{% endif %}
+                      {% if node.has_status %}<span class="pill">{{ node.node_status }}</span>{% endif %}
+                      {% if node.is_draft %}<span class="pill">draft</span>{% endif %}
+                    </td>
+                    <td>{{ node.notes_count }}</td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        {% else %}
+          <p class="muted">No nodes match the current filters.</p>
+        {% endif %}
+
+        <h3>Lineage edges ({{ edge_count }})</h3>
+        {% if has_edges %}
+          <div class="table-wrap">
+            <table>
+              <caption>Visible lineage edges with mail envelopes</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Source</th>
+                  <th scope="col">Target</th>
+                  <th scope="col">Kind</th>
+                  <th scope="col">Confidence</th>
+                  <th scope="col">Verified</th>
+                  <th scope="col">Status</th>
+                  <th scope="col">Source ref</th>
+                  <th scope="col">Mail envelopes</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for edge in edges %}
+                  <tr>
+                    <th scope="row"><a href="{{ edge.source_href }}">{{ edge.source }}</a></th>
+                    <td><a href="{{ edge.target_href }}">{{ edge.target }}</a></td>
+                    <td><span class="pill">{{ edge.kind }}</span></td>
+                    <td>{{ edge.confidence }}</td>
+                    <td>{% if edge.verified %}verified{% else %}unverified{% endif %}</td>
+                    <td>
+                      {% if edge.is_inactive_muted %}<span class="pill pill-warn">inactive/muted</span>{% else %}<span class="pill pill-ok">active</span>{% endif %}
+                      {% if !edge.active %}<span class="muted">inactive</span>{% endif %}
+                      {% if edge.muted %}<span class="muted">muted</span>{% endif %}
+                    </td>
+                    <td>{% if edge.has_source_ref %}{{ edge.source_ref }}{% else %}—{% endif %}</td>
+                    <td>
+                      {% if edge.has_mail %}
+                        <span class="pill">{{ edge.mail_count }} mail</span>
+                        <span class="muted">{{ edge.mail_envelope_label }}</span>
+                        <ul>
+                          {% for mail in edge.mail_links %}
+                            <li>
+                              <a href="{{ mail.href }}">{{ mail.label }}</a>
+                              <small>{{ mail.from_addr }} · {{ mail.date_display }}</small>
+                            </li>
+                          {% endfor %}
+                        </ul>
+                      {% else %}
+                        —
+                      {% endif %}
+                    </td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        {% else %}
+          <p class="muted">No edges match.</p>
+        {% endif %}
+      </section>
+    </section>
+  {% endif %}
+
+  {% if show_conflicts %}
+    <section class="card stack" aria-labelledby="conflicts-heading">
+      <h2 id="conflicts-heading">Conflicts</h2>
+      <form method="get" action="/" class="row">
+        <input type="hidden" name="tab" value="conflicts">
+        <label for="conflict-status">Conflict status</label>
+        <select id="conflict-status" name="status">
+          <option value="open"{% if conflict_status == "open" %} selected{% endif %}>Open</option>
+          <option value="resolved"{% if conflict_status == "resolved" %} selected{% endif %}>Resolved</option>
+          <option value="all"{% if conflict_status == "all" %} selected{% endif %}>All</option>
+        </select>
+        <button type="submit" class="btn btn-secondary">Filter</button>
+      </form>
+      {% if has_conflicts %}
+        <ul>
+          {% for conflict in conflicts %}
+            <li class="card stack">
+              <div class="row">
+                <span class="pill">{{ conflict.predicate }}</span>
+                <strong><a href="{{ conflict.subject_href }}">{{ conflict.subject_ref }}</a></strong>
+                <span class="pill">{{ conflict.status }}</span>
+                {% if conflict.resolution != "" %}<span class="muted">resolution: {{ conflict.resolution }}</span>{% endif %}
+                {% if conflict.has_created %}<time datetime="{{ conflict.created_raw }}" data-timestamp="{{ conflict.created_raw }}">{{ conflict.created_display }}</time>{% endif %}
+                {% if conflict.has_resolved %}<span class="muted">resolved <time datetime="{{ conflict.resolved_raw }}" data-timestamp="{{ conflict.resolved_raw }}">{{ conflict.resolved_display }}</time></span>{% endif %}
+              </div>
+              {% if conflict.has_assertions %}
+                <h3>Assertions</h3>
+                <ul>
+                  {% for assertion in conflict.assertions %}
+                    <li>
+                      <span class="pill">{{ assertion.source }}</span>
+                      <code>{{ assertion.predicate }}</code>
+                      {% if assertion.has_object_ref %}<a href="{{ assertion.object_href }}">{{ assertion.object_ref }}</a>{% endif %}
+                      {% if assertion.value != "" %}<span>{{ assertion.value }}</span>{% endif %}
+                      <small>
+                        {{ assertion.confidence }}
+                        {% if assertion.verified %} · verified{% else %} · unverified{% endif %}
+                        {% if !assertion.active %} · inactive{% endif %}
+                        {% if assertion.muted %} · muted{% endif %}
+                        {% if assertion.has_source_ref %} · via {{ assertion.source_ref }}{% endif %}
+                        {% if assertion.has_detail %} · {{ assertion.detail_text }}{% endif %}
+                      </small>
+                    </li>
+                  {% endfor %}
+                </ul>
+              {% endif %}
+              {% if conflict.is_open %}
+                <form method="post" action="/ui/conflicts/{{ conflict.id }}/resolve" class="stack">
+                  <input type="hidden" name="_csrf" value="{{ shell.csrf_token }}">
+                  <input type="hidden" name="return_tab" value="{{ return_tab }}">
+                  <input type="hidden" name="return_tdoc" value="{{ return_tdoc }}">
+                  <input type="hidden" name="return_draft" value="{{ return_draft }}">
+                  <input type="hidden" name="return_mail" value="{{ return_mail }}">
+                  <input type="hidden" name="return_view" value="{{ return_view }}">
+                  <label for="conflict-note-{{ conflict.id }}">Resolution note</label>
+                  <input id="conflict-note-{{ conflict.id }}" name="note" type="text">
+                  <details>
+                    <summary>Repair fields (optional, used with Repair)</summary>
+                    <label for="conflict-detail-{{ conflict.id }}">Detail</label>
+                    <input id="conflict-detail-{{ conflict.id }}" name="detail" type="text">
+                    <label for="conflict-predicate-{{ conflict.id }}">Predicate</label>
+                    <input id="conflict-predicate-{{ conflict.id }}" name="predicate" type="text">
+                    <label for="conflict-object-kind-{{ conflict.id }}">Object kind</label>
+                    <input id="conflict-object-kind-{{ conflict.id }}" name="object_kind" type="text">
+                    <label for="conflict-object-ref-{{ conflict.id }}">Object ref</label>
+                    <input id="conflict-object-ref-{{ conflict.id }}" name="object_ref" type="text">
+                    <label for="conflict-value-{{ conflict.id }}">Decision value</label>
+                    <input id="conflict-value-{{ conflict.id }}" name="value" type="text">
+                  </details>
+                  <div class="row">
+                    <button type="submit" name="resolution" value="accept_html">Accept HTML</button>
+                    <button type="submit" name="resolution" value="keep_mine" class="btn-secondary">Keep mine</button>
+                    <button type="submit" name="resolution" value="repair" class="btn-secondary">Repair</button>
+                  </div>
+                </form>
+              {% endif %}
+            </li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <p class="muted">No {{ conflict_status }} conflicts.</p>
+      {% endif %}
+    </section>
+  {% endif %}
+
+  {% if show_notifications %}
+    <section class="card stack" aria-labelledby="notifications-heading">
+      <h2 id="notifications-heading">Notifications <span class="pill">{{ unread_count }} unread</span></h2>
+      {% if has_unseen_notifications %}
+        <form method="post" action="/ui/notifications/seen" class="stack">
+          <input type="hidden" name="_csrf" value="{{ shell.csrf_token }}">
+          <input type="hidden" name="return_tab" value="{{ return_tab }}">
+          <input type="hidden" name="return_tdoc" value="{{ return_tdoc }}">
+          <input type="hidden" name="return_draft" value="{{ return_draft }}">
+          <input type="hidden" name="return_mail" value="{{ return_mail }}">
+          <input type="hidden" name="return_view" value="{{ return_view }}">
+          <fieldset>
+            <legend>Mark notifications seen</legend>
+            {% for item in notifications %}
+              {% if !item.seen %}
+                <label>
+                  <input type="checkbox" name="ref" value="{{ item.reference }}" checked>
+                  {{ item.kind }}: {{ item.title }}
+                </label>
+              {% endif %}
+            {% endfor %}
+          </fieldset>
+          <button type="submit">Mark selected seen</button>
+        </form>
+      {% endif %}
+      {% if has_notifications %}
+        <ul class="notification-list">
+          {% for item in notifications %}
+            <li class="card stack">
+              <div class="row">
+                <span class="pill">{{ item.kind }}</span>
+                {% if item.agenda_item != "" %}<span class="pill">{{ item.agenda_item }}</span>{% endif %}
+                {% if item.seen %}<span class="pill pill-ok">seen</span>{% else %}<span class="pill pill-warn">unseen</span>{% endif %}
+                {% if item.has_created %}<time datetime="{{ item.created_raw }}" data-timestamp="{{ item.created_raw }}">{{ item.created_display }}</time>{% endif %}
+              </div>
+              <div>
+                {% if item.has_title_href %}
+                  <a href="{{ item.title_href }}"><strong>{{ item.title }}</strong></a>
+                {% else %}
+                  <strong>{{ item.title }}</strong>
+                {% endif %}
+                {% if item.detail != "" %}<p>{{ item.detail }}</p>{% endif %}
+              </div>
+              {% if !item.tdocs.is_empty() %}
+                <ul class="row">
+                  {% for tdoc in item.tdocs %}
+                    <li>
+                      <a href="{{ tdoc.href }}">{{ tdoc.tdoc_number }}</a>
+                      {% if tdoc.title != "" %}<span class="muted">{{ tdoc.title }}</span>{% endif %}
+                    </li>
+                  {% endfor %}
+                </ul>
+              {% endif %}
+              {% if item.has_action_track %}
+                <form method="post" action="/ui/track" class="inline-form">
+                  <input type="hidden" name="_csrf" value="{{ shell.csrf_token }}">
+                  <input type="hidden" name="return_tab" value="{{ return_tab }}">
+                  <input type="hidden" name="return_tdoc" value="{{ return_tdoc }}">
+                  <input type="hidden" name="return_draft" value="{{ return_draft }}">
+                  <input type="hidden" name="return_mail" value="{{ return_mail }}">
+                  <input type="hidden" name="return_view" value="{{ return_view }}">
+                  <input type="hidden" name="target_kind" value="tdoc">
+                  <input type="hidden" name="target_ref" value="{{ item.action_ref }}">
+                  <input type="hidden" name="tracked" value="1">
+                  <button type="submit">Track {{ item.action_ref }}</button>
+                </form>
+              {% endif %}
+              {% if !item.seen %}
+                <form method="post" action="/ui/notifications/seen" class="inline-form">
+                  <input type="hidden" name="_csrf" value="{{ shell.csrf_token }}">
+                  <input type="hidden" name="return_tab" value="{{ return_tab }}">
+                  <input type="hidden" name="return_tdoc" value="{{ return_tdoc }}">
+                  <input type="hidden" name="return_draft" value="{{ return_draft }}">
+                  <input type="hidden" name="return_mail" value="{{ return_mail }}">
+                  <input type="hidden" name="return_view" value="{{ return_view }}">
+                  <input type="hidden" name="ref" value="{{ item.reference }}">
+                  <button type="submit" class="btn btn-secondary btn-sm">Mark seen</button>
+                </form>
+              {% endif %}
+            </li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <p class="muted">No tracked updates. New files, state changes and newly connected nodes for tracked TDocs appear here.</p>
+      {% endif %}
+    </section>
+  {% endif %}
+
+  {% if show_log %}
+    <section class="card stack" aria-labelledby="log-heading">
+      <h2 id="log-heading">Log</h2>
+      {% if has_log %}
+        <div class="table-wrap">
+          <table>
+            <caption>User actions, newest first</caption>
+            <thead>
+              <tr>
+                <th scope="col">Action</th>
+                <th scope="col">Target</th>
+                <th scope="col">Detail</th>
+                <th scope="col">Time</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for row in log_rows %}
+                <tr>
+                  <th scope="row"><span title="{{ row.action }}">{{ row.action_label }}</span></th>
+                  <td>
+                    {% if row.has_target_link %}
+                      <a href="{{ row.target_href }}">{{ row.target_ref }}</a>
+                    {% else %}
+                      {% if row.has_target_ref %}{{ row.target_ref }}{% else %}—{% endif %}
+                    {% endif %}
+                  </td>
+                  <td>{{ row.detail }}</td>
+                  <td>{% if row.has_created %}<time datetime="{{ row.created_raw }}" data-timestamp="{{ row.created_raw }}">{{ row.created_display }}</time>{% endif %}</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <p class="muted">No user actions yet.</p>
+      {% endif %}
+      {% if has_operations %}
+        <h3>Recent session operations</h3>
+        <div class="table-wrap">
+          <table>
+            <caption>Session operations, newest first</caption>
+            <thead>
+              <tr>
+                <th scope="col">ID</th>
+                <th scope="col">Kind</th>
+                <th scope="col">Resource</th>
+                <th scope="col">Status</th>
+                <th scope="col">Created</th>
+                <th scope="col">Error</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for operation in operations %}
+                <tr>
+                  <td>{{ operation.id }}</td>
+                  <td><code>{{ operation.kind }}</code></td>
+                  <td>{{ operation.resource }}</td>
+                  <td><span class="pill">{{ operation.status }}</span></td>
+                  <td>{% if operation.has_created %}<time datetime="{{ operation.created_raw }}" data-timestamp="{{ operation.created_raw }}">{{ operation.created_display }}</time>{% endif %}</td>
+                  <td>{{ operation.error }}</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% endif %}
+    </section>
+  {% endif %}
+
+  {% if show_mail %}
+    <section class="card stack" aria-labelledby="mail-heading">
+      <h2 id="mail-heading">Mail</h2>
+      <form method="get" action="/" class="row" aria-label="Search mail">
+        <input type="hidden" name="tab" value="mail">
+        <div>
+          <label for="mail-q">Search text</label>
+          <input id="mail-q" name="q" type="search" value="{{ mail_q }}">
+        </div>
+        <div>
+          <label for="mail-agenda">Agenda item</label>
+          <input id="mail-agenda" name="mail_agenda" type="text" value="{{ mail_agenda }}">
+        </div>
+        <div>
+          <label for="mail-tdoc">TDoc mention</label>
+          <input id="mail-tdoc" name="mail_tdoc" type="text" value="{{ mail_tdoc }}">
+        </div>
+        <button type="submit">Search Mail</button>
+      </form>
+
+      {% match selected_mail %}
+      {% when Some with (mail) %}
+        <section class="card stack" aria-label="Mail detail">
+          <h2>{{ mail.subject }}</h2>
+          <dl>
+            <dt>From</dt><dd>{{ mail.from_addr }}</dd>
+            <dt>To</dt><dd>{% if mail.to_addrs != "" %}{{ mail.to_addrs }}{% else %}—{% endif %}</dd>
+            <dt>CC</dt><dd>{% if mail.cc_addrs != "" %}{{ mail.cc_addrs }}{% else %}—{% endif %}</dd>
+            <dt>Date</dt>
+            <dd>{% if mail.has_date %}<time datetime="{{ mail.date_raw }}" data-timestamp="{{ mail.date_raw }}">{{ mail.date_display }}</time>{% else %}—{% endif %}</dd>
+            <dt>Message ID</dt><dd><code>{{ mail.message_id }}</code></dd>
+            <dt>Agenda</dt><dd>{% if mail.agenda_item != "" %}{{ mail.agenda_item }}{% else %}—{% endif %}</dd>
+            <dt>Meeting</dt><dd>{% if mail.meeting_id != "" %}{{ mail.meeting_id }}{% else %}—{% endif %}</dd>
+            <dt>Ingested</dt>
+            <dd>{% if mail.has_ingested %}<time datetime="{{ mail.ingested_raw }}" data-timestamp="{{ mail.ingested_raw }}">{{ mail.ingested_display }}</time>{% endif %}</dd>
+          </dl>
+          <h3>Thread</h3>
+          {% if mail.has_thread %}
+            <dl>
+              <dt>Thread ID</dt><dd>{{ mail.thread.id }}</dd>
+              <dt>Root message ID</dt><dd><code>{{ mail.thread.root_message_id }}</code></dd>
+              <dt>Normalized subject</dt><dd>{{ mail.thread.normalized_subject }}</dd>
+            </dl>
+          {% else %}
+            <p class="muted">No thread header recorded.</p>
+          {% endif %}
+          <h3>Mentions</h3>
+          {% if mail.has_mentions %}
+            <ul>
+              {% for mention in mail.mentions %}
+                <li>
+                  <a href="{{ mention.href }}">{{ mention.tdoc_number }}</a>
+                  <span class="pill">{{ mention.scope }}</span>
+                  <small>{{ mention.confidence }}</small>
+                </li>
+              {% endfor %}
+            </ul>
+          {% else %}
+            <p class="muted">No TDoc mentions.</p>
+          {% endif %}
+          <h3>Attachments</h3>
+          {% if mail.has_attachments %}
+            <ul>
+              {% for attachment in mail.attachments %}
+                <li>{{ attachment }}</li>
+              {% endfor %}
+            </ul>
+          {% else %}
+            <p class="muted">No attachment metadata recorded.</p>
+          {% endif %}
+          <h3>Body</h3>
+          {% if mail.has_body %}
+            <pre class="mail-body">{{ mail.body }}</pre>
+          {% else %}
+            <p class="muted">No plain-text body available.</p>
+          {% endif %}
+        </section>
+      {% when None %}
+        <p class="muted">Select a mail message to view its body, thread, mentions and attachments.</p>
+      {% endmatch %}
+
+      {% if has_mail_rows %}
+        <div class="table-wrap">
+          <table>
+            <caption>Mail messages</caption>
+            <thead>
+              <tr>
+                <th scope="col">Subject</th>
+                <th scope="col">From</th>
+                <th scope="col">Date</th>
+                <th scope="col">Agenda</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for row in mail_rows %}
+                <tr>
+                  <th scope="row">
+                    <a href="{{ row.href }}">{{ row.subject }}</a>
+                    {% if row.selected %}<span class="pill pill-info">selected</span>{% endif %}
+                  </th>
+                  <td>{{ row.from_addr }}</td>
+                  <td><time datetime="{{ row.date_raw }}" data-timestamp="{{ row.date_raw }}">{{ row.date_display }}</time></td>
+                  <td>{{ row.agenda_item }}</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <p class="muted">No mail matches.</p>
+      {% endif %}
+    </section>
+  {% endif %}
+
+  {% if show_discovery %}
+    <section class="card stack" aria-labelledby="discovery-heading">
+      <h2 id="discovery-heading">Discovery</h2>
+      {% if has_discovery %}
+        <ul>
+          {% for item in discovery %}
+            <li class="card stack">
+              <div class="row">
+                <span class="pill">{{ item.kind }}</span>
+                <strong>{{ item.title }}</strong>
+                <code>{{ item.reference }}</code>
+                {% if item.agenda_item != "" %}<span class="pill">{{ item.agenda_item }}</span>{% endif %}
+                <span class="pill">confidence {{ item.confidence }}</span>
+                {% if item.has_created %}<time datetime="{{ item.created_raw }}" data-timestamp="{{ item.created_raw }}">{{ item.created_display }}</time>{% endif %}
+              </div>
+              {% if item.detail != "" %}<p>{{ item.detail }}</p>{% endif %}
+              {% if !item.tdocs.is_empty() %}
+                <ul class="row">
+                  {% for tdoc in item.tdocs %}
+                    <li><a href="{{ tdoc.href }}">{{ tdoc.tdoc_number }}</a></li>
+                  {% endfor %}
+                </ul>
+              {% endif %}
+              {% if item.has_artifacts %}
+                <ul>
+                  {% for artifact in item.artifacts %}
+                    <li>
+                      <span class="pill">{{ artifact.kind }}</span>
+                      <span>{{ artifact.title }}</span>
+                      <span class="muted">{{ artifact.logical_path }} · {{ artifact.status }}{% if artifact.cached %} · cached{% endif %}</span>
+                      <a href="{{ artifact.download_href }}">Download</a>
+                      <a href="{{ artifact.open_href }}">Open</a>
+                    </li>
+                  {% endfor %}
+                </ul>
+              {% endif %}
+              {% if item.has_email %}
+                <div class="row">
+                  <span>Mail: <strong>{{ item.email_subject }}</strong> from {{ item.email_from }} · {{ item.email_date_display }}</span>
+                  <a href="{{ item.email_mail_href }}">Open mail</a>
+                </div>
+              {% endif %}
+              {% if item.is_provisional %}
+                <form method="post" action="/ui/track" class="inline-form">
+                  <input type="hidden" name="_csrf" value="{{ shell.csrf_token }}">
+                  <input type="hidden" name="return_tab" value="{{ return_tab }}">
+                  <input type="hidden" name="return_tdoc" value="{{ return_tdoc }}">
+                  <input type="hidden" name="return_draft" value="{{ return_draft }}">
+                  <input type="hidden" name="return_mail" value="{{ return_mail }}">
+                  <input type="hidden" name="return_view" value="{{ return_view }}">
+                  <input type="hidden" name="target_kind" value="tdoc">
+                  <input type="hidden" name="target_ref" value="{{ item.reference }}">
+                  <input type="hidden" name="tracked" value="1">
+                  <button type="submit">Track {{ item.reference }}</button>
+                </form>
+              {% endif %}
+              {% if item.is_filename_hint %}
+                <form method="post" action="/ui/promote" class="inline-form">
+                  <input type="hidden" name="_csrf" value="{{ shell.csrf_token }}">
+                  <input type="hidden" name="return_tab" value="{{ return_tab }}">
+                  <input type="hidden" name="return_tdoc" value="{{ return_tdoc }}">
+                  <input type="hidden" name="return_draft" value="{{ return_draft }}">
+                  <input type="hidden" name="return_mail" value="{{ return_mail }}">
+                  <input type="hidden" name="return_view" value="{{ return_view }}">
+                  <input type="hidden" name="kind" value="filename_hint">
+                  <input type="hidden" name="ref" value="{{ item.reference }}">
+                  {% if item.has_assertion_id %}<input type="hidden" name="assertion_id" value="{{ item.assertion_id }}">{% endif %}
+                  <button type="submit">Promote filename hint</button>
+                </form>
+              {% endif %}
+            </li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <p class="muted">No provisional TDocs, filename hints or agenda-only mail.</p>
+      {% endif %}
+    </section>
+  {% endif %}
+
+  {% if show_settings %}
+    <section class="card stack" aria-labelledby="settings-heading">
+      <h2 id="settings-heading">Settings</h2>
+      <p class="muted">Saved to this meeting's meeting.json. Password values are never shown; leave blank to keep current credentials.</p>
+
+      <form method="post" action="/ui/settings" class="stack" aria-label="Meeting settings">
+        <input type="hidden" name="_csrf" value="{{ shell.csrf_token }}">
+        <input type="hidden" name="return_tab" value="{{ return_tab }}">
+        <input type="hidden" name="return_tdoc" value="{{ return_tdoc }}">
+        <input type="hidden" name="return_draft" value="{{ return_draft }}">
+        <input type="hidden" name="return_mail" value="{{ return_mail }}">
+        <input type="hidden" name="return_view" value="{{ return_view }}">
+        <input type="hidden" name="full_form" value="1">
+
+        <fieldset>
+          <legend>Meeting</legend>
+          <p class="muted">Meeting id <code>{{ settings.meeting_id }}</code> and accepted tags <code>{{ settings.tdoc_series_prefix }}</code> are immutable policy fields.</p>
+          <label for="meeting-title">Title</label>
+          <input id="meeting-title" name="meeting_title" type="text" value="{{ settings.title }}" required>
+          <label for="meeting-timezone">Timezone</label>
+          <input id="meeting-timezone" name="meeting_timezone" type="text" value="{{ settings.timezone }}" required>
+          <label for="meeting-days">Meeting days (comma-separated ISO dates)</label>
+          <input id="meeting-days" name="meeting_days" type="text" value="{{ settings.days }}">
+          <label for="meeting-hours-start">Hours start</label>
+          <input id="meeting-hours-start" name="meeting_hours_start" type="time" value="{{ settings.hours_start }}">
+          <label for="meeting-hours-end">Hours end</label>
+          <input id="meeting-hours-end" name="meeting_hours_end" type="time" value="{{ settings.hours_end }}">
+        </fieldset>
+
+        <fieldset>
+          <legend>Source</legend>
+          <p class="muted">
+            {% if settings.password_configured %}<span class="pill pill-ok">literal password configured</span>{% endif %}
+            {% if settings.password_env_configured %}<span class="pill pill-ok">password_env configured</span>{% endif %}
+            {% if !settings.credential_configured %}<span class="pill pill-muted">no credential configured</span>{% endif %}
+          </p>
+          <label for="source-kind">Kind</label>
+          <select id="source-kind" name="source_kind">
+            <option value="local"{% if settings.source_kind == "local" %} selected{% endif %}>local</option>
+            <option value="public"{% if settings.source_kind == "public" %} selected{% endif %}>public</option>
+            <option value="remote"{% if settings.source_kind == "remote" %} selected{% endif %}>remote</option>
+          </select>
+          <label for="source-protocol">Protocol</label>
+          <select id="source-protocol" name="source_protocol">
+            <option value="ftp"{% if settings.source_protocol == "ftp" %} selected{% endif %}>ftp</option>
+            <option value="ftps"{% if settings.source_protocol == "ftps" %} selected{% endif %}>ftps</option>
+            <option value="https"{% if settings.source_protocol == "https" %} selected{% endif %}>https</option>
+          </select>
+          <label for="source-host">Host</label>
+          <input id="source-host" name="source_host" type="text" value="{{ settings.source_host }}" required>
+          <label for="source-port">Port</label>
+          <input id="source-port" name="source_port" type="number" min="0" max="65535" value="{{ settings.source_port }}" placeholder="default">
+          <label for="source-base-path">Base path</label>
+          <input id="source-base-path" name="source_base_path" type="text" value="{{ settings.source_base_path }}" required>
+          <label for="source-username">Username</label>
+          <input id="source-username" name="source_username" type="text" value="{{ settings.source_username }}">
+          <label for="source-tls">TLS</label>
+          <select id="source-tls" name="source_tls">
+            <option value="none"{% if settings.source_tls == "none" %} selected{% endif %}>none</option>
+            <option value="explicit"{% if settings.source_tls == "explicit" %} selected{% endif %}>explicit</option>
+            <option value="implicit"{% if settings.source_tls == "implicit" %} selected{% endif %}>implicit</option>
+          </select>
+          <label for="password-mode">Password action</label>
+          <select id="password-mode" name="password_mode">
+            <option value="keep" selected>Keep current password</option>
+            <option value="set">Set literal password</option>
+            <option value="set_env">Use environment variable name</option>
+            <option value="clear">Clear password</option>
+          </select>
+          <label for="source-password">New password</label>
+          <input id="source-password" name="password" type="password" autocomplete="new-password" placeholder="leave blank to keep current">
+          <label for="source-password-env">Password environment variable name</label>
+          <input id="source-password-env" name="password_env" type="text" placeholder="ENV_VAR_NAME">
+        </fieldset>
+
+        <fieldset>
+          <legend>Mail analysis</legend>
+          <label for="mail-kind">Mail source kind</label>
+          <select id="mail-kind" name="mail_kind">
+            <option value=""{% if settings.mail_kind == "" %} selected{% endif %}>Disabled</option>
+            <option value="mbox"{% if settings.mail_kind == "mbox" %} selected{% endif %}>mbox file or folder</option>
+            <option value="eml"{% if settings.mail_kind == "eml" %} selected{% endif %}>EML file or folder</option>
+          </select>
+          <label for="mail-path">mbox path</label>
+          <input id="mail-path" name="mail_path" type="text" value="{{ settings.mail_path }}">
+          <label for="mail-eml-dir">EML path</label>
+          <input id="mail-eml-dir" name="mail_eml_dir" type="text" value="{{ settings.mail_eml_dir }}">
+        </fieldset>
+
+        <fieldset>
+          <legend>Poll and sync</legend>
+          <label><input type="checkbox" name="auto_sync" value="1"{% if settings.auto_sync %} checked{% endif %}> Check for FTP updates automatically</label>
+          <label for="meeting-interval">Meeting update interval (seconds)</label>
+          <input id="meeting-interval" name="meeting_interval_s" type="number" min="1" value="{{ settings.meeting_interval_s }}" required>
+          <label for="idle-interval">Idle update interval (seconds)</label>
+          <input id="idle-interval" name="idle_interval_s" type="number" min="1" value="{{ settings.idle_interval_s }}" required>
+          <label for="mail-interval">Mail interval (seconds)</label>
+          <input id="mail-interval" name="mail_interval_s" type="number" min="1" value="{{ settings.mail_interval_s }}" required>
+          <label for="backoff-max">Backoff max (seconds)</label>
+          <input id="backoff-max" name="backoff_max_s" type="number" min="1" value="{{ settings.backoff_max_s }}" required>
+          <label for="jitter">Jitter</label>
+          <input id="jitter" name="jitter" type="text" value="{{ settings.jitter }}" required>
+          <label><input type="checkbox" name="lazy_drafts" value="1"{% if settings.lazy_drafts %} checked{% endif %}> Fetch working drafts only when opened or tracked</label>
+        </fieldset>
+
+        <fieldset>
+          <legend>Appearance</legend>
+          <label for="default-mode">Default mode</label>
+          <input id="default-mode" name="default_mode" type="text" value="{{ settings.default_mode }}">
+          <label for="bar-color">Bar color</label>
+          <input id="bar-color" name="bar_color" type="color" value="{{ settings.bar_color }}">
+        </fieldset>
+
+        <div class="row">
+          <button type="submit">Save settings</button>
+        </div>
+      </form>
+    </section>
+
+    <section class="card stack" aria-labelledby="workbook-heading">
+      <h2 id="workbook-heading">Allocation workbook</h2>
+      <p class="muted">Current: <code>{{ settings.excel }}</code></p>
+      <form method="post" action="/ui/import/excel" enctype="multipart/form-data" class="stack">
+        <input type="hidden" name="_csrf" value="{{ shell.csrf_token }}">
+        <input type="hidden" name="return_tab" value="{{ return_tab }}">
+        <input type="hidden" name="return_tdoc" value="{{ return_tdoc }}">
+        <input type="hidden" name="return_draft" value="{{ return_draft }}">
+        <input type="hidden" name="return_mail" value="{{ return_mail }}">
+        <input type="hidden" name="return_view" value="{{ return_view }}">
+        <label for="excel-file">Upload and parse workbook (.xlsx or .xls)</label>
+        <input id="excel-file" name="file" type="file" accept=".xlsx,.xls" required>
+        <label><input type="checkbox" name="force" value="1"> Force re-ingest</label>
+        <div class="row">
+          <button type="submit">Upload and parse</button>
+        </div>
+      </form>
+    </section>
+
+    <section class="card stack" aria-labelledby="export-heading">
+      <h2 id="export-heading">Export and finalize</h2>
+      <form method="post" action="/ui/export" class="stack" aria-label="Export Markdown">
+        <input type="hidden" name="_csrf" value="{{ shell.csrf_token }}">
+        <input type="hidden" name="export_form" value="1">
+        <fieldset>
+          <legend>Scope</legend>
+          <label><input type="radio" name="scope" value="tracked" checked> Tracked only</label>
+          <label><input type="radio" name="scope" value="all"> All TDocs</label>
+        </fieldset>
+        <label for="export-agenda">Agenda item</label>
+        <select id="export-agenda" name="agenda_item">
+          <option value="">All agenda items</option>
+          {% for item in agenda_items %}
+            <option value="{{ item }}">{{ item }}</option>
+          {% endfor %}
+        </select>
+        <fieldset>
+          <legend>Include</legend>
+          <label><input type="checkbox" name="include_lineage" value="1" checked> Lineage graph</label>
+          <label><input type="checkbox" name="include_timeline" value="1" checked> Timeline</label>
+          <label><input type="checkbox" name="include_artifacts" value="1" checked> Artifacts</label>
+          <label><input type="checkbox" name="include_notes" value="1" checked> Notes</label>
+          <label><input type="checkbox" name="include_meeting_notes" value="1" checked> Meeting notes</label>
+          <label><input type="checkbox" name="include_state" value="1" checked> State</label>
+          <label><input type="checkbox" name="include_mail" value="1"> Mail</label>
+        </fieldset>
+        <div class="row">
+          <button type="submit">Preview Markdown</button>
+          <button type="submit" name="download" value="1" class="btn-secondary">Download Markdown</button>
+        </div>
+      </form>
+      <form method="post" action="/ui/finalize" class="stack" data-confirm="Finalize the meeting export and mirror?">
+        <input type="hidden" name="_csrf" value="{{ shell.csrf_token }}">
+        <input type="hidden" name="finalize_form" value="1">
+        <input type="hidden" name="return_tab" value="{{ return_tab }}">
+        <input type="hidden" name="return_tdoc" value="{{ return_tdoc }}">
+        <input type="hidden" name="return_draft" value="{{ return_draft }}">
+        <input type="hidden" name="return_mail" value="{{ return_mail }}">
+        <input type="hidden" name="return_view" value="{{ return_view }}">
+        <label><input type="checkbox" name="include_mail" value="1"> Include mail in finalized export</label>
+        <label><input type="checkbox" name="mirror" value="1" checked> Materialize Markdown mirror</label>
+        <div class="row">
+          <button type="submit">Finalize meeting</button>
+        </div>
+      </form>
+      <p class="muted">
+        Finalized: {% if settings.finalized %}yes{% else %}no{% endif %}
+        {% if settings.has_finalized_at %} · <time datetime="{{ settings.finalized_at_raw }}" data-timestamp="{{ settings.finalized_at_raw }}">{{ settings.finalized_at_display }}</time>{% endif %}
+        {% if settings.has_export_path %} · <code>{{ settings.export_path }}</code>{% endif %}
+      </p>
+    </section>
+
+    <section class="card stack" aria-labelledby="lineage-views-heading">
+      <h2 id="lineage-views-heading">Lineage views</h2>
+      {% if has_lineage_views %}
+        {% for view in lineage_views %}
+          <div class="card stack">
+            <div class="row">
+              <strong>{{ view.label }}</strong>
+              <code>{{ view.id }}</code>
+              {% if view.active %}<span class="pill pill-ok">active</span>{% endif %}
+              <span class="muted">{{ view.filter_summary }}</span>
+            </div>
+            <div class="row">
+              <form method="post" action="/ui/lineage-views" class="inline-form">
+                <input type="hidden" name="_csrf" value="{{ shell.csrf_token }}">
+                <input type="hidden" name="return_tab" value="{{ return_tab }}">
+                <input type="hidden" name="return_tdoc" value="{{ return_tdoc }}">
+                <input type="hidden" name="return_draft" value="{{ return_draft }}">
+                <input type="hidden" name="return_mail" value="{{ return_mail }}">
+                <input type="hidden" name="return_view" value="{{ return_view }}">
+                <input type="hidden" name="action" value="select">
+                <input type="hidden" name="view_id" value="{{ view.id }}">
+                <button type="submit" class="btn-secondary">Select</button>
+              </form>
+              <form method="post" action="/ui/lineage-views" class="inline-form" data-confirm="Delete lineage view {{ view.id }}?">
+                <input type="hidden" name="_csrf" value="{{ shell.csrf_token }}">
+                <input type="hidden" name="return_tab" value="{{ return_tab }}">
+                <input type="hidden" name="return_tdoc" value="{{ return_tdoc }}">
+                <input type="hidden" name="return_draft" value="{{ return_draft }}">
+                <input type="hidden" name="return_mail" value="{{ return_mail }}">
+                <input type="hidden" name="return_view" value="{{ return_view }}">
+                <input type="hidden" name="action" value="delete">
+                <input type="hidden" name="view_id" value="{{ view.id }}">
+                <button type="submit" class="btn-danger">Delete</button>
+              </form>
+            </div>
+            <form method="post" action="/ui/lineage-views" class="stack">
+              <input type="hidden" name="_csrf" value="{{ shell.csrf_token }}">
+              <input type="hidden" name="return_tab" value="{{ return_tab }}">
+              <input type="hidden" name="return_tdoc" value="{{ return_tdoc }}">
+              <input type="hidden" name="return_draft" value="{{ return_draft }}">
+              <input type="hidden" name="return_mail" value="{{ return_mail }}">
+              <input type="hidden" name="return_view" value="{{ return_view }}">
+              <input type="hidden" name="action" value="update">
+              <input type="hidden" name="view_id" value="{{ view.id }}">
+              <label for="view-label-{{ view.id }}">Label for {{ view.id }}</label>
+              <input id="view-label-{{ view.id }}" name="label" type="text" value="{{ view.label }}">
+              <label for="view-agenda-{{ view.id }}">Agenda filters (comma-separated)</label>
+              <input id="view-agenda-{{ view.id }}" name="agenda" type="text" value="{{ view.agenda_csv }}">
+              <label for="view-type-{{ view.id }}">Type filters (comma-separated)</label>
+              <input id="view-type-{{ view.id }}" name="type" type="text" value="{{ view.type_csv }}">
+              <label for="view-state-{{ view.id }}">State filters (comma-separated)</label>
+              <input id="view-state-{{ view.id }}" name="state" type="text" value="{{ view.state_csv }}">
+              <label for="view-source-{{ view.id }}">Source filters (comma-separated)</label>
+              <input id="view-source-{{ view.id }}" name="source" type="text" value="{{ view.source_csv }}">
+              <fieldset>
+                <legend>Display for {{ view.id }}</legend>
+                <label><input type="checkbox" name="tracked" value="1"{% if view.tracked %} checked{% endif %}> Tracked only</label>
+                <label><input type="checkbox" name="include_ephemeral" value="1"{% if view.include_ephemeral %} checked{% endif %}> Include Drafts</label>
+                <label><input type="checkbox" name="hide_withdrawn" value="1"{% if view.hide_withdrawn %} checked{% endif %}> Hide withdrawn</label>
+                <label><input type="checkbox" name="hide_not_treated" value="1"{% if view.hide_not_treated %} checked{% endif %}> Hide not treated</label>
+                <label><input type="checkbox" name="hide_unknown" value="1"{% if view.hide_unknown %} checked{% endif %}> Hide unknown</label>
+                <label><input type="checkbox" name="show_hidden" value="1"{% if view.show_hidden %} checked{% endif %}> Show hidden</label>
+              </fieldset>
+              <button type="submit">Save view</button>
+            </form>
+          </div>
+        {% endfor %}
+      {% else %}
+        <p class="muted">No saved lineage views. The default Lineage view is used until one is created.</p>
+      {% endif %}
+
+      <form method="post" action="/ui/lineage-views" class="stack" aria-label="Create lineage view">
+        <input type="hidden" name="_csrf" value="{{ shell.csrf_token }}">
+        <input type="hidden" name="return_tab" value="{{ return_tab }}">
+        <input type="hidden" name="return_tdoc" value="{{ return_tdoc }}">
+        <input type="hidden" name="return_draft" value="{{ return_draft }}">
+        <input type="hidden" name="return_mail" value="{{ return_mail }}">
+        <input type="hidden" name="return_view" value="{{ return_view }}">
+        <input type="hidden" name="action" value="create">
+        <h3>Create lineage view</h3>
+        <label for="new-view-id">View id (letters, digits, underscore, dash; max 64)</label>
+        <input id="new-view-id" name="view_id" type="text" required maxlength="64" placeholder="lineage-2">
+        <label for="new-view-label">View label</label>
+        <input id="new-view-label" name="label" type="text" required maxlength="80" placeholder="Lineage 2">
+        <label for="new-view-agenda">Agenda filters (comma-separated)</label>
+        <input id="new-view-agenda" name="agenda" type="text">
+        <label for="new-view-type">Type filters (comma-separated)</label>
+        <input id="new-view-type" name="type" type="text">
+        <label for="new-view-state">State filters (comma-separated)</label>
+        <input id="new-view-state" name="state" type="text">
+        <label for="new-view-source">Source filters (comma-separated)</label>
+        <input id="new-view-source" name="source" type="text">
+        <fieldset>
+          <legend>Display</legend>
+          <label><input type="checkbox" name="tracked" value="1"> Tracked only</label>
+          <label><input type="checkbox" name="include_ephemeral" value="1" checked> Include Drafts</label>
+          <label><input type="checkbox" name="hide_withdrawn" value="1"> Hide withdrawn</label>
+          <label><input type="checkbox" name="hide_not_treated" value="1"> Hide not treated</label>
+          <label><input type="checkbox" name="hide_unknown" value="1"> Hide unknown</label>
+          <label><input type="checkbox" name="show_hidden" value="1"> Show hidden</label>
+        </fieldset>
+        <button type="submit" class="btn-secondary">Create view</button>
+      </form>
+    </section>
+  {% endif %}
+
+  {% if has_selection %}
+    {% match selected_tdoc %}
+    {% when Some with (detail) %}
+      <aside class="card stack detail-panel" aria-label="TDoc detail for {{ detail.tdoc_number }}">
+        <div class="row">
+          <h2>{{ detail.tdoc_number }}</h2>
+          <form method="post" action="/ui/track" class="inline-form">
+            <input type="hidden" name="_csrf" value="{{ shell.csrf_token }}">
+            <input type="hidden" name="return_tab" value="{{ return_tab }}">
+            <input type="hidden" name="return_tdoc" value="{{ return_tdoc }}">
+            <input type="hidden" name="return_draft" value="{{ return_draft }}">
+            <input type="hidden" name="return_mail" value="{{ return_mail }}">
+            <input type="hidden" name="return_view" value="{{ return_view }}">
+            <input type="hidden" name="target_kind" value="tdoc">
+            <input type="hidden" name="target_ref" value="{{ detail.tdoc_number }}">
+            {% if detail.is_tracked %}
+              <input type="hidden" name="tracked" value="0">
+              <button type="submit" class="btn-secondary">★ Tracked (untrack)</button>
+            {% else %}
+              <input type="hidden" name="tracked" value="1">
+              <button type="submit">☆ Track</button>
+            {% endif %}
+          </form>
+        </div>
+        <p>{{ detail.title }}{% if detail.topic != "" %} · {{ detail.topic }}{% endif %}</p>
+        <div class="row">
+          {% if detail.decision != "" %}<span class="pill">state: {{ detail.decision }}</span>{% endif %}
+          {% if detail.state_source != "" %}<span class="pill">via {{ detail.state_source }}</span>{% endif %}
+          {% if detail.is_provisional %}<span class="pill pill-warn">provisional</span>{% endif %}
+          {% if detail.has_conflict %}<span class="pill pill-danger">conflict</span>{% endif %}
+          {% if detail.is_hidden %}<span class="pill pill-muted">hidden</span>{% endif %}
+          {% if detail.has_status %}<span class="pill">status: {{ detail.node_status }}</span>{% endif %}
+        </div>
+        <dl class="metadata">
+          <dt>Agenda</dt><dd>{% if detail.agenda_item != "" %}{{ detail.agenda_item }}{% else %}—{% endif %}</dd>
+          <dt>Type</dt><dd>{% if detail.tdoc_type != "" %}{{ detail.tdoc_type }}{% else %}—{% endif %}</dd>
+          <dt>For</dt><dd>{% if detail.for_action != "" %}{{ detail.for_action }}{% else %}—{% endif %}</dd>
+          <dt>Source</dt><dd>{% if detail.source != "" %}{{ detail.source }}{% else %}—{% endif %}</dd>
+          <dt>Avail</dt><dd>{{ detail.avail }}</dd>
+          <dt>Treated</dt><dd>{{ detail.treated }}</dd>
+          <dt>Release / WI</dt>
+          <dd>{{ detail.release }}{% if detail.release != "" && detail.wi_code != "" %} / {% endif %}{{ detail.wi_code }}{% if detail.release == "" && detail.wi_code == "" %}—{% endif %}</dd>
+          <dt>First seen</dt>
+          <dd>{% if detail.has_first_seen %}<time datetime="{{ detail.first_seen_raw }}" data-timestamp="{{ detail.first_seen_raw }}">{{ detail.first_seen_display }}</time>{% else %}—{% endif %}</dd>
+          <dt>Last seen</dt>
+          <dd>{% if detail.has_last_seen %}<time datetime="{{ detail.last_seen_raw }}" data-timestamp="{{ detail.last_seen_raw }}">{{ detail.last_seen_display }}</time>{% else %}—{% endif %}</dd>
+          <dt>Notes / Artifacts / Mentions</dt>
+          <dd>{{ detail.notes_count }} / {{ detail.artifact_count }} / {{ detail.mention_count }}</dd>
+        </dl>
+
+        {% if detail.treated_note != "" %}
+          <section>
+            <h3>Meeting note</h3>
+            <p class="note-body">{{ detail.treated_note }}</p>
+          </section>
+        {% endif %}
+
+        {% if detail.has_merged_from %}
+          <section>
+            <h3>Merger of</h3>
+            <ul>
+              {% for source in detail.merged_from %}
+                <li>
+                  <a href="{{ source.href }}">{{ source.tdoc_number }}</a>
+                  {% if source.title != "" %}<span class="muted">{{ source.title }}</span>{% endif %}
+                </li>
+              {% endfor %}
+            </ul>
+          </section>
+        {% endif %}
+
+        <section>
+          <h3>Artifacts ({{ detail.artifact_count }})</h3>
+          {% if detail.has_artifacts %}
+            <ul class="artifact-list">
+              {% for artifact in detail.artifacts %}
+                <li>
+                  <span class="pill">{{ artifact.kind }}</span>
+                  <a href="{{ artifact.download_href }}">{{ artifact.filename }}</a>
+                  <a href="{{ artifact.content_href }}">stream</a>
+                  <a href="{{ artifact.open_href }}">open (allow-list outcome)</a>
+                  <small>
+                    {{ artifact.status }}
+                    {% if artifact.cached %} · cached{% else %} · not fetched{% endif %}
+                    {% if artifact.is_ephemeral %} · ephemeral{% endif %}
+                    · {{ artifact.remote_size }}
+                    {% if artifact.has_remote_mtime %} · FTP uploaded <time datetime="{{ artifact.remote_mtime_raw }}" data-timestamp="{{ artifact.remote_mtime_raw }}">{{ artifact.remote_mtime_display }}</time>{% endif %}
+                    · <span>{{ artifact.logical_path }}</span>
+                  </small>
+                </li>
+              {% endfor %}
+            </ul>
+          {% else %}
+            <p class="muted">No cached artifacts.</p>
+          {% endif %}
+          <form method="post" action="/ui/fetch" class="inline-form">
+            <input type="hidden" name="_csrf" value="{{ shell.csrf_token }}">
+            <input type="hidden" name="return_tab" value="{{ return_tab }}">
+            <input type="hidden" name="return_tdoc" value="{{ return_tdoc }}">
+            <input type="hidden" name="return_draft" value="{{ return_draft }}">
+            <input type="hidden" name="return_mail" value="{{ return_mail }}">
+            <input type="hidden" name="return_view" value="{{ return_view }}">
+            <input type="hidden" name="tdoc_number" value="{{ detail.tdoc_number }}">
+            <button type="submit" class="btn-secondary">Fetch missing artifacts</button>
+          </form>
+        </section>
+
+        <section>
+          <h3>Mail ({{ detail.emails.len() }})</h3>
+          {% if detail.has_emails %}
+            <ul class="mail-list">
+              {% for mail in detail.emails %}
+                <li>
+                  <a href="{{ mail.href }}">{{ mail.label }}</a>
+                  <small>{{ mail.from_addr }} · {{ mail.date_display }}</small>
+                </li>
+              {% endfor %}
+            </ul>
+          {% else %}
+            <p class="muted">No linked mail.</p>
+          {% endif %}
+        </section>
+
+        <section>
+          <h3>Action</h3>
+          <form method="post" action="/ui/status" class="row">
+            <input type="hidden" name="_csrf" value="{{ shell.csrf_token }}">
+            <input type="hidden" name="return_tab" value="{{ return_tab }}">
+            <input type="hidden" name="return_tdoc" value="{{ return_tdoc }}">
+            <input type="hidden" name="return_draft" value="{{ return_draft }}">
+            <input type="hidden" name="return_mail" value="{{ return_mail }}">
+            <input type="hidden" name="return_view" value="{{ return_view }}">
+            <input type="hidden" name="target_kind" value="tdoc">
+            <input type="hidden" name="target_ref" value="{{ detail.tdoc_number }}">
+            <label for="tdoc-status">Support / Object / Clarify</label>
+            <select id="tdoc-status" name="status">
+              <option value=""{% if detail.node_status == "" %} selected{% endif %}>None</option>
+              <option value="Support"{% if detail.node_status == "Support" %} selected{% endif %}>Support</option>
+              <option value="Object"{% if detail.node_status == "Object" %} selected{% endif %}>Object</option>
+              <option value="Clarify"{% if detail.node_status == "Clarify" %} selected{% endif %}>Clarify</option>
+            </select>
+            <button type="submit">Set status</button>
+          </form>
+        </section>
+
+        <section>
+          <h3>Visibility</h3>
+          <form method="post" action="/ui/hidden" class="inline-form">
+            <input type="hidden" name="_csrf" value="{{ shell.csrf_token }}">
+            <input type="hidden" name="return_tab" value="{{ return_tab }}">
+            <input type="hidden" name="return_tdoc" value="{{ return_tdoc }}">
+            <input type="hidden" name="return_draft" value="{{ return_draft }}">
+            <input type="hidden" name="return_mail" value="{{ return_mail }}">
+            <input type="hidden" name="return_view" value="{{ return_view }}">
+            <input type="hidden" name="target_kind" value="tdoc">
+            <input type="hidden" name="target_ref" value="{{ detail.tdoc_number }}">
+            {% if detail.is_hidden %}
+              <input type="hidden" name="hidden" value="0">
+              <button type="submit" class="btn-secondary">Show node</button>
+            {% else %}
+              <input type="hidden" name="hidden" value="1">
+              <button type="submit" class="btn-secondary">Hide node</button>
+            {% endif %}
+          </form>
+        </section>
+
+        <section>
+          <h3>Notes ({{ detail.notes.len() }})</h3>
+          {% if detail.has_notes %}
+            <ul class="note-list">
+              {% for note in detail.notes %}
+                <li class="stack">
+                  <p class="note-body">{{ note.body }}</p>
+                  <small>
+                    {{ note.byline }}
+                    {% if note.has_created %} · <time datetime="{{ note.created_raw }}" data-timestamp="{{ note.created_raw }}">{{ note.created_display }}</time>{% endif %}
+                  </small>
+                  <form method="post" action="/ui/notes" class="row">
+                    <input type="hidden" name="_csrf" value="{{ shell.csrf_token }}">
+                    <input type="hidden" name="return_tab" value="{{ return_tab }}">
+                    <input type="hidden" name="return_tdoc" value="{{ return_tdoc }}">
+                    <input type="hidden" name="return_draft" value="{{ return_draft }}">
+                    <input type="hidden" name="return_mail" value="{{ return_mail }}">
+                    <input type="hidden" name="return_view" value="{{ return_view }}">
+                    <input type="hidden" name="action" value="update">
+                    <input type="hidden" name="note_id" value="{{ note.id }}">
+                    <label for="note-body-{{ note.id }}">Edit note {{ note.id }}</label>
+                    <input id="note-body-{{ note.id }}" name="body" type="text" value="{{ note.body }}" required>
+                    <button type="submit" class="btn-secondary btn-sm">Update note</button>
+                  </form>
+                  <form method="post" action="/ui/notes" class="inline-form" data-confirm="Delete note {{ note.id }}?">
+                    <input type="hidden" name="_csrf" value="{{ shell.csrf_token }}">
+                    <input type="hidden" name="return_tab" value="{{ return_tab }}">
+                    <input type="hidden" name="return_tdoc" value="{{ return_tdoc }}">
+                    <input type="hidden" name="return_draft" value="{{ return_draft }}">
+                    <input type="hidden" name="return_mail" value="{{ return_mail }}">
+                    <input type="hidden" name="return_view" value="{{ return_view }}">
+                    <input type="hidden" name="action" value="delete">
+                    <input type="hidden" name="note_id" value="{{ note.id }}">
+                    <button type="submit" class="btn-danger btn-sm">Delete note</button>
+                  </form>
+                </li>
+              {% endfor %}
+            </ul>
+          {% else %}
+            <p class="muted">No notes yet.</p>
+          {% endif %}
+          <form method="post" action="/ui/notes" class="stack">
+            <input type="hidden" name="_csrf" value="{{ shell.csrf_token }}">
+            <input type="hidden" name="return_tab" value="{{ return_tab }}">
+            <input type="hidden" name="return_tdoc" value="{{ return_tdoc }}">
+            <input type="hidden" name="return_draft" value="{{ return_draft }}">
+            <input type="hidden" name="return_mail" value="{{ return_mail }}">
+            <input type="hidden" name="return_view" value="{{ return_view }}">
+            <input type="hidden" name="action" value="add">
+            <input type="hidden" name="target_kind" value="tdoc">
+            <input type="hidden" name="target_ref" value="{{ detail.tdoc_number }}">
+            <label for="new-tdoc-note">New note</label>
+            <textarea id="new-tdoc-note" name="body" rows="3" placeholder="Add a note…" required></textarea>
+            <div class="row">
+              <button type="submit">Add note</button>
+            </div>
+          </form>
+        </section>
+
+        {% if detail.has_conflicts %}
+          <section>
+            <h3>Conflicts ({{ detail.conflicts.len() }})</h3>
+            <ul class="conflict-list">
+              {% for conflict in detail.conflicts %}
+                <li class="card stack">
+                  <div class="row">
+                    <span class="pill">{{ conflict.predicate }}</span>
+                    <strong><a href="{{ conflict.subject_href }}">{{ conflict.subject_ref }}</a></strong>
+                    <span class="pill">{{ conflict.status }}</span>
+                    {% if conflict.resolution != "" %}<span class="muted">resolution: {{ conflict.resolution }}</span>{% endif %}
+                  </div>
+                  {% if conflict.has_assertions %}
+                    <ul>
+                      {% for assertion in conflict.assertions %}
+                        <li>
+                          <span class="pill">{{ assertion.source }}</span>
+                          <code>{{ assertion.predicate }}</code>
+                          {% if assertion.has_object_ref %}<a href="{{ assertion.object_href }}">{{ assertion.object_ref }}</a>{% endif %}
+                          {% if assertion.value != "" %}<span>{{ assertion.value }}</span>{% endif %}
+                          <small>{{ assertion.confidence }}{% if assertion.verified %} · verified{% endif %}{% if !assertion.active %} · inactive{% endif %}{% if assertion.muted %} · muted{% endif %}{% if assertion.has_detail %} · {{ assertion.detail_text }}{% endif %}</small>
+                        </li>
+                      {% endfor %}
+                    </ul>
+                  {% endif %}
+                  {% if conflict.is_open %}
+                    <form method="post" action="/ui/conflicts/{{ conflict.id }}/resolve" class="stack">
+                      <input type="hidden" name="_csrf" value="{{ shell.csrf_token }}">
+                      <input type="hidden" name="return_tab" value="{{ return_tab }}">
+                      <input type="hidden" name="return_tdoc" value="{{ return_tdoc }}">
+                      <input type="hidden" name="return_draft" value="{{ return_draft }}">
+                      <input type="hidden" name="return_mail" value="{{ return_mail }}">
+                      <input type="hidden" name="return_view" value="{{ return_view }}">
+                      <label for="tdoc-conflict-note-{{ conflict.id }}">Resolution note</label>
+                      <input id="tdoc-conflict-note-{{ conflict.id }}" name="note" type="text">
+                      <details>
+                        <summary>Repair fields (optional)</summary>
+                        <label for="tdoc-conflict-detail-{{ conflict.id }}">Detail</label>
+                        <input id="tdoc-conflict-detail-{{ conflict.id }}" name="detail" type="text">
+                        <label for="tdoc-conflict-predicate-{{ conflict.id }}">Predicate</label>
+                        <input id="tdoc-conflict-predicate-{{ conflict.id }}" name="predicate" type="text">
+                        <label for="tdoc-conflict-object-kind-{{ conflict.id }}">Object kind</label>
+                        <input id="tdoc-conflict-object-kind-{{ conflict.id }}" name="object_kind" type="text">
+                        <label for="tdoc-conflict-object-ref-{{ conflict.id }}">Object ref</label>
+                        <input id="tdoc-conflict-object-ref-{{ conflict.id }}" name="object_ref" type="text">
+                        <label for="tdoc-conflict-value-{{ conflict.id }}">Decision value</label>
+                        <input id="tdoc-conflict-value-{{ conflict.id }}" name="value" type="text">
+                      </details>
+                      <div class="row">
+                        <button type="submit" name="resolution" value="accept_html">Accept HTML</button>
+                        <button type="submit" name="resolution" value="keep_mine" class="btn-secondary">Keep mine</button>
+                        <button type="submit" name="resolution" value="repair" class="btn-secondary">Repair</button>
+                      </div>
+                    </form>
+                  {% endif %}
+                </li>
+              {% endfor %}
+            </ul>
+          </section>
+        {% endif %}
+
+        <section>
+          <h3>Assertions ({{ detail.assertions.len() }})</h3>
+          {% if detail.has_assertions %}
+            <ul class="assertion-list">
+              {% for assertion in detail.assertions %}
+                <li>
+                  <span class="pill">{{ assertion.source }}</span>
+                  <code>{{ assertion.predicate }}</code>
+                  {% if assertion.has_object_ref %}<a href="{{ assertion.object_href }}">{{ assertion.object_ref }}</a>{% endif %}
+                  {% if assertion.value != "" %}<span>{{ assertion.value }}</span>{% endif %}
+                  <small>
+                    {{ assertion.confidence }}
+                    {% if assertion.verified %} · verified{% else %} · unverified{% endif %}
+                    {% if !assertion.active %} · inactive{% endif %}
+                    {% if assertion.muted %} · muted{% endif %}
+                    {% if assertion.has_detail %} · {{ assertion.detail_text }}{% endif %}
+                  </small>
+                </li>
+              {% endfor %}
+            </ul>
+          {% else %}
+            <p class="muted">No assertions.</p>
+          {% endif %}
+          <form method="post" action="/ui/assertions" class="stack" aria-label="Add manual assertion link">
+            <input type="hidden" name="_csrf" value="{{ shell.csrf_token }}">
+            <input type="hidden" name="return_tab" value="{{ return_tab }}">
+            <input type="hidden" name="return_tdoc" value="{{ return_tdoc }}">
+            <input type="hidden" name="return_draft" value="{{ return_draft }}">
+            <input type="hidden" name="return_mail" value="{{ return_mail }}">
+            <input type="hidden" name="return_view" value="{{ return_view }}">
+            <input type="hidden" name="subject_ref" value="{{ detail.tdoc_number }}">
+            <label for="assertion-predicate">Link predicate</label>
+            <select id="assertion-predicate" name="predicate">
+              <option value="revision_of">revision_of</option>
+              <option value="merged_into">merged_into</option>
+              <option value="based_on">based_on</option>
+            </select>
+            <label for="assertion-object-ref">Link target TDoc (prefix {{ series_prefix }})</label>
+            <input id="assertion-object-ref" name="object_ref" type="text" required placeholder="{{ series_prefix }}269999">
+            <button type="submit" class="btn-secondary">Add link</button>
+          </form>
+        </section>
+
+        <section>
+          <h3>Timeline ({{ detail.timeline.len() }})</h3>
+          {% if detail.has_timeline %}
+            <div class="table-wrap">
+              <table>
+                <caption>Timeline for {{ detail.tdoc_number }}</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Kind</th>
+                    <th scope="col">Time</th>
+                    <th scope="col">Title</th>
+                    <th scope="col">Detail</th>
+                    <th scope="col">Links</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {% for event in detail.timeline %}
+                    <tr>
+                      <td><span class="pill">{{ event.kind }}</span></td>
+                      <td>{% if event.has_occurred %}<time datetime="{{ event.occurred_raw }}" data-timestamp="{{ event.occurred_raw }}">{{ event.occurred_display }}</time>{% endif %}</td>
+                      <td>{{ event.title }}{% if event.ephemeral %} <span class="pill">ephemeral</span>{% endif %}</td>
+                      <td>{{ event.detail }}{% if event.source != "" %} <small>{{ event.source }}</small>{% endif %}</td>
+                      <td>
+                        {% if event.has_artifact_link %}<a href="{{ event.artifact_href }}">artifact</a>{% endif %}
+                        {% if event.has_email_link %}<a href="{{ event.email_href }}">mail</a>{% endif %}
+                      </td>
+                    </tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            </div>
+          {% else %}
+            <p class="muted">No timeline events.</p>
+          {% endif %}
+        </section>
+      </aside>
+    {% when None %}
+      {% match selected_draft %}
+      {% when Some with (draft) %}
+        <aside class="card stack detail-panel" aria-label="Draft detail for {{ draft.title }}">
+          <div class="row">
+            <h2>{{ draft.title }}</h2>
+            <a class="btn btn-secondary" href="{{ draft.parent_href }}">Open parent TDoc {{ draft.tdoc_number }}</a>
+          </div>
+          <p>Working draft for {{ draft.tdoc_number }}{% if draft.parent_title != "" %} · {{ draft.parent_title }}{% endif %}</p>
+          <div class="row">
+            <span class="pill">working draft</span>
+            <span class="pill">{{ draft.status }}</span>
+            {% if draft.is_ephemeral %}<span class="pill">ephemeral</span>{% endif %}
+            {% if draft.is_hidden %}<span class="pill pill-muted">hidden</span>{% endif %}
+            {% if draft.has_status %}<span class="pill">status: {{ draft.node_status }}</span>{% endif %}
+          </div>
+          <dl class="metadata">
+            <dt>Parent</dt><dd><a href="{{ draft.parent_href }}">{{ draft.tdoc_number }}</a></dd>
+            <dt>Parent title</dt><dd>{% if draft.parent_title != "" %}{{ draft.parent_title }}{% else %}—{% endif %}</dd>
+            <dt>Agenda</dt><dd>{% if draft.agenda_item != "" %}{{ draft.agenda_item }}{% else %}—{% endif %}</dd>
+            <dt>FTP status</dt><dd>{{ draft.status }}</dd>
+            <dt>FTP uploaded</dt>
+            <dd>{% if draft.has_remote_mtime %}<time datetime="{{ draft.remote_mtime_raw }}" data-timestamp="{{ draft.remote_mtime_raw }}">{{ draft.remote_mtime_display }}</time>{% else %}—{% endif %}</dd>
+            <dt>Size</dt><dd>{{ draft.remote_size }}</dd>
+            <dt>Path</dt><dd><code>{{ draft.logical_path }}</code></dd>
+            <dt>First seen</dt>
+            <dd>{% if draft.has_first_seen %}<time datetime="{{ draft.first_seen_raw }}" data-timestamp="{{ draft.first_seen_raw }}">{{ draft.first_seen_display }}</time>{% endif %}</dd>
+            <dt>Last seen</dt>
+            <dd>{% if draft.has_last_seen %}<time datetime="{{ draft.last_seen_raw }}" data-timestamp="{{ draft.last_seen_raw }}">{{ draft.last_seen_display }}</time>{% endif %}</dd>
+          </dl>
+          <section>
+            <h3>File</h3>
+            <p>
+              <a href="{{ draft.download_href }}">Download {{ draft.title }}</a>
+              <a href="{{ draft.content_href }}">stream</a>
+              <a href="{{ draft.open_href }}">open (allow-list outcome)</a>
+            </p>
+            <p class="muted">{% if draft.cached %}cached{% else %}not fetched{% endif %}{% if draft.blob_short != "" %} · <code>{{ draft.blob_short }}</code>{% endif %}</p>
+          </section>
+          <section>
+            <h3>Action</h3>
+            <form method="post" action="/ui/status" class="row">
+              <input type="hidden" name="_csrf" value="{{ shell.csrf_token }}">
+              <input type="hidden" name="return_tab" value="{{ return_tab }}">
+              <input type="hidden" name="return_tdoc" value="{{ return_tdoc }}">
+              <input type="hidden" name="return_draft" value="{{ return_draft }}">
+              <input type="hidden" name="return_mail" value="{{ return_mail }}">
+              <input type="hidden" name="return_view" value="{{ return_view }}">
+              <input type="hidden" name="target_kind" value="draft">
+              <input type="hidden" name="target_ref" value="{{ draft.id }}">
+              <label for="draft-status">Support / Object / Clarify</label>
+              <select id="draft-status" name="status">
+                <option value=""{% if draft.node_status == "" %} selected{% endif %}>None</option>
+                <option value="Support"{% if draft.node_status == "Support" %} selected{% endif %}>Support</option>
+                <option value="Object"{% if draft.node_status == "Object" %} selected{% endif %}>Object</option>
+                <option value="Clarify"{% if draft.node_status == "Clarify" %} selected{% endif %}>Clarify</option>
+              </select>
+              <button type="submit">Set status</button>
+            </form>
+          </section>
+          <section>
+            <h3>Visibility</h3>
+            <form method="post" action="/ui/hidden" class="inline-form">
+              <input type="hidden" name="_csrf" value="{{ shell.csrf_token }}">
+              <input type="hidden" name="return_tab" value="{{ return_tab }}">
+              <input type="hidden" name="return_tdoc" value="{{ return_tdoc }}">
+              <input type="hidden" name="return_draft" value="{{ return_draft }}">
+              <input type="hidden" name="return_mail" value="{{ return_mail }}">
+              <input type="hidden" name="return_view" value="{{ return_view }}">
+              <input type="hidden" name="target_kind" value="draft">
+              <input type="hidden" name="target_ref" value="{{ draft.id }}">
+              {% if draft.is_hidden %}
+                <input type="hidden" name="hidden" value="0">
+                <button type="submit" class="btn-secondary">Show node</button>
+              {% else %}
+                <input type="hidden" name="hidden" value="1">
+                <button type="submit" class="btn-secondary">Hide node</button>
+              {% endif %}
+            </form>
+          </section>
+          <section>
+            <h3>Notes ({{ draft.notes.len() }})</h3>
+            {% if draft.has_notes %}
+              <ul class="note-list">
+                {% for note in draft.notes %}
+                  <li class="stack">
+                    <p class="note-body">{{ note.body }}</p>
+                    <small>
+                      {{ note.byline }}
+                      {% if note.has_created %} · <time datetime="{{ note.created_raw }}" data-timestamp="{{ note.created_raw }}">{{ note.created_display }}</time>{% endif %}
+                    </small>
+                    <form method="post" action="/ui/notes" class="row">
+                      <input type="hidden" name="_csrf" value="{{ shell.csrf_token }}">
+                      <input type="hidden" name="return_tab" value="{{ return_tab }}">
+                      <input type="hidden" name="return_tdoc" value="{{ return_tdoc }}">
+                      <input type="hidden" name="return_draft" value="{{ return_draft }}">
+                      <input type="hidden" name="return_mail" value="{{ return_mail }}">
+                      <input type="hidden" name="return_view" value="{{ return_view }}">
+                      <input type="hidden" name="action" value="update">
+                      <input type="hidden" name="note_id" value="{{ note.id }}">
+                      <label for="draft-note-body-{{ note.id }}">Edit note {{ note.id }}</label>
+                      <input id="draft-note-body-{{ note.id }}" name="body" type="text" value="{{ note.body }}" required>
+                      <button type="submit" class="btn-secondary btn-sm">Update note</button>
+                    </form>
+                    <form method="post" action="/ui/notes" class="inline-form" data-confirm="Delete note {{ note.id }}?">
+                      <input type="hidden" name="_csrf" value="{{ shell.csrf_token }}">
+                      <input type="hidden" name="return_tab" value="{{ return_tab }}">
+                      <input type="hidden" name="return_tdoc" value="{{ return_tdoc }}">
+                      <input type="hidden" name="return_draft" value="{{ return_draft }}">
+                      <input type="hidden" name="return_mail" value="{{ return_mail }}">
+                      <input type="hidden" name="return_view" value="{{ return_view }}">
+                      <input type="hidden" name="action" value="delete">
+                      <input type="hidden" name="note_id" value="{{ note.id }}">
+                      <button type="submit" class="btn-danger btn-sm">Delete note</button>
+                    </form>
+                  </li>
+                {% endfor %}
+              </ul>
+            {% else %}
+              <p class="muted">No notes yet.</p>
+            {% endif %}
+            <form method="post" action="/ui/notes" class="stack">
+              <input type="hidden" name="_csrf" value="{{ shell.csrf_token }}">
+              <input type="hidden" name="return_tab" value="{{ return_tab }}">
+              <input type="hidden" name="return_tdoc" value="{{ return_tdoc }}">
+              <input type="hidden" name="return_draft" value="{{ return_draft }}">
+              <input type="hidden" name="return_mail" value="{{ return_mail }}">
+              <input type="hidden" name="return_view" value="{{ return_view }}">
+              <input type="hidden" name="action" value="add">
+              <input type="hidden" name="target_kind" value="draft">
+              <input type="hidden" name="target_ref" value="{{ draft.id }}">
+              <label for="new-draft-note">New note</label>
+              <textarea id="new-draft-note" name="body" rows="3" placeholder="Add a note…" required></textarea>
+              <div class="row">
+                <button type="submit">Add note</button>
+              </div>
+            </form>
+          </section>
+        </aside>
+      {% when None %}
+      {% endmatch %}
+    {% endmatch %}
+  {% endif %}
+{% endblock %}
