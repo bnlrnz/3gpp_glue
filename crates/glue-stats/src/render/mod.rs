@@ -26,6 +26,7 @@ pub mod attendance;
 pub mod bars;
 pub mod canvas;
 pub mod chart;
+pub mod contributions;
 pub mod font;
 pub mod gif_encode;
 pub mod heatmap;
@@ -65,6 +66,34 @@ pub use chart::{
     render_static_overlay_png_sized, ChartSpec, Dimensions, OverlayBarSpec, OverlayCategory,
     OVERLAY_BACKGROUND_BAR_WIDTH, OVERLAY_BACKGROUND_COLOR, OVERLAY_FOREGROUND_BAR_WIDTH,
     OVERLAY_FOREGROUND_COLOR, STATIC_DPI,
+};
+pub use contributions::{
+    chart_description as contribution_chart_description, company_cooperation,
+    company_efficiency_chart, company_outcomes, company_spec_heatmap, company_wi_heatmap,
+    concentration_chart, cooperation_heatmap, country_contributions, country_contributions_gif,
+    country_cooperation, country_leverage, country_outcomes, country_spec_heatmap,
+    country_wi_heatmap, cross_group_chart, cross_group_chart_from_db, host_effect_chart,
+    lifecycle_chart, lift_nodes, negative_host_effect_all_by_year_charts,
+    negative_host_effect_all_by_year_charts_from_db, negative_host_effect_all_chart,
+    negative_host_effect_all_chart_from_db, negative_host_effect_all_year_chart,
+    negative_host_effect_chart, outcome_chart, portfolio_heatmap, presence_effect_chart,
+    render_all, render_all_with_options, rework_chart, write_sidecar, ChartOutput,
+    CompanyEfficiencyOptions, ConcentrationChartOptions, ContributionRenderError,
+    ContributionRenderInputs, CountryContributionsOptions, CountryContributionsTimelineOptions,
+    CountryLeverageOptions, CountryLeverageOutput, CrossGroupChartOptions, HostEffectChartOptions,
+    LifecycleChartOptions, LiftHeatmapOptions, NegativeHostEffectOptions, OutcomeChartOptions,
+    PortfolioHeatmapOptions, PresenceEffectOptions, RenderAllOptions, ReworkChartOptions,
+    DEFAULT_COMPANY_COOPERATION_FILE, DEFAULT_COMPANY_CROSS_GROUP_FILE,
+    DEFAULT_COMPANY_EFFICIENCY_FILE, DEFAULT_COMPANY_LIFECYCLE_FILE, DEFAULT_COMPANY_OUTCOMES_FILE,
+    DEFAULT_COMPANY_SPEC_HEATMAP_FILE, DEFAULT_COMPANY_WI_HEATMAP_FILE,
+    DEFAULT_CONTRIBUTION_CONCENTRATION_FILE, DEFAULT_COUNTRY_CONTRIBUTIONS_FILE,
+    DEFAULT_COUNTRY_CONTRIBUTIONS_TIMELINE_FILE, DEFAULT_COUNTRY_COOPERATION_FILE,
+    DEFAULT_COUNTRY_LEVERAGE_FILE, DEFAULT_COUNTRY_LEVERAGE_ZOOM_FILE,
+    DEFAULT_COUNTRY_OUTCOMES_FILE, DEFAULT_COUNTRY_SPEC_HEATMAP_FILE,
+    DEFAULT_COUNTRY_WI_HEATMAP_FILE, DEFAULT_HOST_EFFECT_FILE,
+    DEFAULT_NEGATIVE_HOST_EFFECT_ALL_FILE, DEFAULT_NEGATIVE_HOST_EFFECT_FILE,
+    DEFAULT_PRESENCE_EFFECT_FILE, DEFAULT_REWORK_RATE_FILE,
+    DESCRIPTIONS as CONTRIBUTION_DESCRIPTIONS, NEGATIVE_HOST_BY_YEAR_VMAX, NEGATIVE_HOST_FIELDS,
 };
 pub use font::{load_bundled_font, BUNDLED_FONT_BOLD, BUNDLED_FONT_REGULAR, FONT_FAMILY};
 pub use gif_encode::{encode_rgb_gif, GifFrame};
