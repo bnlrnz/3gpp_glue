@@ -1061,3 +1061,10 @@ production migration/cutover/archival work.
   redacted credential hash set/get/delete, trash/purge with cascade,
   bounded events without hashes, validation; 16 tests; fmt/test/clippy pass.
   S7-04 assigned in parallel with still-running S7-05.
+- S7-04 (0d0b1f5, task commit 1376bbe): `glue_meetings::supervisor::credentials`
+  pure-Rust HMAC/PBKDF2-SHA256 known-vector-tested, versioned hash format
+  `pbkdf2-sha256$iterations$salt$digest` (default 210k, 16B OS salt),
+  redacted 24-char unambiguous one-time password, typed errors, constant-time
+  compare, needs_rehash, registry set/verify/reset helpers (missing/trashed/
+  credential-less false), redaction tests; 9 tests; fmt/test/clippy pass.
+  S7-07 assigned in parallel with still-running S7-05.

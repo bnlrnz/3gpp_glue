@@ -3,3 +3,4 @@
 pub mod credentials;
 pub mod models;
 pub mod registry;
+pub mod trash;
