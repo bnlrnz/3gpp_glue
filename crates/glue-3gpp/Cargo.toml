@@ -19,6 +19,7 @@ ureq = { workspace = true }
 rustls = { workspace = true }
 webpki-roots = { workspace = true }
 url = { workspace = true }
-
-[dev-dependencies]
+zip = { workspace = true }
 tempfile = { workspace = true }
+rustix = { workspace = true }
+crc32fast = { workspace = true }

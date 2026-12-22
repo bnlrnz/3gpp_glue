@@ -1,10 +1,26 @@
 //! Ported `spec_downloader` document selection, version-bearing download
-//! selection and direct PDF-source discovery rules.
+//! selection, direct PDF-source discovery, safe archive preparation and
+//! bounded archive processing.
 
+pub mod archive;
+pub mod convert;
+pub mod jobs;
 pub mod list;
 pub mod pdf_source;
 pub mod select;
 
+pub use archive::{
+    extract_spec, validate_zip, ArchiveError, ExtractedArchive, ZipLimits, ZipMemberInfo,
+    DOC_SUFFIXES,
+};
+pub use convert::{
+    find_executable_in_path, find_soffice_in_path, soffice_args, ConvertError, DocConverter,
+    SofficeConverter, MAX_CONVERTER_OUTPUT_BYTES,
+};
+pub use jobs::{
+    process_archive, ArchiveProcessor, ProcessOptions, ProcessResult, ProcessorError,
+    ProcessorSummary, DEFAULT_CONVERSION_TIMEOUT,
+};
 pub use list::{
     collect_selection, parse_document_list, parse_documents_arg, parse_major_versions,
     parse_series_arg, DocumentListError, DocumentRequest, SeriesSelection,
