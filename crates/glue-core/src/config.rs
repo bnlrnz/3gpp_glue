@@ -707,6 +707,23 @@ pub struct HubConfig {
     /// shows plain document ids and no SCAS links.
     #[serde(default)]
     pub scas_public_url: Option<String>,
+    /// Optional public base URL (or local path prefix) of the Mirko meetings
+    /// gateway, used to build Hub share links.
+    ///
+    /// Accepted forms are absolute `http://`/`https://` URLs or an absolute
+    /// path prefix starting with a single `/`, with the same rules as
+    /// `scas_public_url`. Omitted by default, in which case the Hub only shows
+    /// session-local links or paths.
+    #[serde(default)]
+    pub mirko_public_url: Option<String>,
+}
+
+impl HubConfig {
+    /// Configured internal Unix socket path of the Mirko supervisor peer, if
+    /// `[hub] peers.supervisor` is set.
+    pub fn supervisor_socket(&self) -> Option<&PathBuf> {
+        self.peers.get("supervisor")
+    }
 }
 
 /// Specs role paths. Omitted fields use the role's canonical `state_dir`
@@ -776,9 +793,34 @@ pub struct Sa3Config {
     pub timeout_secs: Option<u64>,
 }
 
-/// Meetings supervisor/session paths. Omitted fields use the role's canonical
-/// `state_dir` layout; paths here are optional overrides.
-#[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize)]
+/// Maximum session id length in bytes.
+pub const MAX_SESSION_ID_BYTES: usize = 256;
+/// Maximum public session slug length in bytes.
+pub const MAX_SESSION_SLUG_BYTES: usize = 128;
+/// Maximum stored credential hash length in bytes.
+pub const MAX_CREDENTIAL_HASH_BYTES: usize = 512;
+
+/// Default supervisor session limit when `meetings.max_sessions` is omitted.
+pub const DEFAULT_MAX_SESSIONS: usize = 32;
+/// Default restart backoff base in seconds.
+pub const DEFAULT_RESTART_BACKOFF_BASE_SECS: u64 = 2;
+/// Default restart backoff ceiling in seconds.
+pub const DEFAULT_RESTART_BACKOFF_MAX_SECS: u64 = 300;
+/// Default restart attempt limit per session before failing visibly.
+pub const DEFAULT_MAX_RESTART_ATTEMPTS: u32 = 8;
+/// Default supervisor health check interval in seconds.
+pub const DEFAULT_HEALTH_CHECK_INTERVAL_SECS: u64 = 10;
+/// Default central mail source scan interval in seconds.
+pub const DEFAULT_MAIL_SCAN_INTERVAL_SECS: u64 = 300;
+/// Default public gateway request body limit in bytes (1 MiB).
+pub const DEFAULT_GATEWAY_MAX_REQUEST_BYTES: u64 = 1024 * 1024;
+
+/// Meetings supervisor and session settings. Omitted fields use the role's
+/// canonical `state_dir` layout, the documented supervisor defaults above, or
+/// no optional session runtime values. Paths here are role state paths (not
+/// portable `meeting.json` fields); portable meeting folders never store
+/// absolute host paths. Use [`MeetingsPaths::from_config`] to resolve paths.
+#[derive(Clone, Default, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct MeetingsConfig {
     #[serde(default)]
@@ -787,6 +829,161 @@ pub struct MeetingsConfig {
     pub mail_store_dir: Option<PathBuf>,
     #[serde(default)]
     pub registry_path: Option<PathBuf>,
+    /// Session trash/archive directory (defaults to `<state_dir>/trash`).
+    #[serde(default)]
+    pub trash_dir: Option<PathBuf>,
+    /// Supervisor and session logs directory (defaults to `<state_dir>/logs`).
+    #[serde(default)]
+    pub logs_dir: Option<PathBuf>,
+    /// Supervisor cross-process locks directory (defaults to `<state_dir>/locks`).
+    #[serde(default)]
+    pub locks_dir: Option<PathBuf>,
+    /// Maximum registered sessions (defaults to 32; must be greater than 0).
+    #[serde(default)]
+    pub max_sessions: Option<usize>,
+    /// Initial restart backoff delay in seconds (defaults to 2; > 0).
+    #[serde(default)]
+    pub restart_backoff_base_secs: Option<u64>,
+    /// Restart backoff ceiling in seconds (defaults to 300; >= effective base).
+    #[serde(default)]
+    pub restart_backoff_max_secs: Option<u64>,
+    /// Restart attempts per session before reporting a failed state (defaults to 8; > 0).
+    #[serde(default)]
+    pub max_restart_attempts: Option<u32>,
+    /// Supervisor health check interval in seconds (defaults to 10; > 0).
+    #[serde(default)]
+    pub health_check_interval_secs: Option<u64>,
+    /// Central mail scan interval in seconds (defaults to 300; > 0).
+    #[serde(default)]
+    pub mail_scan_interval_secs: Option<u64>,
+    /// Public gateway request body limit in bytes (defaults to 1 MiB; > 0).
+    #[serde(default)]
+    pub gateway_max_request_bytes: Option<u64>,
+    /// Session identity passed to a spawned Mirko session (`[A-Za-z0-9_#-]`,
+    /// 1..=256 bytes).
+    #[serde(default)]
+    pub session_id: Option<String>,
+    /// Public session slug (`[A-Za-z0-9_-]`, 1..=128 bytes).
+    #[serde(default)]
+    pub session_slug: Option<String>,
+    /// Public gateway path prefix for the session (`/<slug>`, one safe segment).
+    #[serde(default)]
+    pub session_prefix: Option<String>,
+    /// Stored credential hash for a session (non-empty, at most 512 bytes, no
+    /// whitespace/control). The hash format is validated by the session auth
+    /// layer; this value is never logged or exposed in `Debug` output.
+    #[serde(default)]
+    pub credential_hash: Option<String>,
+    /// Absolute internal Unix socket path of the supervisor.
+    #[serde(default)]
+    pub supervisor_socket: Option<PathBuf>,
+    /// Optional absolute Unix socket path for supervisor-mediated central mail.
+    #[serde(default)]
+    pub supervisor_mail_socket: Option<PathBuf>,
+}
+
+impl fmt::Debug for MeetingsConfig {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter
+            .debug_struct("MeetingsConfig")
+            .field("sessions_dir", &self.sessions_dir)
+            .field("mail_store_dir", &self.mail_store_dir)
+            .field("registry_path", &self.registry_path)
+            .field("trash_dir", &self.trash_dir)
+            .field("logs_dir", &self.logs_dir)
+            .field("locks_dir", &self.locks_dir)
+            .field("max_sessions", &self.max_sessions)
+            .field("restart_backoff_base_secs", &self.restart_backoff_base_secs)
+            .field("restart_backoff_max_secs", &self.restart_backoff_max_secs)
+            .field("max_restart_attempts", &self.max_restart_attempts)
+            .field(
+                "health_check_interval_secs",
+                &self.health_check_interval_secs,
+            )
+            .field("mail_scan_interval_secs", &self.mail_scan_interval_secs)
+            .field("gateway_max_request_bytes", &self.gateway_max_request_bytes)
+            .field("session_id", &self.session_id)
+            .field("session_slug", &self.session_slug)
+            .field("session_prefix", &self.session_prefix)
+            .field(
+                "credential_hash",
+                &self.credential_hash.as_ref().map(|_| "<redacted>"),
+            )
+            .field("supervisor_socket", &self.supervisor_socket)
+            .field("supervisor_mail_socket", &self.supervisor_mail_socket)
+            .finish()
+    }
+}
+
+impl MeetingsConfig {
+    /// Resolves canonical paths for these overrides under `state_dir`.
+    pub fn resolve_paths(&self, state_dir: &Path) -> MeetingsPaths {
+        MeetingsPaths {
+            state_dir: state_dir.to_path_buf(),
+            sessions_dir: self
+                .sessions_dir
+                .clone()
+                .unwrap_or_else(|| state_dir.join("sessions")),
+            mail_store_dir: self
+                .mail_store_dir
+                .clone()
+                .unwrap_or_else(|| state_dir.join("mail")),
+            registry_path: self
+                .registry_path
+                .clone()
+                .unwrap_or_else(|| state_dir.join("registry.sqlite")),
+            trash_dir: self
+                .trash_dir
+                .clone()
+                .unwrap_or_else(|| state_dir.join("trash")),
+            logs_dir: self
+                .logs_dir
+                .clone()
+                .unwrap_or_else(|| state_dir.join("logs")),
+            locks_dir: self
+                .locks_dir
+                .clone()
+                .unwrap_or_else(|| state_dir.join("locks")),
+        }
+    }
+}
+
+/// Canonical resolved paths for the Meetings supervisor and session roles.
+///
+/// Defaults under [`Config::state_dir`]:
+/// - `sessions_dir`: `<state_dir>/sessions`
+/// - `mail_store_dir`: `<state_dir>/mail`
+/// - `registry_path`: `<state_dir>/registry.sqlite`
+/// - `trash_dir`: `<state_dir>/trash`
+/// - `logs_dir`: `<state_dir>/logs`
+/// - `locks_dir`: `<state_dir>/locks`
+///
+/// Explicit `[meetings]` path fields override individual defaults. These are
+/// role state paths; portable meeting folders never store absolute host paths.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct MeetingsPaths {
+    pub state_dir: PathBuf,
+    pub sessions_dir: PathBuf,
+    pub mail_store_dir: PathBuf,
+    pub registry_path: PathBuf,
+    pub trash_dir: PathBuf,
+    pub logs_dir: PathBuf,
+    pub locks_dir: PathBuf,
+}
+
+impl MeetingsPaths {
+    /// Resolves canonical defaults plus explicit `[meetings]` TOML overrides.
+    pub fn from_config(config: &Config) -> Self {
+        match config.meetings.as_ref() {
+            Some(meetings) => meetings.resolve_paths(&config.state_dir),
+            None => Self::from_state_dir(&config.state_dir),
+        }
+    }
+
+    /// Resolves canonical defaults without any `[meetings]` overrides.
+    pub fn from_state_dir(state_dir: &Path) -> Self {
+        MeetingsConfig::default().resolve_paths(state_dir)
+    }
 }
 
 /// The single configuration schema loaded by every Glue role process.
@@ -933,8 +1130,13 @@ impl Config {
                 validate_absolute_path(&field, path, issues);
             }
             if let Some(url) = &hub.scas_public_url {
-                if let Err(message) = validate_scas_public_url(url) {
+                if let Err(message) = validate_public_url(url) {
                     issues.push("hub.scas_public_url", message);
+                }
+            }
+            if let Some(url) = &hub.mirko_public_url {
+                if let Err(message) = validate_public_url(url) {
+                    issues.push("hub.mirko_public_url", message);
                 }
             }
         }
@@ -981,10 +1183,188 @@ impl Config {
             }
         }
         if let Some(meetings) = &self.meetings {
-            validate_optional_path("meetings.sessions_dir", &meetings.sessions_dir, issues);
-            validate_optional_path("meetings.mail_store_dir", &meetings.mail_store_dir, issues);
-            validate_optional_path("meetings.registry_path", &meetings.registry_path, issues);
+            validate_meetings(meetings, issues);
         }
+    }
+}
+
+fn validate_meetings(meetings: &MeetingsConfig, issues: &mut ValidationErrors) {
+    validate_optional_path("meetings.sessions_dir", &meetings.sessions_dir, issues);
+    validate_optional_path("meetings.mail_store_dir", &meetings.mail_store_dir, issues);
+    validate_optional_path("meetings.registry_path", &meetings.registry_path, issues);
+    validate_optional_path("meetings.trash_dir", &meetings.trash_dir, issues);
+    validate_optional_path("meetings.logs_dir", &meetings.logs_dir, issues);
+    validate_optional_path("meetings.locks_dir", &meetings.locks_dir, issues);
+
+    if meetings.max_sessions == Some(0) {
+        issues.push("meetings.max_sessions", "must be greater than zero");
+    }
+    if meetings.restart_backoff_base_secs == Some(0) {
+        issues.push(
+            "meetings.restart_backoff_base_secs",
+            "must be greater than zero",
+        );
+    }
+    let effective_base = meetings
+        .restart_backoff_base_secs
+        .unwrap_or(DEFAULT_RESTART_BACKOFF_BASE_SECS);
+    let effective_max = meetings
+        .restart_backoff_max_secs
+        .unwrap_or(DEFAULT_RESTART_BACKOFF_MAX_SECS);
+    if effective_max == 0 {
+        issues.push(
+            "meetings.restart_backoff_max_secs",
+            "must be greater than zero",
+        );
+    } else if effective_max < effective_base {
+        issues.push(
+            "meetings.restart_backoff_max_secs",
+            "must be greater than or equal to meetings.restart_backoff_base_secs",
+        );
+    }
+    if meetings.max_restart_attempts == Some(0) {
+        issues.push("meetings.max_restart_attempts", "must be greater than zero");
+    }
+    if meetings.health_check_interval_secs == Some(0) {
+        issues.push(
+            "meetings.health_check_interval_secs",
+            "must be greater than zero",
+        );
+    }
+    if meetings.mail_scan_interval_secs == Some(0) {
+        issues.push(
+            "meetings.mail_scan_interval_secs",
+            "must be greater than zero",
+        );
+    }
+    if meetings.gateway_max_request_bytes == Some(0) {
+        issues.push(
+            "meetings.gateway_max_request_bytes",
+            "must be greater than zero",
+        );
+    }
+
+    if let Some(session_id) = &meetings.session_id {
+        validate_session_id("meetings.session_id", session_id, issues);
+    }
+    if let Some(session_slug) = &meetings.session_slug {
+        validate_session_slug("meetings.session_slug", session_slug, issues);
+    }
+    if let Some(session_prefix) = &meetings.session_prefix {
+        validate_session_prefix("meetings.session_prefix", session_prefix, issues);
+    }
+    if let Some(credential_hash) = &meetings.credential_hash {
+        validate_credential_hash("meetings.credential_hash", credential_hash, issues);
+    }
+    validate_optional_path(
+        "meetings.supervisor_socket",
+        &meetings.supervisor_socket,
+        issues,
+    );
+    validate_optional_path(
+        "meetings.supervisor_mail_socket",
+        &meetings.supervisor_mail_socket,
+        issues,
+    );
+}
+
+fn is_session_id_byte(byte: u8) -> bool {
+    byte.is_ascii_alphanumeric() || matches!(byte, b'-' | b'_' | b'#')
+}
+
+fn is_session_slug_byte(byte: u8) -> bool {
+    byte.is_ascii_alphanumeric() || matches!(byte, b'-' | b'_')
+}
+
+fn validate_session_id(field: &str, value: &str, issues: &mut ValidationErrors) {
+    if value.is_empty() {
+        issues.push(field, "must not be empty");
+        return;
+    }
+    if value.len() > MAX_SESSION_ID_BYTES {
+        issues.push(
+            field,
+            format!("must be at most {MAX_SESSION_ID_BYTES} bytes"),
+        );
+        return;
+    }
+    if !value.bytes().all(is_session_id_byte) {
+        issues.push(
+            field,
+            "must contain only ASCII letters, digits, `-`, `_` or `#`",
+        );
+    }
+}
+
+fn validate_session_slug(field: &str, value: &str, issues: &mut ValidationErrors) {
+    if value.is_empty() {
+        issues.push(field, "must not be empty");
+        return;
+    }
+    if value.len() > MAX_SESSION_SLUG_BYTES {
+        issues.push(
+            field,
+            format!("must be at most {MAX_SESSION_SLUG_BYTES} bytes"),
+        );
+        return;
+    }
+    if !value.bytes().all(is_session_slug_byte) {
+        issues.push(field, "must contain only ASCII letters, digits, `-` or `_`");
+    }
+}
+
+fn validate_session_prefix(field: &str, value: &str, issues: &mut ValidationErrors) {
+    if value.is_empty() {
+        issues.push(field, "must not be empty");
+        return;
+    }
+    let Some(segment) = value.strip_prefix('/') else {
+        issues.push(field, "must start with `/`");
+        return;
+    };
+    if segment.is_empty() {
+        issues.push(field, "must include a single path segment after `/`");
+        return;
+    }
+    if segment.contains('/') {
+        issues.push(
+            field,
+            "must be a single path segment with no additional `/`",
+        );
+        return;
+    }
+    if segment.len() > MAX_SESSION_SLUG_BYTES {
+        issues.push(
+            field,
+            format!("path segment must be at most {MAX_SESSION_SLUG_BYTES} bytes"),
+        );
+        return;
+    }
+    if !segment.bytes().all(is_session_slug_byte) {
+        issues.push(
+            field,
+            "path segment must contain only ASCII letters, digits, `-` or `_`",
+        );
+    }
+}
+
+fn validate_credential_hash(field: &str, value: &str, issues: &mut ValidationErrors) {
+    if value.is_empty() {
+        issues.push(field, "must not be empty");
+        return;
+    }
+    if value.len() > MAX_CREDENTIAL_HASH_BYTES {
+        issues.push(
+            field,
+            format!("must be at most {MAX_CREDENTIAL_HASH_BYTES} bytes"),
+        );
+        return;
+    }
+    if value
+        .chars()
+        .any(|character| character.is_control() || character.is_whitespace())
+    {
+        issues.push(field, "must not contain whitespace or control characters");
     }
 }
 
@@ -1024,7 +1404,7 @@ fn validate_sa3_remote_path(field: &str, value: &str, issues: &mut ValidationErr
     }
 }
 
-fn validate_scas_public_url(value: &str) -> Result<(), String> {
+fn validate_public_url(value: &str) -> Result<(), String> {
     let trimmed = value.trim();
     if trimmed.is_empty() {
         return Err("must not be empty".to_owned());
