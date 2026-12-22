@@ -2,12 +2,20 @@
 //! SCAS role: ingestion, document IR adapters, schema/query/diff, ETSI/AIS/NESAS.
 
 pub mod db;
+pub mod edition;
 pub mod helpers;
 pub mod matrix;
 pub mod model;
+pub mod render;
 pub mod status;
 
 pub use db::{Capabilities, ScasDb, ScasError};
+pub use edition::{
+    build_version_chain, build_version_chain_from_family, family_tests_for_doc_number,
+    load_edition, load_edition_for_doc, load_edition_for_doc_with_specs_base,
+    load_edition_with_specs_base, match_rank, EditionDetail, FamilyTest, RenderedFields,
+    RenderedTest, VersionChain, VersionChainEntry, VersionChainGroup, CURRENT_TEST_RANK,
+};
 pub use helpers::{
     doc_number_key, normalize_match, occurrence_matches, parse_section_nr, release_column,
     release_column_label, sanitize_attachment_filename, section_matches, spec_number_display,
@@ -18,4 +26,8 @@ pub use matrix::{
     ReleaseColumn, ReleaseMatrix,
 };
 pub use model::{AisDoc, AisField, AisLink, AisRefinement, AisSpan, Doc, DocFamily, ScasTest};
+pub use render::{
+    field_label, render_markdown, render_markdown_with_base, specs_search_link, specs_search_query,
+    text_to_doc_link, DEFAULT_SPECS_BASE_URL, DIFF_FIELDS, FIELD_LABELS, MARKDOWN_FIELDS,
+};
 pub use status::{status_snapshot, ScasCounts, StatusSnapshot};
