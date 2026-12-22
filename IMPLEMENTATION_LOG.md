@@ -125,7 +125,7 @@ test_id)`; optional AIS tables `ais_doc`, `ais_refinement`,
 | ID | Title | Phase / deps | Crate / scope | Acceptance | Status |
 | --- | --- | --- | --- | --- | --- |
 | S2-01 | SCAS read-only DB layer, capability detection, models/helpers, status snapshot | Phase 2 / P1-GATE | glue-scas::{db,models,status}.rs | P, G-SCAS, I-MANIFEST | done (integrated e080c3b; task commit 5b066ad; 18 tests; fmt/test/clippy pass; ETXTBSY converter retry fix ac108bf) |
-| S2-02 | Synthetic SCAS fixture DB corpus + golden replay harness | Phase 2 / S2-01 | fixtures/scas/, glue-scas tests | G-SCAS | assigned (worktree /tmp/opencode/glue-s2-02, branch s2-02) |
+| S2-02 | Synthetic SCAS fixture DB corpus + golden replay harness | Phase 2 / S2-01 | fixtures/scas/, glue-scas tests | G-SCAS | done (integrated ce908a5; task commit f88516c; fixtures/scas dataset + expected_read_model golden; fmt/test/clippy pass) |
 | S2-03 | Release matrix + family/document read models | Phase 2 / S2-01 | glue-scas::matrix | G-SCAS, I-SCAS | done (integrated 32dcdf4; task commit c9dd575; 9 matrix tests; fmt/test/clippy pass) |
 | S2-04 | Edition/tests, version chain, Markdown/reference rendering | Phase 2 / S2-01 | glue-scas::tests, render | P, G-SCAS | done (integrated 33186e1; task commit 5c77cf6; 21 render/edition tests; fmt/test/clippy pass) |
 | S2-05 | SCAS search read model | Phase 2 / S2-01 | glue-scas::search | G-SCAS, I-SCAS | done (integrated af9db94; task commit 33ed137; 11 search tests; fmt/test/clippy pass) |
@@ -158,6 +158,47 @@ Phase 2 assumptions recorded from legacy exploration:
   `state_dir/update.log`, `state_dir/reports` unless ScasConfig overrides.
 - Real `scas.db`/update.log in legacy repos are untracked generated data; use
   only synthetic/minimized fixtures in committed goldens.
+
+## Phase 3 — SCAS ingestion and reports (task graph)
+
+Phase goal (ROADMAP.md §Phase 3): port ZIP processing, `.doc` conversion
+boundary, DOCX/PDF IR ingestion, ETSI ingest, AIS extraction/linking,
+Verzeichnisse/NESAS report and `ais_report_update` operation. Implement atomic
+temp-DB rebuild/validate/backup, SCAS control DB/events, Hub AIS report page
+and Run action.
+
+Legacy references: `/home/ben/Workspace/scas_doc_processor`
+(`zip2database.py`, `text_extr.py`, `etsi_ingest.py`, `ais_extractor.py`,
+`nesas_report.py`, `ais_report_update.py`, `tests/`).
+
+| ID | Title | Phase / deps | Crate / scope | Acceptance | Status |
+| --- | --- | --- | --- | --- | --- |
+| S3-01 | IR-based SCAS document parser (text_extr.SCAS_Parser semantics) | Phase 3 / S2-11 | glue-scas::parser + tests | G-SCAS, P | pending |
+| S3-02 | SCAS DB schema/writer, doc metadata, append-only skip/refresh + MD5 test ids | Phase 3 / S3-01 | glue-scas::ingest + tests | G-SCAS | pending |
+| S3-03 | SCAS debug table/test-stub/overview/details/AIS exports | Phase 3 / S3-01 | glue-scas::tables + tests | G-SCAS (debug exports) | pending |
+| S3-04 | SCAS ZIP/document ingestion pipeline (safe ZIP, selection, draft rename, `.doc` boundary, -d/-f) | Phase 3 / S3-01, S3-02, S2-11 | glue-scas::zip_ingest + tests | P, G-SCAS, M-doc | pending |
+| S3-05 | Atomic SCAS temp-DB rebuild/validate/backup + SCAS control DB/ops/events | Phase 3 / S3-02, P0-03 | glue-scas::{rebuild,control} + tests | I-TASK | pending |
+| S3-06 | ETSI NFV-SEC 028–031 ingest (version listing, metadata, IR parsing, append) | Phase 3 / S3-02, S2-11 | glue-scas::etsi + tests | G-SCAS, M-network | pending |
+| S3-07 | AIS N2 PDF extraction, field/span model, DB store and baseline test linking | Phase 3 / S2-08, S2-11 | glue-scas::ais_ingest + tests | G-SCAS | pending |
+| S3-08 | Verzeichnisse loaders (PDF/CSV/JSON) + NESAS report core, comparisons, AIS impact, Markdown/JSON | Phase 3 / S2-06..08, S3-07 | glue-scas::nesas + tests | G-SCAS | pending |
+| S3-09 | Latest-version lookup (3GPP archive/ETSI deliver, injectable fetch) + one-shot non-DB diffs/change history | Phase 3 / S3-08, P1-06 | glue-scas::nesas_lookup + tests | G-SCAS, M-network | pending |
+| S3-10 | `ais_report_update` + SCAS ingest/update typed operations, control-log output, CLI | Phase 3 / S3-04..09, S3-05 | glue-scas::operations, glue-cli, glue-core config | G-SCAS, I-TASK | pending |
+| S3-11 | SCAS internal API + Hub AIS report page (refinement table, verdict filter/sort, CSV, Markdown TOC/download, Run) + role wiring | Phase 3 / S3-10, S3-05, P0-04 | glue-web scas/hub routes/templates, glue-cli | I-SCAS, I-ARTIFACT, G-SCAS | pending |
+| S3-12 | Phase 3 goldens, parity doc, 300 MiB heavy-operation benchmark, exit gate | Phase 3 / all above | fixtures/scas, docs/parity/SCAS.md, benches/tests | G-SCAS, B, gate | pending |
+
+### Phase 3 assumptions / notes
+
+- Legacy parser fixtures are synthetic; real M-doc checks remain manual and
+  are not run in this offline session. Legacy PDF/DOCX adapters (S2-11) feed
+  the parser through the structured IR, not Markdown.
+- Test ids preserve the legacy MD5-over-concatenated-fields encoding; doc
+  metadata follows `DatabaseBuilder._doc_metadata` (NF name map, release
+  letter/dotted version rules), including append-only skip of existing docs
+  with metadata refresh.
+- AIS/ETSI/report goldens are generated from synthetic fixtures committed
+  under `fixtures/scas/`; no real BSI/Verzeichnisse/AIS PDFs are committed.
+- Network lookups (3GPP archive FTP, ETSI deliver) use injectable/fake local
+  fixtures in tests; live M-network checks are recorded as not run.
 
 ## Run status / resumable next steps
 
