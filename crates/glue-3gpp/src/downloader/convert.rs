@@ -255,16 +255,32 @@ impl DocConverter for SofficeConverter {
             command.process_group(0);
         }
 
-        let mut child = command.spawn().map_err(|source| match source.kind() {
-            io::ErrorKind::NotFound => ConvertError::NotFound,
-            io::ErrorKind::PermissionDenied => ConvertError::NotExecutable {
-                path: self.soffice_path.clone(),
-            },
-            _ => ConvertError::Spawn {
-                program: self.soffice_path.clone(),
-                source,
-            },
-        })?;
+        // A freshly written/replaced converter executable can transiently
+        // return ETXTBSY when another thread is briefly holding the file open
+        // for writing. Retry that specific error a few times; all other spawn
+        // errors are reported immediately.
+        let mut spawn_attempt = 0;
+        let mut child = loop {
+            match command.spawn() {
+                Ok(child) => break child,
+                Err(source) if source.raw_os_error() == Some(26) && spawn_attempt < 5 => {
+                    spawn_attempt += 1;
+                    std::thread::sleep(std::time::Duration::from_millis(10));
+                }
+                Err(source) => {
+                    return Err(match source.kind() {
+                        io::ErrorKind::NotFound => ConvertError::NotFound,
+                        io::ErrorKind::PermissionDenied => ConvertError::NotExecutable {
+                            path: self.soffice_path.clone(),
+                        },
+                        _ => ConvertError::Spawn {
+                            program: self.soffice_path.clone(),
+                            source,
+                        },
+                    });
+                }
+            }
+        };
 
         let stdout_reader = child.stdout.take().map(spawn_tail_reader);
         let stderr_reader = child.stderr.take().map(spawn_tail_reader);
