@@ -277,7 +277,7 @@ Legacy references: `/home/ben/Workspace/sa3_document_manager`
 | S5-03 | SA3 index workbook dialect/loading, Spec repair, filter options extraction | Phase 5 / S5-01 | glue-sa3::{workbook,index} | P, G-SA3 | done (integrated be42bd8; task commit 96f87d5; 8 workbook/filter-option tests; fmt/test/clippy pass) |
 | S5-04 | Index composition cache + manifest, conditional download, manual upload/selection | Phase 5 / S5-01..03 | glue-sa3::index_cache | I-SA3, G-SA3 | done (integrated 12e8d68; task commit f7d262d; 13 index cache tests; fmt/test/clippy pass) |
 | S5-05 | Filter AST + legacy parser (quoted keywords, boolean/simple/fallback/OR) + structured builder | Phase 5 / S5-01 | glue-sa3::filter::{ast,parse,builder} | P, G-SA3 | done (integrated e094ec5; task commit 4095380; 18 filter parser/builder tests; fmt/test/clippy pass) |
-| S5-06 | Filter evaluator + filter options JSON/order | Phase 5 / S5-03, S5-05 | glue-sa3::filter::{eval,options} | P, G-SA3 | assigned (worktree /tmp/opencode/wt-s5-06, branch task/S5-06) |
+| S5-06 | Filter evaluator + filter options JSON/order | Phase 5 / S5-03, S5-05 | glue-sa3::filter::{eval,options} | P, G-SA3 | done (integrated 2f9203a; task commit 9efb703; 9 evaluator tests; fmt/test/clippy pass) |
 | S5-07 | Contribution tables own/others/company/all, sorting, Markdown export | Phase 5 / S5-03 | glue-sa3::table | G-SA3 | assigned (worktree /tmp/opencode/wt-s5-07, branch task/S5-07) |
 | S5-08 | Document download selection/plan/execution with extension precedence and safety | Phase 5 / S5-02, S5-03 | glue-sa3::downloads | I-SA3 | pending |
 | S5-09 | SA3 runtime/service facade + typed operations/status manifest/locks | Phase 5 / S5-02..08 | glue-sa3::{runtime,operations,status} | I-SA3, I-TASK, I-MANIFEST | pending |
@@ -632,3 +632,9 @@ production migration/cutover/archival work.
   corrupt-cache redownload, manual upload/selection with path/symlink/size
   safety, manifest scan/remove helpers; 13 offline fake-transport tests;
   fmt/test/clippy pass.
+- S5-06 (2f9203a, task commit 9efb703): `glue_sa3::filter::{eval,options}`
+  evaluator over `Sa3Tdoc` rows with legacy left-to-right boolean operators,
+  negation/comma-OR/regex contains/agenda exact semantics, eager errors and
+  simple-OR/AND fallback chain, retained/ignored fields, tokenization-failure
+  fallback, Python-regex limitation documented, order-preserving indices and
+  options wrappers/JSON; 9 tests; fmt/test/clippy pass.
