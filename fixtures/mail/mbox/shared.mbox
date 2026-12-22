@@ -1,0 +1,157 @@
+From alice@test.invalid Mon Oct 12 09:00:00 2026
+From: Alice Example <alice@test.invalid>
+To: SA3 Delegates <delegates@example.invalid>
+Subject: [SA3#900][SA3#901][S3-269101] Shared corpus multi-tag draft
+Date: Mon, 12 Oct 2026 09:00:00 +0000
+Message-ID: <msg-s7-mbox-001@mail.example.invalid>
+MIME-Version: 1.0
+Content-Type: text/plain; charset=utf-8
+
+Fictional multi-tag message for Phase 7 central mail fixtures.
+It mentions S3-269102 in the body and no real meeting data.
+
+From bob@test.invalid Mon Oct 12 09:15:00 2026
+From: Bob Example <bob@test.invalid>
+To: SA3 Delegates <delegates@example.invalid>
+Subject: [SA3#900] [SA2#269] [S3-269103] Cross-group tag indexing example
+Date: Mon, 12 Oct 2026 09:15:00 +0000
+Message-ID: <msg-s7-mbox-002@mail.example.invalid>
+MIME-Version: 1.0
+Content-Type: text/plain; charset=utf-8
+
+Fictional message with an SA2 tag indexed alongside SA3.
+Body mention S3-269104 and cross-group decoy S2-2600001.
+
+From carol@test.invalid Mon Oct 12 09:30:00 2026
+From: Carol Example <carol@test.invalid>
+To: SA3 Delegates <delegates@example.invalid>
+Subject: [SA3#902][SA3#900] First foreign later accepted synthetic message
+Date: Mon, 12 Oct 2026 09:30:00 +0000
+Message-ID: <msg-s7-mbox-003@mail.example.invalid>
+MIME-Version: 1.0
+Content-Type: text/plain; charset=utf-8
+
+First detected tag is SA3#902 (foreign); SA3#900 appears later and must not match first-tag compatibility.
+
+From carol@test.invalid Mon Oct 12 09:45:00 2026
+From: Carol Example <carol@test.invalid>
+To: SA3 Delegates <delegates@example.invalid>
+Subject: [SA3#902][S3-269105] Foreign-only synthetic message
+Date: Mon, 12 Oct 2026 09:45:00 +0000
+Message-ID: <msg-s7-mbox-004@mail.example.invalid>
+MIME-Version: 1.0
+Content-Type: text/plain; charset=utf-8
+
+Fictional foreign-only message tagged for another meeting.
+
+From carol@test.invalid Mon Oct 12 10:00:00 2026
+From: Carol Example <carol@test.invalid>
+To: SA3 Delegates <delegates@example.invalid>
+Subject: Untagged synthetic corpus message
+Date: Mon, 12 Oct 2026 10:00:00 +0000
+Message-ID: <msg-s7-mbox-005@mail.example.invalid>
+MIME-Version: 1.0
+Content-Type: text/plain; charset=utf-8
+
+No meeting tag appears in this fictional message.
+
+From bob@test.invalid Mon Oct 12 10:10:00 2026
+From: Bob Example <bob@test.invalid>
+To: SA3 Delegates <delegates@example.invalid>
+Subject: [SA3#900] [5.2] [S3-269106] r2 Bracket TDoc and revision example
+Date: Mon, 12 Oct 2026 10:10:00 +0000
+Message-ID: <msg-s7-mbox-006@mail.example.invalid>
+MIME-Version: 1.0
+Content-Type: text/plain; charset=utf-8
+
+Bracket TDoc and revision are synthetic. No body TDoc is listed.
+
+From erin@test.invalid Mon Oct 12 10:20:00 2026
+From: Erin Example <erin@test.invalid>
+To: SA3 Delegates <delegates@example.invalid>
+Subject: [SA3#900] Reply with References and In-Reply-To
+Date: Mon, 12 Oct 2026 10:20:00 +0000
+Message-ID: <msg-s7-mbox-007@mail.example.invalid>
+References: <msg-s7-mbox-001@mail.example.invalid> <msg-s7-mbox-002@mail.example.invalid>
+In-Reply-To: <msg-s7-mbox-002@mail.example.invalid>
+MIME-Version: 1.0
+Content-Type: text/plain; charset=utf-8
+
+Threaded fictional reply mentions S3-269107 in its body.
+
+From dave@test.invalid Mon Oct 12 10:30:00 2026
+From: Dave Example <dave@test.invalid>
+To: SA3 Delegates <delegates@example.invalid>
+Subject: =?UTF-8?B?W1NBMyM5MDFdW1MzLTI2OTEwOF0gQ2Fmw6kgc2VjdXJpdHkgdXBkYXRl?=
+Date: Mon, 12 Oct 2026 10:30:00 +0000
+Message-ID: <msg-s7-mbox-008@mail.example.invalid>
+MIME-Version: 1.0
+Content-Type: text/plain; charset=utf-8
+
+RFC 2047 encoded synthetic subject mentions S3-269109 in its body.
+
+From erin@test.invalid Mon Oct 12 10:40:00 2026
+From: Erin Example <erin@test.invalid>
+To: SA3 Delegates <delegates@example.invalid>
+Subject: [SA3#900] HTML-only synthetic update
+Date: Mon, 12 Oct 2026 10:40:00 +0000
+Message-ID: <msg-s7-mbox-009@mail.example.invalid>
+MIME-Version: 1.0
+Content-Type: text/html; charset=utf-8
+
+<!DOCTYPE html><html><body><p>HTML-only fictional update mentions <b>S3-269110</b> and decoy <span>S2-2600002</span>.</p></body></html>
+
+From alice@test.invalid Mon Oct 12 10:50:00 2026
+From: Alice Example <alice@test.invalid>
+To: SA3 Delegates <delegates@example.invalid>
+Subject: [SA3#900][S3-269111] Simple text attachment example
+Date: Mon, 12 Oct 2026 10:50:00 +0000
+Message-ID: <msg-s7-mbox-010@mail.example.invalid>
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="s7-attach-boundary"
+
+--s7-attach-boundary
+Content-Type: text/plain; charset=utf-8
+
+Fictional body mentions S3-269112 and carries a simple text attachment.
+--s7-attach-boundary
+Content-Type: text/plain; charset=utf-8; name="notes.txt"
+Content-Disposition: attachment; filename="notes.txt"
+
+Synthetic attachment content for Phase 7 fixtures.
+--s7-attach-boundary--
+
+From alice@test.invalid Mon Oct 12 11:15:00 2026
+From: Alice Example <alice@test.invalid>
+To: SA3 Delegates <delegates@example.invalid>
+Subject: [SA3#900][SA3#901][S3-269101] Shared corpus multi-tag draft
+Date: Mon, 12 Oct 2026 11:15:00 +0000
+Message-ID: <msg-s7-mbox-001@mail.example.invalid>
+MIME-Version: 1.0
+Content-Type: text/plain; charset=utf-8
+
+Duplicate Message-ID synthetic copy with different raw bytes and a later fictional date.
+
+From broken@test.invalid Mon Oct 12 11:30:00 2026
+From: Broken Sender <broken@test.invalid>
+BadHeaderWithoutColon
+To: SA3 Delegates <delegates@example.invalid>
+Subject: [SA3#900][S3-269113] Recovered malformed synthetic message
+Date: not-a-date
+X-Malformed: true
+MIME-Version: 1.0
+Content-Type: text/plain; charset=utf-8
+
+Recovered fictional message without Message-ID still mentions S3-269114.
+
+From alice@test.invalid Mon Oct 12 11:45:00 2026
+From: Alice Example <alice@test.invalid>
+To: SA3 Delegates <delegates@example.invalid>
+Subject: [SA3#901][S3-269115] Raw-identical duplicate across mbox and EML
+Date: Mon, 12 Oct 2026 11:45:00 +0000
+Message-ID: <msg-s7-mbox-013@mail.example.invalid>
+MIME-Version: 1.0
+Content-Type: text/plain; charset=utf-8
+
+This raw synthetic MIME message is duplicated as nested/duplicate.eml in the EML tree.
+It mentions S3-269116 in its fictional body.

@@ -1,0 +1,202 @@
+{
+  "schema_version": 1,
+  "description": "Expected S7-15/S7-21 source selection and S7-16/S7-17 tag matching/backfill examples over the synthetic Phase 7 shared mail corpus.",
+  "fixture_root": "fixtures/mail",
+  "source_catalog": [
+    {
+      "name": "shared-mbox",
+      "kind": "mbox",
+      "fixture_path": "mbox/shared.mbox",
+      "enabled": true
+    },
+    {
+      "name": "shared-eml",
+      "kind": "eml",
+      "fixture_path": "eml_tree",
+      "enabled": true
+    },
+    {
+      "name": "shared-thunderbird",
+      "kind": "thunderbird",
+      "fixture_path": "thunderbird",
+      "enabled": false
+    }
+  ],
+  "selection_cases": [
+    {
+      "name": "all_enabled_empty_selection",
+      "selection": [],
+      "expected": [
+        "shared-eml",
+        "shared-mbox"
+      ]
+    },
+    {
+      "name": "none_selection_means_all_enabled",
+      "selection": null,
+      "expected": [
+        "shared-eml",
+        "shared-mbox"
+      ]
+    },
+    {
+      "name": "explicit_names_preserve_given_order",
+      "selection": [
+        "shared-mbox",
+        "shared-eml"
+      ],
+      "expected": [
+        "shared-mbox",
+        "shared-eml"
+      ]
+    },
+    {
+      "name": "explicit_single_source",
+      "selection": [
+        "shared-eml"
+      ],
+      "expected": [
+        "shared-eml"
+      ]
+    },
+    {
+      "name": "disabled_source_rejected",
+      "selection": [
+        "shared-thunderbird"
+      ],
+      "expected_error": "disabled"
+    },
+    {
+      "name": "unknown_source_rejected",
+      "selection": [
+        "missing-source"
+      ],
+      "expected_error": "unknown"
+    },
+    {
+      "name": "duplicate_selection_rejected",
+      "selection": [
+        "shared-eml",
+        "shared-eml"
+      ],
+      "expected_error": "duplicate_selection"
+    },
+    {
+      "name": "invalid_source_name_rejected",
+      "selection": [
+        "bad name"
+      ],
+      "expected_error": "validation"
+    }
+  ],
+  "config_selection_cases": [
+    {
+      "name": "session_mail_selection_fixture_resolves",
+      "config": "configs/session_mail_selection.json",
+      "expected": [
+        "shared-mbox",
+        "shared-eml"
+      ]
+    }
+  ],
+  "tag_match_cases": [
+    {
+      "name": "sa3_900_first_tag_compatibility",
+      "accepted_tags": [
+        "SA3#900"
+      ],
+      "mode": "first_detected",
+      "expected_total_occurrences": 12,
+      "expected_by_source": {
+        "shared-eml": 2,
+        "shared-mbox": 8,
+        "shared-thunderbird": 2
+      },
+      "excluded_message_ids": [
+        "msg-s7-mbox-003@mail.example.invalid"
+      ]
+    },
+    {
+      "name": "sa3_900_any_detected_backfill",
+      "accepted_tags": [
+        "SA3#900"
+      ],
+      "mode": "any_detected",
+      "expected_total_occurrences": 13,
+      "expected_by_source": {
+        "shared-eml": 2,
+        "shared-mbox": 9,
+        "shared-thunderbird": 2
+      },
+      "included_message_ids": [
+        "msg-s7-mbox-003@mail.example.invalid"
+      ]
+    },
+    {
+      "name": "sa3_901_first_tag_compatibility",
+      "accepted_tags": [
+        "SA3#901"
+      ],
+      "mode": "first_detected",
+      "expected_total_occurrences": 4,
+      "expected_by_source": {
+        "shared-eml": 1,
+        "shared-mbox": 2,
+        "shared-thunderbird": 1
+      }
+    },
+    {
+      "name": "sa3_901_any_detected_backfill",
+      "accepted_tags": [
+        "SA3#901"
+      ],
+      "mode": "any_detected",
+      "expected_total_occurrences": 7,
+      "expected_by_source": {
+        "shared-eml": 2,
+        "shared-mbox": 4,
+        "shared-thunderbird": 1
+      }
+    },
+    {
+      "name": "sa3_900_901_first_detected_compatibility",
+      "accepted_tags": [
+        "SA3#900",
+        "SA3#901"
+      ],
+      "mode": "first_detected",
+      "expected_total_occurrences": 16,
+      "expected_by_source": {
+        "shared-eml": 3,
+        "shared-mbox": 10,
+        "shared-thunderbird": 3
+      },
+      "excluded_message_ids": [
+        "msg-s7-mbox-003@mail.example.invalid",
+        "msg-s7-mbox-004@mail.example.invalid",
+        "msg-s7-mbox-005@mail.example.invalid"
+      ]
+    },
+    {
+      "name": "sa3_900_901_any_detected_backfill",
+      "accepted_tags": [
+        "SA3#900",
+        "SA3#901"
+      ],
+      "mode": "any_detected",
+      "expected_total_occurrences": 17,
+      "expected_by_source": {
+        "shared-eml": 3,
+        "shared-mbox": 11,
+        "shared-thunderbird": 3
+      },
+      "included_message_ids": [
+        "msg-s7-mbox-003@mail.example.invalid"
+      ],
+      "excluded_message_ids": [
+        "msg-s7-mbox-004@mail.example.invalid",
+        "msg-s7-mbox-005@mail.example.invalid"
+      ]
+    }
+  ]
+}

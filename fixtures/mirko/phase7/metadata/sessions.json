@@ -1,0 +1,31 @@
+{
+  "schema_version": 1,
+  "description": "Synthetic Mirko session metadata examples for Phase 7 admin and gateway tests (fictional data only; no credentials, secrets or real paths).",
+  "sessions": [
+    {
+      "id": "sa3-900",
+      "slug": "sa3-900",
+      "display_name": "SA3#900 Synthetic Fictional Meeting",
+      "meeting_tags": [
+        "SA3#900"
+      ],
+      "share_path": "/sa3-900/",
+      "config_fixture": "configs/legacy_mail_mbox.json",
+      "expected_mail_sources_selection": []
+    },
+    {
+      "id": "sa3-901",
+      "slug": "sa3-901",
+      "display_name": "SA3#901 Synthetic Fictional Meeting",
+      "meeting_tags": [
+        "SA3#901"
+      ],
+      "share_path": "/sa3-901/",
+      "config_fixture": "configs/session_mail_selection.json",
+      "expected_mail_sources_selection": [
+        "shared-mbox",
+        "shared-eml"
+      ]
+    }
+  ]
+}

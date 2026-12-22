@@ -1,0 +1,689 @@
+{
+  "schema_version": 1,
+  "description": "Synthetic named shared mail sources for Phase 7 (fictional data only; domains example.invalid and test.invalid).",
+  "fixture_root": "fixtures/mail",
+  "sources": [
+    {
+      "name": "shared-mbox",
+      "kind": "mbox",
+      "path": "mbox/shared.mbox",
+      "candidate_files": [
+        "shared.mbox"
+      ],
+      "ignored_files": [],
+      "message_count": 13,
+      "explicit_message_id_count": 12,
+      "missing_message_id_count": 1,
+      "distinct_explicit_message_ids": [
+        "msg-s7-mbox-001@mail.example.invalid",
+        "msg-s7-mbox-002@mail.example.invalid",
+        "msg-s7-mbox-003@mail.example.invalid",
+        "msg-s7-mbox-004@mail.example.invalid",
+        "msg-s7-mbox-005@mail.example.invalid",
+        "msg-s7-mbox-006@mail.example.invalid",
+        "msg-s7-mbox-007@mail.example.invalid",
+        "msg-s7-mbox-008@mail.example.invalid",
+        "msg-s7-mbox-009@mail.example.invalid",
+        "msg-s7-mbox-010@mail.example.invalid",
+        "msg-s7-mbox-013@mail.example.invalid"
+      ],
+      "duplicate_message_ids": [
+        "msg-s7-mbox-001@mail.example.invalid"
+      ],
+      "raw_sha256": [
+        "f8e9be361e1f50ce7f2a662550dc88d9292d63ff51e8db60b6d57797ce1cbb56",
+        "a1479324279599cb3cbacc5023dcc10d0f0149f9e1f6a329d05cddad36177fba",
+        "bcc6ef15877a886a97accba13998d696510546d10d650457e0e18ecfde2affa9",
+        "efce711cfb422d589f347936be75412bcfa30db34fc0ffd331a0359deaeb7208",
+        "32aade866eaabbf3c07cb6f737fefe0502e6418fb0cc889414976675513ce633",
+        "9624bec6cc92d3bc575ff9a251f73acdf0e3ca0584b0b852067963c9c27917f8",
+        "ba956d9d286101c36d30589854611bf697e778f73f71307e4fbec154af10fd26",
+        "8703de84270955cce0f4a314ffab2fb66270e707938c4e27c1ad7831f90368b4",
+        "6a7d7c5f34b2dbe737ace01164eaae2f3e83fe8a3c97dabe7934cf5a46906269",
+        "a1b7283409ef9dc2e09d54bacd9f794769deea4dbd2dec8ced9048b18d723396",
+        "d5255b62bccc47ac85723f837b938ef5521257b816d5eab3e899b66b4f44160c",
+        "06294d6f3bce58ac93374c5d0b1104a36acf18d0f8a394b6ffd757e701a3bddb",
+        "8e4b076b6d402b4650e6dc40ec665bf1815ad4f2edac334fc122455918c27bab"
+      ],
+      "message_details": [
+        {
+          "index": 0,
+          "file_key": "shared.mbox",
+          "message_key": "shared.mbox@0",
+          "message_id": "msg-s7-mbox-001@mail.example.invalid",
+          "effective_message_id": "msg-s7-mbox-001@mail.example.invalid",
+          "raw_sha256": "f8e9be361e1f50ce7f2a662550dc88d9292d63ff51e8db60b6d57797ce1cbb56",
+          "raw_size": 427,
+          "parse_status": "ok",
+          "tags": [
+            {
+              "raw": "SA3#900",
+              "canonical": "SA3#900",
+              "ordinal": 0,
+              "first": true
+            },
+            {
+              "raw": "SA3#901",
+              "canonical": "SA3#901",
+              "ordinal": 1,
+              "first": false
+            }
+          ],
+          "attachment_count": 0
+        },
+        {
+          "index": 1,
+          "file_key": "shared.mbox",
+          "message_key": "shared.mbox@477",
+          "message_id": "msg-s7-mbox-002@mail.example.invalid",
+          "effective_message_id": "msg-s7-mbox-002@mail.example.invalid",
+          "raw_sha256": "a1479324279599cb3cbacc5023dcc10d0f0149f9e1f6a329d05cddad36177fba",
+          "raw_size": 419,
+          "parse_status": "ok",
+          "tags": [
+            {
+              "raw": "SA3#900",
+              "canonical": "SA3#900",
+              "ordinal": 0,
+              "first": true
+            },
+            {
+              "raw": "SA2#269",
+              "canonical": "SA2#269",
+              "ordinal": 1,
+              "first": false
+            }
+          ],
+          "attachment_count": 0
+        },
+        {
+          "index": 2,
+          "file_key": "shared.mbox",
+          "message_key": "shared.mbox@944",
+          "message_id": "msg-s7-mbox-003@mail.example.invalid",
+          "effective_message_id": "msg-s7-mbox-003@mail.example.invalid",
+          "raw_sha256": "bcc6ef15877a886a97accba13998d696510546d10d650457e0e18ecfde2affa9",
+          "raw_size": 417,
+          "parse_status": "ok",
+          "tags": [
+            {
+              "raw": "SA3#902",
+              "canonical": "SA3#902",
+              "ordinal": 0,
+              "first": true
+            },
+            {
+              "raw": "SA3#900",
+              "canonical": "SA3#900",
+              "ordinal": 1,
+              "first": false
+            }
+          ],
+          "attachment_count": 0
+        },
+        {
+          "index": 3,
+          "file_key": "shared.mbox",
+          "message_key": "shared.mbox@1411",
+          "message_id": "msg-s7-mbox-004@mail.example.invalid",
+          "effective_message_id": "msg-s7-mbox-004@mail.example.invalid",
+          "raw_sha256": "efce711cfb422d589f347936be75412bcfa30db34fc0ffd331a0359deaeb7208",
+          "raw_size": 355,
+          "parse_status": "ok",
+          "tags": [
+            {
+              "raw": "SA3#902",
+              "canonical": "SA3#902",
+              "ordinal": 0,
+              "first": true
+            }
+          ],
+          "attachment_count": 0
+        },
+        {
+          "index": 4,
+          "file_key": "shared.mbox",
+          "message_key": "shared.mbox@1816",
+          "message_id": "msg-s7-mbox-005@mail.example.invalid",
+          "effective_message_id": "msg-s7-mbox-005@mail.example.invalid",
+          "raw_sha256": "32aade866eaabbf3c07cb6f737fefe0502e6418fb0cc889414976675513ce633",
+          "raw_size": 328,
+          "parse_status": "ok",
+          "tags": [],
+          "attachment_count": 0
+        },
+        {
+          "index": 5,
+          "file_key": "shared.mbox",
+          "message_key": "shared.mbox@2194",
+          "message_id": "msg-s7-mbox-006@mail.example.invalid",
+          "effective_message_id": "msg-s7-mbox-006@mail.example.invalid",
+          "raw_sha256": "9624bec6cc92d3bc575ff9a251f73acdf0e3ca0584b0b852067963c9c27917f8",
+          "raw_size": 370,
+          "parse_status": "ok",
+          "tags": [
+            {
+              "raw": "SA3#900",
+              "canonical": "SA3#900",
+              "ordinal": 0,
+              "first": true
+            }
+          ],
+          "attachment_count": 0
+        },
+        {
+          "index": 6,
+          "file_key": "shared.mbox",
+          "message_key": "shared.mbox@2612",
+          "message_id": "msg-s7-mbox-007@mail.example.invalid",
+          "effective_message_id": "msg-s7-mbox-007@mail.example.invalid",
+          "raw_sha256": "ba956d9d286101c36d30589854611bf697e778f73f71307e4fbec154af10fd26",
+          "raw_size": 489,
+          "parse_status": "ok",
+          "tags": [
+            {
+              "raw": "SA3#900",
+              "canonical": "SA3#900",
+              "ordinal": 0,
+              "first": true
+            }
+          ],
+          "attachment_count": 0
+        },
+        {
+          "index": 7,
+          "file_key": "shared.mbox",
+          "message_key": "shared.mbox@3150",
+          "message_id": "msg-s7-mbox-008@mail.example.invalid",
+          "effective_message_id": "msg-s7-mbox-008@mail.example.invalid",
+          "raw_sha256": "8703de84270955cce0f4a314ffab2fb66270e707938c4e27c1ad7831f90368b4",
+          "raw_size": 378,
+          "parse_status": "ok",
+          "tags": [
+            {
+              "raw": "SA3#901",
+              "canonical": "SA3#901",
+              "ordinal": 0,
+              "first": true
+            }
+          ],
+          "attachment_count": 0
+        },
+        {
+          "index": 8,
+          "file_key": "shared.mbox",
+          "message_key": "shared.mbox@3577",
+          "message_id": "msg-s7-mbox-009@mail.example.invalid",
+          "effective_message_id": "msg-s7-mbox-009@mail.example.invalid",
+          "raw_sha256": "6a7d7c5f34b2dbe737ace01164eaae2f3e83fe8a3c97dabe7934cf5a46906269",
+          "raw_size": 414,
+          "parse_status": "ok",
+          "tags": [
+            {
+              "raw": "SA3#900",
+              "canonical": "SA3#900",
+              "ordinal": 0,
+              "first": true
+            }
+          ],
+          "attachment_count": 0
+        },
+        {
+          "index": 9,
+          "file_key": "shared.mbox",
+          "message_key": "shared.mbox@4040",
+          "message_id": "msg-s7-mbox-010@mail.example.invalid",
+          "effective_message_id": "msg-s7-mbox-010@mail.example.invalid",
+          "raw_sha256": "a1b7283409ef9dc2e09d54bacd9f794769deea4dbd2dec8ced9048b18d723396",
+          "raw_size": 659,
+          "parse_status": "ok",
+          "tags": [
+            {
+              "raw": "SA3#900",
+              "canonical": "SA3#900",
+              "ordinal": 0,
+              "first": true
+            }
+          ],
+          "attachment_count": 1
+        },
+        {
+          "index": 10,
+          "file_key": "shared.mbox",
+          "message_key": "shared.mbox@4749",
+          "message_id": "msg-s7-mbox-001@mail.example.invalid",
+          "effective_message_id": "msg-s7-mbox-001@mail.example.invalid",
+          "raw_sha256": "d5255b62bccc47ac85723f837b938ef5521257b816d5eab3e899b66b4f44160c",
+          "raw_size": 393,
+          "parse_status": "ok",
+          "tags": [
+            {
+              "raw": "SA3#900",
+              "canonical": "SA3#900",
+              "ordinal": 0,
+              "first": true
+            },
+            {
+              "raw": "SA3#901",
+              "canonical": "SA3#901",
+              "ordinal": 1,
+              "first": false
+            }
+          ],
+          "attachment_count": 0
+        },
+        {
+          "index": 11,
+          "file_key": "shared.mbox",
+          "message_key": "shared.mbox@5192",
+          "message_id": null,
+          "effective_message_id": "mirko-06294d6f3bce58ac93374c5d0b1104a36acf18d0f8a394b6ffd757e701a3bddb@local",
+          "raw_sha256": "06294d6f3bce58ac93374c5d0b1104a36acf18d0f8a394b6ffd757e701a3bddb",
+          "raw_size": 345,
+          "parse_status": "recovered",
+          "tags": [
+            {
+              "raw": "SA3#900",
+              "canonical": "SA3#900",
+              "ordinal": 0,
+              "first": true
+            }
+          ],
+          "attachment_count": 0
+        },
+        {
+          "index": 12,
+          "file_key": "shared.mbox",
+          "message_key": "shared.mbox@5588",
+          "message_id": "msg-s7-mbox-013@mail.example.invalid",
+          "effective_message_id": "msg-s7-mbox-013@mail.example.invalid",
+          "raw_sha256": "8e4b076b6d402b4650e6dc40ec665bf1815ad4f2edac334fc122455918c27bab",
+          "raw_size": 441,
+          "parse_status": "ok",
+          "tags": [
+            {
+              "raw": "SA3#901",
+              "canonical": "SA3#901",
+              "ordinal": 0,
+              "first": true
+            }
+          ],
+          "attachment_count": 0
+        }
+      ],
+      "counts": {
+        "messages": 13,
+        "distinct_raw": 13,
+        "tag_rows": 16,
+        "tagged_messages": 12,
+        "untagged_messages": 1,
+        "foreign_only_messages": 1,
+        "first_foreign_later_accepted_messages": 1,
+        "recovered_messages": 1,
+        "attachment_messages": 1,
+        "missing_message_id_messages": 1
+      },
+      "feature_messages": {
+        "multi_tag": "msg-s7-mbox-001@mail.example.invalid",
+        "multi_tag_with_sa2": "msg-s7-mbox-002@mail.example.invalid",
+        "first_foreign_later_accepted": "msg-s7-mbox-003@mail.example.invalid",
+        "foreign_only": "msg-s7-mbox-004@mail.example.invalid",
+        "untagged": "msg-s7-mbox-005@mail.example.invalid",
+        "bracket_tdoc_revision": "msg-s7-mbox-006@mail.example.invalid",
+        "references_in_reply_to": "msg-s7-mbox-007@mail.example.invalid",
+        "rfc2047_utf8_subject": "msg-s7-mbox-008@mail.example.invalid",
+        "html_only_body": "msg-s7-mbox-009@mail.example.invalid",
+        "simple_text_attachment": "msg-s7-mbox-010@mail.example.invalid",
+        "duplicate_message_id": "msg-s7-mbox-001@mail.example.invalid",
+        "recovered_missing_message_id": "mirko-06294d6f3bce58ac93374c5d0b1104a36acf18d0f8a394b6ffd757e701a3bddb@local",
+        "cross_source_raw_duplicate": "msg-s7-mbox-013@mail.example.invalid"
+      }
+    },
+    {
+      "name": "shared-eml",
+      "kind": "eml",
+      "path": "eml_tree",
+      "candidate_files": [
+        "nested/deeper/two.eml",
+        "nested/duplicate.eml",
+        "nested/one.eml",
+        "root.eml"
+      ],
+      "ignored_files": [
+        "index.msf",
+        "notes.txt"
+      ],
+      "message_count": 4,
+      "explicit_message_id_count": 4,
+      "missing_message_id_count": 0,
+      "distinct_explicit_message_ids": [
+        "eml-s7-deep-001@mail.example.invalid",
+        "eml-s7-nested-001@mail.example.invalid",
+        "eml-s7-root-001@mail.example.invalid",
+        "msg-s7-mbox-013@mail.example.invalid"
+      ],
+      "duplicate_message_ids": [],
+      "raw_sha256": [
+        "1d1f32f51214871a7f655e688c951fe63b32970f29ae2b3605cca4aa598c7a79",
+        "8e4b076b6d402b4650e6dc40ec665bf1815ad4f2edac334fc122455918c27bab",
+        "a8e1541ad88f38833097a088cfa08c4eb01aea2c512fdb0d6b5e35ba7792090c",
+        "3000f025ac1d7dca632b9ec1c00f39a190dc176564e08304910ab4c7a70c7949"
+      ],
+      "message_details": [
+        {
+          "index": 0,
+          "file_key": "nested/deeper/two.eml",
+          "message_key": "nested/deeper/two.eml",
+          "message_id": "eml-s7-deep-001@mail.example.invalid",
+          "effective_message_id": "eml-s7-deep-001@mail.example.invalid",
+          "raw_sha256": "1d1f32f51214871a7f655e688c951fe63b32970f29ae2b3605cca4aa598c7a79",
+          "raw_size": 335,
+          "parse_status": "ok",
+          "tags": [
+            {
+              "raw": "SA3#902",
+              "canonical": "SA3#902",
+              "ordinal": 0,
+              "first": true
+            }
+          ],
+          "attachment_count": 0
+        },
+        {
+          "index": 1,
+          "file_key": "nested/duplicate.eml",
+          "message_key": "nested/duplicate.eml",
+          "message_id": "msg-s7-mbox-013@mail.example.invalid",
+          "effective_message_id": "msg-s7-mbox-013@mail.example.invalid",
+          "raw_sha256": "8e4b076b6d402b4650e6dc40ec665bf1815ad4f2edac334fc122455918c27bab",
+          "raw_size": 441,
+          "parse_status": "ok",
+          "tags": [
+            {
+              "raw": "SA3#901",
+              "canonical": "SA3#901",
+              "ordinal": 0,
+              "first": true
+            }
+          ],
+          "attachment_count": 0
+        },
+        {
+          "index": 2,
+          "file_key": "nested/one.eml",
+          "message_key": "nested/one.eml",
+          "message_id": "eml-s7-nested-001@mail.example.invalid",
+          "effective_message_id": "eml-s7-nested-001@mail.example.invalid",
+          "raw_sha256": "a8e1541ad88f38833097a088cfa08c4eb01aea2c512fdb0d6b5e35ba7792090c",
+          "raw_size": 321,
+          "parse_status": "ok",
+          "tags": [
+            {
+              "raw": "SA3#900",
+              "canonical": "SA3#900",
+              "ordinal": 0,
+              "first": true
+            },
+            {
+              "raw": "SA3#901",
+              "canonical": "SA3#901",
+              "ordinal": 1,
+              "first": false
+            }
+          ],
+          "attachment_count": 0
+        },
+        {
+          "index": 3,
+          "file_key": "root.eml",
+          "message_key": "root.eml",
+          "message_id": "eml-s7-root-001@mail.example.invalid",
+          "effective_message_id": "eml-s7-root-001@mail.example.invalid",
+          "raw_sha256": "3000f025ac1d7dca632b9ec1c00f39a190dc176564e08304910ab4c7a70c7949",
+          "raw_size": 319,
+          "parse_status": "ok",
+          "tags": [
+            {
+              "raw": "SA3#900",
+              "canonical": "SA3#900",
+              "ordinal": 0,
+              "first": true
+            }
+          ],
+          "attachment_count": 0
+        }
+      ],
+      "counts": {
+        "messages": 4,
+        "distinct_raw": 4,
+        "tag_rows": 5,
+        "tagged_messages": 4,
+        "untagged_messages": 0,
+        "foreign_only_messages": 1,
+        "first_foreign_later_accepted_messages": 0,
+        "recovered_messages": 0,
+        "attachment_messages": 0,
+        "missing_message_id_messages": 0
+      },
+      "feature_messages": {
+        "root_unique": "eml-s7-root-001@mail.example.invalid",
+        "nested_multi_tag": "eml-s7-nested-001@mail.example.invalid",
+        "deep_foreign_only": "eml-s7-deep-001@mail.example.invalid",
+        "raw_duplicate_of_mbox": "msg-s7-mbox-013@mail.example.invalid"
+      }
+    },
+    {
+      "name": "shared-thunderbird",
+      "kind": "thunderbird",
+      "path": "thunderbird",
+      "candidate_files": [
+        "Inbox",
+        "Inbox.sbd/SA3",
+        "Inbox.sbd/SA3.sbd/Archive"
+      ],
+      "ignored_files": [
+        "Inbox.sbd/SA3.msf",
+        "Inbox.sbd/SA3.sbd/Archive.msf",
+        "notes.txt"
+      ],
+      "message_count": 4,
+      "explicit_message_id_count": 4,
+      "missing_message_id_count": 0,
+      "distinct_explicit_message_ids": [
+        "tb-s7-archive-001@mail.example.invalid",
+        "tb-s7-inbox-001@mail.example.invalid",
+        "tb-s7-sa3-001@mail.example.invalid",
+        "tb-s7-sa3-002@mail.example.invalid"
+      ],
+      "duplicate_message_ids": [],
+      "raw_sha256": [
+        "a6ded7e690ce699880788095ca5704b25f3564b8b936caf5f9999af9cecb3b35",
+        "237edc5fe8358ab0e11c56f14b091b71bbff52e35e1da245c5dbbe4f42817005",
+        "5926c33f8b8b428a2721d3c141acb207f85a28ea32edead7cb662f31c8f4ad08",
+        "c4f75cd4f12043a4673e55e74641dbabc27292a0aaeae3e3d396cced9c9e14da"
+      ],
+      "message_details": [
+        {
+          "index": 0,
+          "file_key": "Inbox",
+          "message_key": "Inbox@0",
+          "message_id": "tb-s7-inbox-001@mail.example.invalid",
+          "effective_message_id": "tb-s7-inbox-001@mail.example.invalid",
+          "raw_sha256": "a6ded7e690ce699880788095ca5704b25f3564b8b936caf5f9999af9cecb3b35",
+          "raw_size": 357,
+          "parse_status": "ok",
+          "tags": [
+            {
+              "raw": "SA3#900",
+              "canonical": "SA3#900",
+              "ordinal": 0,
+              "first": true
+            }
+          ],
+          "attachment_count": 0
+        },
+        {
+          "index": 1,
+          "file_key": "Inbox.sbd/SA3",
+          "message_key": "Inbox.sbd/SA3@0",
+          "message_id": "tb-s7-sa3-001@mail.example.invalid",
+          "effective_message_id": "tb-s7-sa3-001@mail.example.invalid",
+          "raw_sha256": "237edc5fe8358ab0e11c56f14b091b71bbff52e35e1da245c5dbbe4f42817005",
+          "raw_size": 351,
+          "parse_status": "ok",
+          "tags": [
+            {
+              "raw": "SA3#901",
+              "canonical": "SA3#901",
+              "ordinal": 0,
+              "first": true
+            }
+          ],
+          "attachment_count": 0
+        },
+        {
+          "index": 2,
+          "file_key": "Inbox.sbd/SA3",
+          "message_key": "Inbox.sbd/SA3@399",
+          "message_id": "tb-s7-sa3-002@mail.example.invalid",
+          "effective_message_id": "tb-s7-sa3-002@mail.example.invalid",
+          "raw_sha256": "5926c33f8b8b428a2721d3c141acb207f85a28ea32edead7cb662f31c8f4ad08",
+          "raw_size": 359,
+          "parse_status": "ok",
+          "tags": [
+            {
+              "raw": "SA3#902",
+              "canonical": "SA3#902",
+              "ordinal": 0,
+              "first": true
+            }
+          ],
+          "attachment_count": 0
+        },
+        {
+          "index": 3,
+          "file_key": "Inbox.sbd/SA3.sbd/Archive",
+          "message_key": "Inbox.sbd/SA3.sbd/Archive@0",
+          "message_id": "tb-s7-archive-001@mail.example.invalid",
+          "effective_message_id": "tb-s7-archive-001@mail.example.invalid",
+          "raw_sha256": "c4f75cd4f12043a4673e55e74641dbabc27292a0aaeae3e3d396cced9c9e14da",
+          "raw_size": 377,
+          "parse_status": "ok",
+          "tags": [
+            {
+              "raw": "SA3#900",
+              "canonical": "SA3#900",
+              "ordinal": 0,
+              "first": true
+            }
+          ],
+          "attachment_count": 0
+        }
+      ],
+      "counts": {
+        "messages": 4,
+        "distinct_raw": 4,
+        "tag_rows": 4,
+        "tagged_messages": 4,
+        "untagged_messages": 0,
+        "foreign_only_messages": 1,
+        "first_foreign_later_accepted_messages": 0,
+        "recovered_messages": 0,
+        "attachment_messages": 0,
+        "missing_message_id_messages": 0
+      },
+      "feature_messages": {
+        "inbox_root": "tb-s7-inbox-001@mail.example.invalid",
+        "child_accepted_901": "tb-s7-sa3-001@mail.example.invalid",
+        "child_foreign_902": "tb-s7-sa3-002@mail.example.invalid",
+        "archive_nested": "tb-s7-archive-001@mail.example.invalid"
+      }
+    }
+  ],
+  "cross_source": {
+    "raw_identical_duplicates": [
+      {
+        "raw_sha256": "8e4b076b6d402b4650e6dc40ec665bf1815ad4f2edac334fc122455918c27bab",
+        "message_id": "msg-s7-mbox-013@mail.example.invalid",
+        "occurrences": [
+          {
+            "source_name": "shared-eml",
+            "file_key": "nested/duplicate.eml",
+            "message_key": "nested/duplicate.eml"
+          },
+          {
+            "source_name": "shared-mbox",
+            "file_key": "shared.mbox",
+            "message_key": "shared.mbox@5588"
+          }
+        ]
+      }
+    ],
+    "message_id_duplicate_groups": [
+      {
+        "message_id": "msg-s7-mbox-001@mail.example.invalid",
+        "messages": [
+          {
+            "source_name": "shared-mbox",
+            "file_key": "shared.mbox",
+            "message_key": "shared.mbox@0",
+            "raw_sha256": "f8e9be361e1f50ce7f2a662550dc88d9292d63ff51e8db60b6d57797ce1cbb56"
+          },
+          {
+            "source_name": "shared-mbox",
+            "file_key": "shared.mbox",
+            "message_key": "shared.mbox@4749",
+            "raw_sha256": "d5255b62bccc47ac85723f837b938ef5521257b816d5eab3e899b66b4f44160c"
+          }
+        ]
+      }
+    ]
+  },
+  "central_ingest": {
+    "description": "Expected S7-17 central ingest with sources ordered by name: shared-eml, shared-mbox, shared-thunderbird.",
+    "source_order": [
+      "shared-eml",
+      "shared-mbox",
+      "shared-thunderbird"
+    ],
+    "per_source": {
+      "shared-eml": {
+        "examined": 4,
+        "new_messages": 4,
+        "deduplicated_messages": 0,
+        "occurrences_added": 4,
+        "tags_indexed": 5,
+        "recovered_messages": 0
+      },
+      "shared-mbox": {
+        "examined": 13,
+        "new_messages": 12,
+        "deduplicated_messages": 1,
+        "occurrences_added": 13,
+        "tags_indexed": 15,
+        "recovered_messages": 1
+      },
+      "shared-thunderbird": {
+        "examined": 4,
+        "new_messages": 4,
+        "deduplicated_messages": 0,
+        "occurrences_added": 4,
+        "tags_indexed": 4,
+        "recovered_messages": 0
+      }
+    },
+    "totals": {
+      "examined": 21,
+      "new_messages": 20,
+      "deduplicated_messages": 1,
+      "occurrences_added": 21,
+      "tags_indexed": 24,
+      "recovered_messages": 1,
+      "central_messages": 20,
+      "central_tags": 24,
+      "central_occurrences": 21,
+      "sources": 3,
+      "source_files": 8
+    }
+  }
+}
