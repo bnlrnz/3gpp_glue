@@ -422,14 +422,14 @@ for their specific Phase 6 prerequisites.
 | S7-04 | Credential hashing + one-time password generation/verify | Phase 7 / S7-03 | glue-meetings::supervisor::credentials | I-AUTH | done (integrated 0d0b1f5; task commit 1376bbe; 9 credential tests; fmt/test/clippy pass) |
 | S7-05 | Dynamic gateway streaming reverse-proxy engine over Unix sockets | Phase 7 / none | glue-web::gateway | I-GATEWAY | done (integrated 0160ef6; task commit a382407; 10 gateway tests; fmt/test/clippy pass) |
 | S7-06 | Supervisor process lifecycle: spawn/stop/restart/adoption/backoff/failed/logs | Phase 7 / S7-01, S7-03 | glue-meetings::supervisor::lifecycle | I-SUPERVISOR | assigned (worktree /tmp/opencode/wt-s7-06, branch task/S7-06) |
-| S7-07 | Trash/purge folder store + double-confirmation primitives | Phase 7 / S7-03 | glue-meetings::supervisor::trash | I-SUPERVISOR | assigned (worktree /tmp/opencode/wt-s7-07, branch task/S7-07) |
+| S7-07 | Trash/purge folder store + double-confirmation primitives | Phase 7 / S7-03 | glue-meetings::supervisor::trash | I-SUPERVISOR | done (integrated 6424767; task commit 19515d4; 13 trash/purge tests; fmt/test/clippy pass) |
 | S7-08 | Supervisor runtime/service facade + typed session admin operations | Phase 7 / S7-03..07, S6-01/02/26/27 | glue-meetings::supervisor::{runtime,api} | I-SUPERVISOR, I-AUTH | pending |
 | S7-09 | Supervisor internal session-admin HTTP API + AppState wiring | Phase 7 / S7-08, S7-01 | glue-web::meetings_api, state/routes | I-SUPERVISOR, I-AUTH | pending |
 | S7-10 | Hub operator session admin UI/API | Phase 7 / S7-09, S7-01 | glue-web hub_mirko routes/templates | I-SUPERVISOR, M | pending |
 | S7-11 | Session process entry + runtime config generation | Phase 7 / S7-08, S6-27/29 | glue-cli meeting runner, supervisor config gen | I-SUPERVISOR, I-MIRKO | pending |
 | S7-12 | Per-session auth, path-scoped cookies, prefix links, reset invalidation | Phase 7 / S6-29/30/33, S7-01/04/08/11 | glue-web auth/cookies/state/templates | I-AUTH, I-GATEWAY | pending |
 | S7-13 | Supervisor public gateway router: dynamic slug lookup/404/SSE pass-through | Phase 7 / S7-05, S7-09, S7-03 | glue-web::supervisor routes/wiring | I-GATEWAY, I-AUTH | pending |
-| S7-14 | Central mail store schema/migrations + content-addressed blobs + accounting | Phase 7 / S7-03 | glue-meetings::mail::{schema,blobs,store} | G-MAIL, I-MAIL | pending |
+| S7-14 | Central mail store schema/migrations + content-addressed blobs + accounting | Phase 7 / S7-03 | glue-meetings::mail::{schema,blobs,store} | G-MAIL, I-MAIL | assigned (worktree /tmp/opencode/wt-s7-14, branch task/S7-14) |
 | S7-15 | Named mail source store + legacy mail settings migration | Phase 7 / S7-14, S6-01/02 | glue-meetings::mail::{sources,migration} | G-MAIL, G-MIRKO, I-MAIL | pending |
 | S7-16 | Mailbox reader + durable per-file cursors (mbox/EML/Thunderbird) | Phase 7 / S6-18, S7-14 | glue-meetings::mail::source | G-MAIL, I-MAIL | pending |
 | S7-17 | Central ingestion: parse-once MIME/metadata/threading/all tags/occurrences/atomic cursors | Phase 7 / S7-14..16, S6-17 | glue-meetings::mail::ingest | G-MAIL, I-MAIL | pending |
