@@ -30,3 +30,8 @@ pub use transport::{
     DownloadOutcome, DownloadStatus, NativeTransport, RemoteEntry, RemoteMetadata, RemoteTransport,
     RetryPolicy, SkipReason, TransportConfig, TransportEndpoint, TransportError,
 };
+pub use workbook::{
+    read_first_sheet, CellValue, Row, Sheet, Workbook, WorkbookError, WorkbookLimits,
+    DEFAULT_MAX_CELL_TEXT_LEN, DEFAULT_MAX_COLUMNS, DEFAULT_MAX_FILE_BYTES, DEFAULT_MAX_ROWS,
+    DEFAULT_MAX_SHEETS,
+};
