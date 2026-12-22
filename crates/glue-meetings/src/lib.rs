@@ -2,13 +2,24 @@
 //! Meetings role: session policy, portable folder store, sync/ingest,
 //! lineage/export, session supervisor, public gateway logic and central mail.
 
+pub mod api;
+pub mod artifacts;
 pub mod blobs;
 pub mod config;
 pub mod db;
+pub mod export;
 pub mod folder;
+pub mod ingest;
+pub mod lineage;
+pub mod mail;
 pub mod manifest;
 pub mod migrations;
 pub mod policy;
+pub mod repository;
+pub mod runtime;
+pub mod scheduler;
+pub mod settings;
+pub mod transport;
 
 pub use manifest::{
     diff_manifest, diff_manifest_scoped, format_timestamp, identity_changed, is_precise_mtime,
