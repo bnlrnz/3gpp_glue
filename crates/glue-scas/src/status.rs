@@ -1,16 +1,91 @@
-//! SCAS status/health snapshot.
+//! SCAS paths, status/health snapshot and public manifest helpers.
 //!
 //! Status collection never errors: missing, unreadable or incomplete
 //! databases produce a degraded snapshot with zero counts so the HTTP layer
 //! can keep returning 200 with diagnostic detail.
+//!
+//! Path resolution keeps canonical defaults under `config.state_dir` and adds
+//! the legacy `SCAS_DB` and `SCAS_UPDATE_LOG` environment fallbacks. Precedence
+//! is explicit TOML option (where one exists), then non-empty environment
+//! value, then canonical default. The helper tolerates any config role and
+//! accepts relative environment paths verbatim.
 
+use std::borrow::Borrow;
+use std::collections::BTreeMap;
 use std::fs;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use chrono::{DateTime, SecondsFormat, Utc};
+use glue_core::config::Config;
 use serde::{Deserialize, Serialize};
 
 use crate::db::{count_table, Capabilities, ScasDb};
+
+/// SCAS role paths resolved from configuration and environment.
+///
+/// Canonical layout under [`Config::state_dir`]:
+/// - database: `<state_dir>/scas.db`
+/// - update log: `<state_dir>/update.log`
+/// - archive: `<state_dir>/archive`
+/// - reports: `<state_dir>/reports`
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ScasPaths {
+    pub state_dir: PathBuf,
+    pub archive_dir: PathBuf,
+    pub database_path: PathBuf,
+    pub update_log_path: PathBuf,
+    pub reports_dir: PathBuf,
+}
+
+impl ScasPaths {
+    /// Resolve the canonical layout plus explicit `[scas]` TOML overrides.
+    pub fn from_config(config: &Config) -> Self {
+        Self::from_config_and_env(config, &BTreeMap::new())
+    }
+
+    /// Resolve paths with legacy environment fallbacks.
+    ///
+    /// - `SCAS_DB` overrides the database default when `scas.database_path` is
+    ///   absent from TOML.
+    /// - `SCAS_UPDATE_LOG` overrides the update-log default; there is no TOML
+    ///   field for it.
+    /// - Empty or whitespace-only environment values are ignored.
+    ///
+    /// Relative environment values are accepted and kept verbatim for the
+    /// caller to resolve. The config role is not re-validated here.
+    pub fn from_config_and_env(config: &Config, env: &BTreeMap<String, String>) -> Self {
+        let state_dir = config.state_dir.clone();
+        let scas = config.scas.as_ref();
+
+        let database_path = scas
+            .and_then(|scas| scas.database_path.clone())
+            .or_else(|| non_empty_env(env, "SCAS_DB").map(PathBuf::from))
+            .unwrap_or_else(|| state_dir.join("scas.db"));
+        let update_log_path = non_empty_env(env, "SCAS_UPDATE_LOG")
+            .map(PathBuf::from)
+            .unwrap_or_else(|| state_dir.join("update.log"));
+        let archive_dir = scas
+            .and_then(|scas| scas.archive_dir.clone())
+            .unwrap_or_else(|| state_dir.join("archive"));
+        let reports_dir = scas
+            .and_then(|scas| scas.reports_dir.clone())
+            .unwrap_or_else(|| state_dir.join("reports"));
+
+        Self {
+            state_dir,
+            archive_dir,
+            database_path,
+            update_log_path,
+            reports_dir,
+        }
+    }
+}
+
+fn non_empty_env<'a>(env: &'a BTreeMap<String, String>, key: &str) -> Option<&'a str> {
+    env.get(key)
+        .map(String::as_str)
+        .filter(|value| !value.trim().is_empty())
+}
 
 /// Row counts reported by the SCAS status endpoint.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -31,6 +106,106 @@ pub struct StatusSnapshot {
     /// exists, otherwise from the database mtime; `None` when neither exists.
     pub updated_at: Option<String>,
     pub database_exists: bool,
+}
+
+/// Health summary embedded in the SCAS status manifest.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ScasManifestHealth {
+    pub ok: bool,
+    pub detail: String,
+}
+
+/// Data summary embedded in the SCAS status manifest.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ScasManifestData {
+    pub updated_at: Option<String>,
+    pub counts: ScasCounts,
+}
+
+/// Public route links reported by the SCAS status manifest.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ScasManifestLinks {
+    pub home: String,
+    pub health: String,
+    pub status: String,
+    pub updates: String,
+    pub search: String,
+}
+
+/// SCAS `/api/status` manifest.
+///
+/// Shape matches the legacy SCAS manifest (`name`, `version`, `health`,
+/// `data`, `capabilities`, `links`) and adds the Glue `role` and
+/// `health`/`status` links required by the shared role manifest contract.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ScasManifest {
+    pub name: String,
+    pub role: String,
+    pub version: String,
+    pub health: ScasManifestHealth,
+    pub data: ScasManifestData,
+    pub capabilities: Vec<String>,
+    pub links: ScasManifestLinks,
+}
+
+/// SCAS `/healthz` response.
+///
+/// Legacy `/healthz` returned only `{"status": "ok"}`. Glue adds `role` and
+/// `version`, and normalizes database problems into HTTP 200 with
+/// `status = "degraded"` instead of failing the health check, matching the
+/// status manifest degradation contract.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ScasHealth {
+    pub status: String,
+    pub role: String,
+    pub version: String,
+    pub detail: String,
+    pub counts: ScasCounts,
+}
+
+/// Alternate name for [`ScasHealth`] used by the HTTP layer.
+pub type ScasHealthResponse = ScasHealth;
+
+/// Build the SCAS status manifest from a status snapshot.
+pub fn scas_manifest(snapshot: impl Borrow<StatusSnapshot>) -> ScasManifest {
+    let snapshot = snapshot.borrow();
+    ScasManifest {
+        name: "SCAS Browser".to_owned(),
+        role: "scas".to_owned(),
+        version: env!("CARGO_PKG_VERSION").to_owned(),
+        health: ScasManifestHealth {
+            ok: snapshot.health_ok,
+            detail: snapshot.health_detail.clone(),
+        },
+        data: ScasManifestData {
+            updated_at: snapshot.updated_at.clone(),
+            counts: snapshot.counts,
+        },
+        capabilities: Vec::new(),
+        links: ScasManifestLinks {
+            home: "/".to_owned(),
+            health: "/healthz".to_owned(),
+            status: "/api/status".to_owned(),
+            updates: "/updates".to_owned(),
+            search: "/search".to_owned(),
+        },
+    }
+}
+
+/// Build the SCAS `/healthz` response from a status snapshot.
+pub fn scas_health(snapshot: impl Borrow<StatusSnapshot>) -> ScasHealth {
+    let snapshot = snapshot.borrow();
+    ScasHealth {
+        status: if snapshot.health_ok {
+            "ok".to_owned()
+        } else {
+            "degraded".to_owned()
+        },
+        role: "scas".to_owned(),
+        version: env!("CARGO_PKG_VERSION").to_owned(),
+        detail: snapshot.health_detail.clone(),
+        counts: snapshot.counts,
+    }
 }
 
 /// Build a status snapshot for `db_path` and `update_log_path`.
