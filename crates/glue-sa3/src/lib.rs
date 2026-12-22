@@ -14,6 +14,7 @@ pub mod meetings;
 pub mod model;
 pub mod paths;
 pub mod status;
+pub mod table;
 pub mod workbook;
 
 pub use config::{
@@ -34,4 +35,10 @@ pub use status::{
     collect_status, format_utc_iso, is_index_filename, meeting_from_index_filename,
     scan_cached_indexes, Sa3Counts, Sa3Data, Sa3Health, Sa3Links, Sa3Manifest, Sa3StatusManifest,
     SA3_CAPABILITIES, SA3_STATUS_NAME, SA3_VERSION,
+};
+pub use table::{
+    build_contribution_table, build_contribution_table_from_index, default_table_filename,
+    format_table_filename_timestamp, format_table_timestamp, render_contribution_markdown,
+    save_contribution_table, save_markdown_table, ContributionTable, SortColumn, TableContext,
+    TableError, TableGroup, TableOptions, TableSelection, APPENDED_COLUMNS, CONTRIBUTION_COLUMNS,
 };
