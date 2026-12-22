@@ -359,8 +359,8 @@ task}`, `glue-3gpp::{transport,workbook}`, `glue-web` auth/shell/SSE,
 | S6-24 | Assertions/manual links, assertion state, conflict resolve/mute/repair, discovery promotion | Phase 6 / S6-03, S6-13, S6-22, S6-23 | glue-meetings::repository::assertions | G-MIRKO, I-MIRKO | done (integrated b19e93c; task commit da4c7b6; 15 assertion/conflict tests; fmt/test/clippy pass) |
 | S6-25 | Deterministic Markdown export options, finalize, latest-agenda reingest, mirror materialization | Phase 6 / S6-04, S6-13, S6-20, S6-21 | glue-meetings::export | G-MIRKO | done (integrated 6195684; task commit c3abec0; 12 export tests; fmt/test/clippy pass) |
 | S6-26 | Settings and lineage-views mutations, raw config preservation, password write-only/clear | Phase 6 / S6-02 | glue-meetings::{config,settings} | P, G-MIRKO, I-MIRKO | done (integrated bac6f4d; task commit 74a0500; 9 settings/lineage tests; fmt/test/clippy pass) |
-| S6-27 | Session runtime/service facade: sync worker cycle, operations, serialisation lock, events, health | Phase 6 / S6-08..10, S6-13, S6-14, S6-16, S6-19, S6-23..26 | glue-meetings::runtime | I-MIRKO, G-MIRKO | assigned (worktree /tmp/opencode/wt-s6-27, branch task/S6-27) |
-| S6-28 | Artifact service: blob streaming metadata/read, safe materialization, allow-listed open, upload import | Phase 6 / S6-04, S6-25, S6-27 | glue-meetings::artifacts | G-MIRKO, I-MIRKO | pending |
+| S6-27 | Session runtime/service facade: sync worker cycle, operations, serialisation lock, events, health | Phase 6 / S6-08..10, S6-13, S6-14, S6-16, S6-19, S6-23..26 | glue-meetings::runtime | I-MIRKO, G-MIRKO | done (integrated e92a43d; task commit 66ff034; 7 runtime tests; fmt/test/clippy pass) |
+| S6-28 | Artifact service: blob streaming metadata/read, safe materialization, allow-listed open, upload import | Phase 6 / S6-04, S6-25, S6-27 | glue-meetings::artifacts | G-MIRKO, I-MIRKO | assigned (worktree /tmp/opencode/wt-s6-28, branch task/S6-28) |
 | S6-29 | Session HTTP router: legacy /api compatibility, per-session auth/CSRF/prefix, live SSE, internal status, CLI runner | Phase 6 / S6-27, S6-28 | glue-web session module, glue-cli | I-MIRKO, I-AUTH | pending |
 | S6-30 | Typed /api/v1 models/routes + OpenAPI JSON document + schema/route tests | Phase 6 / S6-29 | glue-meetings::api, glue-web::openapi/session routes | I-MIRKO, I-OPENAPI | pending |
 | S6-31 | Rust lineage filter/topology: filters, draft chaining, email distribution, tracked/html-connected sets | Phase 6 / S6-21 | glue-meetings::lineage::filter | P, G-MIRKO | done (integrated 39e6eba; task commit 2e02e91; 17 filter/draft tests; fmt/test/clippy pass) |
@@ -983,3 +983,12 @@ production migration/cutover/archival work.
   width/height/label reservation, straight/cubic edge geometry and mail
   markers/styles; 13 synthetic tests replaying legacy layout cases; fmt/test/
   clippy pass. Intentional numeric agenda band ordering documented.
+- S6-27 (e92a43d, task commit 66ff034): `glue_meetings::runtime`
+  SessionRuntime/MeetingRuntime over MeetingFolder with portable sidecar
+  `<folder>/operations.db` (core ops/events, event source meeting), locks at
+  `<folder>/logs/locks` resource session, startup orphan reconciliation,
+  serialized operation runner with bounded errors/events, legacy sync cycle
+  (sync → latest Excel → latest agenda → filename → mail ingest) with
+  graceful degradation and sync_state health/next_due, typed
+  fetch/upload/ingest/export/finalize/mirror operations, read-only
+  status/health; 7 tests; fmt/test/clippy pass. S6-28 assigned.
