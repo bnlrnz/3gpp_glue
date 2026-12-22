@@ -280,7 +280,7 @@ Legacy references: `/home/ben/Workspace/sa3_document_manager`
 | S5-06 | Filter evaluator + filter options JSON/order | Phase 5 / S5-03, S5-05 | glue-sa3::filter::{eval,options} | P, G-SA3 | done (integrated 2f9203a; task commit 9efb703; 9 evaluator tests; fmt/test/clippy pass) |
 | S5-07 | Contribution tables own/others/company/all, sorting, Markdown export | Phase 5 / S5-03 | glue-sa3::table | G-SA3 | done (integrated 57682f4; task commit 09fa945; 14 table/Markdown tests; fmt/test/clippy pass) |
 | S5-08 | Document download selection/plan/execution with extension precedence and safety | Phase 5 / S5-02, S5-03 | glue-sa3::downloads | I-SA3 | done (integrated c726335; task commit 1c31afe; 12 download tests; fmt/test/clippy pass; M-network not run) |
-| S5-09 | SA3 runtime/service facade + typed operations/status manifest/locks | Phase 5 / S5-02..08 | glue-sa3::{runtime,operations,status} | I-SA3, I-TASK, I-MANIFEST | pending |
+| S5-09 | SA3 runtime/service facade + typed operations/status manifest/locks | Phase 5 / S5-02..08 | glue-sa3::{runtime,operations,status} | I-SA3, I-TASK, I-MANIFEST | assigned (worktree /tmp/opencode/wt-s5-09, branch task/S5-09) |
 | S5-10 | Public legacy compatibility routes `/health`, `/api/status`, `/meetings`, `/filter_options`, `/table`, `/webui`, `/` | Phase 5 / S5-09 | glue-web sa3 routes/state/routes, glue-cli | I-SA3, I-MANIFEST | pending |
 | S5-11 | Typed `/api/v1` + internal API + OpenAPI JSON | Phase 5 / S5-09, S5-10 | glue-web sa3_api, routes, glue-sa3 api types | I-SA3, I-MANIFEST, I-OPENAPI | pending |
 | S5-12 | SA3 web UI SSR (meeting select/upload, structured + advanced filter, tables, download selection, status) | Phase 5 / S5-05..08, S5-10 | glue-web sa3 templates/routes, templates.rs | I-SA3, M | pending |
@@ -653,3 +653,10 @@ production migration/cutover/archival work.
   per-item deterministic summary with `all_failed`, optional delay, no
   network in tests; 12 offline tests + 2 unit tests; fmt/test/clippy pass.
   M-network remains not run.
+- Phase 5 API/UI/MCP exploration completed: exact legacy route/HTML/MCP
+  behavior and recommended S5-09..S5-15 designs recorded in run notes;
+  decisions to apply: preserve legacy 6-key `/api/status` on public route,
+  keep generic manifest on `/internal/v1/status`, in-memory selected meeting,
+  operator+CSRF on public mutations, cached-index metadata search/fetch
+  (no PDF extraction initially), deterministic OpenAPI 3.0.3 and minimal MCP
+  stdio/loopback JSON-RPC without new MCP dependencies.
