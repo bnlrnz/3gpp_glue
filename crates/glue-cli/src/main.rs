@@ -16,11 +16,15 @@ use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 use std::str::FromStr;
+use std::sync::Arc;
 use std::time::Duration;
 
+use chrono::{DateTime, Utc};
 use glue_core::config::{Config, Role, MAX_SESSION_ID_BYTES};
 use glue_core::task::SubmitOutcome;
 use glue_core::{GlueError, Operation, OperationStatus};
+use glue_meetings::supervisor::lifecycle::{LifecycleOutcome, LifecycleReport};
+use glue_meetings::supervisor::runtime::SupervisorRuntime;
 use glue_scas::nesas::{NewSource, ReportOptions};
 use glue_scas::operations::{
     AisReportUpdateOptions, AisReportUpdateOutcome, EtsiRunOptions, EtsiRunOutcome,
@@ -348,21 +352,66 @@ async fn serve_config(config: Config, session_id: Option<&str>) -> Result<(), Cl
     let specs_runtime = app.state.specs_runtime().cloned();
     let scas_runtime = app.state.scas_runtime().cloned();
     let session_runtime = app.state.session_runtime().cloned();
+    let supervisor_runtime = app.state.supervisor_runtime().cloned();
     let listeners = match bind_config_listeners(app.state.config()).await {
         Ok(listeners) => listeners,
         Err(error) => {
-            if let Some(runtime) = specs_runtime {
+            if let Some(runtime) = &specs_runtime {
                 runtime.shutdown();
             }
-            if let Some(runtime) = scas_runtime {
+            if let Some(runtime) = &scas_runtime {
                 runtime.shutdown();
             }
-            if let Some(runtime) = session_runtime {
+            if let Some(runtime) = &session_runtime {
+                runtime.shutdown();
+            }
+            if let Some(runtime) = &supervisor_runtime {
                 runtime.shutdown();
             }
             return Err(error.into());
         }
     };
+    if let Some(runtime) = &supervisor_runtime {
+        let startup_runtime = Arc::clone(runtime);
+        match tokio::task::spawn_blocking(move || {
+            startup_runtime.reconcile_startup(supervisor_now())
+        })
+        .await
+        {
+            Ok(Ok(report)) => log_supervisor_report("startup reconciliation", &report),
+            Ok(Err(error)) => {
+                if let Some(runtime) = &specs_runtime {
+                    runtime.shutdown();
+                }
+                if let Some(runtime) = &scas_runtime {
+                    runtime.shutdown();
+                }
+                if let Some(runtime) = &session_runtime {
+                    runtime.shutdown();
+                }
+                runtime.shutdown();
+                return Err(CliError::Runtime(format!(
+                    "supervisor startup reconciliation failed: {}",
+                    bounded_error_text(&error.to_string())
+                )));
+            }
+            Err(error) => {
+                if let Some(runtime) = &specs_runtime {
+                    runtime.shutdown();
+                }
+                if let Some(runtime) = &scas_runtime {
+                    runtime.shutdown();
+                }
+                if let Some(runtime) = &session_runtime {
+                    runtime.shutdown();
+                }
+                runtime.shutdown();
+                return Err(CliError::Runtime(format!(
+                    "supervisor startup reconciliation task failed: {error}"
+                )));
+            }
+        }
+    }
     let public = listeners
         .public_addr()
         .map(|address| address.to_string())
@@ -375,18 +424,104 @@ async fn serve_config(config: Config, session_id: Option<&str>) -> Result<(), Cl
     } else {
         eprintln!("glue role={role} listening public={public} internal={internal}");
     }
-    let served = serve_bound_listeners(listeners, app, shutdown_signal()).await;
-    if let Some(runtime) = specs_runtime {
+    let (shutdown_tx, shutdown_rx) = tokio::sync::watch::channel(false);
+    let supervision_task = supervisor_runtime.as_ref().map(|runtime| {
+        let runtime = Arc::clone(runtime);
+        tokio::spawn(supervisor_supervision_loop(runtime, shutdown_rx))
+    });
+    let signal = shutdown_signal();
+    let shutdown_sender = shutdown_tx.clone();
+    let served = serve_bound_listeners(listeners, app, async move {
+        signal.await;
+        let _ = shutdown_sender.send(true);
+    })
+    .await;
+    let _ = shutdown_tx.send(true);
+    if let Some(task) = supervision_task {
+        let _ = task.await;
+    }
+    if let Some(runtime) = &specs_runtime {
         runtime.shutdown();
     }
-    if let Some(runtime) = scas_runtime {
+    if let Some(runtime) = &scas_runtime {
         runtime.shutdown();
     }
-    if let Some(runtime) = session_runtime {
+    if let Some(runtime) = &session_runtime {
+        runtime.shutdown();
+    }
+    if let Some(runtime) = &supervisor_runtime {
         runtime.shutdown();
     }
     served?;
     Ok(())
+}
+
+/// Runs the supervisor's periodic health/restart cycle until shutdown is
+/// signalled or the listener loop ends. Errors are logged bounded and never
+/// include session credentials.
+async fn supervisor_supervision_loop(
+    runtime: Arc<SupervisorRuntime>,
+    mut shutdown: tokio::sync::watch::Receiver<bool>,
+) {
+    let interval = Duration::from_secs(runtime.health_check_interval_secs().max(1));
+    let mut ticker = tokio::time::interval_at(tokio::time::Instant::now() + interval, interval);
+    ticker.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
+    loop {
+        tokio::select! {
+            changed = shutdown.changed() => {
+                if changed.is_err() || *shutdown.borrow() {
+                    break;
+                }
+            }
+            _ = ticker.tick() => {
+                if *shutdown.borrow() {
+                    break;
+                }
+                let cycle_runtime = Arc::clone(&runtime);
+                let result = tokio::task::spawn_blocking(move || {
+                    cycle_runtime.supervise_once(supervisor_now())
+                })
+                .await;
+                match result {
+                    Ok(Ok(report)) => log_supervisor_report("supervision", &report),
+                    Ok(Err(error)) => eprintln!(
+                        "glue supervisor supervision error: {}",
+                        bounded_error_text(&error.to_string())
+                    ),
+                    Err(error) => eprintln!("glue supervisor supervision task failed: {error}"),
+                }
+            }
+        }
+    }
+}
+
+fn supervisor_now() -> DateTime<Utc> {
+    DateTime::<Utc>::from(std::time::SystemTime::now())
+}
+
+fn log_supervisor_report(context: &str, report: &LifecycleReport) {
+    for entry in &report.outcomes {
+        if let LifecycleOutcome::Failed { error } = &entry.outcome {
+            let detail = bounded_error_text(error.as_deref().unwrap_or("unknown error"));
+            eprintln!(
+                "glue supervisor {context}: session {} failed: {detail}",
+                bounded_error_text(&entry.session_id)
+            );
+        }
+    }
+}
+
+fn bounded_error_text(raw: &str) -> String {
+    const MAX_SUPERVISOR_ERROR_BYTES: usize = 512;
+    let mut output = String::new();
+    for ch in raw.chars() {
+        let ch = if ch.is_control() { ' ' } else { ch };
+        if output.len() + ch.len_utf8() > MAX_SUPERVISOR_ERROR_BYTES {
+            break;
+        }
+        output.push(ch);
+    }
+    output
 }
 
 async fn shutdown_signal() {
