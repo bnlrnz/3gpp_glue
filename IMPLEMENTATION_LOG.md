@@ -124,19 +124,19 @@ test_id)`; optional AIS tables `ais_doc`, `ais_refinement`,
 
 | ID | Title | Phase / deps | Crate / scope | Acceptance | Status |
 | --- | --- | --- | --- | --- | --- |
-| S2-01 | SCAS read-only DB layer, capability detection, models/helpers, status snapshot | Phase 2 / P1-GATE | glue-scas::{db,models,status}.rs | P, G-SCAS, I-MANIFEST | pending |
-| S2-02 | Synthetic SCAS fixture DB corpus + golden replay harness | Phase 2 / S2-01 | fixtures/scas/, glue-scas tests | G-SCAS | pending |
-| S2-03 | Release matrix + family/document read models | Phase 2 / S2-01 | glue-scas::matrix | G-SCAS, I-SCAS | pending |
-| S2-04 | Edition/tests, version chain, Markdown/reference rendering | Phase 2 / S2-01 | glue-scas::tests, render | P, G-SCAS | pending |
-| S2-05 | SCAS search read model | Phase 2 / S2-01 | glue-scas::search | G-SCAS, I-SCAS | pending |
-| S2-06 | Compare/diff engine (pairing, diff opcodes, anchors, visibility) | Phase 2 / S2-04 | glue-scas::compare | P, G-SCAS, I-SCAS | pending |
-| S2-07 | Document and comparison exports CSV/JSON/Markdown | Phase 2 / S2-04, S2-06 | glue-scas::export | G-SCAS, I-SCAS | pending |
-| S2-08 | AIS refinement/field/span/link query + attachment model | Phase 2 / S2-01 | glue-scas::ais | P, G-SCAS, I-SCAS | pending |
-| S2-09 | Updates log + SCAS status/health manifest helpers | Phase 2 / S2-01 | glue-scas::{updates,status} | I-MANIFEST | pending |
-| S2-10 | SCAS public HTTP routes, Askama views, static assets + role wiring | Phase 2 / S2-03..09, P0-04 | glue-web scas routes/templates, glue-cli | I-SCAS, I-MANIFEST, G-SCAS | pending |
-| S2-11 | Spike: DOCX/PDF structured IR adapters + soffice boundary decision | Phase 2 / S2-02 | spike fixtures/module + decision note | P, G-SCAS, M-doc | pending |
-| S2-12 | Spike: chart/GIF rendering stack + bundled font + sidecar/dimension check | Phase 2 / P1-GATE | spike module/decision note | B, M (future G-STATS) | pending |
-| S2-GATE | Phase 2 exit gate | Phase 2 / all above | verification only | G-SCAS, I-SCAS, spikes resolved, fmt/clippy/tests/TS/nix; M-doc/M on real state documented as not run | pending |
+| S2-01 | SCAS read-only DB layer, capability detection, models/helpers, status snapshot | Phase 2 / P1-GATE | glue-scas::{db,models,status}.rs | P, G-SCAS, I-MANIFEST | done (integrated e080c3b; task commit 5b066ad; 18 tests; fmt/test/clippy pass; ETXTBSY converter retry fix ac108bf) |
+| S2-02 | Synthetic SCAS fixture DB corpus + golden replay harness | Phase 2 / S2-01 | fixtures/scas/, glue-scas tests | G-SCAS | assigned (worktree /tmp/opencode/glue-s2-02, branch s2-02) |
+| S2-03 | Release matrix + family/document read models | Phase 2 / S2-01 | glue-scas::matrix | G-SCAS, I-SCAS | done (integrated 32dcdf4; task commit c9dd575; 9 matrix tests; fmt/test/clippy pass) |
+| S2-04 | Edition/tests, version chain, Markdown/reference rendering | Phase 2 / S2-01 | glue-scas::tests, render | P, G-SCAS | done (integrated 33186e1; task commit 5c77cf6; 21 render/edition tests; fmt/test/clippy pass) |
+| S2-05 | SCAS search read model | Phase 2 / S2-01 | glue-scas::search | G-SCAS, I-SCAS | done (integrated af9db94; task commit 33ed137; 11 search tests; fmt/test/clippy pass) |
+| S2-06 | Compare/diff engine (pairing, diff opcodes, anchors, visibility) | Phase 2 / S2-04 | glue-scas::compare | P, G-SCAS, I-SCAS | done (integrated bc3d310; task commit a823a38; 17 compare tests incl. SequenceMatcher parity; fmt/test/clippy pass) |
+| S2-07 | Document and comparison exports CSV/JSON/Markdown | Phase 2 / S2-04, S2-06 | glue-scas::export | G-SCAS, I-SCAS | done (integrated a447a18; task commit dae675d; 13 export tests incl. exact CSV/JSON/Markdown parity; fmt/test/clippy pass) |
+| S2-08 | AIS refinement/field/span/link query + attachment model | Phase 2 / S2-01 | glue-scas::ais | P, G-SCAS, I-SCAS | done (integrated 0952170; task commit 8e91b01; 17 AIS tests; fmt/test/clippy pass) |
+| S2-09 | Updates log + SCAS status/health manifest helpers | Phase 2 / S2-01 | glue-scas::{updates,status} | I-MANIFEST | done (integrated a6c709a; task commit 5296a3b; 11 updates/status tests; fmt/test/clippy pass) |
+| S2-10 | SCAS public HTTP routes, Askama views, static assets + role wiring | Phase 2 / S2-03..09, P0-04 | glue-web scas routes/templates, glue-cli | I-SCAS, I-MANIFEST, G-SCAS | done (integrated f17247e; task commit e0adaae; 13 SCAS route tests; legacy roots + aliases; degraded health tests updated; fmt/test/clippy/npm pass) |
+| S2-11 | Spike: DOCX/PDF structured IR adapters + soffice boundary decision | Phase 2 / S2-02 | spike fixtures/module + decision note | P, G-SCAS, M-doc | done (integrated 6a5a412; task commit 4b1ac72; DOCX quick-xml + pure-Rust lopdf PDF IR + fixed-argv docx boundary; fixtures/goldens; docs/decisions/DOC_IR.md; fmt/test/clippy/nix build pass) |
+| S2-12 | Spike: chart/GIF rendering stack + bundled font + sidecar/dimension check | Phase 2 / P1-GATE | spike module/decision note | B, M (future G-STATS) | done (integrated 3f2bd8a; task commit 67687a4; plotters+gif+png+DejaVuSans bundled; 13 tests; release bench PNG 1440x840 ~13ms/GIF 720x420 ~20ms peak ~31MiB; docs/decisions/CHART_RENDERING.md) |
+| S2-GATE | Phase 2 exit gate | Phase 2 / all above | verification only | G-SCAS, I-SCAS, spikes resolved, fmt/clippy/tests/TS/nix; M-doc/M on real state documented as not run | done (2026-12-22: cargo fmt --check, cargo test --workspace, clippy -D warnings, TS typecheck/test/build, nix flake check pass; docs/parity/SCAS.md records coverage and manual gaps; M-doc/M-real/M-network/M-web remain not run) |
 
 Phase 2 assumptions recorded from legacy exploration:
 - Preserve legacy root routes (`/<doc_num>`, `/<doc_num>/<doc_id>`,
@@ -158,6 +158,38 @@ Phase 2 assumptions recorded from legacy exploration:
   `state_dir/update.log`, `state_dir/reports` unless ScasConfig overrides.
 - Real `scas.db`/update.log in legacy repos are untracked generated data; use
   only synthetic/minimized fixtures in committed goldens.
+
+## Run status / resumable next steps
+
+Run ended after the Phase 2 exit gate passed (2026-12-22). Phases 0, 1 and 2
+are implemented, tested and logged above. Phases 3–7 remain to be decomposed
+and implemented; Phase 8 cutover/migration is out of scope for autonomous runs.
+
+Next unblocked work (no foundational blocker; see ROADMAP.md/PARITY.md and the
+exploration notes summarized in task descriptions):
+
+- Phase 3: SCAS ingestion/field parser over the S2-11 IR, safe ZIP pipeline,
+  `.doc` boundary, ETSI/AIS extraction and linking, Verzeichnisse/NESAS report,
+  `ais_report_update` operation, atomic temp-DB rebuild/validate/backup, SCAS
+  control DB/events, Hub AIS report page/Run action, G-SCAS goldens on real
+  fixture copies, 300 MiB heavy-operation benchmark.
+- Phase 4: Stats SQLite schema/normalize, portal fetch, resolution/workflow,
+  source bridge, analytics/graphs, SA3 metrics with intentional uniform clean
+  revision filtering (`delegate`/`coop` expected-change goldens), contribution
+  renderers on the S2-12 plotters/gif foundation, recipes/runs/import, Stats
+  internal API + Hub Analytics gallery.
+- Phase 5: SA3 meeting listing/index cache, filter AST/evaluator/legacy
+  fallback, contribution tables/Markdown, downloads, public API/UI, real MCP.
+- Phase 6: `glue-meetings` session policy/folder/config/migrations/blob store,
+  sync/scheduler/ingest/mail/repository/export, API/SSE/OpenAPI, lineage
+  layout/TS island, legacy DB/config migration.
+- Phase 7: supervisor registry/process lifecycle, dynamic gateway, path-scoped
+  session auth, Hub admin UI/share links, central shared mail store/ingest and
+  session consumer/backfill, generic policy plumbing.
+- Manual/network gates deferred by safety rules: live 3GPP FTP/HTTPS/BSI/
+  portal/SMTP connectivity checks, NixOS staging deployment, real-document
+  `soffice`/PDF checks, migrated-state cutover rehearsals, and all Phase 8
+  production cutover/archival work.
 
 ## Integration log
 
