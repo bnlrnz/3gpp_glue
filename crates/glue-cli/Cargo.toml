@@ -14,7 +14,7 @@ path = "src/main.rs"
 [dependencies]
 chrono = { workspace = true }
 glue-core = { workspace = true }
-glue-sa3 = { path = "../glue-sa3" }
+glue-sa3 = { workspace = true }
 glue-scas = { workspace = true }
 glue-stats = { workspace = true }
 glue-web = { workspace = true }

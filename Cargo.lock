@@ -698,8 +698,10 @@ dependencies = [
 name = "glue-cli"
 version = "0.1.0"
 dependencies = [
+ "axum",
  "chrono",
  "glue-core",
+ "glue-sa3",
  "glue-scas",
  "glue-stats",
  "glue-web",
