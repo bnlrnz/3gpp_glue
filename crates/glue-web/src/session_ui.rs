@@ -76,6 +76,9 @@ use glue_meetings::config::{LineageView, MeetingConfig};
 use glue_meetings::export::{render_markdown, ExportOptions, FinalizeOptions};
 use glue_meetings::lineage::filter::{filter_options_for_lineage, FilterOption, LineageFilters};
 use glue_meetings::lineage::layout::{layout_visible_lineage, LineageLayout, PositionedNode};
+use glue_meetings::mail::consumer::load_central_mail_state;
+use glue_meetings::mail::sources::MailSource;
+use glue_meetings::policy::TagMatchMode;
 use glue_meetings::repository::assertions::{
     add_assertion, list_conflicts, resolve_conflict, Conflict, ConflictResolutionKind,
     NewAssertion, ResolveConflictRequest,
@@ -96,13 +99,14 @@ use glue_meetings::repository::tdocs::{
 };
 use glue_meetings::runtime::{bounded_message, SessionRuntime};
 use glue_meetings::settings::{
-    FilterValues, LineageFiltersInput, LineageViewInput, LineageViewUpdate, LineageViewsState,
-    SettingsPatch, SettingsView,
+    update_mail_sources, FilterValues, LineageFiltersInput, LineageViewInput, LineageViewUpdate,
+    LineageViewsState, SettingsPatch, SettingsView,
 };
 use glue_meetings::sync::FetchOptions;
 use serde_json::{json, Map, Value};
 
 use crate::auth;
+use crate::session_api::{effective_mail_source_names, validate_mail_source_selection};
 use crate::state::AppState;
 use crate::templates::{render_response, PageShell};
 
@@ -143,6 +147,8 @@ pub(crate) fn session_ui_routes() -> Router<AppState> {
         .route("/ui/assertions", post(ui_assertions))
         .route("/ui/notifications/seen", post(ui_notifications_seen))
         .route("/ui/settings", post(ui_settings))
+        .route("/ui/mail-settings", post(ui_mail_settings))
+        .route("/ui/mail-backfill", post(ui_mail_backfill))
         .route("/ui/lineage-views", post(ui_lineage_views))
         .route("/ui/finalize", post(ui_finalize))
         .route("/ui/promote", post(ui_promote))
@@ -444,6 +450,58 @@ pub struct DiscoveryView {
     pub assertion_id: i64,
 }
 
+#[derive(Clone, Debug, Default)]
+pub struct SharedMailSourceView {
+    pub name: String,
+    pub kind: String,
+    pub path: String,
+    pub enabled: bool,
+    pub healthy: bool,
+    pub has_last_scan_at: bool,
+    pub last_scan_at: String,
+    pub has_last_success_at: bool,
+    pub last_success_at: String,
+    pub has_last_error: bool,
+    pub last_error: String,
+    pub config_revision: i64,
+    pub checked: bool,
+    pub configured: bool,
+}
+
+#[derive(Clone, Debug, Default)]
+pub struct SharedMailCursorRowView {
+    pub tag: String,
+    pub cursor: i64,
+}
+
+#[derive(Clone, Debug, Default)]
+pub struct SharedMailSettingsView {
+    pub client_available: bool,
+    pub client_error: String,
+    pub has_client_error: bool,
+    pub has_sources: bool,
+    pub sources: Vec<SharedMailSourceView>,
+    pub default_all: bool,
+    pub configured_selection_text: String,
+    pub selected_sources_text: String,
+    pub selection_warnings: Vec<String>,
+    pub has_selection_warnings: bool,
+    pub has_cursor: bool,
+    pub has_cursor_error: bool,
+    pub cursor_error: String,
+    pub cursor_version: u32,
+    pub cursor_mode: String,
+    pub cursor_mode_label: String,
+    pub cursor_selection_sources: String,
+    pub cursor_selected_sources: String,
+    pub cursor_fingerprint: String,
+    pub last_run_at_raw: String,
+    pub last_run_at_display: String,
+    pub has_last_run_at: bool,
+    pub cursor_rows: Vec<SharedMailCursorRowView>,
+    pub has_cursor_rows: bool,
+}
+
 #[derive(Clone, Debug)]
 pub struct SettingsFormView {
     pub meeting_id: String,
@@ -697,6 +755,7 @@ pub struct SessionTemplate {
     pub discovery: Vec<DiscoveryView>,
     pub has_discovery: bool,
     pub settings: SettingsFormView,
+    pub shared_mail: SharedMailSettingsView,
     pub lineage_views: Vec<LineageViewFormView>,
     pub has_lineage_views: bool,
     pub agenda_items: Vec<String>,
@@ -1247,6 +1306,14 @@ impl FormMeta {
     }
 }
 
+fn form_meta_settings(prefix: &str, form: &FormData) -> FormMeta {
+    let mut meta = FormMeta::from_form(prefix, form);
+    if form.get("return_tab").and_then(Tab::parse).is_none() {
+        meta.tab = Tab::Settings;
+    }
+    meta
+}
+
 fn plain_response(status: StatusCode, message: &str) -> Response {
     (
         status,
@@ -1641,6 +1708,183 @@ fn settings_form_view(
         export_path: status.export_path.clone().unwrap_or_default(),
         has_export_path: status.export_path.is_some(),
     }
+}
+
+fn shared_mail_source_view(
+    source: &MailSource,
+    selection: &[String],
+    default_all: bool,
+) -> SharedMailSourceView {
+    let configured = selection.iter().any(|name| name == &source.name);
+    let checked = if default_all {
+        source.enabled
+    } else {
+        configured
+    };
+    let (last_scan_raw, last_scan_display, has_last_scan_at) =
+        timestamp_fields(source.last_scan_at.as_deref());
+    let (last_success_raw, last_success_display, has_last_success_at) =
+        timestamp_fields(source.last_success_at.as_deref());
+    let (last_error, has_last_error) = match source.last_error.as_deref() {
+        Some(value) if !value.trim().is_empty() => (clean_text(&bounded_error(value), 500), true),
+        _ => (String::new(), false),
+    };
+    SharedMailSourceView {
+        name: source.name.clone(),
+        kind: source.kind.as_str().to_owned(),
+        path: source.path.clone(),
+        enabled: source.enabled,
+        healthy: source.is_healthy(),
+        has_last_scan_at,
+        last_scan_at: if has_last_scan_at {
+            last_scan_display
+        } else {
+            last_scan_raw
+        },
+        has_last_success_at,
+        last_success_at: if has_last_success_at {
+            last_success_display
+        } else {
+            last_success_raw
+        },
+        has_last_error,
+        last_error,
+        config_revision: source.config_revision,
+        checked,
+        configured,
+    }
+}
+
+fn cursor_mode_text(mode: TagMatchMode) -> (&'static str, &'static str) {
+    match mode {
+        TagMatchMode::FirstDetected => (
+            "first_detected",
+            "first detected subject tag only (legacy compatibility); all detected tags are indexed centrally",
+        ),
+        TagMatchMode::AnyDetected => (
+            "any_detected",
+            "any detected subject tag may match accepted meeting tags",
+        ),
+    }
+}
+
+fn shared_mail_settings_view(
+    runtime: &SessionRuntime,
+    config: &MeetingConfig,
+) -> SharedMailSettingsView {
+    let selection = config.mail_sources.clone();
+    let default_all = selection.is_empty();
+    let mut view = SharedMailSettingsView {
+        default_all,
+        configured_selection_text: if default_all {
+            "All enabled global sources (default)".to_owned()
+        } else {
+            selection.join(", ")
+        },
+        ..SharedMailSettingsView::default()
+    };
+    let mut warnings: Vec<String> = Vec::new();
+    let mut sources: Vec<MailSource> = Vec::new();
+    match runtime.central_mail_client() {
+        None => {
+            view.client_available = false;
+            view.client_error =
+                "Central shared mail is not configured for this session; global sources and backfill are unavailable."
+                    .to_owned();
+            view.has_client_error = true;
+            view.selected_sources_text = view.configured_selection_text.clone();
+        }
+        Some(client) => match client.list_sources() {
+            Ok(mut list) => {
+                list.sort_by(|left, right| left.name.cmp(&right.name));
+                view.client_available = true;
+                sources = list;
+            }
+            Err(error) => {
+                view.client_available = false;
+                view.client_error = format!(
+                    "Central shared mail is unavailable: {}",
+                    bounded_error(error)
+                );
+                view.has_client_error = true;
+                view.selected_sources_text = view.configured_selection_text.clone();
+            }
+        },
+    }
+    if view.client_available {
+        for name in &selection {
+            match sources.iter().find(|source| source.name == *name) {
+                None => warnings.push(format!(
+                    "Configured source {name:?} is not defined by the supervisor; it will not be consumed until the operator adds it."
+                )),
+                Some(source) if !source.enabled => warnings.push(format!(
+                    "Configured source {name:?} is disabled at the supervisor; the session cannot consume it until the operator enables it."
+                )),
+                Some(_) => {}
+            }
+        }
+        let effective = effective_mail_source_names(&selection, &sources);
+        view.selected_sources_text = if effective.is_empty() {
+            "(no enabled sources)".to_owned()
+        } else {
+            effective.join(", ")
+        };
+    }
+    view.sources = sources
+        .iter()
+        .map(|source| shared_mail_source_view(source, &selection, default_all))
+        .collect();
+    view.has_sources = !view.sources.is_empty();
+    view.has_selection_warnings = !warnings.is_empty();
+    view.selection_warnings = warnings;
+
+    match load_central_mail_state(runtime.folder()) {
+        Ok(Some(state)) => {
+            let (mode_text, mode_label) = cursor_mode_text(state.mode);
+            let (last_run_raw, last_run_display, has_last_run_at) =
+                timestamp_fields(state.last_run_at.as_deref());
+            view.has_cursor = true;
+            view.cursor_version = state.version;
+            view.cursor_mode = mode_text.to_owned();
+            view.cursor_mode_label = mode_label.to_owned();
+            view.cursor_selection_sources = if state.explicit_selection {
+                if state.selection_sources.is_empty() {
+                    "(explicit empty selection)".to_owned()
+                } else {
+                    state.selection_sources.join(", ")
+                }
+            } else {
+                "All enabled global sources (default)".to_owned()
+            };
+            view.cursor_selected_sources = if state.selected_sources.is_empty() {
+                "(none)".to_owned()
+            } else {
+                state.selected_sources.join(", ")
+            };
+            view.cursor_fingerprint = state.fingerprint;
+            view.last_run_at_raw = last_run_raw;
+            view.last_run_at_display = last_run_display;
+            view.has_last_run_at = has_last_run_at;
+            view.cursor_rows = state
+                .cursors
+                .iter()
+                .map(|(tag, cursor)| SharedMailCursorRowView {
+                    tag: tag.clone(),
+                    cursor: *cursor,
+                })
+                .collect();
+            view.has_cursor_rows = !view.cursor_rows.is_empty();
+        }
+        Ok(None) => {}
+        Err(error) => {
+            view.has_cursor_error = true;
+            view.cursor_error = format!(
+                "Stored central-mail cursor state is unreadable: {}",
+                bounded_error(error)
+            );
+        }
+    }
+    view
 }
 
 fn filter_summary(filters: &LineageFilters) -> String {
@@ -2692,6 +2936,11 @@ fn build_session_page(
 
     // Settings data (always built; used only by settings tab template block).
     let settings = settings_form_view(&settings_view, &config.paths.excel, &runtime);
+    let shared_mail = if query.tab == Tab::Settings {
+        shared_mail_settings_view(&runtime, &config)
+    } else {
+        SharedMailSettingsView::default()
+    };
     let lineage_views = lineage_view_form_views(&view_state.views, view_state.active_id.as_deref());
 
     // Navigation tabs with badges.
@@ -2817,6 +3066,7 @@ fn build_session_page(
         has_discovery: !discovery_views.is_empty(),
         discovery: discovery_views,
         settings,
+        shared_mail,
         has_lineage_views: !lineage_views.is_empty(),
         lineage_views,
         agenda_items,
@@ -3810,6 +4060,155 @@ async fn ui_settings(
                 Some(&format!("Settings saved for {}", view.meeting_id)),
                 None,
             )),
+            Err(error) => Ok(meta.redirect(None, Some(&bounded_error(error)))),
+        }
+    })
+    .await
+}
+
+async fn ui_mail_settings(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    body: Result<Bytes, BytesRejection>,
+) -> Response {
+    if let Err(response) = auth::require_operator_page(&state, &headers, "/") {
+        return response;
+    }
+    let form = match read_form(body).await {
+        Ok(form) => form,
+        Err(response) => return response,
+    };
+    if let Err(response) = verify_csrf_form(&state, &headers, &form) {
+        return response;
+    }
+    let meta = form_meta_settings(state.public_prefix(), &form);
+    let runtime = match mutation_runtime(&state) {
+        Ok(runtime) => runtime,
+        Err(response) => return response,
+    };
+    blocking_ui(move || {
+        let mode = form
+            .get("selection_mode")
+            .map(|value| value.trim().to_ascii_lowercase())
+            .unwrap_or_default();
+        let selection: Vec<String> = match mode.as_str() {
+            "all" => Vec::new(),
+            "selected" => form
+                .all("mail_sources")
+                .into_iter()
+                .map(str::to_owned)
+                .collect(),
+            "" => {
+                if form.truthy("all_enabled") || form.truthy("default_all") {
+                    Vec::new()
+                } else {
+                    form.all("mail_sources")
+                        .into_iter()
+                        .map(str::to_owned)
+                        .collect()
+                }
+            }
+            other => {
+                return Ok(meta.redirect(
+                    None,
+                    Some(&format!(
+                        "Selection mode must be all or selected (got {other})"
+                    )),
+                ))
+            }
+        };
+        let Some(client) = runtime.central_mail_client().cloned() else {
+            return Ok(meta.redirect(
+                None,
+                Some("Central shared mail is unavailable; source selection was not changed."),
+            ));
+        };
+        let mut sources = match client.list_sources() {
+            Ok(list) => list,
+            Err(error) => {
+                return Ok(meta.redirect(
+                    None,
+                    Some(&format!(
+                        "Central shared mail is unavailable; source selection was not changed: {}",
+                        bounded_error(error)
+                    )),
+                ))
+            }
+        };
+        sources.sort_by(|left, right| left.name.cmp(&right.name));
+        let validated = match validate_mail_source_selection(&selection, &sources) {
+            Ok(validated) => validated,
+            Err(message) => return Ok(meta.redirect(None, Some(&message))),
+        };
+        match update_mail_sources(runtime.folder(), &validated) {
+            Ok(_) => {
+                let notice = if validated.is_empty() {
+                    "Shared mail selection saved: all enabled global sources (default)".to_owned()
+                } else {
+                    format!(
+                        "Shared mail selection saved ({} source(s))",
+                        validated.len()
+                    )
+                };
+                Ok(meta.redirect(Some(&notice), None))
+            }
+            Err(error) => Ok(meta.redirect(None, Some(&bounded_error(error)))),
+        }
+    })
+    .await
+}
+
+async fn ui_mail_backfill(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    body: Result<Bytes, BytesRejection>,
+) -> Response {
+    if let Err(response) = auth::require_operator_page(&state, &headers, "/") {
+        return response;
+    }
+    let form = match read_form(body).await {
+        Ok(form) => form,
+        Err(response) => return response,
+    };
+    if let Err(response) = verify_csrf_form(&state, &headers, &form) {
+        return response;
+    }
+    let meta = form_meta_settings(state.public_prefix(), &form);
+    let runtime = match mutation_runtime(&state) {
+        Ok(runtime) => runtime,
+        Err(response) => return response,
+    };
+    blocking_ui(move || {
+        if runtime.central_mail_client().is_none() {
+            return Ok(meta.redirect(
+                None,
+                Some("Central shared mail is unavailable; backfill was not started."),
+            ));
+        }
+        if form
+            .get("confirm")
+            .is_some_and(|value| !is_truthy(value))
+        {
+            return Ok(meta.redirect(None, Some("Backfill confirmation is required.")));
+        }
+        match runtime.ingest_central_mail() {
+            Ok(outcome) => {
+                let report = outcome.outcome;
+                let phase = if report.backfill {
+                    "backfill"
+                } else {
+                    "incremental"
+                };
+                let notice = format!(
+                    "Central mail {} complete: {} new message(s), {} examined, {} skipped, {} mention(s)",
+                    phase,
+                    report.new_messages,
+                    report.examined,
+                    report.skipped,
+                    report.mentions
+                );
+                Ok(meta.redirect(Some(&notice), None))
+            }
             Err(error) => Ok(meta.redirect(None, Some(&bounded_error(error)))),
         }
     })

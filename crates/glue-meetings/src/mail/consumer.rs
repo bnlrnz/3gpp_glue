@@ -807,7 +807,9 @@ impl<'a> CentralMailConsumer<'a> {
     /// Runs one bounded central mail consume pass.
     pub fn consume(&self) -> Result<CentralMailConsumeReport, CentralMailConsumerError> {
         let started_at = (self.clock)();
-        let config = self.folder.config();
+        // Reload meeting.json so source-selection changes saved by the session
+        // API/UI take effect without restarting the process.
+        let config = self.folder.load_config()?.config;
         let mut policy = match &self.policy_override {
             Some(policy) => policy.clone(),
             None => self.folder.policy()?,
@@ -1305,6 +1307,21 @@ fn build_parsed_message(
     };
     let warning = status_warning;
     Ok((parsed, warning))
+}
+
+/// Reads the persisted session central-mail cursor document from
+/// `meeting_meta` (`mail.central.state`).
+///
+/// Returns `Ok(None)` when the session has not consumed central mail yet and a
+/// typed error (including JSON parse errors for malformed stored state) when
+/// the stored document cannot be read or parsed.
+pub fn load_central_mail_state(
+    folder: &MeetingFolder,
+) -> Result<Option<CentralMailCursorState>, CentralMailConsumerError> {
+    match load_state_raw(folder)? {
+        None => Ok(None),
+        Some(raw) => Ok(Some(serde_json::from_str::<CentralMailCursorState>(&raw)?)),
+    }
 }
 
 fn load_state_raw(folder: &MeetingFolder) -> Result<Option<String>, CentralMailConsumerError> {

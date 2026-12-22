@@ -765,6 +765,27 @@ pub fn update_settings_view(
     Ok(SettingsView::from_loaded(&loaded))
 }
 
+/// Replace the session's shared central mail source selection
+/// (`meeting.json` root `mail_sources`).
+///
+/// Names are validated through the regular configuration merge (lexical source
+/// name grammar, no duplicates); existence/enabled checks against global
+/// sources are performed by the caller through the supervisor mail client.
+/// Empty `sources` clears the explicit selection, restoring the default "all
+/// enabled sources" behavior. Unknown keys and unrelated fields are preserved
+/// and `meeting.json` is atomically replaced with mode `0600`.
+pub fn update_mail_sources(
+    folder: &MeetingFolder,
+    sources: &[String],
+) -> Result<LoadedConfig, SettingsError> {
+    let current = folder.load_config()?;
+    let mut config = current.config.clone();
+    config.mail_sources = sources.to_vec();
+    let candidate = validate_candidate(&current, config)?;
+    let persisted = folder.update_config(&candidate)?;
+    Ok(persisted)
+}
+
 /// Convenience credential mutation (`Keep`/`Set`/`SetEnv`/`Clear`).
 pub fn update_password(
     folder: &MeetingFolder,

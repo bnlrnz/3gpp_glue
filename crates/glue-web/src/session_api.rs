@@ -48,6 +48,11 @@ use glue_meetings::lineage::filter::{visible_lineage, LineageFilters as LineageF
 use glue_meetings::lineage::layout::{
     layout_lineage, layout_lineage_with_options, LayoutOptions, LineageLayout,
 };
+use glue_meetings::mail::consumer::{
+    load_central_mail_state, CentralMailClientError, CentralMailConsumerError,
+    CentralMailCursorState,
+};
+use glue_meetings::mail::sources::{validate_source_name, MailSource};
 use glue_meetings::repository::assertions::{
     add_assertion, list_conflicts, resolve_conflict, set_assertion_state, AddAssertionResult,
     Assertion, AssertionError, AssertionStatePatch, Conflict, NewAssertion, ResolveConflictRequest,
@@ -73,8 +78,8 @@ use glue_meetings::scheduler::{
     SchedulerError,
 };
 use glue_meetings::settings::{
-    list_lineage_views, replace_lineage_views, update_settings_view, LineageViewsUpdate,
-    SettingsError, SettingsPatch, SettingsView,
+    list_lineage_views, replace_lineage_views, update_mail_sources, update_settings_view,
+    LineageViewsUpdate, SettingsError, SettingsPatch, SettingsView,
 };
 use glue_meetings::sync::FetchOptions;
 use serde::de::DeserializeOwned;
@@ -296,7 +301,36 @@ fn ops_error(error: MeetingOpsError) -> Response {
         MeetingOpsError::Folder(error) => folder_error(error),
         MeetingOpsError::Config(_) => validation_failed(message),
         MeetingOpsError::Db(error) => db_error(error),
+        MeetingOpsError::CentralMail(error) => central_mail_error(error),
         _ => internal_error(message),
+    }
+}
+
+fn central_mail_error(error: CentralMailConsumerError) -> Response {
+    let message = bounded_message(&error.to_string());
+    match error {
+        CentralMailConsumerError::InvalidSelectionName { .. }
+        | CentralMailConsumerError::UnknownSource { .. }
+        | CentralMailConsumerError::DisabledSource { .. }
+        | CentralMailConsumerError::DuplicateSource { .. } => validation_failed(message),
+        CentralMailConsumerError::Client(client) => match client {
+            CentralMailClientError::InvalidSocket
+            | CentralMailClientError::Connect(_)
+            | CentralMailClientError::Timeout
+            | CentralMailClientError::Transport(_) => {
+                typed_error(StatusCode::SERVICE_UNAVAILABLE, "unavailable", message)
+            }
+            CentralMailClientError::Http { status, .. } if status >= 500 => {
+                typed_error(StatusCode::BAD_GATEWAY, "upstream_error", message)
+            }
+            _ => internal_error(message),
+        },
+        CentralMailConsumerError::Folder(_)
+        | CentralMailConsumerError::Config(_)
+        | CentralMailConsumerError::Db(_)
+        | CentralMailConsumerError::Sqlite(_)
+        | CentralMailConsumerError::Json(_)
+        | CentralMailConsumerError::Ingest(_) => internal_error(message),
     }
 }
 
@@ -457,6 +491,148 @@ fn parse_query_list(raw: Option<&str>) -> Vec<String> {
 }
 
 // ---------------------------------------------------------------------------
+// Shared central mail settings and backfill helpers
+// ---------------------------------------------------------------------------
+
+/// Validates a session mail-source selection against the supervisor's global
+/// source list: lexical source-name grammar, no duplicates, every name must
+/// exist and be enabled. Empty selection is valid ("all enabled sources") and
+/// returns an empty list.
+pub(crate) fn validate_mail_source_selection(
+    selection: &[String],
+    sources: &[MailSource],
+) -> Result<Vec<String>, String> {
+    let mut seen = std::collections::BTreeSet::new();
+    let mut validated = Vec::with_capacity(selection.len());
+    for name in selection {
+        if name.is_empty() {
+            return Err("mail source name must not be empty".to_owned());
+        }
+        validate_source_name(name)
+            .map_err(|error| format!("invalid mail source name {name:?}: {error}"))?;
+        if !seen.insert(name.clone()) {
+            return Err(format!("duplicate mail source in selection: {name:?}"));
+        }
+        let Some(source) = sources.iter().find(|source| source.name == *name) else {
+            return Err(format!("unknown mail source: {name:?}"));
+        };
+        if !source.enabled {
+            return Err(format!("mail source is disabled: {name:?}"));
+        }
+        validated.push(name.clone());
+    }
+    Ok(validated)
+}
+
+/// Effective source names for a session selection: explicit names as
+/// configured, or every enabled source for the default-all selection.
+pub(crate) fn effective_mail_source_names(
+    selection: &[String],
+    sources: &[MailSource],
+) -> Vec<String> {
+    if selection.is_empty() {
+        sources
+            .iter()
+            .filter(|source| source.enabled)
+            .map(|source| source.name.clone())
+            .collect()
+    } else {
+        selection.to_vec()
+    }
+}
+
+fn mail_source_json(source: &MailSource) -> Value {
+    json!({
+        "name": source.name,
+        "kind": source.kind.as_str(),
+        "path": source.path,
+        "enabled": source.enabled,
+        "healthy": source.is_healthy(),
+        "created_at": source.created_at,
+        "updated_at": source.updated_at,
+        "last_scan_at": source.last_scan_at,
+        "last_success_at": source.last_success_at,
+        "last_error": source.last_error,
+        "config_revision": source.config_revision,
+    })
+}
+
+fn load_cursor_for_response(
+    folder: &MeetingFolder,
+    warnings: &mut Vec<String>,
+) -> Result<Option<CentralMailCursorState>, Response> {
+    match load_central_mail_state(folder) {
+        Ok(state) => Ok(state),
+        Err(CentralMailConsumerError::Json(_)) => {
+            warnings.push(
+                "stored central mail cursor state is malformed; the next run resets and backfills"
+                    .to_owned(),
+            );
+            Ok(None)
+        }
+        Err(error) => Err(internal_error(bounded_message(&error.to_string()))),
+    }
+}
+
+fn mail_settings_response(runtime: &SessionRuntime) -> Result<Value, Response> {
+    let loaded = runtime.folder().load_config().map_err(folder_error)?;
+    let selection = loaded.config.mail_sources.clone();
+    let mut warnings: Vec<String> = Vec::new();
+    let (client_available, sources, client_error) = match runtime.central_mail_client() {
+        None => (
+            false,
+            Vec::new(),
+            Some("central shared mail client is not configured for this session".to_owned()),
+        ),
+        Some(client) => match client.list_sources() {
+            Ok(mut list) => {
+                list.sort_by(|left, right| left.name.cmp(&right.name));
+                (true, list, None)
+            }
+            Err(error) => (false, Vec::new(), Some(bounded_message(&error.to_string()))),
+        },
+    };
+    if let Some(error) = &client_error {
+        warnings.push(format!("central shared mail unavailable: {error}"));
+    }
+    if client_available {
+        for name in &selection {
+            match sources.iter().find(|source| source.name == *name) {
+                None => warnings.push(format!(
+                    "configured mail source {name:?} is unknown to the supervisor"
+                )),
+                Some(source) if !source.enabled => warnings.push(format!(
+                    "configured mail source {name:?} is disabled at the supervisor"
+                )),
+                Some(_) => {}
+            }
+        }
+    }
+    let selected_sources = if client_available {
+        effective_mail_source_names(&selection, &sources)
+    } else {
+        selection.clone()
+    };
+    let cursor_state = load_cursor_for_response(runtime.folder(), &mut warnings)?;
+    let cursor_json = match cursor_state {
+        Some(state) => serde_json::to_value(&state)
+            .map_err(|error| internal_error(format!("cannot encode cursor state: {error}")))?,
+        None => Value::Null,
+    };
+    Ok(json!({
+        "sources": sources.iter().map(mail_source_json).collect::<Vec<_>>(),
+        "count": sources.len(),
+        "mail_sources": selection,
+        "default_all": selection.is_empty(),
+        "selected_sources": selected_sources,
+        "client_available": client_available,
+        "client_error": client_error,
+        "cursor_state": cursor_json,
+        "warnings": warnings,
+    }))
+}
+
+// ---------------------------------------------------------------------------
 // Status / meeting / settings / lineage views
 // ---------------------------------------------------------------------------
 
@@ -560,6 +736,148 @@ async fn api_settings_put(
     blocking_response(move || {
         let view = update_settings_view(runtime.folder(), &patch).map_err(settings_error)?;
         Ok(Json(SettingsResponse::from(&view)).into_response())
+    })
+    .await
+}
+
+async fn api_mail_settings_get(State(state): State<AppState>, headers: HeaderMap) -> Response {
+    if let Err(response) = require_auth(&state, &headers) {
+        return response;
+    }
+    let runtime = match session_runtime(&state) {
+        Ok(runtime) => runtime,
+        Err(response) => return response,
+    };
+    blocking_response(move || {
+        let payload = mail_settings_response(&runtime)?;
+        Ok(Json(payload).into_response())
+    })
+    .await
+}
+
+async fn api_mail_settings_put(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(query): Query<CsrfQuery>,
+    body: Result<Bytes, BytesRejection>,
+) -> Response {
+    if let Err(response) = require_auth(&state, &headers) {
+        return response;
+    }
+    let runtime = match session_runtime(&state) {
+        Ok(runtime) => runtime,
+        Err(response) => return response,
+    };
+    let mut object = match read_json_object(body, MAX_JSON_BODY_BYTES).await {
+        Ok(object) => object,
+        Err(response) => return response,
+    };
+    let body_token = match take_csrf(&mut object) {
+        Ok(token) => token,
+        Err(response) => return response,
+    };
+    let token = body_token.or(query.csrf);
+    if let Err(response) = require_csrf_token(&state, &headers, token.as_deref()) {
+        return response;
+    }
+    for key in object.keys() {
+        if key != "mail_sources" {
+            return validation_failed(format!("unknown field: {key}"));
+        }
+    }
+    let Some(value) = object.remove("mail_sources") else {
+        return validation_failed("mail_sources is required");
+    };
+    let items = match value {
+        Value::Array(items) => items,
+        _ => return validation_failed("mail_sources must be an array of strings"),
+    };
+    let mut selection = Vec::with_capacity(items.len());
+    for (index, item) in items.into_iter().enumerate() {
+        match item {
+            Value::String(name) => selection.push(name),
+            _ => return validation_failed(format!("mail_sources[{index}] must be a string")),
+        }
+    }
+    blocking_response(move || {
+        let client = runtime.central_mail_client().cloned().ok_or_else(|| {
+            typed_error(
+                StatusCode::SERVICE_UNAVAILABLE,
+                "unavailable",
+                "central shared mail client is not configured for this session",
+            )
+        })?;
+        let mut sources = client.list_sources().map_err(|error| {
+            typed_error(
+                StatusCode::SERVICE_UNAVAILABLE,
+                "unavailable",
+                format!(
+                    "central shared mail is unavailable: {}",
+                    bounded_message(&error.to_string())
+                ),
+            )
+        })?;
+        sources.sort_by(|left, right| left.name.cmp(&right.name));
+        let validated =
+            validate_mail_source_selection(&selection, &sources).map_err(validation_failed)?;
+        update_mail_sources(runtime.folder(), &validated).map_err(settings_error)?;
+        let payload = mail_settings_response(&runtime)?;
+        Ok(Json(payload).into_response())
+    })
+    .await
+}
+
+async fn api_mail_backfill_post(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(query): Query<CsrfQuery>,
+    body: Result<Bytes, BytesRejection>,
+) -> Response {
+    if let Err(response) = require_auth(&state, &headers) {
+        return response;
+    }
+    let bytes = match read_body(body, MAX_JSON_BODY_BYTES).await {
+        Ok(bytes) => bytes,
+        Err(response) => return response,
+    };
+    let mut body_token = None;
+    if !bytes.iter().all(u8::is_ascii_whitespace) {
+        let mut object = match parse_json_object(&bytes) {
+            Ok(object) => object,
+            Err(response) => return response,
+        };
+        body_token = match take_csrf(&mut object) {
+            Ok(token) => token,
+            Err(response) => return response,
+        };
+        if let Some(key) = object.keys().next() {
+            return validation_failed(format!("unknown field: {key}"));
+        }
+    }
+    let token = body_token.or(query.csrf);
+    if let Err(response) = require_csrf_token(&state, &headers, token.as_deref()) {
+        return response;
+    }
+    let runtime = match session_runtime(&state) {
+        Ok(runtime) => runtime,
+        Err(response) => return response,
+    };
+    if runtime.central_mail_client().is_none() {
+        return typed_error(
+            StatusCode::SERVICE_UNAVAILABLE,
+            "unavailable",
+            "central shared mail client is not configured for this session",
+        );
+    }
+    blocking_response(move || {
+        let outcome = runtime.ingest_central_mail().map_err(ops_error)?;
+        let report = serde_json::to_value(&outcome.outcome)
+            .map_err(|error| internal_error(format!("cannot encode backfill report: {error}")))?;
+        Ok(Json(json!({
+            "operation_id": outcome.operation_id,
+            "report": report,
+        }))
+        .into_response())
     })
     .await
 }
@@ -4800,6 +5118,11 @@ pub(crate) fn session_api_routes() -> Router<AppState> {
             "/api/v1/lineage-views",
             get(api_lineage_views_get).put(api_lineage_views_put),
         )
+        .route(
+            "/api/v1/mail/settings",
+            get(api_mail_settings_get).put(api_mail_settings_put),
+        )
+        .route("/api/v1/mail/backfill", post(api_mail_backfill_post))
         .route("/api/v1/mail", get(api_mail_list))
         .route("/api/v1/mail/{id}", get(api_mail_get))
         .route("/api/v1/discovery", get(api_discovery_get))
