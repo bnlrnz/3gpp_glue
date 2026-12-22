@@ -746,8 +746,9 @@ pub struct StatsConfig {
     pub artifacts_dir: Option<PathBuf>,
 }
 
-/// SA3 role paths. Omitted fields use the role's canonical `state_dir` layout;
-/// paths here are optional overrides.
+/// SA3 role paths and archive/client settings. Omitted fields use the role's
+/// canonical `state_dir` layout and the legacy SA3 defaults; paths and client
+/// values here are optional overrides.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Sa3Config {
@@ -755,6 +756,24 @@ pub struct Sa3Config {
     pub workbooks_dir: Option<PathBuf>,
     #[serde(default)]
     pub downloads_dir: Option<PathBuf>,
+    /// Remote FTP host (defaults to `ftp.3gpp.org`).
+    #[serde(default)]
+    pub ftp_server: Option<String>,
+    /// Remote FTP port (defaults to 21).
+    #[serde(default)]
+    pub ftp_port: Option<u16>,
+    /// Remote meeting base path (defaults to `/tsg_sa/WG3_Security`).
+    #[serde(default)]
+    pub base_path: Option<String>,
+    /// Remote sync base path (defaults to `/Meetings_3GPP_SYNC/SA3`).
+    #[serde(default)]
+    pub sync_path: Option<String>,
+    /// Company used for own/other contribution tables (defaults to `BSI`).
+    #[serde(default)]
+    pub my_company: Option<String>,
+    /// Network timeout in seconds (defaults to 30; must be greater than zero).
+    #[serde(default)]
+    pub timeout_secs: Option<u64>,
 }
 
 /// Meetings supervisor/session paths. Omitted fields use the role's canonical
@@ -936,12 +955,72 @@ impl Config {
         if let Some(sa3) = &self.sa3 {
             validate_optional_path("sa3.workbooks_dir", &sa3.workbooks_dir, issues);
             validate_optional_path("sa3.downloads_dir", &sa3.downloads_dir, issues);
+            if let Some(ftp_server) = &sa3.ftp_server {
+                validate_sa3_host("sa3.ftp_server", ftp_server, issues);
+            }
+            if let Some(ftp_port) = sa3.ftp_port {
+                if ftp_port == 0 {
+                    issues.push("sa3.ftp_port", "must not be zero");
+                }
+            }
+            if let Some(base_path) = &sa3.base_path {
+                validate_sa3_remote_path("sa3.base_path", base_path, issues);
+            }
+            if let Some(sync_path) = &sa3.sync_path {
+                validate_sa3_remote_path("sa3.sync_path", sync_path, issues);
+            }
+            if let Some(my_company) = &sa3.my_company {
+                if my_company.trim().is_empty() {
+                    issues.push("sa3.my_company", "must not be empty");
+                }
+            }
+            if let Some(timeout_secs) = sa3.timeout_secs {
+                if timeout_secs == 0 {
+                    issues.push("sa3.timeout_secs", "must be greater than zero");
+                }
+            }
         }
         if let Some(meetings) = &self.meetings {
             validate_optional_path("meetings.sessions_dir", &meetings.sessions_dir, issues);
             validate_optional_path("meetings.mail_store_dir", &meetings.mail_store_dir, issues);
             validate_optional_path("meetings.registry_path", &meetings.registry_path, issues);
         }
+    }
+}
+
+fn validate_sa3_host(field: &str, value: &str, issues: &mut ValidationErrors) {
+    if value.is_empty() {
+        issues.push(field, "must not be empty");
+        return;
+    }
+    if value
+        .chars()
+        .any(|character| character.is_whitespace() || character.is_control())
+    {
+        issues.push(field, "must not contain whitespace or control characters");
+        return;
+    }
+    if value.contains('/') || value.contains('\\') {
+        issues.push(field, "must be a host name without path separators");
+    }
+}
+
+fn validate_sa3_remote_path(field: &str, value: &str, issues: &mut ValidationErrors) {
+    if value.is_empty() {
+        issues.push(field, "must not be empty");
+        return;
+    }
+    if !value.starts_with('/') {
+        issues.push(field, "must start with `/`");
+    }
+    if value
+        .chars()
+        .any(|character| character.is_whitespace() || character.is_control())
+    {
+        issues.push(field, "must not contain whitespace or control characters");
+    }
+    if value.split('/').any(|segment| segment == "..") {
+        issues.push(field, "must not contain `..` segments");
     }
 }
 
