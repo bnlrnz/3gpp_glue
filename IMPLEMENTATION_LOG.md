@@ -434,11 +434,11 @@ for their specific Phase 6 prerequisites.
 | S7-16 | Mailbox reader + durable per-file cursors (mbox/EML/Thunderbird) | Phase 7 / S6-18, S7-14 | glue-meetings::mail::source | G-MAIL, I-MAIL | done (integrated 30ed22d; task commit 96c05b7; 7 durable cursor tests; fmt/test/clippy pass) |
 | S7-17 | Central ingestion: parse-once MIME/metadata/threading/all tags/occurrences/atomic cursors | Phase 7 / S7-14..16, S6-17 | glue-meetings::mail::ingest | G-MAIL, I-MAIL | done (integrated 7d85c0d; task commit eb217d2; 9 central ingest tests; fmt/test/clippy pass) |
 | S7-18 | Central mail service: scan worker, source reload, health/storage, explicit prune | Phase 7 / S7-17, S7-03 | glue-meetings::mail::service | I-MAIL, G-MAIL | done (integrated 4b04d2f; task commit 19d9db9; 13 service tests; fmt/test/clippy pass) |
-| S7-19 | Supervisor internal mail API + blob streaming + state wiring | Phase 7 / S7-18, S7-09 | glue-web::meetings_mail_api | I-MAIL, G-MAIL | assigned (worktree /tmp/opencode/wt-s7-19, branch task/S7-19) |
+| S7-19 | Supervisor internal mail API + blob streaming + state wiring | Phase 7 / S7-18, S7-09 | glue-web::meetings_mail_api | I-MAIL, G-MAIL | done (integrated 572bae3; task commit 9d47c0d; 6 mail API tests; fmt/test/clippy pass) |
 | S7-20 | Hub mail sources operator UI/API | Phase 7 / S7-19, S7-10 | glue-web hub mail routes/templates | I-MAIL, M | pending |
 | S7-21 | Session central mail consumer: backfill/first-tag compat/all-tag index/session cursors | Phase 7 / S6-17/19/27, S7-19 | glue-meetings::mail::consumer + session wiring | G-MAIL, G-MIRKO, I-MAIL | pending |
 | S7-22 | Session mail settings/UI: read-only global sources, selection/backfill status | Phase 7 / S7-21, S6-26/33 | glue-web session templates/routes | G-MIRKO, I-MAIL, I-AUTH | pending |
-| S7-23 | `glue meeting` session/admin CLI over supervisor API | Phase 7 / S7-09, S7-01 | glue-cli | I-SUPERVISOR | assigned (worktree /tmp/opencode/wt-s7-23, branch task/S7-23) |
+| S7-23 | `glue meeting` session/admin CLI over supervisor API | Phase 7 / S7-09, S7-01 | glue-cli | I-SUPERVISOR | done (integrated c1d9c48; task commit cc0dadf; 15 meeting CLI tests; fmt/test/clippy pass) |
 | S7-24 | `glue meeting mail ...` CLI (sources/reload/scan/prune) | Phase 7 / S7-19, S7-18 | glue-cli | I-MAIL, I-SUPERVISOR | pending |
 | S7-25 | Shared/prefix-aware OpenAPI for Mirko sessions + SA3/MCP verification | Phase 7 / S6-30, S5-11, S7-12/13 | glue-web::openapi + session routes | I-OPENAPI, I-MIRKO | pending |
 | S7-26 | NixOS supervisor/hub config/hardening/session survival + flake checks | Phase 7 / S7-01/11/19 | nix/module.nix, flake.nix | M-nix, I-SUPERVISOR | pending |
@@ -1168,3 +1168,16 @@ production migration/cutover/archival work.
   pass. S7-11 assigned in parallel with still-running S7-19; S7-23 assigned
   in parallel (S7-11 dispatch deferred until S7-19/S7-23 glue-cli conflict
   clears).
+- S7-19 (572bae3, task commit 9d47c0d): `glue-web::meetings_mail_api`
+  supervisor internal `/internal/v1/meetings/mail` API: health, sources CRUD/
+  reload/scan/files, messages list/detail, streaming raw/body blobs with
+  digest/containment/symlink validation, verify-storage, explicit prune/
+  orphan prune, worker start/stop; AppState mail service field/constructors/
+  accessor, WebError variant, internal route merge only for supervisor, role
+  injection checks; 6 tests; web+cli fmt/test/clippy pass. S7-23 integrated
+  concurrently (c1d9c48, task commit cc0dadf): `glue-cli` meeting admin CLI
+  (`meeting_cli`) list/show/status/logs/create/edit/reset-credential/
+  start/stop/restart/retry/delete/purge/sync/finalize/fetch/export/share over
+  supervisor internal Unix API, OTP only on create/reset, config/socket
+  resolution, preserved session process entry; 15 tests; cli fmt/test/clippy
+  pass. S7-11 dispatch now unblocked; S7-20 held until glue-web routes free.
