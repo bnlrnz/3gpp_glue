@@ -179,7 +179,7 @@ Legacy references: `/home/ben/Workspace/scas_doc_processor`
 | S3-04 | SCAS ZIP/document ingestion pipeline (safe ZIP, selection, draft rename, `.doc` boundary, -d/-f) | Phase 3 / S3-01, S3-02, S2-11 | glue-scas::zip_ingest + tests | P, G-SCAS, M-doc | pending |
 | S3-05 | Atomic SCAS temp-DB rebuild/validate/backup + SCAS control DB/ops/events | Phase 3 / S3-02, P0-03 | glue-scas::{rebuild,control} + tests | I-TASK | pending |
 | S3-06 | ETSI NFV-SEC 028–031 ingest (version listing, metadata, IR parsing, append) | Phase 3 / S3-02, S2-11 | glue-scas::etsi + tests | G-SCAS, M-network | pending |
-| S3-07 | AIS N2 PDF extraction, field/span model, DB store and baseline test linking | Phase 3 / S2-08, S2-11 | glue-scas::ais_ingest + tests | G-SCAS | pending |
+| S3-07 | AIS N2 PDF extraction, field/span model, DB store and baseline test linking | Phase 3 / S2-08, S2-11 | glue-scas::ais_ingest + tests | G-SCAS | done (integrated 73c30b1 + fmt fix; task commit 1a6e079; 13 AIS tests; fmt/test/clippy pass) |
 | S3-08 | Verzeichnisse loaders (PDF/CSV/JSON) + NESAS report core, comparisons, AIS impact, Markdown/JSON | Phase 3 / S2-06..08, S3-07 | glue-scas::nesas + tests | G-SCAS | pending |
 | S3-09 | Latest-version lookup (3GPP archive/ETSI deliver, injectable fetch) + one-shot non-DB diffs/change history | Phase 3 / S3-08, P1-06 | glue-scas::nesas_lookup + tests | G-SCAS, M-network | pending |
 | S3-10 | `ais_report_update` + SCAS ingest/update typed operations, control-log output, CLI | Phase 3 / S3-04..09, S3-05 | glue-scas::operations, glue-cli, glue-core config | G-SCAS, I-TASK | pending |
