@@ -424,8 +424,8 @@ for their specific Phase 6 prerequisites.
 | S7-06 | Supervisor process lifecycle: spawn/stop/restart/adoption/backoff/failed/logs | Phase 7 / S7-01, S7-03 | glue-meetings::supervisor::lifecycle | I-SUPERVISOR | done (integrated 77a8973; task commit b8b95e1; 25 lifecycle tests; fmt/test/clippy pass) |
 | S7-07 | Trash/purge folder store + double-confirmation primitives | Phase 7 / S7-03 | glue-meetings::supervisor::trash | I-SUPERVISOR | done (integrated 6424767; task commit 19515d4; 13 trash/purge tests; fmt/test/clippy pass) |
 | S7-08 | Supervisor runtime/service facade + typed session admin operations | Phase 7 / S7-03..07, S6-01/02/26/27 | glue-meetings::supervisor::{runtime,api} | I-SUPERVISOR, I-AUTH | done (integrated a6a138b; task commit f76df4e; 14 runtime tests; fmt/test/clippy pass) |
-| S7-09 | Supervisor internal session-admin HTTP API + AppState wiring | Phase 7 / S7-08, S7-01 | glue-web::meetings_api, state/routes | I-SUPERVISOR, I-AUTH | assigned (worktree /tmp/opencode/wt-s7-09, branch task/S7-09) |
-| S7-10 | Hub operator session admin UI/API | Phase 7 / S7-09, S7-01 | glue-web hub_mirko routes/templates | I-SUPERVISOR, M | pending |
+| S7-09 | Supervisor internal session-admin HTTP API + AppState wiring | Phase 7 / S7-08, S7-01 | glue-web::meetings_api, state/routes | I-SUPERVISOR, I-AUTH | done (integrated 75858c4; task commit 85e09ac; 10 HTTP API tests; fmt/test/clippy pass) |
+| S7-10 | Hub operator session admin UI/API | Phase 7 / S7-09, S7-01 | glue-web hub_mirko routes/templates | I-SUPERVISOR, M | assigned (worktree /tmp/opencode/wt-s7-10, branch task/S7-10) |
 | S7-11 | Session process entry + runtime config generation | Phase 7 / S7-08, S6-27/29 | glue-cli meeting runner, supervisor config gen | I-SUPERVISOR, I-MIRKO | pending |
 | S7-12 | Per-session auth, path-scoped cookies, prefix links, reset invalidation | Phase 7 / S6-29/30/33, S7-01/04/08/11 | glue-web auth/cookies/state/templates | I-AUTH, I-GATEWAY | pending |
 | S7-13 | Supervisor public gateway router: dynamic slug lookup/404/SSE pass-through | Phase 7 / S7-05, S7-09, S7-03 | glue-web::supervisor routes/wiring | I-GATEWAY, I-AUTH | pending |
@@ -1136,3 +1136,11 @@ production migration/cutover/archival work.
   blobs-before-DB + single transaction for messages/tags/occurrences/cursors,
   source health recording, bounded diagnostics/batch continuation; 9 tests;
   fmt/test/clippy pass. S7-18 assigned in parallel with still-running S7-09.
+- S7-09 (75858c4, task commit 85e09ac): `glue-web::meetings_api` internal
+  session-admin routes (`/internal/v1/meetings` status/sessions CRUD/status/
+  logs/edit/reset-credential/start/stop/restart/retry/delete/purge/triggers)
+  with spawn_blocking, JSON/query validation, OTP-only no-store responses,
+  redacted Debug, typed error/status mapping; AppState supervisor runtime
+  field/constructor/accessor, WebError variant, build_role_app_with_supervisor,
+  internal router merge only for MeetingsSupervisor; 10 tests; web+cli
+  fmt/test/clippy pass. S7-10 assigned in parallel with still-running S7-18.
