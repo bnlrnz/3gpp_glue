@@ -33,6 +33,15 @@
 //!   `{ source, files, count, total, limit, truncated }`: durable per-file
 //!   cursor/status rows ordered by `file_key` ascending, bounded to `limit`
 //!   (default/max [`DEFAULT_LIST_LIMIT`]/[`MAX_LIST_LIMIT`]).
+//! * `GET    /occurrences?tag=<canonical>&after=<seq>&limit=<n>&first_only=<bool>&source=<name>`
+//!   — [`OccurrenceListResponse`]: `{ occurrences: [{ occurrence, message }],
+//!   count, limit, after, next_after, has_more }`. `tag` is required and is
+//!   canonicalized like stored central subject tags (`SA3#130`); `after`
+//!   defaults to `0`; `limit` defaults to 100 and must be 1..=500;
+//!   `first_only` defaults to `false` (`true` matches only `is_first` tags for
+//!   legacy first-detected compatibility; `false` matches any detected tag);
+//!   optional `source` filters by validated source name. Ordered by ascending
+//!   occurrence sequence; metadata only (no raw MIME/body bytes).
 //! * `GET    /messages?after_seq=&limit=&source=&tag=&parse_status=&message_id=`
 //!   — [`MessageListResponse`]:
 //!   `{ messages: [{ message, tags }], count, limit, after_seq,
@@ -123,8 +132,10 @@ use glue_meetings::mail::sources::{
     MailSourceUpdate,
 };
 use glue_meetings::mail::store::{
-    CentralMessage, MailMessageTag, MailOccurrence, MailStoreError, MessageQuery, SourceFileState,
+    CentralMailStore, CentralMessage, MailMessageTag, MailOccurrence, MailStoreError, MessageQuery,
+    SourceFileState, TaggedOccurrence, MAX_QUERY_LIMIT,
 };
+use glue_meetings::policy::canonical_meeting_tag;
 use glue_meetings::runtime::bounded_message;
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
@@ -238,6 +249,17 @@ pub struct MessageWithTags {
     pub tags: Vec<MailMessageTag>,
 }
 
+/// Response body for `GET /internal/v1/meetings/mail/occurrences`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct OccurrenceListResponse {
+    pub occurrences: Vec<TaggedOccurrence>,
+    pub count: usize,
+    pub limit: usize,
+    pub after: i64,
+    pub next_after: i64,
+    pub has_more: bool,
+}
+
 /// Response body for `GET /internal/v1/meetings/mail/messages`.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct MessageListResponse {
@@ -299,6 +321,16 @@ struct ScanQuery {
 #[serde(default, deny_unknown_fields)]
 struct SourceFilesQuery {
     limit: Option<String>,
+}
+
+#[derive(Debug, Default, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+struct OccurrencesQuery {
+    tag: Option<String>,
+    after: Option<String>,
+    limit: Option<String>,
+    first_only: Option<String>,
+    source: Option<String>,
 }
 
 #[derive(Debug, Default, Deserialize)]
@@ -866,6 +898,165 @@ pub(crate) async fn mail_source_files(
 }
 
 // ---------------------------------------------------------------------------
+// Occurrence cursors
+// ---------------------------------------------------------------------------
+
+fn parse_occurrence_tag(raw: Option<String>) -> Result<String, Response> {
+    let Some(raw) = raw else {
+        return Err(invalid_query("tag is required"));
+    };
+    let trimmed = raw.trim();
+    if trimmed.is_empty() || trimmed.len() > 256 || trimmed.chars().any(char::is_control) {
+        return Err(invalid_query(
+            "tag must be a canonical meeting tag such as SA3#130",
+        ));
+    }
+    canonical_meeting_tag(trimmed)
+        .ok_or_else(|| invalid_query("tag must be a canonical meeting tag such as SA3#130"))
+}
+
+fn fetch_tagged_occurrences(
+    store: &CentralMailStore,
+    tag_norm: &str,
+    after: i64,
+    limit: usize,
+    first_only: bool,
+    source_name: Option<&str>,
+) -> Result<OccurrenceListResponse, MailStoreError> {
+    let fetch = |cursor: i64, page_limit: usize| -> Result<Vec<TaggedOccurrence>, MailStoreError> {
+        if first_only {
+            store.list_messages_by_first_tag_after_occurrence(tag_norm, cursor, page_limit)
+        } else {
+            store.list_messages_by_tag_after_occurrence(tag_norm, cursor, page_limit)
+        }
+    };
+    let Some(source_name) = source_name else {
+        let occurrences = fetch(after, limit)?;
+        let count = occurrences.len();
+        let next_after = occurrences
+            .last()
+            .map(|tagged| tagged.occurrence.seq)
+            .unwrap_or(after);
+        let has_more = count == limit;
+        return Ok(OccurrenceListResponse {
+            occurrences,
+            count,
+            limit,
+            after,
+            next_after,
+            has_more,
+        });
+    };
+
+    // The central store tag query does not take a source filter; scan bounded
+    // pages and collect at most `limit + 1` matching rows so `next_after` and
+    // `has_more` stay exact.
+    let mut matches = Vec::new();
+    let mut cursor = after;
+    let mut has_more = false;
+    loop {
+        let rows = fetch(cursor, MAX_QUERY_LIMIT)?;
+        let fetched = rows.len();
+        if fetched == 0 {
+            break;
+        }
+        let mut last_seq = cursor;
+        for row in rows {
+            last_seq = row.occurrence.seq;
+            if row.occurrence.source_name == source_name {
+                if matches.len() >= limit {
+                    has_more = true;
+                    break;
+                }
+                matches.push(row);
+            }
+        }
+        if has_more || fetched < MAX_QUERY_LIMIT || last_seq <= cursor {
+            break;
+        }
+        cursor = last_seq;
+    }
+    let count = matches.len();
+    let next_after = matches
+        .last()
+        .map(|tagged| tagged.occurrence.seq)
+        .unwrap_or(after);
+    Ok(OccurrenceListResponse {
+        occurrences: matches,
+        count,
+        limit,
+        after,
+        next_after,
+        has_more,
+    })
+}
+
+/// `GET /internal/v1/meetings/mail/occurrences`.
+pub(crate) async fn mail_list_occurrences(
+    State(state): State<AppState>,
+    RawQuery(raw_query): RawQuery,
+) -> Response {
+    let service = match mail_for(&state) {
+        Ok(service) => service,
+        Err(response) => return response,
+    };
+    let query: OccurrencesQuery = match parse_query(raw_query) {
+        Ok(query) => query,
+        Err(response) => return response,
+    };
+    let tag_norm = match parse_occurrence_tag(query.tag) {
+        Ok(tag) => tag,
+        Err(response) => return response,
+    };
+    let after = match query.after {
+        None => 0,
+        Some(raw) => match raw.trim().parse::<i64>() {
+            Ok(value) if value >= 0 => value,
+            _ => return invalid_query("after must be a non-negative integer"),
+        },
+    };
+    let limit = match parse_bounded_limit(
+        query.limit.as_deref(),
+        DEFAULT_LIST_LIMIT,
+        1,
+        MAX_LIST_LIMIT,
+        "limit",
+    ) {
+        Ok(limit) => limit,
+        Err(response) => return response,
+    };
+    let first_only = match query.first_only {
+        None => false,
+        Some(raw) => match raw.trim().to_ascii_lowercase().as_str() {
+            "true" => true,
+            "false" => false,
+            _ => return invalid_query("first_only must be true or false"),
+        },
+    };
+    let source_name = match parse_optional_source_name(query.source, "source") {
+        Ok(source) => source,
+        Err(response) => return response,
+    };
+
+    match tokio::task::spawn_blocking(move || {
+        fetch_tagged_occurrences(
+            service.store(),
+            &tag_norm,
+            after,
+            limit,
+            first_only,
+            source_name.as_deref(),
+        )
+    })
+    .await
+    {
+        Ok(Ok(response)) => Json(response).into_response(),
+        Ok(Err(error)) => store_error(error),
+        Err(error) => task_error(error),
+    }
+}
+
+// ---------------------------------------------------------------------------
 // Messages and blob streaming
 // ---------------------------------------------------------------------------
 
@@ -1322,6 +1513,10 @@ pub(crate) fn mail_internal_routes() -> Router<AppState> {
         )
         .route("/internal/v1/meetings/mail/reload", post(mail_reload))
         .route("/internal/v1/meetings/mail/scan", post(mail_scan))
+        .route(
+            "/internal/v1/meetings/mail/occurrences",
+            get(mail_list_occurrences),
+        )
         .route(
             "/internal/v1/meetings/mail/messages",
             get(mail_list_messages),

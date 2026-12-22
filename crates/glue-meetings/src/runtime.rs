@@ -101,6 +101,9 @@ use crate::ingest::agenda::{
     IngestOptions, EXCEL_KIND, INGEST_KIND,
 };
 use crate::ingest::filename_ingest::{FilenameIngestError, FilenameIngestResult, FilenameIngestor};
+use crate::mail::consumer::{
+    CentralMailClient, CentralMailConsumeReport, CentralMailConsumer, CentralMailConsumerError,
+};
 use crate::mail::ingest::{MailIngestError, MailIngestResult, MailIngestor};
 use crate::manifest::{
     format_timestamp, load_sync_state, record_sync_attempt, set_sync_next_due, ManifestError,
@@ -178,6 +181,9 @@ pub const OP_AGENDA_UPLOAD: &str = "meeting.agenda.upload";
 pub const OP_AGENDA_INGEST: &str = "meeting.agenda.ingest";
 /// Operation/event kind for ingesting configured mail.
 pub const OP_MAIL_INGEST: &str = "meeting.mail.ingest";
+/// Operation/event kind for consuming central shared mail through the
+/// supervisor internal mail API.
+pub const OP_CENTRAL_MAIL_INGEST: &str = "meeting.mail.central.ingest";
 /// Operation/event kind for writing a deterministic Markdown export.
 pub const OP_EXPORT_MARKDOWN: &str = "meeting.export.markdown";
 /// Operation/event kind for finalizing a meeting.
@@ -429,6 +435,9 @@ pub enum MeetingOpsError {
     Mail(#[from] MailIngestError),
 
     #[error(transparent)]
+    CentralMail(#[from] CentralMailConsumerError),
+
+    #[error(transparent)]
     Export(#[from] ExportError),
 
     #[error(transparent)]
@@ -498,6 +507,11 @@ pub struct CycleReport {
     /// Mail ingest summary.
     #[serde(default)]
     pub mail: Option<MailIngestResult>,
+    /// Central shared mail consumer summary when a central mail client is
+    /// configured for the session (omitted from JSON when absent to preserve
+    /// legacy S6 payloads).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub central_mail: Option<CentralMailConsumeReport>,
     /// Collected errors (sync failures/path errors and `"excel: ..."`,
     /// `"agenda: ..."`, `"drafts: ..."`, `"mail: ..."` entries).
     #[serde(default)]
@@ -604,6 +618,7 @@ pub struct SessionRuntime {
     transport: Arc<dyn MeetingTransport>,
     clock: RuntimeClock,
     mail_override: Option<Option<MailSettings>>,
+    central_mail_client: Option<Arc<dyn CentralMailClient>>,
 }
 
 /// Alias matching the [Meetings] role naming.
@@ -616,6 +631,10 @@ impl fmt::Debug for SessionRuntime {
             .field("folder", &self.folder)
             .field("paths", &self.paths)
             .field("control", &self.control)
+            .field(
+                "has_central_mail_client",
+                &self.central_mail_client.is_some(),
+            )
             .finish_non_exhaustive()
     }
 }
@@ -660,6 +679,7 @@ impl SessionRuntime {
             transport,
             clock: Arc::new(system_now),
             mail_override: None,
+            central_mail_client: None,
         };
         runtime.reconcile_startup()?;
         Ok(runtime)
@@ -686,6 +706,21 @@ impl SessionRuntime {
     pub fn with_mail_settings(mut self, mail: Option<MailSettings>) -> Self {
         self.mail_override = Some(mail);
         self
+    }
+
+    /// Attach the supervisor-mediated central shared mail client (S7-21).
+    ///
+    /// When configured, sync cycles consume central mail through this client
+    /// instead of scanning a local mailbox source; when absent, existing
+    /// legacy local `MailIngestor` behavior is unchanged.
+    pub fn with_central_mail_client(mut self, client: Arc<dyn CentralMailClient>) -> Self {
+        self.central_mail_client = Some(client);
+        self
+    }
+
+    /// Attached central shared mail client, if any.
+    pub fn central_mail_client(&self) -> Option<&Arc<dyn CentralMailClient>> {
+        self.central_mail_client.as_ref()
     }
 
     /// The owned portable meeting folder handle.
@@ -966,19 +1001,30 @@ impl SessionRuntime {
             }
 
             let mut mail = None;
-            let mail_result = (|| -> Result<MailIngestResult, MeetingOpsError> {
-                let clock = Arc::clone(&self.clock);
-                let ingestor = MailIngestor::new(&self.folder)?
-                    .with_mail_settings(self.effective_mail_settings())
-                    .with_clock(move || format_utc_timestamp(clock()));
-                Ok(ingestor.ingest()?)
-            })();
-            match mail_result {
-                Ok(result) => {
-                    errors.extend(result.errors.iter().cloned());
-                    mail = Some(result);
+            let mut central_mail = None;
+            if let Some(client) = self.central_mail_client.clone() {
+                match self.central_mail_consume_core(client) {
+                    Ok(report) => {
+                        errors.extend(report.errors.iter().cloned());
+                        central_mail = Some(report);
+                    }
+                    Err(error) => errors.push(format!("mail: {error}")),
                 }
-                Err(error) => errors.push(format!("mail: {error}")),
+            } else {
+                let mail_result = (|| -> Result<MailIngestResult, MeetingOpsError> {
+                    let clock = Arc::clone(&self.clock);
+                    let ingestor = MailIngestor::new(&self.folder)?
+                        .with_mail_settings(self.effective_mail_settings())
+                        .with_clock(move || format_utc_timestamp(clock()));
+                    Ok(ingestor.ingest()?)
+                })();
+                match mail_result {
+                    Ok(result) => {
+                        errors.extend(result.errors.iter().cloned());
+                        mail = Some(result);
+                    }
+                    Err(error) => errors.push(format!("mail: {error}")),
+                }
             }
 
             let failed = !errors.is_empty();
@@ -996,14 +1042,24 @@ impl SessionRuntime {
                 agenda_ingest,
                 drafts,
                 mail,
+                central_mail,
                 errors,
                 health: recorded.health.as_str().to_owned(),
                 last_error: recorded.last_error.clone(),
                 attempted_at: attempted_text,
                 next_due_at: recorded.next_due_at.clone(),
             };
-            let mail_kind = self.effective_mail_settings().map(|mail| mail.kind);
-            let summary = cycle_summary(&report, mail_kind.as_deref());
+            let mail_kind = if report.central_mail.is_some() {
+                None
+            } else {
+                self.effective_mail_settings().map(|mail| mail.kind)
+            };
+            let mut summary = cycle_summary(&report, mail_kind.as_deref());
+            if let Some(central) = &report.central_mail {
+                if let Value::Object(map) = &mut summary {
+                    map.insert("central_mail".to_owned(), serde_json::to_value(central)?);
+                }
+            }
             Ok((report, summary))
         })
     }
@@ -1326,6 +1382,28 @@ impl SessionRuntime {
         })
     }
 
+    /// Consume central shared mail through the attached
+    /// [`CentralMailClient`], updating durable per-session occurrence cursors
+    /// and ingesting new matching emails into the portable folder.
+    ///
+    /// Returns a typed configuration error when no central mail client was
+    /// attached.
+    pub fn ingest_central_mail(
+        &self,
+    ) -> Result<MeetingOperationOutcome<CentralMailConsumeReport>, MeetingOpsError> {
+        let client = self.central_mail_client.clone().ok_or_else(|| {
+            MeetingOpsError::InvalidConfig(
+                "central mail client is not configured for this session".to_owned(),
+            )
+        })?;
+        let params = json!({ "mode": "central" });
+        self.run_operation(OP_CENTRAL_MAIL_INGEST, &params, None, move || {
+            let report = self.central_mail_consume_core(client)?;
+            let summary = serde_json::to_value(&report)?;
+            Ok((report, summary))
+        })
+    }
+
     // ---------------------------------------------------------------------
     // Export / finalize / mirror
     // ---------------------------------------------------------------------
@@ -1401,6 +1479,16 @@ impl SessionRuntime {
     // ---------------------------------------------------------------------
     // Internal helpers
     // ---------------------------------------------------------------------
+
+    fn central_mail_consume_core(
+        &self,
+        client: Arc<dyn CentralMailClient>,
+    ) -> Result<CentralMailConsumeReport, MeetingOpsError> {
+        let clock = Arc::clone(&self.clock);
+        let consumer = CentralMailConsumer::new(&self.folder, client)
+            .with_clock(move || format_utc_timestamp(clock()));
+        Ok(consumer.consume()?)
+    }
 
     fn syncer(&self) -> Syncer<'_> {
         let clock = Arc::clone(&self.clock);
