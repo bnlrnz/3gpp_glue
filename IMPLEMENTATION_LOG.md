@@ -200,6 +200,57 @@ Legacy references: `/home/ben/Workspace/scas_doc_processor`
 - Network lookups (3GPP archive FTP, ETSI deliver) use injectable/fake local
   fixtures in tests; live M-network checks are recorded as not run.
 
+## Phase 4 — Stats and Analytics (task graph)
+
+Phase goal (ROADMAP.md §Phase 4): port portal fetch/normalize/resolve,
+analytics/series/graph, all contribution charts, SA3 TDoc charts and
+animations, sidecars, recipe options and run/import management into
+`glue-stats`; implement loopback Stats role and Hub Analytics gallery/artifact
+streaming; apply intentional uniform clean revision filtering for
+`delegate`/`coop` with regenerated expected-change goldens.
+
+Legacy references: `/home/ben/Workspace/3gpp_stats` (`stats.py`,
+`gppstats/`, `gpp_stats/`, `config/labels.yaml`, `gpp_stats/resolve/seed.csv`,
+`data/legacy_companies_mapped.csv`, `meetings.toml`, `tests/`). Existing Rust
+piece: `glue-stats::render` (Phase 2 S2-12 spike, DejaVu font, plotters/gif/png,
+sidecar helpers) and `glue-core::sidecar`.
+
+| ID | Title | Phase / deps | Crate / scope | Acceptance | Status |
+| --- | --- | --- | --- | --- | --- |
+| P4-01 | Shared tolerant `.xlsx` workbook reader (`calamine`) | Phase 4 / P3-GATE | glue-3gpp::workbook + tests/fixtures | P, G-STATS/G-SA3 | pending |
+| P4-02 | Stats canonical DB schema/migrations, snapshots/fetch log helpers, settings/paths | Phase 4 / P3-GATE | glue-stats::{db,schema,snapshots,settings}, glue-core config if needed | G-STATS, I-ARTIFACT | pending |
+| P4-03 | Stats policy assets + resolution pipeline (country policy, v0/v1, review workflow) | Phase 4 / P4-02 | glue-stats::{policy,resolve} + assets + tests | P, G-STATS | pending |
+| P4-04 | Stats source splitting/classification bridge (`split_sources`, institution/company key) | Phase 4 / P4-03 | glue-stats::resolve::source_bridge + tests | P, G-STATS | pending |
+| P4-05 | Portal client/pagination + immutable snapshots/fetch log (offline fakes) | Phase 4 / P4-02 | glue-stats::fetch + tests | G-STATS, M-network | pending |
+| P4-06 | Stats normalize/ingest snapshots -> canonical facts tables + atomic rebuild | Phase 4 / P4-02, P4-03 | glue-stats::ingest + tests | G-STATS | pending |
+| P4-07 | SA3 registry/selectors/workbook metrics incl uniform clean delegate/coop | Phase 4 / P4-01 | glue-stats::sa3::{meetings,selectors,metrics} + tests | P, G-STATS-EXPECTED-CHANGE | pending |
+| P4-08 | Renderer extensions: overlay positive series, per-frame order/scale, options, legacy sidecar builder | Phase 4 / S2-12 | glue-stats::render + tests | G-STATS | pending |
+| P4-09 | Deterministic drawing primitives (horizontal bars, pies, lines, scatter, heatmaps) | Phase 4 / S2-12 | glue-stats::render primitives + tests | G-STATS, B | pending |
+| P4-10 | SA3 static charts + single/all/plot recipes, descriptions, filenames/sidecars | Phase 4 / P4-07, P4-08 | glue-stats::sa3::static_charts/recipes/descriptions + tests | G-STATS, G-STATS-EXPECTED-CHANGE | pending |
+| P4-11 | SA3 animations (frames/prepare/top/min/fold/sort/scale/timing/GIF + sidecar) | Phase 4 / P4-08, P4-10 | glue-stats::sa3::animation + tests | G-STATS, G-STATS-EXPECTED-CHANGE | pending |
+| P4-12 | Attendance/country analytics + series/HHI/newcomers/churn/graph builders | Phase 4 / P4-02, P4-03 | glue-stats::analytics::{aggregates,series,graph} + tests | G-STATS | pending |
+| P4-13 | Contribution analytics (host/negative host/all-groups/by-year/gov/portfolio/cooperation/lifecycle) | Phase 4 / P4-04, P4-07, P4-12 | glue-stats::analytics::contributions + tests | G-STATS | pending |
+| P4-14 | Attendance chart renderers (6 classes) + sidecars | Phase 4 / P4-09, P4-12 | glue-stats::render::attendance + tests | G-STATS | pending |
+| P4-15 | Contribution chart renderers (22 classes) + sidecars | Phase 4 / P4-09, P4-13 | glue-stats::render::contributions + tests | G-STATS | pending |
+| P4-16 | Runs/manifests/artifacts/import/prune/visible bundle ZIP + control DB ops/events | Phase 4 / P4-02, P4-10, P4-11, P4-14, P4-15 | glue-stats::{runs,artifacts,ops} + tests | I-ARTIFACT, G-STATS | pending |
+| P4-17 | Stats runtime/typed operations/status manifest + `glue stats` CLI | Phase 4 / P4-05, P4-06, P4-16 | glue-stats::runtime/operations/status, glue-cli | I-ARTIFACT, I-TASK | pending |
+| P4-18 | Stats internal API (`/internal/v1/stats/...`) + artifact streaming + AppState wiring | Phase 4 / P4-17 | glue-web stats routes/state + tests | I-ARTIFACT, I-MANIFEST | pending |
+| P4-19 | Hub Analytics gallery (recipes, runs, manifests, downloads, visible ZIP, live status, Run) | Phase 4 / P4-18 | glue-web hub analytics routes/templates + tests | I-ARTIFACT, G-STATS | pending |
+| P4-20 | Nix Stats config/timer updates + Phase 4 goldens/parity docs/render benchmark/exit gate | Phase 4 / P4-01..19 | fixtures/stats, docs/parity/STATS.md, nix, tests | G-STATS, G-STATS-EXPECTED-CHANGE, I-ARTIFACT, B, gate | pending |
+
+### Phase 4 assumptions / notes
+
+- Intentional change: all `clean` variants exclude revised TDocs including
+  `delegate` and `coop`; `unclean` includes them. Legacy current Python has no
+  revision/source filtering for delegate and no revision filtering for coop;
+  new goldens must record the difference under G-STATS-EXPECTED-CHANGE.
+- All Stats fixtures/goldens will be synthetic (workbooks, portal JSON,
+  labels/seed-derived policies); no local `cache/`, generated DB, workbooks or
+  private portal data are committed. Network tests use fake portal/HTTP clients.
+- Reuse pure Rust renderer decision from S2-12; legacy sidecar order/formatting
+  and intentional numeric parity rules are pinned per chart class.
+- M-network/M-real/visual spot checks remain manual and are not run offline.
+
 ## Run status / resumable next steps
 
 Run ended after the Phase 2 exit gate passed (2026-12-22). Phases 0, 1 and 2
