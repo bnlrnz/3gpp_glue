@@ -975,6 +975,11 @@ impl LifecycleManager {
         self
     }
 
+    /// Config provider used for spawn preflight (injectable for tests).
+    pub fn config_provider(&self) -> Arc<dyn SessionConfigProvider> {
+        Arc::clone(&self.config_provider)
+    }
+
     pub fn registry(&self) -> &SupervisorRegistry {
         &self.registry
     }

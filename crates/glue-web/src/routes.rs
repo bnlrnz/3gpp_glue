@@ -57,6 +57,15 @@ pub struct HealthResponse {
     pub status: String,
     pub role: String,
     pub version: String,
+    /// Session identity for role `session` (`[meetings].session_id` when
+    /// configured, otherwise the folder `meeting.id` or state_dir name).
+    /// Omitted for all other roles.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub session_id: Option<String>,
+    /// Session health flag for role `session`, used by the supervisor
+    /// `UnixSocketHealthProbe`. Omitted for all other roles.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub healthy: Option<bool>,
 }
 
 /// Health summary embedded in the status manifest.
@@ -208,6 +217,8 @@ pub fn health_manifest(role: Role) -> HealthResponse {
         status: "ok".to_owned(),
         role: role.as_str().to_owned(),
         version: APP_VERSION.to_owned(),
+        session_id: None,
+        healthy: None,
     }
 }
 
@@ -901,7 +912,45 @@ async fn specs_static(State(state): State<AppState>, OriginalUri(uri): OriginalU
 }
 
 async fn internal_health(State(state): State<AppState>) -> Json<HealthResponse> {
+    if state.role() == Role::Session {
+        return Json(session_health_response(&state));
+    }
     Json(health_manifest(state.role()))
+}
+
+fn session_health_response(state: &AppState) -> HealthResponse {
+    let runtime = state.session_runtime();
+    let healthy = runtime
+        .map(|runtime| runtime.status().health.ok)
+        .unwrap_or(true);
+    let configured_session_id = state
+        .config()
+        .meetings
+        .as_ref()
+        .and_then(|meetings| meetings.session_id.clone());
+    let session_id = configured_session_id
+        .filter(|id| !id.is_empty())
+        .or_else(|| {
+            runtime
+                .map(|runtime| runtime.config().meeting.id.clone())
+                .filter(|id| !id.is_empty())
+        })
+        .or_else(|| {
+            state
+                .config()
+                .state_dir
+                .file_name()
+                .map(|name| name.to_string_lossy().into_owned())
+                .filter(|name| !name.is_empty())
+        })
+        .unwrap_or_else(|| "session".to_owned());
+    HealthResponse {
+        status: if healthy { "ok" } else { "degraded" }.to_owned(),
+        role: Role::Session.as_str().to_owned(),
+        version: APP_VERSION.to_owned(),
+        session_id: Some(session_id),
+        healthy: Some(healthy),
+    }
 }
 
 fn scas_status_snapshot(state: &AppState) -> StatusSnapshot {
