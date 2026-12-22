@@ -854,6 +854,82 @@ impl SupervisorRegistry {
         Ok(updated)
     }
 
+    /// Marks a session failed before any process was spawned (configuration
+    /// preflight error or spawner failure). Allowed from `stopped` or `failed`
+    /// without a pid; clears process identity and stores a bounded error.
+    /// `next_restart_at` is only accepted while desired state is `running`.
+    /// When `increment_restart` is true and the row was already `failed`,
+    /// `restart_count` increases by one to account for the failed attempt.
+    pub fn mark_failed_without_process(
+        &self,
+        id: &str,
+        error: &str,
+        next_restart_at: Option<DateTime<Utc>>,
+        increment_restart: bool,
+        now: DateTime<Utc>,
+    ) -> Result<SessionRecord, RegistryError> {
+        let bounded = bound_text(error.trim(), MAX_ERROR_BYTES);
+        let stored_error = if bounded.is_empty() {
+            None
+        } else {
+            Some(bounded)
+        };
+        let next_restart_text = next_restart_at.map(format_ts);
+
+        let mut conn = self.open_write()?;
+        let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
+        let record = require_session(&tx, id)?;
+        if record.is_trashed() {
+            return Err(RegistryError::SessionTrashed { id: record.id });
+        }
+        if !matches!(record.state, SessionState::Stopped | SessionState::Failed) {
+            return Err(RegistryError::InvalidTransition {
+                id: record.id,
+                from: record.state,
+                to: SessionState::Failed,
+            });
+        }
+        if next_restart_text.is_some() && record.desired_state != DesiredState::Running {
+            return Err(RegistryError::UnexpectedDesiredState {
+                id: record.id,
+                desired: record.desired_state,
+                expected: DesiredState::Running,
+            });
+        }
+        let restart_count = if increment_restart && record.state == SessionState::Failed {
+            record.restart_count.saturating_add(1)
+        } else {
+            record.restart_count
+        };
+        let now_text = format_ts(now);
+        tx.execute(
+            "UPDATE sessions
+             SET state = 'failed', pid = NULL, process_start_id = NULL,
+                 last_exit_code = NULL, last_error = ?1, next_restart_at = ?2,
+                 restart_count = ?3, updated_at = ?4
+             WHERE id = ?5",
+            params![
+                stored_error.as_deref(),
+                next_restart_text.as_deref(),
+                restart_count,
+                now_text,
+                id
+            ],
+        )?;
+        let payload = json!({
+            "session_id": record.id,
+            "slug": record.slug,
+            "exit_code": null,
+            "error": stored_error,
+            "next_restart_at": next_restart_text,
+        });
+        let event = new_session_event("session.failed", Severity::Warning, &record.id, payload);
+        events::insert_event(&tx, &event)?;
+        let updated = require_session(&tx, id)?;
+        tx.commit()?;
+        Ok(updated)
+    }
+
     /// Updates the bounded cached log tail for a non-trashed session.
     pub fn update_log_tail(
         &self,
