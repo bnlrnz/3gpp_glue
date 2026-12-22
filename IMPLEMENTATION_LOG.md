@@ -430,8 +430,8 @@ for their specific Phase 6 prerequisites.
 | S7-12 | Per-session auth, path-scoped cookies, prefix links, reset invalidation | Phase 7 / S6-29/30/33, S7-01/04/08/11 | glue-web auth/cookies/state/templates | I-AUTH, I-GATEWAY | pending |
 | S7-13 | Supervisor public gateway router: dynamic slug lookup/404/SSE pass-through | Phase 7 / S7-05, S7-09, S7-03 | glue-web::supervisor routes/wiring | I-GATEWAY, I-AUTH | pending |
 | S7-14 | Central mail store schema/migrations + content-addressed blobs + accounting | Phase 7 / S7-03 | glue-meetings::mail::{schema,blobs,store} | G-MAIL, I-MAIL | done (integrated b5e40fe; task commit 0449281; 11 mail store tests; fmt/test/clippy pass) |
-| S7-15 | Named mail source store + legacy mail settings migration | Phase 7 / S7-14, S6-01/02 | glue-meetings::mail::{sources,migration} | G-MAIL, G-MIRKO, I-MAIL | assigned (worktree /tmp/opencode/wt-s7-15, branch task/S7-15) |
-| S7-16 | Mailbox reader + durable per-file cursors (mbox/EML/Thunderbird) | Phase 7 / S6-18, S7-14 | glue-meetings::mail::source | G-MAIL, I-MAIL | pending |
+| S7-15 | Named mail source store + legacy mail settings migration | Phase 7 / S7-14, S6-01/02 | glue-meetings::mail::{sources,migration} | G-MAIL, G-MIRKO, I-MAIL | done (integrated ed67314; task commit 677cb81; 10 mail source tests; fmt/test/clippy pass) |
+| S7-16 | Mailbox reader + durable per-file cursors (mbox/EML/Thunderbird) | Phase 7 / S6-18, S7-14 | glue-meetings::mail::source | G-MAIL, I-MAIL | assigned (worktree /tmp/opencode/wt-s7-16, branch task/S7-16) |
 | S7-17 | Central ingestion: parse-once MIME/metadata/threading/all tags/occurrences/atomic cursors | Phase 7 / S7-14..16, S6-17 | glue-meetings::mail::ingest | G-MAIL, I-MAIL | pending |
 | S7-18 | Central mail service: scan worker, source reload, health/storage, explicit prune | Phase 7 / S7-17, S7-03 | glue-meetings::mail::service | I-MAIL, G-MAIL | pending |
 | S7-19 | Supervisor internal mail API + blob streaming + state wiring | Phase 7 / S7-18, S7-09 | glue-web::meetings_mail_api | I-MAIL, G-MAIL | pending |
@@ -1103,3 +1103,11 @@ production migration/cutover/archival work.
   stale socket cleanup, per-session locks, bounded log tails, events;
   additive registry `mark_failed_without_process`; rustix dep; 25 tests;
   fmt/test/clippy pass. S7-08 assigned in parallel with still-running S7-15.
+- S7-15 (ed67314, task commit 677cb81): `mail::{sources,migration}` plus
+  additive root `MeetingConfig.mail_sources` selection field: named source
+  CRUD/validation/revision fingerprint/scan health/reload/session resolution,
+  removal retains central mail/cursors, kind/path edit clears cursors;
+  legacy mbox/eml config migration deterministic naming/reuse/idempotence,
+  missing path warning, atomic config update preserving unknown/legacy keys;
+  10 tests; fmt/test/clippy pass. S7-16 assigned in parallel with still-running
+  S7-08.
