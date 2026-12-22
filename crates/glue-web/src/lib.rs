@@ -1,4 +1,5 @@
 #![forbid(unsafe_code)]
+#![recursion_limit = "512"]
 //! HTTP adapters, shared Askama shell and operator auth/session/CSRF
 //! primitives for Glue roles.
 //!
@@ -17,6 +18,7 @@ pub mod internal_http;
 pub mod listener;
 pub mod routes;
 pub mod sa3;
+pub mod sa3_api;
 pub mod scas;
 pub mod scas_api;
 pub mod security;
