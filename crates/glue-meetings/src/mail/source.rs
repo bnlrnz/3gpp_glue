@@ -69,6 +69,39 @@
 //! the message byte limit are recorded as skipped and remembered by
 //! size/mtime so they do not wedge the scan.
 //!
+//! # Durable central-store cursors (S7-16)
+//!
+//! [`load_source_state`] rebuilds [`MailSourceState`] from the central
+//! `mail_source_files` rows via [`CentralMailStore::list_source_files`],
+//! [`cursor_updates_from_outcome`] converts a scan into per-file upserts and
+//! deletes, and [`apply_cursor_updates_tx`] persists that batch inside a
+//! caller-owned transaction together with stored messages/blobs/occurrences.
+//! [`scan_durable_source`] (and the kind-specific wrappers) loads, scans and
+//! returns the pending batch without writing cursors; callers apply it only
+//! after the scan's messages are stored, so a crash before commit replays
+//! safely (at-least-once). A scan/read error never advances a cursor: the
+//! previous cursor fields are preserved with status `error` (or `deferred` if
+//! the cursor had not reached EOF) and a bounded error message.
+//!
+//! Row mapping without schema changes:
+//!
+//! * `inode` stores the Unix inode (no `dev` column; loaded cursors compare
+//!   inode plus prefix/size checks, while in-memory cursors with both `dev`
+//!   and `inode` keep the exact S6 `dev:inode` check);
+//! * `size_bytes`, `mtime_ns`, `prefix_sha256` (mbox first-4-KiB prefix hash
+//!   or EML content SHA-256), and `last_complete_offset` store the cursor
+//!   fields (EML offset is always 0 and its hash is absent when oversize);
+//! * `status` is `ok` (EOF/normal), `deferred` (mbox stopped before EOF, so
+//!   `reached_eof = false`), `oversize` (EML file over the byte limit), or
+//!   `error` (file-level scan error, previous cursor preserved; `reached_eof`
+//!   is true unless status is `deferred`); and `error` holds a UTF-8
+//!   truncation of the per-file error(s) bounded by [`MAX_CURSOR_ERROR_BYTES`].
+//!
+//! Stale rows for files no longer present in a completed scan are deleted from
+//! `mail_source_files` only; central messages, tags, occurrences and blobs are
+//! never touched. Deletion is suppressed when traversal/candidate/message
+//! limits may have hidden files from the scan.
+//!
 //! # Bounds
 //!
 //! [`MailScanOptions`] bounds files visited/candidates, messages emitted per
@@ -82,15 +115,19 @@
 
 #![forbid(unsafe_code)]
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fs::{self, File};
 use std::io::{self, BufRead, BufReader, Read, Seek, SeekFrom};
 use std::path::{Path, PathBuf};
 
 use chrono::{DateTime, FixedOffset, NaiveDate, NaiveDateTime, NaiveTime, TimeZone, Utc};
+use rusqlite::{params, Connection, TransactionBehavior};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use thiserror::Error;
+
+use crate::mail::sources::MailSource;
+use crate::mail::store::{CentralMailStore, MailStoreError, SourceFileState};
 
 /// Default maximum raw message size in bytes (25 MiB).
 pub const DEFAULT_MAX_MESSAGE_BYTES: usize = 25 * 1024 * 1024;
@@ -2697,7 +2734,22 @@ fn scan_mbox_file(
         let stored_prefix_matches = cursor.prefix_len <= prefix_len
             && cursor.prefix_len <= MBOX_PREFIX_BYTES
             && sha256_hex(&prefix[..cursor.prefix_len as usize]) == cursor.prefix_hash;
-        let identity_matches = cursor.file_id == file_id
+        // In-memory cursors carry the full dev:inode identity. Durable cursors
+        // loaded from `mail_source_files` have no `dev` column, so compare the
+        // stored inode (and dev when present) plus the prefix/size checks
+        // instead of requiring a reconstructed `file_id`. Cursors without a
+        // numeric identity (non-Unix in-memory fingerprints) still match by
+        // `file_id`; a loaded cursor with an empty `file_id` falls back to the
+        // prefix/offset checks.
+        let stored_identity_matches = match (cursor.dev, cursor.inode) {
+            (Some(stored_dev), Some(stored_inode)) => {
+                Some(stored_dev) == dev && Some(stored_inode) == inode
+            }
+            (None, Some(stored_inode)) => Some(stored_inode) == inode,
+            (Some(stored_dev), None) => Some(stored_dev) == dev && cursor.file_id == file_id,
+            (None, None) => cursor.file_id == file_id || cursor.file_id.is_empty(),
+        };
+        let identity_matches = stored_identity_matches
             && stored_prefix_matches
             && file_len >= cursor.last_complete_offset;
         if !identity_matches {
@@ -2707,7 +2759,12 @@ fn scan_mbox_file(
             if metadata_same && cursor.reached_eof {
                 *unchanged_files += 1;
                 return Ok(MboxFileScanResult {
-                    cursor: cursor.clone(),
+                    cursor: MboxCursor {
+                        file_id,
+                        dev,
+                        inode,
+                        ..cursor.clone()
+                    },
                 });
             }
             if file_len == cursor.last_complete_offset
@@ -3271,4 +3328,675 @@ fn map_outcome_state<S, T>(outcome: ScanOutcome<S>, wrap: impl FnOnce(S) -> T) -
         deferred_partial_messages: outcome.deferred_partial_messages,
         skipped_oversize_messages: outcome.skipped_oversize_messages,
     }
+}
+
+// ---------------------------------------------------------------------------
+// Durable central-store cursors (S7-16)
+// ---------------------------------------------------------------------------
+
+/// Stored status for a source file whose scan reached EOF/normal completion.
+pub const CURSOR_STATUS_OK: &str = "ok";
+/// Stored status for an mbox/Thunderbird file that stopped before EOF
+/// (message limit); loaded back as `reached_eof = false`.
+pub const CURSOR_STATUS_DEFERRED: &str = "deferred";
+/// Stored status for an EML file skipped because it exceeds the byte limit.
+pub const CURSOR_STATUS_OVERSIZE: &str = "oversize";
+/// Stored status for a file whose previous cursor was preserved after a
+/// file-level scan/read error.
+pub const CURSOR_STATUS_ERROR: &str = "error";
+
+/// Maximum UTF-8 bytes persisted in `mail_source_files.error`.
+pub const MAX_CURSOR_ERROR_BYTES: usize = 1024;
+
+const MAX_CURSOR_STATUS_BYTES: usize = 64;
+const MAX_CURSOR_SOURCE_NAME_BYTES: usize = 256;
+const MAX_CURSOR_FILE_KEY_BYTES: usize = 4096;
+const MAX_CURSOR_DIGEST_BYTES: usize = 128;
+
+/// Errors from loading or applying durable mail cursor state.
+#[derive(Debug, Error)]
+pub enum DurableCursorError {
+    #[error(transparent)]
+    Source(#[from] MailSourceError),
+
+    #[error(transparent)]
+    Store(#[from] MailStoreError),
+
+    #[error("SQLite error: {0}")]
+    Sqlite(#[from] rusqlite::Error),
+
+    #[error("invalid cursor field {field}: {reason}")]
+    Validation {
+        field: &'static str,
+        reason: &'static str,
+    },
+
+    #[error("cursor update source mismatch: expected {expected:?}, got {actual:?}")]
+    SourceMismatch { expected: String, actual: String },
+
+    #[error("invalid timestamp {field}: must be a non-empty RFC 3339 timestamp")]
+    InvalidTimestamp { field: &'static str },
+}
+
+/// Result of loading persisted per-file cursors for one source.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct LoadedSourceState {
+    /// Rebuilt S6-18 cursor state with `root` set from the current path.
+    pub state: MailSourceState,
+    /// Raw stored rows (including incompatible rows) used to compute updates.
+    pub rows: Vec<SourceFileState>,
+    /// Warnings for skipped incompatible rows; empty when no rows exist.
+    pub warnings: Vec<String>,
+}
+
+/// Pending per-file cursor mutations for one source.
+///
+/// `upserts` and `deletes` are deterministic (sorted by `file_key`). Apply the
+/// batch in the same transaction that stores the scan's messages/occurrences/
+/// blobs so cursors never advance ahead of stored mail.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct CursorUpdateBatch {
+    pub upserts: Vec<SourceFileState>,
+    /// Stale `file_key`s to delete for the owning source only.
+    pub deletes: Vec<String>,
+}
+
+/// Alias for [`CursorUpdateBatch`].
+pub type CursorUpdates = CursorUpdateBatch;
+
+impl CursorUpdateBatch {
+    pub fn is_empty(&self) -> bool {
+        self.upserts.is_empty() && self.deletes.is_empty()
+    }
+
+    pub fn len(&self) -> usize {
+        self.upserts.len() + self.deletes.len()
+    }
+}
+
+/// Outcome of a durable scan: scan results plus the pending cursor batch.
+/// Persisted cursors are unchanged until the caller applies [`Self::updates`].
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct DurableScanOutcome {
+    pub outcome: ScanOutcome<MailSourceState>,
+    pub updates: CursorUpdateBatch,
+}
+
+/// Rebuilds cursor state for `source_name` from `mail_source_files` rows.
+///
+/// `root` is always set from the current `path` fingerprint so stored per-file
+/// cursors apply on the next scan. Absent rows yield an empty state without
+/// warnings. Incompatible rows (unknown status, missing required fields,
+/// kind mismatch, negative inode) are skipped with a warning.
+pub fn load_source_state(
+    store: &CentralMailStore,
+    source_name: &str,
+    kind: MailSourceKind,
+    path: &Path,
+) -> Result<LoadedSourceState, DurableCursorError> {
+    validate_cursor_text("source_name", source_name, MAX_CURSOR_SOURCE_NAME_BYTES)?;
+    let rows = store.list_source_files(source_name)?;
+    let root = source_root_fingerprint(path);
+    let mut warnings = Vec::new();
+    let state = match kind {
+        MailSourceKind::Eml => {
+            let mut files = BTreeMap::new();
+            for row in &rows {
+                match eml_cursor_from_row(row) {
+                    Ok((key, cursor)) => {
+                        files.insert(key, cursor);
+                    }
+                    Err(reason) => warnings.push(format!(
+                        "ignoring incompatible EML cursor row {:?}: {reason}",
+                        row.file_key
+                    )),
+                }
+            }
+            MailSourceState::Eml(EmlTreeState {
+                schema_version: MAIL_STATE_SCHEMA_VERSION,
+                root,
+                files,
+            })
+        }
+        MailSourceKind::Mbox | MailSourceKind::Thunderbird => {
+            let mut files = BTreeMap::new();
+            for row in &rows {
+                match mailbox_cursor_from_row(row) {
+                    Ok((key, cursor)) => {
+                        files.insert(key, cursor);
+                    }
+                    Err(reason) => warnings.push(format!(
+                        "ignoring incompatible mailbox cursor row {:?}: {reason}",
+                        row.file_key
+                    )),
+                }
+            }
+            let mailbox = MailboxState {
+                schema_version: MAIL_STATE_SCHEMA_VERSION,
+                root,
+                files,
+            };
+            if kind == MailSourceKind::Mbox {
+                MailSourceState::Mbox(mailbox)
+            } else {
+                MailSourceState::Thunderbird(mailbox)
+            }
+        }
+    };
+    Ok(LoadedSourceState {
+        state,
+        rows,
+        warnings,
+    })
+}
+
+fn mailbox_cursor_from_row(row: &SourceFileState) -> Result<(String, MboxCursor), &'static str> {
+    if row.file_key.trim().is_empty() {
+        return Err("empty file_key");
+    }
+    let reached_eof = match row.status.as_str() {
+        CURSOR_STATUS_OK => true,
+        CURSOR_STATUS_DEFERRED => false,
+        CURSOR_STATUS_ERROR => true,
+        CURSOR_STATUS_OVERSIZE => return Err("EML oversize status on mailbox cursor"),
+        _ => return Err("unsupported mailbox cursor status"),
+    };
+    let size = row.size_bytes.ok_or("missing size_bytes")?;
+    let prefix_hash = row
+        .prefix_sha256
+        .as_deref()
+        .filter(|hash| !hash.is_empty())
+        .ok_or("missing prefix SHA-256")?;
+    if prefix_hash.len() > MAX_CURSOR_DIGEST_BYTES {
+        return Err("prefix SHA-256 too long");
+    }
+    let inode = match row.inode {
+        Some(value) => Some(u64::try_from(value).map_err(|_| "negative inode")?),
+        None => None,
+    };
+    let prefix_len = size.min(MBOX_PREFIX_BYTES);
+    Ok((
+        row.file_key.clone(),
+        MboxCursor {
+            file_id: String::new(),
+            dev: None,
+            inode,
+            size,
+            mtime_unix_nanos: row.mtime_ns,
+            prefix_hash: prefix_hash.to_owned(),
+            prefix_len,
+            last_complete_offset: row.last_complete_offset,
+            reached_eof,
+        },
+    ))
+}
+
+fn eml_cursor_from_row(row: &SourceFileState) -> Result<(String, EmlFileCursor), &'static str> {
+    if row.file_key.trim().is_empty() {
+        return Err("empty file_key");
+    }
+    let oversize = match row.status.as_str() {
+        CURSOR_STATUS_OK | CURSOR_STATUS_ERROR => false,
+        CURSOR_STATUS_OVERSIZE => true,
+        _ => return Err("unsupported EML cursor status"),
+    };
+    if row.last_complete_offset != 0 {
+        return Err("EML cursor has non-zero last_complete_offset");
+    }
+    if row.inode.is_some() {
+        return Err("EML cursor carries a mailbox inode");
+    }
+    let size = row.size_bytes.ok_or("missing size_bytes")?;
+    let sha256 = match (&row.prefix_sha256, oversize) {
+        (Some(hash), _) => hash.clone(),
+        (None, true) => String::new(),
+        (None, false) => return Err("missing content SHA-256"),
+    };
+    if !oversize && sha256.is_empty() {
+        return Err("empty content SHA-256");
+    }
+    if sha256.len() > MAX_CURSOR_DIGEST_BYTES {
+        return Err("content SHA-256 too long");
+    }
+    Ok((
+        row.file_key.clone(),
+        EmlFileCursor {
+            size,
+            mtime_unix_nanos: row.mtime_ns,
+            sha256,
+            oversize,
+        },
+    ))
+}
+
+/// Converts a scan outcome into per-file cursor upserts/deletes for
+/// `source_name`, stamped with `now` as `updated_at`.
+///
+/// Files in `outcome.new_state` become upserts (including unchanged and reset
+/// files). Files whose scan failed keep their previous cursor fields with
+/// status `error` (or `deferred`/`oversize` when that was their prior state)
+/// and a bounded error string, so a read error never advances a cursor.
+/// Previous rows missing from the new state with no file error are treated as
+/// deleted/pruned and returned in `deletes`; deletion is suppressed when the
+/// scan reported a limit warning that may have hidden files.
+pub fn cursor_updates_from_outcome(
+    source_name: &str,
+    previous_rows: &[SourceFileState],
+    outcome: &ScanOutcome<MailSourceState>,
+    now: &str,
+) -> CursorUpdateBatch {
+    let previous_by_key: BTreeMap<&str, &SourceFileState> = previous_rows
+        .iter()
+        .map(|row| (row.file_key.as_str(), row))
+        .collect();
+    let skip_deletes = outcome
+        .warnings
+        .iter()
+        .any(|warning| warning.contains("limit reached"));
+    let mut upserts = Vec::new();
+    let mut deletes = Vec::new();
+    let mut seen = BTreeSet::new();
+
+    match &outcome.new_state {
+        MailSourceState::Mbox(state) | MailSourceState::Thunderbird(state) => {
+            for (key, cursor) in &state.files {
+                let file_error = collect_file_error(&outcome.errors, key);
+                // Incomplete trailing mbox bytes leave `last_complete_offset`
+                // before `size` even though `reached_eof` stays true in the
+                // in-memory cursor; persist both cases as `deferred` so the
+                // next durable scan resumes from the last complete boundary.
+                let at_eof = cursor.reached_eof && cursor.last_complete_offset >= cursor.size;
+                let status = if !at_eof {
+                    CURSOR_STATUS_DEFERRED
+                } else if file_error.is_some() {
+                    CURSOR_STATUS_ERROR
+                } else {
+                    CURSOR_STATUS_OK
+                };
+                seen.insert(key.as_str());
+                upserts.push(SourceFileState {
+                    source_name: source_name.to_owned(),
+                    file_key: key.clone(),
+                    inode: cursor.inode.and_then(|value| i64::try_from(value).ok()),
+                    size_bytes: Some(cursor.size),
+                    mtime_ns: cursor.mtime_unix_nanos,
+                    prefix_sha256: Some(cursor.prefix_hash.clone()),
+                    last_complete_offset: cursor.last_complete_offset,
+                    status: status.to_owned(),
+                    error: file_error.map(|error| truncate_cursor_error(&error)),
+                    updated_at: now.to_owned(),
+                });
+            }
+        }
+        MailSourceState::Eml(state) => {
+            for (key, cursor) in &state.files {
+                let mut file_error = collect_file_error(&outcome.errors, key);
+                if cursor.oversize && file_error.is_none() {
+                    if let Some(previous) = previous_by_key.get(key.as_str()) {
+                        if previous.status == CURSOR_STATUS_OVERSIZE
+                            && previous.size_bytes == Some(cursor.size)
+                            && previous.mtime_ns == cursor.mtime_unix_nanos
+                        {
+                            file_error = previous.error.clone();
+                        }
+                    }
+                }
+                let status = if cursor.oversize {
+                    CURSOR_STATUS_OVERSIZE
+                } else if file_error.is_some() {
+                    CURSOR_STATUS_ERROR
+                } else {
+                    CURSOR_STATUS_OK
+                };
+                let prefix_sha256 = if cursor.oversize && cursor.sha256.is_empty() {
+                    None
+                } else {
+                    Some(cursor.sha256.clone())
+                };
+                seen.insert(key.as_str());
+                upserts.push(SourceFileState {
+                    source_name: source_name.to_owned(),
+                    file_key: key.clone(),
+                    inode: None,
+                    size_bytes: Some(cursor.size),
+                    mtime_ns: cursor.mtime_unix_nanos,
+                    prefix_sha256,
+                    last_complete_offset: 0,
+                    status: status.to_owned(),
+                    error: file_error.map(|error| truncate_cursor_error(&error)),
+                    updated_at: now.to_owned(),
+                });
+            }
+        }
+    }
+
+    for row in previous_rows {
+        if seen.contains(row.file_key.as_str()) {
+            continue;
+        }
+        if let Some(file_error) = collect_file_error(&outcome.errors, &row.file_key) {
+            let status = match row.status.as_str() {
+                CURSOR_STATUS_DEFERRED => CURSOR_STATUS_DEFERRED,
+                CURSOR_STATUS_OVERSIZE if outcome.source_kind == MailSourceKind::Eml => {
+                    CURSOR_STATUS_OVERSIZE
+                }
+                _ => CURSOR_STATUS_ERROR,
+            };
+            let mut preserved = row.clone();
+            preserved.source_name = source_name.to_owned();
+            preserved.status = status.to_owned();
+            preserved.error = Some(truncate_cursor_error(&file_error));
+            preserved.updated_at = now.to_owned();
+            upserts.push(preserved);
+        } else if !skip_deletes {
+            deletes.push(row.file_key.clone());
+        }
+    }
+
+    upserts.sort_by(|left, right| left.file_key.cmp(&right.file_key));
+    deletes.sort();
+    deletes.dedup();
+    CursorUpdateBatch { upserts, deletes }
+}
+
+fn collect_file_error(errors: &[String], key: &str) -> Option<String> {
+    let file_prefix = format!("{key}: ");
+    let message_prefix = format!("{key}@");
+    let mut matched = Vec::new();
+    for error in errors {
+        if error.starts_with(&file_prefix) || error.starts_with(&message_prefix) {
+            matched.push(error.as_str());
+        }
+    }
+    if matched.is_empty() {
+        None
+    } else {
+        Some(matched.join("; "))
+    }
+}
+
+fn truncate_cursor_error(message: &str) -> String {
+    let sanitized: String = message
+        .chars()
+        .map(|ch| if ch == '\0' { ' ' } else { ch })
+        .collect();
+    if sanitized.len() <= MAX_CURSOR_ERROR_BYTES {
+        return sanitized;
+    }
+    let mut end = MAX_CURSOR_ERROR_BYTES;
+    while end > 0 && !sanitized.is_char_boundary(end) {
+        end -= 1;
+    }
+    sanitized[..end].to_owned()
+}
+
+/// Loads persisted cursors for `source`, scans once, and returns the scan
+/// outcome plus the pending cursor updates. Nothing is written to the store;
+/// call [`apply_cursor_updates_tx`] (in the transaction that stores messages/
+/// occurrences) or [`apply_cursor_updates`] afterwards.
+pub fn scan_durable_source(
+    store: &CentralMailStore,
+    source: &MailSource,
+    options: &MailScanOptions,
+    now: &str,
+) -> Result<DurableScanOutcome, DurableCursorError> {
+    scan_durable_source_parts(
+        store,
+        &source.name,
+        source.kind,
+        &source.path_buf(),
+        options,
+        now,
+    )
+}
+
+/// Like [`scan_durable_source`], using the explicit source name/kind/path.
+pub fn scan_durable_source_parts(
+    store: &CentralMailStore,
+    source_name: &str,
+    kind: MailSourceKind,
+    path: &Path,
+    options: &MailScanOptions,
+    now: &str,
+) -> Result<DurableScanOutcome, DurableCursorError> {
+    validate_cursor_text("source_name", source_name, MAX_CURSOR_SOURCE_NAME_BYTES)?;
+    validate_cursor_timestamp("updated_at", now)?;
+    let loaded = load_source_state(store, source_name, kind, path)?;
+    let mut outcome = scan_source(kind, path, &loaded.state, options)?;
+    if !loaded.warnings.is_empty() {
+        let mut warnings = loaded.warnings;
+        warnings.append(&mut outcome.warnings);
+        outcome.warnings = warnings;
+    }
+    let updates = cursor_updates_from_outcome(source_name, &loaded.rows, &outcome, now);
+    Ok(DurableScanOutcome { outcome, updates })
+}
+
+/// Durable scan wrapper using the source's name/path as an mbox source.
+pub fn scan_durable_mbox(
+    store: &CentralMailStore,
+    source: &MailSource,
+    options: &MailScanOptions,
+    now: &str,
+) -> Result<DurableScanOutcome, DurableCursorError> {
+    scan_durable_source_parts(
+        store,
+        &source.name,
+        MailSourceKind::Mbox,
+        &source.path_buf(),
+        options,
+        now,
+    )
+}
+
+/// Durable scan wrapper using the source's name/path as an EML source.
+pub fn scan_durable_eml(
+    store: &CentralMailStore,
+    source: &MailSource,
+    options: &MailScanOptions,
+    now: &str,
+) -> Result<DurableScanOutcome, DurableCursorError> {
+    scan_durable_source_parts(
+        store,
+        &source.name,
+        MailSourceKind::Eml,
+        &source.path_buf(),
+        options,
+        now,
+    )
+}
+
+/// Durable scan wrapper using the source's name/path as a Thunderbird source.
+pub fn scan_durable_thunderbird(
+    store: &CentralMailStore,
+    source: &MailSource,
+    options: &MailScanOptions,
+    now: &str,
+) -> Result<DurableScanOutcome, DurableCursorError> {
+    scan_durable_source_parts(
+        store,
+        &source.name,
+        MailSourceKind::Thunderbird,
+        &source.path_buf(),
+        options,
+        now,
+    )
+}
+
+/// Applies `updates` for `source_name` on `conn` without opening a transaction.
+///
+/// Intended for S7-17 to call inside its message/blob/occurrence transaction.
+/// Upserts/deletes touch only `mail_source_files` rows for `source_name` and
+/// stamp every upsert with `now` as `updated_at`. Validates field bounds,
+/// status/source consistency and the RFC 3339 timestamp.
+pub fn apply_cursor_updates_tx(
+    conn: &Connection,
+    source_name: &str,
+    updates: &CursorUpdateBatch,
+    now: &str,
+) -> Result<(), DurableCursorError> {
+    validate_cursor_text("source_name", source_name, MAX_CURSOR_SOURCE_NAME_BYTES)?;
+    validate_cursor_timestamp("updated_at", now)?;
+
+    let mut upsert_keys = BTreeSet::new();
+    for state in &updates.upserts {
+        if state.source_name != source_name {
+            return Err(DurableCursorError::SourceMismatch {
+                expected: source_name.to_owned(),
+                actual: state.source_name.clone(),
+            });
+        }
+        validate_cursor_text("file_key", &state.file_key, MAX_CURSOR_FILE_KEY_BYTES)?;
+        validate_cursor_text("status", &state.status, MAX_CURSOR_STATUS_BYTES)?;
+        validate_cursor_optional_text(
+            "prefix_sha256",
+            &state.prefix_sha256,
+            MAX_CURSOR_DIGEST_BYTES,
+        )?;
+        validate_cursor_optional_text("error", &state.error, MAX_CURSOR_ERROR_BYTES)?;
+        if !upsert_keys.insert(state.file_key.as_str()) {
+            return Err(DurableCursorError::Validation {
+                field: "file_key",
+                reason: "duplicate upsert",
+            });
+        }
+    }
+    for key in &updates.deletes {
+        validate_cursor_text("file_key", key, MAX_CURSOR_FILE_KEY_BYTES)?;
+        if upsert_keys.contains(key.as_str()) {
+            return Err(DurableCursorError::Validation {
+                field: "deletes",
+                reason: "deletes a key that is also upserted",
+            });
+        }
+    }
+
+    for state in &updates.upserts {
+        let size_bytes = match state.size_bytes {
+            Some(size) => {
+                Some(
+                    i64::try_from(size).map_err(|_| DurableCursorError::Validation {
+                        field: "size_bytes",
+                        reason: "out of range",
+                    })?,
+                )
+            }
+            None => None,
+        };
+        let last_complete_offset = i64::try_from(state.last_complete_offset).map_err(|_| {
+            DurableCursorError::Validation {
+                field: "last_complete_offset",
+                reason: "out of range",
+            }
+        })?;
+        conn.execute(
+            "INSERT INTO mail_source_files (
+                source_name, file_key, inode, size_bytes, mtime_ns, prefix_sha256,
+                last_complete_offset, status, error, updated_at
+             ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)
+             ON CONFLICT(source_name, file_key) DO UPDATE SET
+                inode = excluded.inode,
+                size_bytes = excluded.size_bytes,
+                mtime_ns = excluded.mtime_ns,
+                prefix_sha256 = excluded.prefix_sha256,
+                last_complete_offset = excluded.last_complete_offset,
+                status = excluded.status,
+                error = excluded.error,
+                updated_at = excluded.updated_at",
+            params![
+                source_name,
+                state.file_key,
+                state.inode,
+                size_bytes,
+                state.mtime_ns,
+                state.prefix_sha256,
+                last_complete_offset,
+                state.status,
+                state.error,
+                now,
+            ],
+        )?;
+    }
+    for key in &updates.deletes {
+        conn.execute(
+            "DELETE FROM mail_source_files WHERE source_name = ?1 AND file_key = ?2",
+            params![source_name, key],
+        )?;
+    }
+    Ok(())
+}
+
+/// Applies `updates` in its own `BEGIN IMMEDIATE` transaction. Convenience for
+/// tests and simple callers; central ingestion should use
+/// [`apply_cursor_updates_tx`] inside its message/occurrence transaction.
+pub fn apply_cursor_updates(
+    store: &CentralMailStore,
+    source_name: &str,
+    updates: &CursorUpdateBatch,
+    now: &str,
+) -> Result<(), DurableCursorError> {
+    let mut conn = store.connect_writable()?;
+    let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
+    apply_cursor_updates_tx(&tx, source_name, updates, now)?;
+    tx.commit()?;
+    Ok(())
+}
+
+fn validate_cursor_text(
+    field: &'static str,
+    value: &str,
+    max_bytes: usize,
+) -> Result<(), DurableCursorError> {
+    if value.trim().is_empty() {
+        return Err(DurableCursorError::Validation {
+            field,
+            reason: "must not be empty",
+        });
+    }
+    if value.len() > max_bytes {
+        return Err(DurableCursorError::Validation {
+            field,
+            reason: "exceeds maximum length",
+        });
+    }
+    if value.contains('\0') {
+        return Err(DurableCursorError::Validation {
+            field,
+            reason: "must not contain NUL",
+        });
+    }
+    Ok(())
+}
+
+fn validate_cursor_optional_text(
+    field: &'static str,
+    value: &Option<String>,
+    max_bytes: usize,
+) -> Result<(), DurableCursorError> {
+    if let Some(value) = value {
+        if value.len() > max_bytes {
+            return Err(DurableCursorError::Validation {
+                field,
+                reason: "exceeds maximum length",
+            });
+        }
+        if value.contains('\0') {
+            return Err(DurableCursorError::Validation {
+                field,
+                reason: "must not contain NUL",
+            });
+        }
+    }
+    Ok(())
+}
+
+fn validate_cursor_timestamp(field: &'static str, value: &str) -> Result<(), DurableCursorError> {
+    if value.is_empty()
+        || value.len() > 64
+        || value.contains('\0')
+        || DateTime::parse_from_rfc3339(value).is_err()
+    {
+        return Err(DurableCursorError::InvalidTimestamp { field });
+    }
+    Ok(())
 }
