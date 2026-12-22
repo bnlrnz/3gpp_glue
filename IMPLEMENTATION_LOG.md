@@ -272,9 +272,9 @@ Legacy references: `/home/ben/Workspace/sa3_document_manager`
 
 | ID | Title | Phase / deps | Crate / scope | Acceptance | Status |
 | --- | --- | --- | --- | --- | --- |
-| S5-01 | SA3 config/paths/models/status types | Phase 5 / P4-GATE | glue-core Sa3Config additions, glue-sa3::{config,model,status,paths} | P, I-SA3, I-MANIFEST | assigned (worktree /tmp/opencode/wt-s5-01, branch task/S5-01) |
-| S5-02 | Meeting archive listing + cache + selection + URL derivation | Phase 5 / S5-01 | glue-sa3::meetings (uses glue-3gpp::transport, fake FTP tests) | I-SA3, M-network | pending |
-| S5-03 | SA3 index workbook dialect/loading, Spec repair, filter options extraction | Phase 5 / S5-01 | glue-sa3::{workbook,index} | P, G-SA3 | pending |
+| S5-01 | SA3 config/paths/models/status types | Phase 5 / P4-GATE | glue-core Sa3Config additions, glue-sa3::{config,model,status,paths} | P, I-SA3, I-MANIFEST | done (integrated bae9dab; task commit 2f86bfb; 13 foundation tests + 68 glue-core tests; full workspace fmt/test/clippy pass) |
+| S5-02 | Meeting archive listing + cache + selection + URL derivation | Phase 5 / S5-01 | glue-sa3::meetings (uses glue-3gpp::transport, fake FTP tests) | I-SA3, M-network | assigned (worktree /tmp/opencode/wt-s5-02, branch task/S5-02) |
+| S5-03 | SA3 index workbook dialect/loading, Spec repair, filter options extraction | Phase 5 / S5-01 | glue-sa3::{workbook,index} | P, G-SA3 | assigned (worktree /tmp/opencode/wt-s5-03, branch task/S5-03) |
 | S5-04 | Index composition cache + manifest, conditional download, manual upload/selection | Phase 5 / S5-01..03 | glue-sa3::index_cache | I-SA3, G-SA3 | pending |
 | S5-05 | Filter AST + legacy parser (quoted keywords, boolean/simple/fallback/OR) + structured builder | Phase 5 / S5-01 | glue-sa3::filter::{ast,parse,builder} | P, G-SA3 | pending |
 | S5-06 | Filter evaluator + filter options JSON/order | Phase 5 / S5-03, S5-05 | glue-sa3::filter::{eval,options} | P, G-SA3 | pending |
@@ -511,3 +511,13 @@ production migration/cutover/archival work.
   warnings, web typecheck/test/build, nix module-eval build, nix flake check
   --offline (no-build and full offline build both passed). Phase 4 exit gate
   complete.
+- S5-01 (bae9dab, task commit 2f86bfb): SA3 config/paths/models/status
+  foundation: extended glue-core Sa3Config (ftp_server/port, base_path,
+  sync_path, my_company, timeout_secs) with validation; glue-sa3
+  `Sa3Settings`/`Sa3Paths` canonical resolution, legacy column-named
+  `Sa3Tdoc`/`Sa3Meeting`/`CachedIndex` models, `Sa3Error`, and legacy-exact
+  read-only `Sa3StatusManifest` scan/JSON shape (version = crate version
+  0.1.0; exact legacy health strings/UTC ISO timestamps). 13 foundation tests
+  + 68 glue-core tests; full workspace fmt/test/clippy pass. Orchestrator
+  scaffolded empty SA3 module declarations and workspace deps for parallel
+  S5-02/S5-03.

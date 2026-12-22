@@ -7,9 +7,13 @@
 //! listing, workbook parsing, filtering, tables and downloads on these types.
 
 pub mod config;
+pub mod filter;
+pub mod index;
+pub mod meetings;
 pub mod model;
 pub mod paths;
 pub mod status;
+pub mod workbook;
 
 pub use config::{
     normalize_meeting_identifier, Sa3Settings, DEFAULT_BASE_PATH, DEFAULT_FTP_PORT,

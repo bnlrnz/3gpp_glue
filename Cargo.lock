@@ -732,11 +732,15 @@ name = "glue-sa3"
 version = "0.1.0"
 dependencies = [
  "chrono",
+ "glue-3gpp",
  "glue-core",
+ "regex",
  "serde",
  "serde_json",
+ "sha2 0.10.9",
  "tempfile",
  "thiserror",
+ "zip",
 ]
 
 [[package]]
