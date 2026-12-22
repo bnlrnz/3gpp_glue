@@ -1433,7 +1433,9 @@ pub fn internal_router(state: &AppState) -> Router {
         router = router.merge(crate::session::session_routes());
     }
     if state.role() == Role::MeetingsSupervisor {
-        router = router.merge(crate::meetings_api::supervisor_internal_routes());
+        router = router
+            .merge(crate::meetings_api::supervisor_internal_routes())
+            .merge(crate::meetings_mail_api::mail_internal_routes());
     }
     router
         .with_state(state.clone())
@@ -1823,7 +1825,7 @@ pub fn build_role_app_with_specs(
     config: glue_core::config::Config,
     specs: Option<SpecsRuntime>,
 ) -> Result<RoleApp, crate::error::WebError> {
-    build_role_app_with_runtimes(config, specs, None, None, None, None, None)
+    build_role_app_with_runtimes(config, specs, None, None, None, None, None, None)
 }
 
 /// Like [`build_role_app`], with optional pre-resolved SCAS paths injected for
@@ -1833,7 +1835,16 @@ pub fn build_role_app_with_scas(
     config: glue_core::config::Config,
     scas_paths: impl Into<Option<glue_scas::ScasPaths>>,
 ) -> Result<RoleApp, crate::error::WebError> {
-    build_role_app_with_runtimes(config, None, scas_paths.into(), None, None, None, None)
+    build_role_app_with_runtimes(
+        config,
+        None,
+        scas_paths.into(),
+        None,
+        None,
+        None,
+        None,
+        None,
+    )
 }
 
 /// Like [`build_role_app`], with an optional pre-built Stats runtime injected
@@ -1844,7 +1855,7 @@ pub fn build_role_app_with_stats(
     config: glue_core::config::Config,
     stats: Option<StatsRuntime>,
 ) -> Result<RoleApp, crate::error::WebError> {
-    build_role_app_with_runtimes(config, None, None, stats, None, None, None)
+    build_role_app_with_runtimes(config, None, None, stats, None, None, None, None)
 }
 
 /// Like [`build_role_app`], with an optional pre-built SA3 runtime injected
@@ -1854,7 +1865,7 @@ pub fn build_role_app_with_sa3(
     config: glue_core::config::Config,
     sa3: Option<glue_sa3::Sa3Runtime>,
 ) -> Result<RoleApp, crate::error::WebError> {
-    build_role_app_with_runtimes(config, None, None, None, sa3, None, None)
+    build_role_app_with_runtimes(config, None, None, None, sa3, None, None, None)
 }
 
 /// Like [`build_role_app`], with an optional pre-built Session runtime
@@ -1866,7 +1877,7 @@ pub fn build_role_app_with_session(
     config: glue_core::config::Config,
     session: Option<glue_meetings::runtime::SessionRuntime>,
 ) -> Result<RoleApp, crate::error::WebError> {
-    build_role_app_with_runtimes(config, None, None, None, None, session, None)
+    build_role_app_with_runtimes(config, None, None, None, None, session, None, None)
 }
 
 /// Like [`build_role_app`], with an optional pre-built Supervisor runtime
@@ -1879,9 +1890,23 @@ pub fn build_role_app_with_supervisor(
     config: glue_core::config::Config,
     supervisor: Option<SupervisorRuntime>,
 ) -> Result<RoleApp, crate::error::WebError> {
-    build_role_app_with_runtimes(config, None, None, None, None, None, supervisor)
+    build_role_app_with_supervisor_and_mail(config, supervisor, None)
 }
 
+/// Like [`build_role_app`], with optional pre-built Supervisor runtime and
+/// central mail service injected for embedding or tests. `None` assembles the
+/// supervisor runtime and/or central mail service from config for role
+/// `meetings-supervisor`; supplying either for any other role is rejected.
+/// Router construction never spawns sessions or starts the mail scan worker.
+pub fn build_role_app_with_supervisor_and_mail(
+    config: glue_core::config::Config,
+    supervisor: Option<SupervisorRuntime>,
+    mail: Option<glue_meetings::mail::service::CentralMailService>,
+) -> Result<RoleApp, crate::error::WebError> {
+    build_role_app_with_runtimes(config, None, None, None, None, None, supervisor, mail)
+}
+
+#[allow(clippy::too_many_arguments)]
 fn build_role_app_with_runtimes(
     config: glue_core::config::Config,
     specs: Option<SpecsRuntime>,
@@ -1890,12 +1915,13 @@ fn build_role_app_with_runtimes(
     sa3: Option<glue_sa3::Sa3Runtime>,
     session: Option<glue_meetings::runtime::SessionRuntime>,
     supervisor: Option<SupervisorRuntime>,
+    mail: Option<glue_meetings::mail::service::CentralMailService>,
 ) -> Result<RoleApp, crate::error::WebError> {
     config
         .validate()
         .map_err(|error| crate::error::WebError::InvalidConfig(error.to_string()))?;
     let state = AppState::from_config_with_runtimes(
-        config, specs, scas_paths, stats, sa3, session, supervisor,
+        config, specs, scas_paths, stats, sa3, session, supervisor, mail,
     )?;
     let public = build_public_router(&state);
     let internal = internal_router(&state);
