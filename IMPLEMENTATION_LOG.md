@@ -276,8 +276,8 @@ Legacy references: `/home/ben/Workspace/sa3_document_manager`
 | S5-02 | Meeting archive listing + cache + selection + URL derivation | Phase 5 / S5-01 | glue-sa3::meetings (uses glue-3gpp::transport, fake FTP tests) | I-SA3, M-network | done (integrated fa69d38; task commit 910fee0; 14 meeting tests; fmt/test/clippy pass; M-network not run) |
 | S5-03 | SA3 index workbook dialect/loading, Spec repair, filter options extraction | Phase 5 / S5-01 | glue-sa3::{workbook,index} | P, G-SA3 | done (integrated be42bd8; task commit 96f87d5; 8 workbook/filter-option tests; fmt/test/clippy pass) |
 | S5-04 | Index composition cache + manifest, conditional download, manual upload/selection | Phase 5 / S5-01..03 | glue-sa3::index_cache | I-SA3, G-SA3 | assigned (worktree /tmp/opencode/wt-s5-04, branch task/S5-04) |
-| S5-05 | Filter AST + legacy parser (quoted keywords, boolean/simple/fallback/OR) + structured builder | Phase 5 / S5-01 | glue-sa3::filter::{ast,parse,builder} | P, G-SA3 | assigned (worktree /tmp/opencode/wt-s5-05, branch task/S5-05) |
-| S5-06 | Filter evaluator + filter options JSON/order | Phase 5 / S5-03, S5-05 | glue-sa3::filter::{eval,options} | P, G-SA3 | pending |
+| S5-05 | Filter AST + legacy parser (quoted keywords, boolean/simple/fallback/OR) + structured builder | Phase 5 / S5-01 | glue-sa3::filter::{ast,parse,builder} | P, G-SA3 | done (integrated e094ec5; task commit 4095380; 18 filter parser/builder tests; fmt/test/clippy pass) |
+| S5-06 | Filter evaluator + filter options JSON/order | Phase 5 / S5-03, S5-05 | glue-sa3::filter::{eval,options} | P, G-SA3 | assigned (worktree /tmp/opencode/wt-s5-06, branch task/S5-06) |
 | S5-07 | Contribution tables own/others/company/all, sorting, Markdown export | Phase 5 / S5-03 | glue-sa3::table | G-SA3 | pending |
 | S5-08 | Document download selection/plan/execution with extension precedence and safety | Phase 5 / S5-02, S5-03 | glue-sa3::downloads | I-SA3 | pending |
 | S5-09 | SA3 runtime/service facade + typed operations/status manifest/locks | Phase 5 / S5-02..08 | glue-sa3::{runtime,operations,status} | I-SA3, I-TASK, I-MANIFEST | pending |
@@ -618,3 +618,9 @@ production migration/cutover/archival work.
   (`agenda`/`agenda_desc`/`source`/`type`/`release`/`spec`/`status`/`wi`/
   `title` hint) and JSON roundtrip. 8 synthetic `.xlsx` tests; fmt/test/clippy
   pass.
+- S5-05 (e094ec5, task commit 4095380): `glue_sa3::filter` AST
+  (`Field`/`Condition`/`BooleanFilter`/`SimpleFilterPlan`/`FilterPlan`),
+  legacy parser (`parse_filter_keywords`, shlex-like tokenizer with naive
+  operator spacing, boolean/simple/fallback plans preserving no-precedence
+  and ignored-field quirks), and structured `FilterBuilder`/legacy text
+  rendering; 18 table-driven tests pin parser quirks and roundtrips.
