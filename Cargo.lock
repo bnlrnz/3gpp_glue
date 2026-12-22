@@ -436,6 +436,15 @@ version = "0.1.0"
 [[package]]
 name = "glue-scas"
 version = "0.1.0"
+dependencies = [
+ "chrono",
+ "glue-core",
+ "rusqlite",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "thiserror",
+]
 
 [[package]]
 name = "glue-specs"
