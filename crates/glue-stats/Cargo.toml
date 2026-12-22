@@ -21,6 +21,7 @@ sha2 = { workspace = true }
 tempfile = { workspace = true }
 toml = { workspace = true }
 ureq = { workspace = true }
+zip = { workspace = true }
 plotters = { workspace = true }
 gif = { workspace = true }
 png = { workspace = true }

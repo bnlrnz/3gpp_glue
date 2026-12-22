@@ -7,16 +7,30 @@
 //! path resolution live in [`schema`], [`db`], [`snapshots`] and [`settings`].
 
 pub mod analytics;
+pub mod artifacts;
+pub mod control;
 pub mod db;
 pub mod fetch;
 pub mod ingest;
 pub mod render;
 pub mod resolve;
+pub mod runs;
 pub mod sa3;
 pub mod schema;
 pub mod settings;
 pub mod snapshots;
 
+pub use artifacts::{
+    artifact_media_type, classify_artifact_kind, encode_bundle_zip, resolve_contained_path,
+    sidecar_image_candidates, validate_artifact_name, validate_relative_path, validate_run_id,
+    ArtifactAddOutcome, ArtifactKind, ArtifactOptions, ArtifactRecord, BundleContent, BundleEntry,
+    BundleRequest, BundleSummary, BUNDLE_ENTRY_TIMESTAMP, FILES_DIRNAME, MANIFEST_FILENAME,
+    MANIFEST_SCHEMA_VERSION, RUNS_DIRNAME, STAGING_DIRNAME,
+};
+pub use control::{
+    open_task_runner, stats_control_migrations, ControlError, StatsControlStore,
+    STATS_CONTROL_MIGRATIONS, STATS_CONTROL_SCHEMA_SQL, STATS_SOURCE,
+};
 pub use db::{
     backup_path, rebuild_stats_database, restore_stats_backup, validate_stats_database,
     StatsDatabaseValidation, StatsDb, StatsDbError, StatsRebuildOutcome,
@@ -26,6 +40,12 @@ pub use render::{
     AnimationOptions, ChartSidecar, ChartSpec, Dimensions, RenderError, RgbColor,
     ANIMATION_DATA_FORMAT, ANIMATION_TIMELINE_KIND, BUNDLED_FONT_BOLD, BUNDLED_FONT_REGULAR,
     DEFAULT_DPI, DEFAULT_FIGSIZE_IN, FONT_FAMILY, STATIC_CHART_KIND, STATIC_DPI,
+};
+pub use runs::{
+    canonical_json, canonical_json_pretty, ArtifactStreamSummary, ImportSource, LegacyImportReport,
+    PruneReport, PrunedRun, RunError, RunHandle, RunManifest, RunOrigin, RunRecord, RunSpec,
+    RunStatus, RunStore, SkippedLegacyFile, LEGACY_IMPORT_RECIPE, MAX_ERROR_CHARS,
+    MAX_EVENT_TEXT_CHARS, MAX_LEGACY_DEPTH,
 };
 pub use schema::{
     ensure_stats_schema, has_required_tables, missing_required_tables, stats_migrations,
