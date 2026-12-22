@@ -273,10 +273,10 @@ Legacy references: `/home/ben/Workspace/sa3_document_manager`
 | ID | Title | Phase / deps | Crate / scope | Acceptance | Status |
 | --- | --- | --- | --- | --- | --- |
 | S5-01 | SA3 config/paths/models/status types | Phase 5 / P4-GATE | glue-core Sa3Config additions, glue-sa3::{config,model,status,paths} | P, I-SA3, I-MANIFEST | done (integrated bae9dab; task commit 2f86bfb; 13 foundation tests + 68 glue-core tests; full workspace fmt/test/clippy pass) |
-| S5-02 | Meeting archive listing + cache + selection + URL derivation | Phase 5 / S5-01 | glue-sa3::meetings (uses glue-3gpp::transport, fake FTP tests) | I-SA3, M-network | assigned (worktree /tmp/opencode/wt-s5-02, branch task/S5-02) |
+| S5-02 | Meeting archive listing + cache + selection + URL derivation | Phase 5 / S5-01 | glue-sa3::meetings (uses glue-3gpp::transport, fake FTP tests) | I-SA3, M-network | done (integrated fa69d38; task commit 910fee0; 14 meeting tests; fmt/test/clippy pass; M-network not run) |
 | S5-03 | SA3 index workbook dialect/loading, Spec repair, filter options extraction | Phase 5 / S5-01 | glue-sa3::{workbook,index} | P, G-SA3 | assigned (worktree /tmp/opencode/wt-s5-03, branch task/S5-03) |
 | S5-04 | Index composition cache + manifest, conditional download, manual upload/selection | Phase 5 / S5-01..03 | glue-sa3::index_cache | I-SA3, G-SA3 | pending |
-| S5-05 | Filter AST + legacy parser (quoted keywords, boolean/simple/fallback/OR) + structured builder | Phase 5 / S5-01 | glue-sa3::filter::{ast,parse,builder} | P, G-SA3 | pending |
+| S5-05 | Filter AST + legacy parser (quoted keywords, boolean/simple/fallback/OR) + structured builder | Phase 5 / S5-01 | glue-sa3::filter::{ast,parse,builder} | P, G-SA3 | assigned (worktree /tmp/opencode/wt-s5-05, branch task/S5-05) |
 | S5-06 | Filter evaluator + filter options JSON/order | Phase 5 / S5-03, S5-05 | glue-sa3::filter::{eval,options} | P, G-SA3 | pending |
 | S5-07 | Contribution tables own/others/company/all, sorting, Markdown export | Phase 5 / S5-03 | glue-sa3::table | G-SA3 | pending |
 | S5-08 | Document download selection/plan/execution with extension precedence and safety | Phase 5 / S5-02, S5-03 | glue-sa3::downloads | I-SA3 | pending |
@@ -604,3 +604,9 @@ production migration/cutover/archival work.
   + 68 glue-core tests; full workspace fmt/test/clippy pass. Orchestrator
   scaffolded empty SA3 module declarations and workspace deps for parallel
   S5-02/S5-03.
+- S5-02 (fa69d38, task commit 910fee0): `glue_sa3::meetings` meeting folder
+  parser (`TSGS3_<n>` basename, numeric descending sort/tie), `MeetingArchive`
+  with injectable listing source, in-memory cache/fallback/last_error, limit
+  0=all semantics, `select_meeting` legacy full/bare substring resolution and
+  URL derivation, `SelectedMeeting`; 14 offline fake-source tests; no network.
+  M-network real FTP remains not run.
