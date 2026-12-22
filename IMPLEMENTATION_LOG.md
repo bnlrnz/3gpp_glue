@@ -441,11 +441,11 @@ for their specific Phase 6 prerequisites.
 | S7-23 | `glue meeting` session/admin CLI over supervisor API | Phase 7 / S7-09, S7-01 | glue-cli | I-SUPERVISOR | done (integrated c1d9c48; task commit cc0dadf; 15 meeting CLI tests; fmt/test/clippy pass) |
 | S7-24 | `glue meeting mail ...` CLI (sources/reload/scan/prune) | Phase 7 / S7-19, S7-18 | glue-cli | I-MAIL, I-SUPERVISOR | done (integrated 92edef8; task commit 6dba6da; 6 mail CLI tests; fmt/test/clippy pass) |
 | S7-25 | Shared/prefix-aware OpenAPI for Mirko sessions + SA3/MCP verification | Phase 7 / S6-30, S5-11, S7-12/13 | glue-web::openapi + session routes | I-OPENAPI, I-MIRKO | pending |
-| S7-26 | NixOS supervisor/hub config/hardening/session survival + flake checks | Phase 7 / S7-01/11/19 | nix/module.nix, flake.nix | M-nix, I-SUPERVISOR | assigned (worktree /tmp/opencode/wt-s7-26, branch task/S7-26) |
+| S7-26 | NixOS supervisor/hub config/hardening/session survival + flake checks | Phase 7 / S7-01/11/19 | nix/module.nix, flake.nix | M-nix, I-SUPERVISOR | done (integrated a525851; task commit 7a8c20e; offline flake/module-eval/nixfmt pass) |
 | S7-27 | Process/integration tests: supervisor lifecycle + gateway/auth | Phase 7 / S7-06/08/11/12/13/23, S6-29 | glue-cli/tests + support | I-SUPERVISOR, I-GATEWAY, I-AUTH | pending |
 | S7-28 | Integration tests: shared mail sources/reload/backfill/migration | Phase 7 / S7-15/17/18/19/21, S6-19, S7-27 | glue-cli/tests + fixtures | I-MAIL, G-MAIL | pending |
 | S7-29 | Phase 7 goldens + parity docs/manual-verification notes | Phase 7 / S7-02/15/17/21/28 | fixtures/mirko/phase7, docs/parity/MIRKO.md | G-MAIL, G-MIRKO, I-MAIL | pending |
-| S7-30 | Multi-session memory benchmark (supervisor/gateway/mail/session RSS) | Phase 7 / S7-11/17/21 | tests/meetings_memory_bench.rs, docs | B | pending |
+| S7-30 | Multi-session memory benchmark (supervisor/gateway/mail/session RSS) | Phase 7 / S7-11/17/21 | tests/meetings_memory_bench.rs, docs | B | assigned (worktree /tmp/opencode/wt-s7-30, branch task/S7-30) |
 | S7-GATE | Phase 7 exit gate | Phase 7 / all above | verification only | fmt, clippy, tests, TS, offline Nix, integration/bench | pending |
 
 ### Phase 7 planning notes / decisions to resolve
@@ -1193,6 +1193,15 @@ production migration/cutover/archival work.
   folder), session `/internal/v1/health` session_id+healthy fields; 7 config
   gen + 4 session entry tests + web health coverage; fmt/test/clippy pass.
   S7-20 assigned in parallel with still-running S7-21.
+- S7-26 (a525851, task commit 7a8c20e): NixOS supervisor/Hub wiring:
+  supervisor path/limit/backoff/scan/gateway options + generated [meetings]
+  TOML, trash/logs/locks/run-sessions dirs/tmpfiles/ReadWritePaths, Hub
+  auto peer supervisor + mirkoPublicUrl option/validation, KillMode=process
+  session survival + packaged glue PATH, mail scan oneshot service/timer
+  (curl supervisor internal /internal/v1/meetings/mail/scan), module
+  assertions; flake module-eval fixture assertions for generated configs/
+  hardening/timer/URL/invalid options; offline flake check + module-eval +
+  nixfmt pass. S7-30 assigned in parallel with still-running S7-12.
 - S7-21 (2e3a9e4, task commit 13aea55): session central mail consumer:
   `mail::consumer` CentralMailClient trait + bounded Unix HTTP client,
   CentralMailConsumer source selection/first-vs-any tag queries/per-tag
