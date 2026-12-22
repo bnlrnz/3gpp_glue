@@ -1657,6 +1657,52 @@ fn mutation_security() -> Value {
     json!([{ "operatorSession": [], "csrfHeader": [] }])
 }
 
+/// MCP tool metadata derived from the actual `tools/list` definitions.
+///
+/// Input schemas and descriptions come directly from
+/// [`glue_sa3::mcp::sa3_tool_definitions`] so the public OpenAPI document and
+/// the stdio/HTTP MCP server cannot drift; only the related HTTP operation
+/// mapping and result schema are attached here.
+fn mcp_tools_metadata() -> Value {
+    let mut tools = Map::new();
+    for definition in glue_sa3::mcp::sa3_tool_definitions() {
+        let (related, result_schema, request_mapping) = match definition.name.as_str() {
+            "meetings" => (
+                json!(["GET /api/v1/meetings", "POST /api/v1/meetings/refresh"]),
+                "McpMeetingsResponse",
+                "Without `refresh` uses the read-only `GET /api/v1/meetings` listing path; with `refresh=true` runs the persisted `POST /api/v1/meetings/refresh` operation. `limit` and `refresh` map directly.",
+            ),
+            "table" => (
+                json!(["POST /api/v1/meetings/{meeting}/table"]),
+                "McpTableResponse",
+                "`meeting_number` (integer or folder name) maps to the `{meeting}` path parameter; optional `filter` maps to request body `filter`. The tool fixes selection `all`, context `filtered` and title `Filtered Contributions`, returning a markdown table string.",
+            ),
+            "search" => (
+                json!(["GET /api/v1/search"]),
+                "McpSearchResponse",
+                "`query` maps to query parameter `q`; optional `meeting` and `limit` (1..=100, default 20) map directly.",
+            ),
+            "fetch" => (
+                json!(["GET /api/v1/tdocs/{id}"]),
+                "FetchOutcome",
+                "`id` maps to path parameter `{id}`; optional `meeting` maps to query parameter `meeting`.",
+            ),
+            _ => continue,
+        };
+        tools.insert(
+            definition.name,
+            json!({
+                "description": definition.description,
+                "relatedOperations": related,
+                "requestMapping": request_mapping,
+                "inputSchema": definition.input_schema,
+                "resultSchema": schema_ref(result_schema)
+            }),
+        );
+    }
+    Value::Object(tools)
+}
+
 fn path_meeting_parameter() -> Value {
     json!({
         "name": "meeting",
@@ -2634,6 +2680,33 @@ fn openapi_document() -> Value {
                 "results": { "type": "array", "items": schema_ref("SearchResult") }
             }
         },
+        "McpMeetingsResponse": {
+            "type": "object",
+            "additionalProperties": false,
+            "description": "MCP `meetings` tool result: deterministic meeting folder names.",
+            "required": ["meetings"],
+            "properties": {
+                "meetings": { "type": "array", "items": { "type": "string" } }
+            }
+        },
+        "McpTableResponse": {
+            "type": "object",
+            "additionalProperties": false,
+            "description": "MCP `table` tool result: rendered markdown in JSON (errors use `Error: <message>` with `isError: true`).",
+            "required": ["table"],
+            "properties": {
+                "table": { "type": "string" }
+            }
+        },
+        "McpSearchResponse": {
+            "type": "object",
+            "additionalProperties": false,
+            "description": "MCP `search` tool result (errors add an `error` field with `isError: true`).",
+            "required": ["results"],
+            "properties": {
+                "results": { "type": "array", "items": schema_ref("SearchResult") }
+            }
+        },
         "FetchOutcome": {
             "type": "object",
             "additionalProperties": false,
@@ -2838,70 +2911,7 @@ fn openapi_document() -> Value {
                 }
             }
         },
-        "x-mcp-tools": {
-            "meetings": {
-                "description": "List SA3 meetings (optionally refreshing from the archive).",
-                "relatedOperations": ["GET /api/v1/meetings", "POST /api/v1/meetings/refresh"],
-                "inputSchema": {
-                    "type": "object",
-                    "additionalProperties": false,
-                    "properties": {
-                        "limit": { "type": "integer", "minimum": 0 },
-                        "refresh": { "type": "boolean" }
-                    }
-                },
-                "resultSchema": schema_ref("MeetingsResponse")
-            },
-            "table": {
-                "description": "Render (and optionally save) a contribution table for a meeting.",
-                "relatedOperations": ["POST /api/v1/meetings/{meeting}/table"],
-                "inputSchema": {
-                    "type": "object",
-                    "additionalProperties": false,
-                    "properties": {
-                        "meeting": { "type": "string" },
-                        "filter": { "type": "string" },
-                        "selection": schema_ref("TableSelection"),
-                        "title": { "type": "string" },
-                        "context": schema_ref("TableContext"),
-                        "sort": { "type": "array", "items": schema_ref("SortColumn") },
-                        "group_by": { "type": "string" },
-                        "save": { "type": "boolean" },
-                        "filename": { "type": "string" }
-                    }
-                },
-                "resultSchema": schema_ref("TableResponse")
-            },
-            "search": {
-                "description": "Search TDocs in a meeting index.",
-                "relatedOperations": ["GET /api/v1/search"],
-                "inputSchema": {
-                    "type": "object",
-                    "additionalProperties": false,
-                    "properties": {
-                        "query": { "type": "string" },
-                        "q": { "type": "string" },
-                        "meeting": { "type": "string" },
-                        "limit": { "type": "integer", "minimum": 0, "maximum": 100 }
-                    }
-                },
-                "resultSchema": schema_ref("SearchResponse")
-            },
-            "fetch": {
-                "description": "Fetch one TDoc metadata record from a meeting index.",
-                "relatedOperations": ["GET /api/v1/tdocs/{id}"],
-                "inputSchema": {
-                    "type": "object",
-                    "additionalProperties": false,
-                    "required": ["id"],
-                    "properties": {
-                        "id": { "type": "string" },
-                        "meeting": { "type": "string" }
-                    }
-                },
-                "resultSchema": schema_ref("FetchOutcome")
-            }
-        },
+        "x-mcp-tools": mcp_tools_metadata(),
         "x-internal-api": {
             "basePath": "/internal/v1/sa3",
             "mountedOn": "internal-listener-only",

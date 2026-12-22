@@ -3,8 +3,8 @@
     "error",
     "message"
   ],
-  "exact_bytes_len": 44224,
-  "exact_bytes_sha256": "e1bbb5f304f3416ceb5e7f0d9375469c8538317ad1148580126eee4797cea91a",
+  "exact_bytes_len": 48332,
+  "exact_bytes_sha256": "160ce4ccc564cf9be54bdfec5d3bcc07b0fdc6c20753de2a6f4946be521cc537",
   "info": {
     "description": "Typed public SA3 Document Manager programmatic API under `/api/v1`. Read endpoints remain open; mutating operations require the operator session cookie and CSRF token. Errors use `{error, message}` with bounded messages. The separate `/internal/v1/sa3/...` API is mounted only on the internal Unix socket and is intentionally not documented here.",
     "title": "Glue SA3 API",
@@ -38,40 +38,32 @@
         "POST /api/v1/meetings/refresh"
       ],
       "resultSchema": {
-        "$ref": "#/components/schemas/MeetingsResponse"
+        "$ref": "#/components/schemas/McpMeetingsResponse"
       }
     },
     "search": {
       "input_properties": [
         "limit",
         "meeting",
-        "q",
         "query"
       ],
       "relatedOperations": [
         "GET /api/v1/search"
       ],
       "resultSchema": {
-        "$ref": "#/components/schemas/SearchResponse"
+        "$ref": "#/components/schemas/McpSearchResponse"
       }
     },
     "table": {
       "input_properties": [
-        "context",
-        "filename",
         "filter",
-        "group_by",
-        "meeting",
-        "save",
-        "selection",
-        "sort",
-        "title"
+        "meeting_number"
       ],
       "relatedOperations": [
         "POST /api/v1/meetings/{meeting}/table"
       ],
       "resultSchema": {
-        "$ref": "#/components/schemas/TableResponse"
+        "$ref": "#/components/schemas/McpTableResponse"
       }
     }
   },
@@ -393,6 +385,9 @@
     "IndexSource",
     "IndexSummary",
     "IndexesResponse",
+    "McpMeetingsResponse",
+    "McpSearchResponse",
+    "McpTableResponse",
     "MeetingsResponse",
     "Operation",
     "OperationsResponse",

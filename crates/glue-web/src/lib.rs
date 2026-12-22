@@ -21,6 +21,7 @@ pub mod internal_http;
 pub mod listener;
 pub mod meetings_api;
 pub mod meetings_mail_api;
+pub mod openapi;
 pub mod routes;
 pub mod sa3;
 pub mod sa3_api;
