@@ -287,7 +287,7 @@ Legacy references: `/home/ben/Workspace/sa3_document_manager`
 | S5-13 | SA3 progressive-enhancement TS island + focused TS tests | Phase 5 / S5-12 | web/src, web/tests, web/dist | I-SA3, frontend | pending |
 | S5-14 | MCP protocol/transport core in `glue mcp` (stdio default, loopback-only `--http 127.0.0.1:5555`) | Phase 5 / S5-01, S5-09 | glue-sa3::mcp, glue-cli mcp, CLI args | I-MCP | done (integrated b7a2e80; task commit 874e3c1; 9 protocol + 5 CLI tests; fmt/test/clippy pass; orchestrator normalized glue-sa3 workspace dep) |
 | S5-15 | MCP tools over real typed operations (`meetings`, `table`, `search`, `fetch`) | Phase 5 / S5-09, S5-14 (OpenAPI schema cross-check in S5-17) | glue-sa3::mcp::tools / glue-cli | I-MCP | done (integrated 529c6d6; task commit 23b6dd2; 5 library + 2 CLI tool tests; fmt/test/clippy pass) |
-| S5-16 | Nix SA3 config + process tests + docs (retire Tkinter/dummy MCP references) | Phase 5 / S5-01, S5-10, S5-14 | nix/module.nix, flake.nix, glue-cli tests, docs | M-nix, I-MCP, I-SA3 | assigned (worktree /tmp/opencode/wt-s5-16, branch task/S5-16) |
+| S5-16 | Nix SA3 config + process tests + docs (retire Tkinter/dummy MCP references) | Phase 5 / S5-01, S5-10, S5-14 | nix/module.nix, flake.nix, glue-cli tests, docs | M-nix, I-MCP, I-SA3 | done (integrated cd5722a; task commit f02003c; cargo test/clippy glue-cli + nix module-eval build + flake check offline no-build/full offline pass; SA3 process test added) |
 | S5-17 | Phase 5 fixtures/goldens/parity docs/benchmark/exit gate | Phase 5 / S5-01..16 | fixtures/sa3, tests, docs/parity/SA3.md | P, G-SA3, I-SA3, I-MCP, B, M, gate | pending |
 
 ### Phase 5 planning notes / assumptions to resolve
@@ -700,3 +700,15 @@ production migration/cutover/archival work.
   validation via -32602, domain errors via `isError` + legacy error shapes,
   deterministic compact JSON/structuredContent; 5 library + 2 CLI process
   tests (stdio + loopback HTTP); fmt/test/clippy pass.
+- S5-16 (cd5722a, task commit f02003c): NixOS `services.glue.sa3` explicit
+  archive settings (`ftpServer`, `ftpPort`, `basePath`, `syncPath`,
+  `myCompany`, `timeoutSecs`) generated into `[sa3]` TOML with Rust-matching
+  validation assertions; flake module-eval verifies custom/default generated
+  fields and invalid-config assertion failures; SA3 process test covers legacy
+  `/health`, six-key `/api/status`, shared-shell `/webui` without inline
+  style/script and `/table` invalid JSON error without network;
+  `docs/decisions/SA3_CONFIG_AND_MCP.md` documents config/Nix, Tkinter
+  retirement, real MCP tools and stdio/loopback HTTP usage. Verified cargo
+  test/clippy glue-cli, `nix build .#checks.x86_64-linux.module-eval
+  --offline`, `nix flake check --offline --no-build`; full offline flake check
+  also passed in task session. Workspace tests/clippy/fmt pass after merge.
