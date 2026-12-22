@@ -12,13 +12,18 @@
 //!   [`f2f_ratio`] and [`org_churn`].
 //! - [`graph`]: [`org_graph`], [`betweenness`], [`group_bridges`] and
 //!   [`org_lift`].
+//! - [`contributions`]: TDoc contribution loading, attendance matching and
+//!   tables, outcome/concentration/portfolio/cooperation/rework/lifecycle
+//!   analyses, host effect and negative host effect (SA3 and all groups).
 
 mod aggregates;
+pub mod contributions;
 mod graph;
 mod series;
 mod shared;
 
 pub use aggregates::{country_shares, CountryShares};
+pub use contributions::*;
 pub use graph::{
     betweenness, group_bridges, org_graph, org_lift, GroupBridgeRow, OrgAdjacency, OrgLift,
     OrgLiftRow, ORG_GRAPH_DEFAULT_MIN_DELEGATES, ORG_LIFT_DEFAULT_MIN_CO, ORG_LIFT_DEFAULT_TOP_N,
