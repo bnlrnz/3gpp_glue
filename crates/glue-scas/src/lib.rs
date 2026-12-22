@@ -18,6 +18,7 @@ pub mod matrix;
 pub mod model;
 pub mod nesas;
 pub mod nesas_lookup;
+pub mod operations;
 pub mod parser;
 pub mod pdf;
 pub mod rebuild;
