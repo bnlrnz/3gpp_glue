@@ -105,7 +105,7 @@ const ARTIFACT_STREAM_CHANNEL_CAPACITY: usize = 8;
 /// Root-level router mounted on the session role's internal listener.
 pub(crate) fn session_routes() -> Router<AppState> {
     Router::new()
-        .route("/", get(session_home))
+        .merge(crate::session_ui::session_ui_routes())
         .route("/login", get(auth::login_page).post(auth::login_submit))
         .route("/logout", post(auth::logout))
         .merge(crate::routes::static_routes())
@@ -160,13 +160,6 @@ pub(crate) fn session_routes() -> Router<AppState> {
         .route("/api/events", get(api_events))
         .merge(crate::session_api::session_api_routes())
         .layer(DefaultBodyLimit::max(DEFAULT_MAX_UPLOAD_BYTES as usize))
-}
-
-async fn session_home(State(state): State<AppState>, headers: HeaderMap) -> Response {
-    if let Err(response) = auth::require_operator_page(&state, &headers, "/") {
-        return response;
-    }
-    crate::routes::role_home(State(state), headers).await
 }
 
 async fn api_status_not_found() -> Response {

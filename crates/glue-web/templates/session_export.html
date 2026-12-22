@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Export preview · {{ shell.role_name }} · Glue{% endblock %}
+{% block content %}
+  <div class="page-header">
+    <div>
+      <h1>Markdown export preview</h1>
+      <p class="muted">{{ options_summary }}</p>
+    </div>
+    <div class="row">
+      <a class="btn" href="{{ download_url }}" download>Download Markdown</a>
+      <a class="btn btn-secondary" href="/?tab=settings">Back to settings</a>
+    </div>
+  </div>
+  <section class="card stack" aria-labelledby="export-preview-heading">
+    <h2 id="export-preview-heading">Preview</h2>
+    <pre class="export-preview">{{ markdown }}</pre>
+  </section>
+{% endblock %}

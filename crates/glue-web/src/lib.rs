@@ -24,6 +24,7 @@ pub mod scas_api;
 pub mod security;
 pub mod session;
 pub mod session_api;
+pub mod session_ui;
 pub mod state;
 pub mod stats_api;
 pub mod templates;
