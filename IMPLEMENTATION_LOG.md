@@ -239,7 +239,7 @@ sidecar helpers) and `glue-core::sidecar`.
 | P4-17b | `glue stats` CLI subcommands over the Stats runtime | Phase 4 / P4-17a | glue-cli stats dispatch + tests | I-ARTIFACT, I-TASK | done (integrated b2eedd3; task commit ddf3b18; 14 unit + 9 stats CLI tests; full workspace fmt/test/clippy pass; orchestrator normalized glue-stats to workspace dependency) |
 | P4-18 | Stats internal API (`/internal/v1/stats/...`) + artifact streaming + AppState wiring | Phase 4 / P4-17a | glue-web stats routes/state + tests | I-ARTIFACT, I-MANIFEST | done (integrated 03ffbf1; task commit 0231c51; 6 stats API tests; full workspace fmt/test/clippy/TS pass; orchestrator normalized glue-stats workspace dependency) |
 | P4-19 | Hub Analytics gallery (recipes, runs, manifests, downloads, visible ZIP, live status, Run) | Phase 4 / P4-18 | glue-web hub analytics routes/templates + tests | I-ARTIFACT, G-STATS | assigned (worktree /tmp/opencode/wt-p4-19, branch task/P4-19) |
-| P4-20a | Nix Stats config/fetch timer + flake assertions/process checks | Phase 4 / P4-18 | nix/module.nix, flake.nix, tests | M-nix, I-ARTIFACT | assigned (worktree /tmp/opencode/wt-p4-20a, branch task/P4-20a) |
+| P4-20a | Nix Stats config/fetch timer + flake assertions/process checks | Phase 4 / P4-18 | nix/module.nix, flake.nix, tests | M-nix, I-ARTIFACT | done (integrated 2ef7c45; task commit 75825a2; cargo test/clippy glue-cli + nix module-eval build + flake check --offline --no-build pass; full nix flake check build blocked offline by uncached cargo-vendor-dir fetch) |
 | P4-20b | Phase 4 goldens/parity docs/render benchmark/exit gate | Phase 4 / P4-01..19, P4-20a | fixtures/stats, docs/parity/STATS.md, tests, benches | G-STATS, G-STATS-EXPECTED-CHANGE, B, gate | pending |
 
 ### Phase 4 assumptions / notes
@@ -487,3 +487,16 @@ production migration/cutover/archival work.
   accessor, mounted only for Role::Stats internal router. 6 stats API tests;
   full workspace fmt/test/clippy + web typecheck/test/build pass. P4-20 split
   into P4-20a (Nix config/timer) and P4-20b (goldens/parity/benchmark/gate).
+- P4-20a (2ef7c45, task commit 75825a2): NixOS `services.glue.stats.fetch`
+  options (enable default false, weekly `Sun *-*-* 03:00:00`, randomized
+  delay 1h, persistent), assertions/warning for missing portal credentials,
+  `glue-stats-fetch` oneshot service + timer as a thin curl client of
+  `/internal/v1/stats/fetch/meetings`, `/fetch/participants`, `/ingest` over
+  the Stats internal Unix socket without inheriting Stats credentials;
+  flake module-eval fixture checks disabled/enabled behavior, hardening,
+  endpoint order and no secrets; Stats process test checks
+  `/internal/v1/stats/status` without public listener. Verified cargo
+  test/clippy glue-cli, `nix build .#checks.x86_64-linux.module-eval
+  --offline`, `nix flake check --offline --no-build`. Full `nix flake check`
+  build requires uncached cargo-vendor-dir network fetch (environment-only
+  limitation recorded).
