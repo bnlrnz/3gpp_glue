@@ -1387,6 +1387,9 @@ pub fn internal_router(state: &AppState) -> Router {
     if state.role() == Role::Stats {
         router = router.merge(crate::stats_api::stats_internal_routes());
     }
+    if state.role() == Role::Sa3 {
+        router = router.merge(crate::sa3_api::sa3_internal_routes());
+    }
     router
         .with_state(state.clone())
         .layer(middleware::from_fn(security_headers))
@@ -1593,6 +1596,7 @@ fn sa3_routes() -> Router<AppState> {
     Router::new()
         .route("/healthz", get(healthz))
         .merge(crate::sa3::sa3_routes())
+        .merge(crate::sa3_api::sa3_public_routes())
 }
 
 fn supervisor_public_routes() -> Router<AppState> {
