@@ -353,11 +353,11 @@ task}`, `glue-3gpp::{transport,workbook}`, `glue-web` auth/shell/SSE,
 | S6-18 | Local mailbox reader mbox/EML/Thunderbird .sbd, .msf skip, incremental state, decoding | Phase 6 / S6-05 | glue-meetings::mail::source | G-MIRKO, G-MAIL | done (integrated 990c1bd; task commit 35c64d9; 11 mailbox reader tests; fmt/test/clippy pass) |
 | S6-19 | Session mail consumer/ingest: blobs, threading, mentions, tag scoping/prune, FTS, provisional TDocs | Phase 6 / S6-03, S6-04, S6-17, S6-18 | glue-meetings::mail::ingest | G-MIRKO, G-MAIL | done (integrated 81c9b6a; task commit c5d30d2; 9 mail ingest tests; fmt/test/clippy pass) |
 | S6-20 | Read models: TDoc list/detail, drafts, timeline, mail list/detail/FTS | Phase 6 / S6-03, S6-13, S6-16, S6-19 | glue-meetings::repository::tdocs | G-MIRKO, I-MIRKO | done (integrated 859283f; task commit 777d2f7; 8 read-model tests; fmt/test/clippy pass) |
-| S6-21 | Lineage projection/read model: active/inactive/drafts/tracked, merge sources, edge emails | Phase 6 / S6-20 | glue-meetings::repository::lineage | G-MIRKO | assigned (worktree /tmp/opencode/wt-s6-21, branch task/S6-21) |
+| S6-21 | Lineage projection/read model: active/inactive/drafts/tracked, merge sources, edge emails | Phase 6 / S6-20 | glue-meetings::repository::lineage | G-MIRKO | done (integrated 700fbac; task commit dba013b; 9 lineage tests; fmt/test/clippy pass) |
 | S6-22 | Discovery, notifications, user-action log, sync-status read models | Phase 6 / S6-03, S6-08, S6-13, S6-16, S6-19 | glue-meetings::repository::collab | G-MIRKO, I-MIRKO | done (integrated 245c61e; task commit 183e524; 8 collab tests; fmt/test/clippy pass) |
 | S6-23 | User mutations: tracking component expansion, notes CRUD, status/hidden, notification seen, action log | Phase 6 / S6-03, S6-20..22 | glue-meetings::repository::mutations | G-MIRKO, I-MIRKO | done (integrated 9f3de72; task commit eeaa9bc; 8 mutation tests; fmt/test/clippy pass) |
 | S6-24 | Assertions/manual links, assertion state, conflict resolve/mute/repair, discovery promotion | Phase 6 / S6-03, S6-13, S6-22, S6-23 | glue-meetings::repository::assertions | G-MIRKO, I-MIRKO | assigned (worktree /tmp/opencode/wt-s6-24, branch task/S6-24) |
-| S6-25 | Deterministic Markdown export options, finalize, latest-agenda reingest, mirror materialization | Phase 6 / S6-04, S6-13, S6-20, S6-21 | glue-meetings::export | G-MIRKO | pending |
+| S6-25 | Deterministic Markdown export options, finalize, latest-agenda reingest, mirror materialization | Phase 6 / S6-04, S6-13, S6-20, S6-21 | glue-meetings::export | G-MIRKO | assigned (worktree /tmp/opencode/wt-s6-25, branch task/S6-25) |
 | S6-26 | Settings and lineage-views mutations, raw config preservation, password write-only/clear | Phase 6 / S6-02 | glue-meetings::{config,settings} | P, G-MIRKO, I-MIRKO | done (integrated bac6f4d; task commit 74a0500; 9 settings/lineage tests; fmt/test/clippy pass) |
 | S6-27 | Session runtime/service facade: sync worker cycle, operations, serialisation lock, events, health | Phase 6 / S6-08..10, S6-13, S6-14, S6-16, S6-19, S6-23..26 | glue-meetings::runtime | I-MIRKO, G-MIRKO | pending |
 | S6-28 | Artifact service: blob streaming metadata/read, safe materialization, allow-listed open, upload import | Phase 6 / S6-04, S6-25, S6-27 | glue-meetings::artifacts | G-MIRKO, I-MIRKO | pending |
@@ -945,3 +945,10 @@ production migration/cutover/archival work.
   exported record_user_action; typed MutationError/NodeStatus/TrackResult;
   8 tests; fmt/test/clippy pass. S6-24 assigned in parallel with still-running
   S6-21.
+- S6-21 (700fbac, task commit dba013b): `glue_meetings::repository::lineage`
+  read model: active edge_current vs include_inactive assertions, tracked_only
+  endpoint preservation, draft nodes `draft:<id>` + has_draft edges,
+  node/edge legacy fields + additive metadata/merged_from, edge email
+  attachment scoring 3/2/1 with kind priority and date/id order, read-only
+  typed errors; 9 synthetic tests; fmt/test/clippy pass. S6-25 assigned in
+  parallel with still-running S6-24.
