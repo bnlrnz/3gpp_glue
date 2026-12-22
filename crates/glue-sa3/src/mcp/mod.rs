@@ -6,15 +6,18 @@
 //! [`McpServer::handle_line`] / [`McpServer::handle_message`].
 //!
 //! Tool implementations live behind the [`McpToolBackend`] trait or the
-//! closure-based [`ToolRegistry`]. S5-14 ships [`EmptyToolBackend`] (an empty
-//! tool list) so S5-15 can register the real `meetings`, `table`, `search` and
-//! `fetch` tools without changing the protocol core.
+//! closure-based [`ToolRegistry`]. [`Sa3ToolBackend`] registers the real
+//! `meetings`, `table`, `search` and `fetch` tools over
+//! [`crate::runtime::Sa3Runtime`]; tests and generic callers can still use
+//! [`EmptyToolBackend`] or a custom backend.
 //!
 //! See [`server`] for documented protocol decisions (version negotiation,
-//! notifications, batches, unknown tools and error mapping).
+//! notifications, batches, unknown tools and error mapping) and [`tools`] for
+//! the SA3 tool argument/response shapes.
 
 pub mod protocol;
 pub mod server;
+pub mod tools;
 
 pub use protocol::{
     encode_value, parse_error_response, JsonRpcError, JsonRpcRequest, JsonRpcResponse,
@@ -23,3 +26,7 @@ pub use protocol::{
     MCP_SERVER_VERSION, MCP_SUPPORTED_PROTOCOL_VERSIONS, METHOD_NOT_FOUND_CODE, PARSE_ERROR_CODE,
 };
 pub use server::{EmptyToolBackend, McpServer, McpToolBackend, McpToolError, ToolRegistry};
+pub use tools::{
+    build_tool_registry, sa3_tool_definitions, Sa3ToolBackend, DEFAULT_MEETINGS_LIMIT,
+    SA3_TOOL_NAMES,
+};
