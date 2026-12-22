@@ -26,7 +26,12 @@ together by `crates/glue-meetings/tests/phase7_fixtures.rs`.
 | `metadata/migration_cases.json` | Expected legacy migration outcomes for every config above: `legacy_present`, reuse flag, deterministic source names (`legacy-<sanitized-session-key>-<8hex>`), kind/path, exact warnings, config warnings, post-migration `mail_sources` and unknown-key preservation pointers, plus a reuse case. | S7-15, S7-27, S7-28, S7-29 |
 | `metadata/sessions.json` | Synthetic session admin/gateway examples (`sa3-900`, `sa3-901`) with `id`/`slug`/`display_name`/`meeting_tags`/`share_path`, linked config fixture and expected selection; no credentials, password hashes or real paths. | S7-03..S7-13, S7-21, S7-27, S7-28, S7-29 |
 | `metadata/mail_selection_cases.json` | Source catalog (enabled/disabled), expected S7-15 selection resolution for all-enabled/explicit/disabled/missing/duplicate/invalid cases, config selection expectation, and S7-16/S7-17 tag matching/backfill counts for first-detected compatibility vs any-detected over the shared corpus. | S7-15, S7-16, S7-17, S7-21, S7-28, S7-29, S7-30 |
-| `README.md` | This file: fictional-data rules, conventions and validation commands. | S7-02, reviewers |
+| `README.md` | This file: fictional-data rules, conventions and validation commands. | S7-02, S7-29, reviewers |
+
+Phase 7 golden snapshots are committed under `fixtures/mirko/goldens/phase7/`
+(see `fixtures/mirko/goldens/README.md`): `mail_central.golden.json` and
+`mail_migration.golden.json`, replayed by
+`crates/glue-meetings/tests/phase7_goldens.rs` (S7-29).
 
 ## Conventions and assumptions
 
@@ -72,6 +77,7 @@ source /tmp/opencode/rust-env.sh
 export CARGO_TARGET_DIR=/tmp/opencode/target-s7-02
 cargo test -p glue-meetings --test phase7_fixtures
 cargo test -p glue-meetings --test fixtures
+cargo test -p glue-meetings --test phase7_goldens
 ```
 
 The validation test parses every config through `MeetingConfig`, replays
@@ -80,3 +86,19 @@ The validation test parses every config through `MeetingConfig`, replays
 replays session selection and tag matching against a temporary central mail
 store, and validates `metadata/sessions.json` with the supervisor models. No
 network, Python, LibreOffice or real data is required.
+
+The Phase 7 golden replay test only reads committed fixtures/goldens and
+compares normalized JSON exactly; no normal test writes under `fixtures/`.
+After an intentional reviewed behavior or fixture change, regenerate the
+committed Phase 7 goldens explicitly and inspect the diff:
+
+```sh
+cargo test -p glue-meetings --test phase7_goldens regenerate_phase7_goldens -- --ignored
+git diff -- fixtures/mirko/goldens/phase7/
+cargo test -p glue-meetings --test phase7_goldens
+```
+
+Phase 7 golden normalization (fixed clocks, `fixtures/mail/...` path
+normalization, recomputed source configuration fingerprint, omitted source-file
+`inode`/`mtime_ns`, deterministic row/occurrence ordering) is documented in
+`fixtures/mirko/goldens/README.md`.

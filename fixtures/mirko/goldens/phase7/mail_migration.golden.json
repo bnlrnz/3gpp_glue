@@ -1,0 +1,539 @@
+{
+  "cases": [
+    {
+      "config": "configs/legacy_mail_mbox.json",
+      "loaded_config_warnings": [],
+      "mail_sources_after_apply": [
+        "legacy-sa3-900-4c57b2a2"
+      ],
+      "name": "legacy_mail_mbox",
+      "outcome": {
+        "legacy_present": true,
+        "reused": false,
+        "sources": [
+          {
+            "kind": "mbox",
+            "name": "legacy-sa3-900-4c57b2a2",
+            "path": "/srv/glue-fixtures/mail/mbox/shared.mbox"
+          }
+        ],
+        "warnings": [
+          "legacy mail source path does not exist on host (scan will report it): /srv/glue-fixtures/mail/mbox/shared.mbox"
+        ]
+      },
+      "preserved_unknown_keys": [],
+      "raw_helper_matches_loaded": true,
+      "repeat": {
+        "legacy_present": true,
+        "reused": true,
+        "sources": [
+          {
+            "kind": "mbox",
+            "name": "legacy-sa3-900-4c57b2a2",
+            "path": "/srv/glue-fixtures/mail/mbox/shared.mbox"
+          }
+        ],
+        "warnings": [
+          "legacy mail source path does not exist on host (scan will report it): /srv/glue-fixtures/mail/mbox/shared.mbox"
+        ]
+      },
+      "session_key": "sa3-900",
+      "source_count_after_repeat": 1,
+      "stored_sources": [
+        {
+          "config_revision": 1,
+          "created_at": "2026-10-12T10:00:00Z",
+          "enabled": true,
+          "kind": "mbox",
+          "last_error": null,
+          "last_scan_at": null,
+          "last_success_at": null,
+          "name": "legacy-sa3-900-4c57b2a2",
+          "path": "/srv/glue-fixtures/mail/mbox/shared.mbox",
+          "updated_at": "2026-10-12T10:00:00Z"
+        }
+      ]
+    },
+    {
+      "config": "configs/legacy_mail_eml.json",
+      "loaded_config_warnings": [],
+      "mail_sources_after_apply": [
+        "legacy-sa3-900-449e458c"
+      ],
+      "name": "legacy_mail_eml",
+      "outcome": {
+        "legacy_present": true,
+        "reused": false,
+        "sources": [
+          {
+            "kind": "eml",
+            "name": "legacy-sa3-900-449e458c",
+            "path": "/srv/glue-fixtures/mail/eml_tree"
+          }
+        ],
+        "warnings": [
+          "legacy mail source path does not exist on host (scan will report it): /srv/glue-fixtures/mail/eml_tree"
+        ]
+      },
+      "preserved_unknown_keys": [],
+      "raw_helper_matches_loaded": true,
+      "repeat": {
+        "legacy_present": true,
+        "reused": true,
+        "sources": [
+          {
+            "kind": "eml",
+            "name": "legacy-sa3-900-449e458c",
+            "path": "/srv/glue-fixtures/mail/eml_tree"
+          }
+        ],
+        "warnings": [
+          "legacy mail source path does not exist on host (scan will report it): /srv/glue-fixtures/mail/eml_tree"
+        ]
+      },
+      "session_key": "sa3-900",
+      "source_count_after_repeat": 1,
+      "stored_sources": [
+        {
+          "config_revision": 1,
+          "created_at": "2026-10-12T10:00:00Z",
+          "enabled": true,
+          "kind": "eml",
+          "last_error": null,
+          "last_scan_at": null,
+          "last_success_at": null,
+          "name": "legacy-sa3-900-449e458c",
+          "path": "/srv/glue-fixtures/mail/eml_tree",
+          "updated_at": "2026-10-12T10:00:00Z"
+        }
+      ]
+    },
+    {
+      "config": "configs/legacy_mail_missing_path.json",
+      "loaded_config_warnings": [],
+      "mail_sources_after_apply": [
+        "legacy-sa3-900-e9ed7f88"
+      ],
+      "name": "legacy_mail_missing_path",
+      "outcome": {
+        "legacy_present": true,
+        "reused": false,
+        "sources": [
+          {
+            "kind": "mbox",
+            "name": "legacy-sa3-900-e9ed7f88",
+            "path": "/srv/glue-fixtures/mail/mbox/missing-host.mbox"
+          }
+        ],
+        "warnings": [
+          "legacy mail source path does not exist on host (scan will report it): /srv/glue-fixtures/mail/mbox/missing-host.mbox"
+        ]
+      },
+      "preserved_unknown_keys": [],
+      "raw_helper_matches_loaded": true,
+      "repeat": {
+        "legacy_present": true,
+        "reused": true,
+        "sources": [
+          {
+            "kind": "mbox",
+            "name": "legacy-sa3-900-e9ed7f88",
+            "path": "/srv/glue-fixtures/mail/mbox/missing-host.mbox"
+          }
+        ],
+        "warnings": [
+          "legacy mail source path does not exist on host (scan will report it): /srv/glue-fixtures/mail/mbox/missing-host.mbox"
+        ]
+      },
+      "session_key": "sa3-900",
+      "source_count_after_repeat": 1,
+      "stored_sources": [
+        {
+          "config_revision": 1,
+          "created_at": "2026-10-12T10:00:00Z",
+          "enabled": true,
+          "kind": "mbox",
+          "last_error": null,
+          "last_scan_at": null,
+          "last_success_at": null,
+          "name": "legacy-sa3-900-e9ed7f88",
+          "path": "/srv/glue-fixtures/mail/mbox/missing-host.mbox",
+          "updated_at": "2026-10-12T10:00:00Z"
+        }
+      ]
+    },
+    {
+      "config": "configs/legacy_mail_mixed_fields.json",
+      "loaded_config_warnings": [
+        "mail.eml_dir: ignored when kind is 'mbox'"
+      ],
+      "mail_sources_after_apply": [
+        "legacy-sa3-901-4c57b2a2"
+      ],
+      "name": "legacy_mail_mixed_fields",
+      "outcome": {
+        "legacy_present": true,
+        "reused": false,
+        "sources": [
+          {
+            "kind": "mbox",
+            "name": "legacy-sa3-901-4c57b2a2",
+            "path": "/srv/glue-fixtures/mail/mbox/shared.mbox"
+          }
+        ],
+        "warnings": [
+          "legacy mail.eml_dir ignored for mbox source",
+          "legacy mail source path does not exist on host (scan will report it): /srv/glue-fixtures/mail/mbox/shared.mbox"
+        ]
+      },
+      "preserved_unknown_keys": [],
+      "raw_helper_matches_loaded": true,
+      "repeat": {
+        "legacy_present": true,
+        "reused": true,
+        "sources": [
+          {
+            "kind": "mbox",
+            "name": "legacy-sa3-901-4c57b2a2",
+            "path": "/srv/glue-fixtures/mail/mbox/shared.mbox"
+          }
+        ],
+        "warnings": [
+          "legacy mail.eml_dir ignored for mbox source",
+          "legacy mail source path does not exist on host (scan will report it): /srv/glue-fixtures/mail/mbox/shared.mbox"
+        ]
+      },
+      "session_key": "sa3-901",
+      "source_count_after_repeat": 1,
+      "stored_sources": [
+        {
+          "config_revision": 1,
+          "created_at": "2026-10-12T10:00:00Z",
+          "enabled": true,
+          "kind": "mbox",
+          "last_error": null,
+          "last_scan_at": null,
+          "last_success_at": null,
+          "name": "legacy-sa3-901-4c57b2a2",
+          "path": "/srv/glue-fixtures/mail/mbox/shared.mbox",
+          "updated_at": "2026-10-12T10:00:00Z"
+        }
+      ]
+    },
+    {
+      "config": "configs/legacy_no_mail.json",
+      "loaded_config_warnings": [],
+      "mail_sources_after_apply": [],
+      "name": "legacy_no_mail",
+      "outcome": {
+        "legacy_present": false,
+        "reused": false,
+        "sources": [],
+        "warnings": []
+      },
+      "preserved_unknown_keys": [],
+      "raw_helper_matches_loaded": true,
+      "repeat": {
+        "legacy_present": false,
+        "reused": false,
+        "sources": [],
+        "warnings": []
+      },
+      "session_key": "sa3-900",
+      "source_count_after_repeat": 0,
+      "stored_sources": []
+    },
+    {
+      "config": "configs/legacy_unknown_keys.json",
+      "loaded_config_warnings": [
+        "future_phase7_root: unknown key ignored",
+        "meeting.future_meeting_hint: unknown key ignored",
+        "mail.future_mail_option: unknown key ignored"
+      ],
+      "mail_sources_after_apply": [
+        "legacy-sa3-unknown-4c57b2a2"
+      ],
+      "name": "legacy_unknown_keys",
+      "outcome": {
+        "legacy_present": true,
+        "reused": false,
+        "sources": [
+          {
+            "kind": "mbox",
+            "name": "legacy-sa3-unknown-4c57b2a2",
+            "path": "/srv/glue-fixtures/mail/mbox/shared.mbox"
+          }
+        ],
+        "warnings": [
+          "legacy mail source path does not exist on host (scan will report it): /srv/glue-fixtures/mail/mbox/shared.mbox"
+        ]
+      },
+      "preserved_unknown_keys": [
+        {
+          "pointer": "/future_phase7_root",
+          "value": {
+            "nested": [
+              "keep",
+              "verbatim"
+            ]
+          }
+        },
+        {
+          "pointer": "/meeting/future_meeting_hint",
+          "value": "keep-verbatim"
+        },
+        {
+          "pointer": "/mail/future_mail_option",
+          "value": {
+            "keep": "verbatim"
+          }
+        }
+      ],
+      "raw_helper_matches_loaded": true,
+      "repeat": {
+        "legacy_present": true,
+        "reused": true,
+        "sources": [
+          {
+            "kind": "mbox",
+            "name": "legacy-sa3-unknown-4c57b2a2",
+            "path": "/srv/glue-fixtures/mail/mbox/shared.mbox"
+          }
+        ],
+        "warnings": [
+          "legacy mail source path does not exist on host (scan will report it): /srv/glue-fixtures/mail/mbox/shared.mbox"
+        ]
+      },
+      "session_key": "sa3-unknown",
+      "source_count_after_repeat": 1,
+      "stored_sources": [
+        {
+          "config_revision": 1,
+          "created_at": "2026-10-12T10:00:00Z",
+          "enabled": true,
+          "kind": "mbox",
+          "last_error": null,
+          "last_scan_at": null,
+          "last_success_at": null,
+          "name": "legacy-sa3-unknown-4c57b2a2",
+          "path": "/srv/glue-fixtures/mail/mbox/shared.mbox",
+          "updated_at": "2026-10-12T10:00:00Z"
+        }
+      ]
+    },
+    {
+      "config": "configs/session_mail_selection.json",
+      "loaded_config_warnings": [],
+      "mail_sources_after_apply": [
+        "shared-mbox",
+        "shared-eml"
+      ],
+      "name": "session_mail_selection_no_legacy_mail",
+      "outcome": {
+        "legacy_present": false,
+        "reused": false,
+        "sources": [],
+        "warnings": []
+      },
+      "preserved_unknown_keys": [],
+      "raw_helper_matches_loaded": true,
+      "repeat": {
+        "legacy_present": false,
+        "reused": false,
+        "sources": [],
+        "warnings": []
+      },
+      "session_key": "sa3-901",
+      "source_count_after_repeat": 0,
+      "stored_sources": []
+    }
+  ],
+  "fixed_clock": "2026-10-12T10:00:00Z",
+  "fixtures": [
+    "fixtures/mirko/phase7/configs/",
+    "fixtures/mirko/phase7/metadata/migration_cases.json",
+    "fixtures/mirko/phase7/metadata/sessions.json",
+    "fixtures/mirko/phase7/metadata/mail_selection_cases.json"
+  ],
+  "normalization": [
+    "All timestamps use the metadata fixed clock; fake /srv/glue-fixtures paths are fixture constants and no host filesystem state is read.",
+    "Temporary central store directories are never serialized; stored source rows contain only fixture names/kinds/paths and fixed-clock timestamps.",
+    "Unknown keys are asserted preserved verbatim at their JSON pointers and recorded verbatim.",
+    "Selection metadata replay uses a temporary central store populated from the fixture source catalog with shared-thunderbird disabled."
+  ],
+  "provenance": "Replay of fixtures/mirko/phase7/configs and metadata through S7-15 legacy mail migration helpers (loaded, raw JSON, apply) with the fixed metadata timestamp; all data is synthetic/fictional and fake /srv/glue-fixtures paths need not exist.",
+  "reuse_cases": [
+    {
+      "base_case": "legacy_mail_mbox",
+      "base_outcome": {
+        "legacy_present": true,
+        "reused": false,
+        "sources": [
+          {
+            "kind": "mbox",
+            "name": "legacy-sa3-900-4c57b2a2",
+            "path": "/srv/glue-fixtures/mail/mbox/shared.mbox"
+          }
+        ],
+        "warnings": [
+          "legacy mail source path does not exist on host (scan will report it): /srv/glue-fixtures/mail/mbox/shared.mbox"
+        ]
+      },
+      "name": "existing_same_kind_and_path_reused_under_other_session_key",
+      "next_config": "configs/legacy_mail_mixed_fields.json",
+      "next_outcome": {
+        "legacy_present": true,
+        "reused": true,
+        "sources": [
+          {
+            "kind": "mbox",
+            "name": "legacy-sa3-900-4c57b2a2",
+            "path": "/srv/glue-fixtures/mail/mbox/shared.mbox"
+          }
+        ],
+        "warnings": [
+          "legacy mail.eml_dir ignored for mbox source",
+          "legacy mail source path does not exist on host (scan will report it): /srv/glue-fixtures/mail/mbox/shared.mbox"
+        ]
+      },
+      "next_session_key": "sa3-901",
+      "source_count_after": 1,
+      "stored_sources": [
+        {
+          "config_revision": 1,
+          "created_at": "2026-10-12T10:00:00Z",
+          "enabled": true,
+          "kind": "mbox",
+          "last_error": null,
+          "last_scan_at": null,
+          "last_success_at": null,
+          "name": "legacy-sa3-900-4c57b2a2",
+          "path": "/srv/glue-fixtures/mail/mbox/shared.mbox",
+          "updated_at": "2026-10-12T10:00:00Z"
+        }
+      ]
+    }
+  ],
+  "schema_version": 1,
+  "sessions_metadata": [
+    {
+      "config_fixture": "configs/legacy_mail_mbox.json",
+      "config_mail_sources": [],
+      "display_name": "SA3#900 Synthetic Fictional Meeting",
+      "expected_mail_sources_selection": [],
+      "id": "sa3-900",
+      "meeting_tags": [
+        "SA3#900"
+      ],
+      "share_path": "/sa3-900/",
+      "slug": "sa3-900"
+    },
+    {
+      "config_fixture": "configs/session_mail_selection.json",
+      "config_mail_sources": [
+        "shared-mbox",
+        "shared-eml"
+      ],
+      "display_name": "SA3#901 Synthetic Fictional Meeting",
+      "expected_mail_sources_selection": [
+        "shared-mbox",
+        "shared-eml"
+      ],
+      "id": "sa3-901",
+      "meeting_tags": [
+        "SA3#901"
+      ],
+      "share_path": "/sa3-901/",
+      "slug": "sa3-901"
+    }
+  ],
+  "source_selection_cases": {
+    "catalog_all_sources": [
+      "shared-eml",
+      "shared-mbox",
+      "shared-thunderbird"
+    ],
+    "config_selection_cases": [
+      {
+        "config": "configs/session_mail_selection.json",
+        "config_mail_sources": [
+          "shared-mbox",
+          "shared-eml"
+        ],
+        "name": "session_mail_selection_fixture_resolves",
+        "resolved": [
+          "shared-mbox",
+          "shared-eml"
+        ]
+      }
+    ],
+    "selection_cases": [
+      {
+        "name": "all_enabled_empty_selection",
+        "resolved": [
+          "shared-eml",
+          "shared-mbox"
+        ],
+        "selection": []
+      },
+      {
+        "name": "none_selection_means_all_enabled",
+        "resolved": [
+          "shared-eml",
+          "shared-mbox"
+        ],
+        "selection": null
+      },
+      {
+        "name": "explicit_names_preserve_given_order",
+        "resolved": [
+          "shared-mbox",
+          "shared-eml"
+        ],
+        "selection": [
+          "shared-mbox",
+          "shared-eml"
+        ]
+      },
+      {
+        "name": "explicit_single_source",
+        "resolved": [
+          "shared-eml"
+        ],
+        "selection": [
+          "shared-eml"
+        ]
+      },
+      {
+        "error_kind": "disabled",
+        "name": "disabled_source_rejected",
+        "selection": [
+          "shared-thunderbird"
+        ]
+      },
+      {
+        "error_kind": "unknown",
+        "name": "unknown_source_rejected",
+        "selection": [
+          "missing-source"
+        ]
+      },
+      {
+        "error_kind": "duplicate_selection",
+        "name": "duplicate_selection_rejected",
+        "selection": [
+          "shared-eml",
+          "shared-eml"
+        ]
+      },
+      {
+        "error_kind": "validation",
+        "name": "invalid_source_name_rejected",
+        "selection": [
+          "bad name"
+        ]
+      }
+    ]
+  },
+  "synthetic": true
+}

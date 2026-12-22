@@ -1,11 +1,12 @@
-# Mirko golden outputs (S6-29, S6-35)
+# Mirko golden outputs (S6-29, S6-35, S7-29)
 
-Committed golden outputs for the Phase 6 Mirko parity gate (`G-MIRKO`, `P`,
-`G-MAIL`, `I-OPENAPI`), generated from the synthetic `fixtures/mirko/` corpus
-and deterministic test-local seeds. All data is fictional; no legacy
-`mirko.sqlite`, real `meeting.json`, real mailbox, private path or login-gated
-content is committed. Steady-state tests only read these files; no Python,
-network or LibreOffice is used.
+Committed golden outputs for the Phase 6 and Phase 7 Mirko parity gates
+(`G-MIRKO`, `P`, `G-MAIL`, `I-OPENAPI`, `I-MAIL`), generated from the synthetic
+`fixtures/mirko/`, `fixtures/mail/` and `fixtures/mirko/phase7/` corpora and
+deterministic test-local seeds. All data is fictional; no legacy `mirko.sqlite`,
+real `meeting.json`, real mailbox, private path or login-gated content is
+committed. Steady-state tests only read these files; no Python, network or
+LibreOffice is used.
 
 ## Committed goldens
 
@@ -18,6 +19,8 @@ network or LibreOffice is used.
 | `phase6/export_default.golden.md` | `phase6_goldens::regenerate_phase6_goldens` (read by `export_and_lineage_golden`) | Rich synthetic folder/DB, fixed `2026-10-16T15:00:00Z` | Exact default deterministic Markdown export (tracked only, no mail) from S6-25. |
 | `phase6/export_all_mail.golden.md` | same | Rich synthetic folder/DB, fixed timestamp | Exact all-TDocs + mail Markdown export including notes, artifacts, timelines, muted/inactive lineage branch and mail links. |
 | `phase6/mail_ingest.golden.json` | `phase6_goldens::mail_ingest_local_subset_golden` | `mail/corpus.mbox`, `mail/eml_tree/`, `mail/thunderbird/`, `mail/inventory.json` | Local G-MAIL subset through S6-18 source scan + S6-19 session consumer: result counts/provisional TDocs, stored email rows/tags/threads/mentions/inference, blob digest list and verified portable blob copies, normalized durable cursor state (volatile mtime/dev/inode omitted), FTS hits. Includes corpus under accepted tags `SA3#900`+`SA3#901`, first-tag-only `SA3#900` (later accepted tag skipped) and AnyDetected future-mode comparison, plus EML tree and Thunderbird `.sbd`/`.msf` cases. Central shared mail store is Phase 7 and not claimed. |
+| `phase7/mail_central.golden.json` | `phase7_goldens::mail_central_golden` | `fixtures/mail/sources.json` named corpus (`mbox/shared.mbox`, `eml_tree/`, `thunderbird/`), `fixtures/mirko/phase7/metadata/mail_selection_cases.json` | Phase 7 central shared mail replay through S7-15 named sources, S7-17 parse-once ingestion, S7-16 durable per-file cursors, S7-18 central service and S7-21 session consumer with a deterministic store-backed fake client. Pins the initial cycle (21 examined / 20 new / 1 raw-dedup / 21 occurrences / 24 tag rows / 1 recovered), all-parsable retained central messages with raw/body SHA-256 blobs, tags and occurrences, source-file cursors (host inode/mtime omitted), idempotent rescan, health/storage/blob verification, first-tag vs any-tag occurrence queries for all six metadata cases, source-selection metadata cases, and consumer backfill/cursor/selection-change/mode-switch scenarios. |
+| `phase7/mail_migration.golden.json` | `phase7_goldens::mail_migration_golden` | `fixtures/mirko/phase7/configs/*.json`, `metadata/{migration_cases,sessions,mail_selection_cases}.json` | Phase 7 S7-15 legacy per-session `mail` migration replay at fixed `2026-10-12T10:00:00Z`: deterministic source names/kinds/paths, missing-host-path and ignored-counterpart warnings, raw/loaded helper parity, stored source rows, `mail_sources` selection update, repeat idempotence/reuse, verbatim unknown-key preservation, plus session metadata and source-selection case replay. |
 
 ## Earlier planned names
 
@@ -59,6 +62,19 @@ those tests and exercised by the benchmark.
   UTF-8 with trailing newline and deterministic key ordering. Review every
   golden diff for private strings, absolute paths, credentials or volatile
   values before committing.
+- Phase 7 goldens use fixed injected clocks (`2026-10-12T08:00:00Z` source
+  creation, `09:00:00Z` initial central scan, `10:00:00Z` rescan/verification,
+  `2026-10-16T12:00:00.000000Z` session consumer, and the migration metadata
+  clock `2026-10-12T10:00:00Z`). Checkout-absolute fixture mailbox paths are
+  normalized to `fixtures/mail/...`; the temporary central store directory is
+  normalized to `<mail_store>`. The S7-15 source configuration fingerprint is
+  recomputed over normalized paths with the documented canonical row formula
+  (per-source integer `config_revision` values stay exact). Source-file cursor
+  rows omit host-dependent `inode`/`mtime_ns` while keeping file key, size,
+  prefix hash, complete offset, status, error and timestamps. Central
+  message/tag/occurrence sequences and consumer cursor fingerprints remain
+  exact because ingestion order is deterministic. Fake `/srv/glue-fixtures`
+  paths in migration configs are fixture constants and are kept verbatim.
 
 ## Regeneration and review
 
@@ -68,6 +84,7 @@ Normal tests only read committed fixtures/goldens and never rewrite them:
 source /tmp/opencode/rust-env.sh
 export CARGO_TARGET_DIR=/tmp/opencode/target-s6-35
 cargo test -p glue-meetings --test phase6_goldens
+cargo test -p glue-meetings --test phase7_goldens
 cargo test -p glue-web --test session_api openapi_document_is_deterministic_and_complete
 ```
 
@@ -78,6 +95,14 @@ with the ignored helper and inspect the diff:
 cargo test -p glue-meetings --test phase6_goldens regenerate_phase6_goldens -- --ignored
 git diff -- fixtures/mirko/goldens/
 cargo test -p glue-meetings --test phase6_goldens
+```
+
+Phase 7 goldens have their own ignored helper:
+
+```sh
+cargo test -p glue-meetings --test phase7_goldens regenerate_phase7_goldens -- --ignored
+git diff -- fixtures/mirko/goldens/phase7/
+cargo test -p glue-meetings --test phase7_goldens
 ```
 
 OpenAPI regeneration is separate:

@@ -1,4 +1,4 @@
-# Mirko / Meetings parity coverage (Phase 6)
+# Mirko / Meetings parity coverage (Phase 6 and Phase 7)
 
 This maps the `mirko -> Meetings (glue-meetings)` rows and related Hub/SA3/
 CLI/Nix rows in `PARITY.md` to automated tests, synthetic fixtures/goldens,
@@ -9,20 +9,26 @@ adaptive sync scheduling, agenda HTML/Excel/filename/mail ingestion,
 append-only assertions/conflicts/projections, tracked/notes/status/hidden/
 notifications/discovery/action log, manual links, deterministic export/finalize,
 the session HTTP router/auth/CSRF/SSE/typed `/api/v1`/OpenAPI, Rust lineage
-filters/layout and the unified SSR + thin TypeScript SVG UI island.
+filters/layout and the unified SSR + thin TypeScript SVG UI island. Phase 7
+adds the Mirko supervisor, dynamic public gateway, per-session credentials and
+path-scoped auth, Hub operator session/mail administration, CLI admin, and the
+shared named central mail store/ingestion/backfill/migration.
 
 Acceptance ids follow `PARITY.md`: **P** parsing/property tables, **G-MIRKO**
 golden replay, **G-MAIL** mail replay, **I-MIRKO** / **I-AUTH** /
-**I-OPENAPI** / **I-SUPERVISOR** / **I-GATEWAY** integration, **B** benchmark
-and **M*** manual verification on real state/network/browser. Phase 7
-collaboration, supervisor lifecycle/gateway, central shared mail, per-session
-credentials and Hub session administration are **not claimed here** (rows are
-marked pending below and in `ROADMAP.md`).
+**I-OPENAPI** / **I-SUPERVISOR** / **I-GATEWAY** / **I-MAIL** integration,
+**B** benchmark and **M*** manual verification on real state/network/browser.
+The Phase 6 sections and row table below are retained as the Phase 6 baseline;
+their "Phase 7 pending" notes record the Phase 6-time status and are superseded
+by the Phase 7 task table, golden index and PARITY coverage table appended
+below. Phase 7 manual/live/browser/staging gates are still explicitly unrun and
+are listed in the Phase 7 manual section.
 
-All fixtures under `fixtures/mirko/` and all Phase 6 goldens are synthetic and
-fictional; no real legacy `mirko.sqlite`, `meeting.json`, mailbox, meeting
-folder, private path or login-gated content is committed. See
-`fixtures/mirko/README.md` and `fixtures/mirko/goldens/README.md` for
+All fixtures under `fixtures/mirko/` and `fixtures/mail/` and all Phase 6/7
+goldens are synthetic and fictional; no real legacy `mirko.sqlite`,
+`meeting.json`, mailbox, meeting folder, private path or login-gated content is
+committed. See `fixtures/mirko/README.md`, `fixtures/mirko/phase7/README.md`,
+`fixtures/mail/README.md` and `fixtures/mirko/goldens/README.md` for
 provenance, normalization and regeneration.
 
 ## Phase 6 implementation commits
@@ -470,3 +476,391 @@ Commands run in this worktree/task session on 2026-12-22:
   no real legacy state, login-gated content, external host, Python, LibreOffice
   or network is used in steady-state CI. M items above remain unrun and are
   not implied by passing automated tests.
+
+## Phase 7 implementation commits (S7-01..S7-30, S7-GATE)
+
+Task commits and integration commits recorded in `IMPLEMENTATION_LOG.md`:
+
+| Task | Scope | Task commit | Integrated |
+| --- | --- | --- | --- |
+| S7-01 | Supervisor/session config extensions, canonical meetings paths, Hub `mirko_public_url`/supervisor socket helper | `ff9635b` | `ce787cf` |
+| S7-02 | Synthetic Phase 7 fixtures (`fixtures/mail`, `fixtures/mirko/phase7`) and validation tests | `7ce41d5` | `e7caac1` |
+| S7-03 | Supervisor registry schema/migrations, session models/validation, credential/trash store | `9544318` | `c04ec1a` |
+| S7-04 | PBKDF2-HMAC-SHA256 credential hashing, one-time password generation, verify/rehash helpers | `1376bbe` | `0d0b1f5` |
+| S7-05 | Streaming Unix-socket gateway proxy engine (prefix strip, bounded bodies/concurrency, SSE) | `a382407` | `0160ef6` |
+| S7-06 | Supervisor process lifecycle: spawn/stop/restart/adopt/reconcile, backoff, logs, failed state | `b8b95e1` | `77a8973` |
+| S7-07 | Timestamped trash store, purge exact-slug confirmation, containment and rollback | `19515d4` | `6424767` |
+| S7-08 | Supervisor runtime/service facade and typed session admin operations | `f76df4e` | `a6a138b` |
+| S7-09 | Supervisor internal `/internal/v1/meetings` session-admin HTTP API and state wiring | `85e09ac` | `75858c4` |
+| S7-10 | Hub operator session admin UI/API (`hub_mirko`) | `de6661f` | `6d5a34b` |
+| S7-11 | Session entry preflight and generated session runtime TOML provider (mode 0600) | `a6821a7` | `62a74d5` |
+| S7-12 | Per-session credential-hash auth, path-scoped cookies, prefix-aware links/UI, reset invalidation | `251e78b` | `4140a68` |
+| S7-13 | Public dynamic gateway router `/{slug}` with generic 404/error mapping and SSE pass-through | `7553070` | `ca33f2a` |
+| S7-14 | Central mail store schema/migrations, content-addressed blobs, accounting/audit | `0449281` | `b5e40fe` |
+| S7-15 | Named mail source store, selection resolution, legacy per-session mail migration | `677cb81` | `ed67314` |
+| S7-16 | Durable per-file mailbox cursors for mbox/EML/Thunderbird | `96c05b7` | `30ed22d` |
+| S7-17 | Central parse-once ingestion: all-parsable retention, all tags, occurrences, atomic cursors | `eb217d2` | `7d85c0d` |
+| S7-18 | Central mail service: reload cache, serialized scan/worker, health/storage, explicit prune | `19d9db9` | `4b04d2f` |
+| S7-19 | Supervisor internal mail API, blob streaming, state wiring | `9d47c0d` | `572bae3` |
+| S7-20 | Hub mail-source operator UI/API (`hub_mail`) | `54186c7` | `c2188ca` |
+| S7-21 | Session central mail consumer: backfill, first-tag/any-tag queries, cursors, portable ingestion | `13aea55` | `2e3a9e4` |
+| S7-22 | Session shared-mail settings/UI: read-only global sources, selection, backfill status/trigger | `140ba4b` | `a8d3e54` |
+| S7-23 | `glue meeting` admin CLI over supervisor internal API | `cc0dadf` | `c1d9c48` |
+| S7-24 | `glue meeting mail` CLI (sources/reload/scan/files/messages/show/occurrences/verify/prune/worker) | `6dba6da` | `92edef8` |
+| S7-25 | Shared prefix-aware OpenAPI, session mail schemas, SA3/MCP contract verification, regenerated goldens | `c89b853` | `0df2f98` |
+| S7-26 | NixOS supervisor/Hub config generation, hardening, `KillMode=process`, mail scan timer, flake checks | `7a8c20e` | `a525851` |
+| S7-27 | Process tests: supervisor lifecycle/gateway/auth; real supervisor serve loop; SSE gateway fix `cf3db85` | `01358a1` | `6116bf1` |
+| S7-28 | Process tests: shared mail sources/reload/backfill/migration/purge retention | `6ecdd65` | `0e5c00f` |
+| S7-29 | Phase 7 goldens (`fixtures/mirko/goldens/phase7/`), parity coverage, manual-verification and gate evidence docs | this task commit (`task/S7-29`) | pending integration |
+| S7-30 | Multi-session memory benchmark example, offline test and benchmark evidence | `b2ee26c` | `0063749` |
+| S7-GATE | Phase 7 exit gate (final orchestrator rerun) | — | **pending** (this task provides pre-gate evidence below) |
+
+Integration fix `7b4e570` wired `UnixSessionAdminClient` to the session internal
+`/internal/v1/supervisor/{sync,finalize,fetch,export}` routes and made the
+gateway/proxy engine reject proxied `/internal` paths (with a process trigger
+test and updated OpenAPI path counts).
+
+## Phase 7 golden fixtures and replay coverage
+
+`crates/glue-meetings/tests/phase7_goldens.rs` has two normal replay tests
+(`mail_central_golden`, `mail_migration_golden`) and one ignored regeneration
+helper (`regenerate_phase7_goldens`). Normal tests only read committed fixtures
+and goldens; no Python, network, LibreOffice, legacy state or temp-path leaks
+are involved. Commands and normalization/regeneration notes are documented in
+`fixtures/mirko/goldens/README.md`, `fixtures/mirko/README.md` and
+`fixtures/mirko/phase7/README.md`.
+
+| Fixture/golden | Inputs and provenance | Pinned contents / test |
+| --- | --- | --- |
+| `fixtures/mirko/goldens/phase7/mail_central.golden.json` | Replay of `fixtures/mail/sources.json` named corpus (`shared-eml`, `shared-mbox`, `shared-thunderbird`) through S7-15 sources, S7-16 durable cursors, S7-17 central ingestion, S7-18 service, S7-21 session consumer with a deterministic store-backed fake client; `fixtures/mirko/phase7/metadata/mail_selection_cases.json` | Initial cycle (21 examined, 20 new, 1 raw-dedup, 21 occurrences, 24 tags, 1 recovered; source-name order), all-parsable retained central messages with raw/body SHA-256 blobs, tags and occurrences, source-file cursor rows (host inode/mtime omitted), unchanged idempotent rescan, health/storage/blob verification, all six first-tag vs any-tag occurrence query cases, source-selection metadata cases, and five consumer scenarios (default all first-detected backfill + idempotent rerun, explicit selection, selection-change reset/backfill, any-detected backfill, mode-switch reset/backfill) with persisted cursor state and session email rows. Replayed by `phase7_goldens::mail_central_golden`. |
+| `fixtures/mirko/goldens/phase7/mail_migration.golden.json` | Replay of `fixtures/mirko/phase7/configs/*.json` and `metadata/{migration_cases,sessions,mail_selection_cases}.json` through S7-15 legacy migration helpers at fixed `2026-10-12T10:00:00Z` | Deterministic legacy source names (`legacy-<key>-<8hex>`), kinds/paths, loaded/raw helper parity, stored source rows, exact warnings (missing host path, ignored counterpart field, config unknown-key warnings), `mail_sources` after apply, repeat idempotence, reuse across session keys, verbatim unknown-key pointer preservation, session metadata replay and all source-selection cases. Replayed by `phase7_goldens::mail_migration_golden`. |
+
+Normalization: fixed injected clocks (`2026-10-12T08:00:00Z`,
+`09:00:00Z`, `10:00:00Z`, consumer `2026-10-16T12:00:00.000000Z`, migration
+metadata clock), checkout-absolute mailbox paths normalized to
+`fixtures/mail/...`, temporary store dir normalized to `<mail_store>`, S7-15
+configuration fingerprint recomputed over normalized paths, source-file
+`inode`/`mtime_ns` omitted, deterministic message/occurrence/tag sequence
+ordering retained, fake `/srv/glue-fixtures` paths kept verbatim as fixture
+constants. Existing `phase7_fixtures.rs` (4 tests), `fixtures.rs` and
+`phase6_goldens.rs` continue to pass without altering the committed mail
+corpus.
+
+## Phase 7 PARITY row coverage
+
+| PARITY.md feature | Acceptance | Automated tests / fixtures / process tests / benchmark / docs | Task commits / notes |
+| --- | --- | --- | --- |
+| Multi-session Hub admin: create/edit/delete/purge, credentials reset, share link; no session in Nix config | I-SUPERVISOR, I-AUTH, M | `crates/glue-meetings/tests/supervisor_registry.rs` (16 tests), `supervisor_runtime.rs` (14), `supervisor_trash.rs` (13), `supervisor_config_gen.rs` (7), `supervisor_credentials.rs` (9); `crates/glue-web/tests/meetings_api.rs` (10: create OTP once/no-store/no-secret leaks, edit immutable fields, reset restarts, lifecycle/retry, delete/purge exact slug, triggers, bounded errors), `hub_mirko.rs` (8: operator auth/status/list/detail, OTP once, edit/lifecycle/reset/delete/purge flow, CSRF, JSON proxy, escaping, unavailable peer), `session_auth.rs` (5); `crates/glue-cli/tests/meeting_cli.rs` (5 admin CLI route/OTP/error/usage/config tests); `crates/glue-cli/tests/supervisor_process.rs` (3 real process tests: create/gateway/login/path-cookie/reset/lifecycle/delete/purge, crash backoff, supervisor restart adoption); `nix/module.nix` has no per-session config, only supervisor/Hub options; `phase7_goldens::mail_migration_golden` pins session metadata. | S7-01 `ff9635b`, S7-03 `9544318`, S7-07 `19515d4`, S7-08 `f76df4e`, S7-09 `85e09ac`, S7-10 `de6661f`, S7-11 `a6821a7`, S7-23 `cc0dadf`, S7-27 `01358a1`, S7-29. **M browser/manual share workflow not run** (see manual section). |
+| Per-session process lifecycle, crash restart, supervisor-only restart adoption/reconcile, logs | I-SUPERVISOR | `crates/glue-meetings/tests/supervisor_lifecycle.rs` (25 tests: spawn/fixed argv/logs, health/identity, bounded exponential backoff/max attempts, config-error failed state without loop, PID starttime/boot identity adoption, stale sockets, TERM→KILL stop, restart, per-session locks, bounded UTF-8 log tails, reconcile mixed sessions); `supervisor_runtime.rs` (`startup_reconcile_supervises_crash_backoff_and_adopts_live_process`, lifecycle/trigger tests); `crates/glue-cli/tests/supervisor_process.rs::supervisor_process_crash_restart_is_bounded_and_secret_free`, `supervisor_restart_adopts_running_session_and_gateway_keeps_working`; `supervisor_triggers_process.rs::supervisor_triggers_session_operations_and_gateway_blocks_internal_paths`; `processes.rs::supervisor_without_public_listener_runs_internal_only`. | S7-01 `ff9635b`, S7-03 `9544318`, S7-06 `b8b95e1`, S7-08 `f76df4e`, S7-11 `a6821a7`, S7-27 `01358a1`, integration fix `7b4e570`. Real NixOS/systemd `KillMode=process` staging and adoption remain manual/unrun. |
+| Public dynamic path gateway, SSE streaming, unknown slug 404, path-scoped auth cookie | I-GATEWAY, I-AUTH | `crates/glue-web/tests/gateway.rs` (11 proxy engine tests incl. SSE immediate flush/connection-close/real axum-hyper half-close regression, prefix traversal rejection, limits/concurrency, client-disconnect abort); `supervisor_gateway.rs` (7 router tests: slug routing/prefix strip/headers/body, SSE no-buffer, generic 404 for reserved/invalid/inactive/unknown slugs with no leaks, generic upstream errors/body limit, login cookie end-to-end, role separation); `session_auth.rs` (5: generated hash auth, legacy fallback/precedence, path-scoped cookies isolating two sessions, prefix links/redirect/export, reset invalidation); `session_openapi_prefix.rs` (1); `supervisor_process.rs` (path cookie/gateway/login/CSRF, adoption, crash), `supervisor_triggers_process.rs` (gateway blocks proxied `/internal`). | S7-01 `ff9635b`, S7-04 `1376bbe`, S7-05 `a382407`, S7-09 `85e09ac`, S7-11 `a6821a7`, S7-12 `251e78b`, S7-13 `7553070`, S7-25 `c89b853`, S7-27 `01358a1`, SSE fix `cf3db85`, integration fix `7b4e570`. |
+| Shared named mail sources, reload, all-parsable central retention, per-source cursors, tag index, session backfill/first-tag matching | G-MAIL, I-MAIL | `crates/glue-meetings/tests/mail_store.rs` (11), `mail_sources.rs` (10: CRUD/validation, reload revision, selection, legacy migration/idempotence/reuse/unknown keys/folder persistence), `mail_durable_cursors.rs` (7: mbox/EML/Thunderbird append/truncate/rotate/prefix/delete/oversize atomic cursors), `mail_central_ingest.rs` (9: all-parsable retention, tags/threads/blobs/occurrences, cross-source raw dedup, idempotent replay, incremental/rotation/missing health, oversize diagnostics, rollback/orphan audit), `mail_service.rs` (13: reload cache/cycle/disabled/named scan/health/verify/worker/explicit prune), `mail_consumer.rs` (7: first-tag vs any-tag, all tags indexed/untagged excluded, backfill/occurrence dedup/portable blobs, selection errors/enabled changes, cursor reopen/malformed/fetch failure, runtime wiring, Unix client), `mail_session_settings.rs` (3); `crates/glue-web/tests/meetings_mail_api.rs` (6: role wiring, worker not auto-start, source CRUD, reload/scan/files/append, verify/blob streaming, prune confirmation), `central_mail_occurrences_api.rs` (4: first_only vs any pagination/no raw bytes/validation/role/session client), `hub_mail.rs` (7), `session_mail_settings.rs` (6: read-only global sources/selection/cursor/backfill UI/API/prefix); `crates/glue-cli/tests/meeting_mail_cli.rs` (6); `crates/glue-cli/tests/supervisor_mail_process.rs` (3 real process tests: fixture sources reload/scan/append/disable/edit/delete/retention/CLI, session backfill/first-tag/selection/cursor/portable blobs/idempotence/purge central retention, legacy mbox/eml/unknown-key migration then scan/backfill/purge retention); `phase7_fixtures.rs` (4); `phase7_goldens::mail_central_golden` and `mail_migration_golden`; `fixtures/mail/*` and `fixtures/mirko/phase7/*`. | S7-02 `7ce41d5`, S7-14 `0449281`, S7-15 `677cb81`, S7-16 `96c05b7`, S7-17 `eb217d2`, S7-18 `19d9db9`, S7-19 `9d47c0d`, S7-20 `54186c7`, S7-21 `13aea55`, S7-22 `140ba4b`, S7-24 `6dba6da`, S7-28 `6ecdd65`, S7-29. |
+| Generic group/tag/TDoc policy templates SA3 (certified), SA2 lexical fixture, SA1 when fixture exists | P, G-MIRKO | Phase 6 `policy.rs` (19), `fixtures.rs::policy_cases_replay_against_sa3_and_sa2_policies`, `phase6_goldens::policy_equivalence_golden`; Phase 7 `mail_subject.rs` tag extraction/all-tag indexing/first-tag compatibility, `phase7_fixtures.rs` session metadata/selection/tag matching, `phase7_goldens` first-tag/any-tag and selection replay. | S6-01 `da61cb5`, S6-05 `dd9a545`, S6-35; Phase 7 S7-02 `7ce41d5`, S7-17 `eb217d2`, S7-21 `13aea55`, S7-29. SA3 certified; SA2 lexical-only; SA1 named uncertified template pending real fixtures (unchanged from Phase 6). |
+| New Hub CLI `glue meeting create/...` backed by supervisor API | I-SUPERVISOR | `crates/glue-cli/tests/meeting_cli.rs` (5 tests: exact routes/output, create/edit/reset/lifecycle/delete/purge/triggers, bounded errors/no body dumps, config/socket resolution and session entry dispatch, local usage errors never contact supervisor); `crates/glue-cli/tests/meeting_mail_cli.rs` (6 mail CLI tests); unit `meeting_cli::tests` in `glue-cli` (body shapes, argument validation, bounded errors/timeouts); `session_cli.rs` (3 preserved session process entry tests); `session_entry.rs` (4 preflight tests). | S7-11 `a6821a7`, S7-23 `cc0dadf`, S7-24 `6dba6da`, S7-27 `01358a1`. |
+| Prefix-aware OpenAPI for Mirko sessions, SA3/MCP contract consistency, typed API/SSE | I-OPENAPI, I-MIRKO | `crates/glue-web/tests/openapi_verification.rs` (3: SA3 OpenAPI/x-mcp-tools consistency, session OpenAPI prefix-aware/valid/routes, strict gateway metadata normalization), `session_openapi_prefix.rs` (1: public URL resolution/auth/prefix), `session_api.rs` (7 passed + 1 ignored: deterministic OpenAPI golden + mail settings/backfill paths/schemas, typed reads/mutations/SSE), `crates/glue-web/tests/sa3_api.rs` (11 passed + 1 ignored SA3 golden), `fixtures/mirko/goldens/session_openapi.json`, `fixtures/sa3/openapi.golden.json`; `glue-web::openapi` unit tests. | S6-30 `bde7ce6`, S7-12 `251e78b`, S7-13 `7553070`, S7-22 `140ba4b`, S7-25 `c89b853`, S7-29 (phase7 goldens unaffected). OpenAPI servers resolve under session prefix, carry `x-gateway-prefix`/`x-session-auth`/cookie metadata, cache keyed by prefix+cookie, no absolute URLs. |
+| Shared-mail Hub operator UI/API and session mail settings/UI | I-MAIL, I-AUTH, M | `hub_mail.rs` (7), `hub_mirko.rs` (8), `session_mail_settings.rs` (6), `meetings_mail_api.rs` (6), `session_auth.rs` (5), `meeting_mail_cli.rs` (6); process tests `supervisor_mail_process.rs` (3) and `supervisor_process.rs` (3). | S7-10 `de6661f`, S7-12 `251e78b`, S7-19 `9d47c0d`, S7-20 `54186c7`, S7-22 `140ba4b`, S7-24 `6dba6da`, S7-28 `6ecdd65`. **M browser/visual/accessibility checks not run.** |
+| NixOS supervisor/Hub config generation, hardening, session survival, mail scan timer, flake checks | M-nix, I-SUPERVISOR | `nix/module.nix` supervisor/Hub options + generated `[meetings]` TOML, dirs/tmpfiles/ReadWritePaths, Hub auto peer supervisor + `mirkoPublicUrl`, `KillMode = "process"`, mail scan oneshot service/timer (`curl` internal `/internal/v1/meetings/mail/scan`), module assertions; `flake.nix` `module-eval` fixture assertions; offline checks recorded in gate evidence below; `crates/glue-cli/tests/processes.rs` role process checks. | S7-01 `ff9635b`, S7-11 `a6821a7`, S7-19 `9d47c0d`, S7-26 `7a8c20e`, S7-29 docs. No per-session Nix config; no NixOS staging/systemd run performed. |
+| Multi-session memory benchmark (supervisor + gateway + mail + sessions) | B | `crates/glue-cli/examples/meetings_memory_bench.rs`; offline test `crates/glue-cli/tests/meetings_memory_bench.rs` (2 tests: RSS parser, reduced offline benchmark with counts/idempotence/runaway guard); benchmark section above with S7-30 release output (peak 9.63 MiB; supervisor/gateway/mail 9.42 MiB) and this task rerun (peak 9.43 MiB; supervisor/gateway/mail 9.27 MiB), `benchmark_ok=true` and in-process caveats. | S7-30 `b2ee26c` / `0063749`, S7-29 rerun. In-process RSS only, not multi-process/systemd cgroup measurement. |
+| Phase 7 golden replay coverage (new acceptance evidence) | G-MAIL, G-MIRKO, I-MAIL | `crates/glue-meetings/tests/phase7_goldens.rs` (2 normal + 1 ignored), `fixtures/mirko/goldens/phase7/mail_central.golden.json`, `mail_migration.golden.json`; `phase7_fixtures.rs` (4); existing `phase6_goldens.rs` (5 + 1 ignored) retained. | S7-02 `7ce41d5`, S7-15 `677cb81`, S7-17 `eb217d2`, S7-21 `13aea55`, S7-28 `6ecdd65`, S7-29. |
+
+Acceptance-id index for Phase 7 rows: **I-SUPERVISOR** — supervisor registry/
+runtime/lifecycle/trash/config-gen tests, internal API, Hub admin, CLI, Nix
+module-eval and process tests above; **I-GATEWAY** — `gateway.rs`,
+`supervisor_gateway.rs`, `supervisor_process.rs`, `supervisor_triggers_process.rs`;
+**I-MAIL** — all `mail_*` tests, `meetings_mail_api.rs`,
+`central_mail_occurrences_api.rs`, `hub_mail.rs`, `session_mail_settings.rs`,
+`meeting_mail_cli.rs`, `supervisor_mail_process.rs`, `phase7_goldens.rs`;
+**I-AUTH** — `supervisor_credentials.rs`, `session_auth.rs`,
+`session_routes.rs`, `session_api.rs`, `hub_mirko.rs`, `hub_mail.rs`,
+`meetings_api.rs`; **I-OPENAPI** — `openapi_verification.rs`,
+`session_openapi_prefix.rs`, `session_api.rs::openapi_document_is_deterministic_and_complete`,
+`sa3_api.rs` golden; **G-MAIL** — `phase7_goldens::mail_central_golden`,
+`mail_migration_golden`, `phase7_fixtures.rs`, retained
+`phase6_goldens::mail_ingest_local_subset_golden`; **G-MIRKO** —
+`phase7_goldens::mail_migration_golden`, retained `phase6_goldens.rs` and
+policy fixtures; **M** — manual browser/visual/accessibility/live/share/
+staging gates listed below are **not run** (automated UI/SSR tests only);
+**B** — `meetings_memory_bench` release/offline tests and benchmark section.
+
+## Phase 7 behavior, assumptions, deviations and limitations
+
+- **Supervisor registry/lifecycle/adoption/backoff/logs:** the supervisor
+  registry DB stores session identity/slug/folder/socket/state/desired state/
+  PID/process start ID/timestamps/restart count/next-restart/display/tags/
+  bounded log tail and events; credential hashes live in a separate registry
+  table and never appear in session records, summaries, API payloads, events,
+  logs or the portable folder. Process identity is verified with `/proc` PID +
+  starttime + boot ID before signalling/adoption; supervisor restart reconciles
+  and adopts healthy matching processes, restarts missing/crashed sessions with
+  bounded exponential backoff/max attempts, cleans stale sockets and marks
+  configuration/preflight errors as visible failed state without a restart
+  loop. Session logs/tails are bounded and UTF-8-safe. The supervisor process
+  uses fixed argv (`glue meeting --session <id> --config <path>`), never a
+  shell, and spawns one process per registered session under the supervisor OS
+  user (isolation is per process/SQLite DB/folder/credential, not per Unix
+  account). The supervisor serve loop reconciles at startup and supervises on
+  the configured interval; no background thread is hidden inside the runtime
+  facade itself.
+- **Generated runtime configs and credentials:** generated session runtime TOML
+  files live under `<state_dir>/run/sessions/<slug>.toml` (parallel to session
+  sockets), are written atomically with mode `0600`, are validated through
+  `Config::from_toml_str`, and embed the registry credential hash only in the
+  supervisor-owned runtime file (never in portable `meeting.json`, logs, errors
+  or `Debug`). Passwords use PBKDF2-HMAC-SHA256 with versioned format
+  `pbkdf2-sha256$iterations$salt$digest`, default 210,000 iterations, 16-byte
+  OS salt and a redacted 24-character one-time password (~140 bits from a
+  57-symbol unambiguous alphabet). There is **no zeroization** of in-memory
+  password buffers and **no login rate limiting/lockout**; these remain
+  documented limitations. Credential reset rotates the hash and restarts a
+  running session; the old password and cookies are invalidated (tests cover
+  this). Legacy `[auth]` fallback remains available for direct/session runner
+  compatibility, with precedence/malformed/missing fail-closed tests.
+- **Session admin triggers and internal route boundary:** supervisor triggers
+  call the session's internal Unix socket
+  `/internal/v1/supervisor/{sync,finalize,fetch,export}` via
+  `UnixSessionAdminClient` (bounded fixed paths, no plaintext session password
+  needed; `fetch` maps to the session `sync_now`/sync-fetch cycle, `sync` also
+  runs the sync cycle, `finalize` finalizes and `export` writes Markdown).
+  Public gateway/proxy requests to `/internal` paths are blocked/rejected
+  (integration fix `7b4e570`) so internal endpoints stay socket-bound. The
+  public gateway router routes `/{slug}` / `/{slug}/` / `/{slug}/*rest`, strips
+  the slug prefix, validates encoded/traversal paths and reserved slugs, returns
+  a generic 404 for unknown/inactive/invalid/reserved slugs without revealing
+  other sessions, maps upstream failures to generic bounded errors, strips
+  hop-by-hop headers, preserves multiple `Set-Cookie` headers and streams
+  responses/SSE without buffering. Gateway SSE pass-through was fixed in
+  `cf3db85` (keep the upstream write half open for streaming responses; added a
+  real axum/hyper regression test).
+- **Hub admin, session mail settings and prefix-aware web/OpenAPI:** the Hub
+  operator UI/API requires operator auth/CSRF, lists session status/logs,
+  creates sessions showing the one-time password once with `no-store` and no
+  URL/log leakage, edits mutable fields (display/colors/FTP/HTTPS/poll/lazy
+  draft/settings) while rejecting immutable id/slug/tags/folder, resets
+  credentials, triggers sync/finalize/fetch/export, stops/starts/restarts/
+  retries, deletes to trash and purges only with exact-slug confirmation
+  (local precheck + supervisor forwarding), and degrades to friendly
+  unavailable errors when the supervisor peer is missing/unreachable/stopped.
+  Session shared-mail settings expose read-only global source metadata
+  (enabled/healthy/scan state), the session's `mail_sources` selection
+  checkboxes (empty = default all enabled), durable cursor/backfill status and
+  a backfill trigger; colleagues/session owners cannot edit global sources.
+  Session auth sets HttpOnly session cookies scoped to `/<slug>` (or `/` for
+  root runner), SSR links/forms/assets/redirects/export links and OpenAPI
+  servers/metadata/path resolution are prefix-aware, login next-path/open-redirect
+  validation is hardened, and credential reset invalidates old cookies. The
+  session OpenAPI document is generated with relative servers resolved under
+  the prefix and cache keyed by prefix+cookie; SA3 `x-mcp-tools` derives from
+  real MCP tool definitions. `fixtures/mirko/goldens/session_openapi.json` and
+  `fixtures/sa3/openapi.golden.json` pin the contracts (normalized only for
+  documented version/prefix fields).
+- **Trash/purge and central mail retention:** deletion stops the session and
+  atomically renames the folder to a timestamped trash path under the trash
+  root, records trash state and emits an event; purge requires trashed state
+  plus exact-slug confirmation, rejects symlink/outside/special paths, unlinks
+  internal symlinks without following them, cascades registry credential rows,
+  warns on a missing trash folder and keeps central/sibling directories
+  untouched. **No cross-device copy** is implemented: a trash rename crossing
+  filesystems returns a typed error and rolls back (deployment must keep
+  sessions/trash on the same filesystem). Deleting/purging a session never
+  deletes central mail messages, tags, occurrences, blobs or source configs;
+  removing a source config also retains central mail and cursor rows (changing
+  kind/path clears that source's cursor rows). The Nix module/config keeps
+  sessions and trash under the same supervisor state layout.
+- **Central shared mail sources, cursors, tags and selection:** named sources
+  (`mbox`, `eml`, `thunderbird`) are operator-managed read-only local mailbox
+  paths validated lexically (absolute, no control chars, normalized, bounded,
+  duplicate names/paths rejected, paths not required to exist at add time;
+  scan health reports missing/unreadable paths). Source reload computes a
+  deterministic configuration fingerprint; edits/enable/disable/add/remove are
+  picked up on reload/cycle; removing retains central data/cursors, changing
+  kind/path clears that source's cursors. Ingestion parses each source once,
+  retains **all parsable messages** (including untagged, foreign-tag and
+  recovered malformed messages; reader oversize/unparsable diagnostics are
+  bounded and recorded rather than silently infinite), indexes every detected
+  subject tag in ordinal order with first flag, deduplicates raw MIME/body
+  blobs content-addressed while preserving per-source occurrences, and commits
+  messages/tags/occurrences plus per-file cursors atomically (blobs before DB).
+  Durable per-file cursors handle mbox append/partial trailing messages/
+  truncation/rotation/prefix changes, EML tree adds/changes/deletes and
+  Thunderbird `.sbd` recursion while ignoring `.msf`. Default retention is
+  **indefinite**; pruning is only an explicit confirmed operator action
+  (dry-run or real, by `ingested_at` cutoff, cascading tags/occurrences/blobs
+  and safe orphan blob GC, retaining sources/cursors; invalid timestamps
+  retained). Health/storage reports counts/bytes and metadata blob audit;
+  `verify-storage` performs an explicit full digest audit. Sessions default to
+  all enabled sources, explicit selections must name enabled existing sources
+  with no duplicates and preserve configured order; changing selection or tag
+  match mode resets durable cursors and backfills from occurrence 0 without
+  rescanning central mailboxes. Initial matching is **first-detected subject
+  tag compatibility** while every tag is indexed; explicit `AnyDetected` mode
+  matches any accepted tag and backfills without rescanning. Untagged mail never
+  enters a session; duplicate Message-IDs are skipped in the session while
+  central occurrences remain. Session portable blobs hold raw/body copies.
+  **Cursor source-filter caveat:** the central store tag query has no source
+  filter, so the internal occurrences API with `source=<name>` scans bounded
+  tag pages (1000-row pages) and filters client-side to keep `next_after`/
+  `has_more` exact; this is correct but can read more rows for sparse source
+  filters on very large central stores. Session consumers currently query
+  without the optional source filter and filter selected sources per
+  occurrence in the consumer loop.
+- **Legacy mail migration:** legacy per-session `mail` blocks (`mbox.path` or
+  `eml.eml_dir`) migrate deterministically to
+  `legacy-<sanitized-session-key>-<first 8 hex sha256(kind NUL path)>`, reusing
+  an existing same-kind/same-path source (even under another name, warning if
+  disabled), preserving unknown keys and the legacy block verbatim, updating
+  `mail_sources` atomically with rollback on failure, warning on missing host
+  paths and ignored counterpart fields, and staying idempotent on repeat. Raw
+  JSON and loaded-config entry points agree; folder migration persists through
+  `MeetingFolder::update_config` mode `0600`. No central mail is deleted by
+  migration or removal.
+- **NixOS module scope:** the module generates supervisor/Hub role configs and
+  `[meetings]` paths/limits/backoff/mail interval/gateway request limit,
+  creates state/session/mail/registry/trash/logs/locks/run directories via
+  tmpfiles/ReadWritePaths, auto-wires the Hub peer to the supervisor internal
+  listener when both roles are enabled (explicit peer override preserved),
+  validates `mirkoPublicUrl`, and sets `KillMode = "process"` on the supervisor
+  service so session child processes survive supervisor stop/restart for
+  adoption. The mail scan oneshot service calls the supervisor internal
+  `/internal/v1/meetings/mail/scan` endpoint via `curl` over the Unix socket;
+  the timer defaults to every five minutes (`*:0/5`, persistent, 30s
+  randomized delay), aligned with `mailScanIntervalSecs = 300`. There are **no
+  per-session Nix units/configs** and no per-session cgroup delegation:
+  supervisor global limits/max-sessions are options, while systemd
+  MemoryMax/cgroup limits remain deployment settings not delegated per session.
+- **Memory benchmark (`B`) results/caveats:** S7-30 measured release peak
+  `9.63 MiB` overall (`supervisor/gateway/mail` phase `9.42 MiB`, baseline
+  `4.33 MiB`) on the synthetic 12-session/320-message/6-session-runtime
+  workload, all target booleans true; this task's rerun measured peak `9.43
+  MiB` (`supervisor/gateway/mail` `9.27 MiB`, baseline `4.17 MiB`) with
+  `benchmark_ok=true` and identical deterministic counts. **Caveat:** all
+  components and the harness share one in-process measurement
+  (`/proc/self/status` `VmRSS`/`VmHWM`), not per-role/per-session multi-process
+  RSS or systemd cgroup limits; the dataset is synthetic and small, not
+  production mailbox/folder/reference-load evidence; timings are informational
+  and not CI thresholds.
+- **OpenAPI/API compatibility retained:** Phase 6 legacy `/api/...` routes and
+  `/api/v1` typed routes remain; Phase 7 adds `/api/v1/mail/settings` GET/PUT,
+  `/api/v1/mail/backfill` POST, internal supervisor mail/session-admin APIs and
+  prefix-aware OpenAPI metadata without absolute URLs. Session auth remains
+  fail-closed when no credential is configured.
+
+## Phase 7 verification gate evidence
+
+Commands run in `/tmp/opencode/wt-s7-29` on 2026-12-23 with
+`source /tmp/opencode/rust-env.sh` and
+`CARGO_TARGET_DIR=/tmp/opencode/target-s7-29` (S7-GATE final rerun by the
+orchestrator is still pending):
+
+- `cargo fmt --check` — **passed** (after `cargo fmt`).
+- `cargo test -p glue-meetings --test phase7_goldens` — **passed**: 2 passed,
+  0 failed, 1 ignored (`regenerate_phase7_goldens`); the ignored helper authored
+  the two committed Phase 7 goldens and normal replay matches exactly.
+- `cargo test -p glue-meetings` — **passed**: 578 passed, 0 failed, 3 ignored
+  (includes `phase7_goldens` 2/1, `phase7_fixtures` 4, `fixtures` 9/1,
+  `phase6_goldens` 5/1, all supervisor/mail unit/integration tests).
+- `cargo test -p glue-cli` — **passed**: 87 passed, 0 failed, 0 ignored
+  (includes process tests `supervisor_process` 3, `supervisor_mail_process` 3,
+  `supervisor_triggers_process` 1, `processes` 7, `meeting_cli` 5,
+  `meeting_mail_cli` 6, `meetings_memory_bench` 2, `session_cli` 3,
+  `session_entry` 4).
+- `cargo test -p glue-web` — **passed**: 195 passed, 0 failed, 2 ignored
+  (`session_api` 7 passed/1 ignored, `sa3_api` 11 passed/1 ignored; Phase 7
+  suites `supervisor_gateway` 7, `gateway` 11, `session_auth` 5,
+  `session_mail_settings` 6, `hub_mirko` 8, `hub_mail` 7, `meetings_api` 10,
+  `meetings_mail_api` 6, `central_mail_occurrences_api` 4,
+  `openapi_verification` 3, `session_openapi_prefix` 1).
+- `cargo test --workspace` — **passed**: 1861 passed, 0 failed, 13 ignored
+  (183 test/doc-test binaries; includes all workspace crates and goldens).
+- `cargo clippy -p glue-meetings -p glue-web -p glue-cli --all-targets -- -D warnings`
+  — **passed**; `cargo clippy --workspace --all-targets -- -D warnings` also
+  **passed**.
+- `cd web && npm run typecheck && npm test && npm run build` (temporary
+  `node_modules` symlink to existing workspace dependencies, removed
+  afterwards; no lockfile/dependency change) — **passed**: typecheck clean,
+  43 frontend tests passed (14 suites, 0 failures, including 20 Mirko tests),
+  build emitted `web/dist/app.js` (106130 bytes) and `web/dist/app.css`
+  (21287 bytes) with no unintended asset diff.
+- `nix flake check --offline --no-build --print-build-logs` — **passed** (`all
+  checks passed!`; incompatible `aarch64-linux` omitted as expected).
+- `nix build .#checks.x86_64-linux.module-eval --offline --print-out-paths --no-link`
+  — **passed** (output
+  `/nix/store/dy91jl1rf0ysdhgrisr1545d6vliax56-glue-module-eval`).
+- `nixfmt --check nix/module.nix flake.nix` (via nix store `nixfmt-1.5.0`;
+  `nixfmt` is not on `PATH`) — **passed**. Full offline `nix flake check` build
+  (building `glue` and running the release workspace suite) was recorded
+  passing by S7-26 (`7a8c20e`); this task ran the offline no-build flake check
+  and module-eval build above.
+- `cargo run --release -p glue-cli --example meetings_memory_bench` —
+  **passed**: `benchmark_ok=true`, release peak `9.43 MiB` overall
+  (`supervisor/gateway/mail` `9.27 MiB`, baseline `4.17 MiB`), all target
+  booleans true (see benchmark caveats above; S7-30 recorded `9.63`/`9.42`).
+- Golden regression set: `phase7_goldens` 2 passed/1 ignored, `phase6_goldens`
+  5 passed/1 ignored, `session_api` OpenAPI 7 passed/1 ignored, `sa3_api`
+  OpenAPI 11 passed/1 ignored, `phase7_fixtures` 4 passed, `fixtures` 9
+  passed/1 ignored; committed goldens match and no fixture was rewritten by
+  normal tests.
+
+S7-GATE remains pending because the final exit gate rerun/status update is
+owned by the orchestrator; this task did not edit `IMPLEMENTATION_LOG.md`,
+`SPEC.md`, `PARITY.md`, `ROADMAP.md` or source code.
+
+## Phase 7 manual / unrun verification (not automated)
+
+These checks were **not run** in this offline environment; no legacy
+repository/state was modified and no external service or secret was accessed.
+They remain required before production cutover/acceptance:
+
+- **Live 3GPP/ETSI/BSI/portal/FTP/SMTP/mailbox sources: NOT RUN.** No network
+  access to `ftp.3gpp.org`, ETSI/BSI/portal sources, real local mailbox folders,
+  real migrated state copies or SMTP delivery occurred. All Phase 7 tests use
+  synthetic fixtures/temporary stores/fake Unix sockets/process-local
+  supervisor-session pairs. Real mailbox shapes/permissions/large mailboxes,
+  live archive transport and SMTP digest delivery remain manual gates.
+- **Real migrated state copies: NOT RUN.** No legacy Mirko meeting folder,
+  `meeting.json`, `mirko.sqlite`, legacy mailbox path, real supervisor
+  registry/trash directory or production state directory was copied, migrated,
+  opened or purged. Phase 6 `M` on a real folder copy and Phase 8 migration/
+  cutover/rollback rehearsal are still not run.
+- **Browser/visual/accessibility/share workflow: NOT RUN.** SSR/HTML/escaping/
+  auth/CSRF/prefix/TS helper tests and the web build pass, but no real browser
+  session was driven for the Hub session admin UI, one-time password/share-link
+  display, session mail settings/backfill UI, interactive lineage graph, visual
+  layout or screen-reader/accessibility walkthrough. The manual "operator
+  creates two isolated sessions, shares a link/credential, routes a shared
+  mailbox" workflow is covered only by automated local process tests
+  (`supervisor_process.rs`, `supervisor_mail_process.rs`).
+- **Caddy/TLS/vhosts/path routing: NOT RUN.** No Caddy config, TLS certificate,
+  `mirko.b3lo.de` vhost, outer basic auth or real proxy path was exercised.
+  Prefix stripping/gateway routing/auth cookies are tested against local
+  listeners/Unix sockets only.
+- **NixOS/systemd staging: NOT RUN.** Offline flake/module-eval/nixfmt and
+  local process tests pass, but no NixOS host, systemd unit activation,
+  `KillMode=process` supervisor restart/adoption, mail-scan timer execution,
+  socket permissions/ownership, multi-process session isolation or resource
+  limit was observed on a real system. Real systemd cgroup/memory limits and
+  deployment host layout remain staging checks.
+- **Production load/RSS and multi-process memory: NOT RUN.** Only synthetic
+  in-process release/offline benchmarks exist (see caveats); no production
+  mailbox volume, many-session load, multi-process RSS or cgroup memory
+  measurement was performed.
+- **Phase 8 migration/cutover/rollback: NOT RUN.** No old service was stopped,
+  no real role state was migrated/cut over, and no rollback rehearsal was
+  executed. Old state directories remain untouched.
+- **Phase 6 manual gates remain unrun:** real Mirko folder copy `M`, live
+  network archive/lftp decision `M-network`, browser visual check `M-web`.
+
+## Notes for S7-GATE
+
+- Stage the new `fixtures/mirko/goldens/phase7/` files and
+  `crates/glue-meetings/tests/phase7_goldens.rs` before any full offline Nix
+  flake build so the flake Git source includes them.
+- Re-run the full exit gate commands (fmt, workspace tests/clippy, web
+  typecheck/test/build, full offline Nix flake/module-eval/nixfmt, process
+  tests, release benchmark, phase7 goldens) on the integrated tree and update
+  `IMPLEMENTATION_LOG.md` S7-29/S7-GATE status/commit IDs; this task's
+  verification summary above is the pre-gate evidence from `task/S7-29`.
+- Keep all manual/unrun gates above explicit; passing automated tests does not
+  claim live network, real migrated state, browser/accessibility, Caddy/TLS,
+  NixOS staging, SMTP or production load evidence.
+- Normal golden tests never regenerate files; any intentional behavior/fixture
+  change requires the ignored `regenerate_phase7_goldens` helper and review of
+  `git diff -- fixtures/mirko/goldens/phase7/` (see golden README).
