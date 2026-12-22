@@ -434,7 +434,7 @@ async fn wiring_auth_fail_closed_and_route_separation() {
     assert_eq!(status, StatusCode::OK);
     assert_eq!(json_body(&body)["count"], 0);
 
-    for path in ["/healthz", "/api/status", "/api/v1/meeting"] {
+    for path in ["/healthz", "/api/status", "/api/unknown"] {
         let (status, _, _) = get(fixture.router(), path, None).await;
         assert_eq!(status, StatusCode::NOT_FOUND, "{path} must be 404");
     }
@@ -462,6 +462,20 @@ async fn wiring_auth_fail_closed_and_route_separation() {
     }
     let (status, _, _) = api_json(fixture.router(), "POST", "/api/sync", None, None, None).await;
     assert_eq!(status, StatusCode::UNAUTHORIZED);
+
+    // Typed /api/v1 API is also mounted internally and requires auth.
+    for path in ["/api/v1/meeting", "/api/v1/openapi.json"] {
+        let (status, headers, body) = get(fixture.router(), path, None).await;
+        assert_eq!(status, StatusCode::UNAUTHORIZED, "{path}");
+        assert!(headers
+            .get(header::CONTENT_TYPE)
+            .and_then(|value| value.to_str().ok())
+            .is_some_and(|value| value.starts_with("application/json")));
+        let payload = json_body(&body);
+        assert_eq!(payload["error"], "unauthorized");
+        assert!(payload["message"].is_string());
+        assert!(!body_text(&body).contains(OPERATOR_TOKEN));
+    }
 
     // Missing [auth] fails closed for role session.
     let missing_auth_toml = format!(
