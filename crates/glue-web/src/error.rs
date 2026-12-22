@@ -42,6 +42,9 @@ pub enum WebError {
     #[error("failed to initialize the Session runtime: {0}")]
     SessionRuntime(String),
 
+    #[error("failed to initialize the Supervisor runtime: {0}")]
+    SupervisorRuntime(String),
+
     #[error("failed to bind listener {spec}: {source}")]
     Bind {
         spec: String,
