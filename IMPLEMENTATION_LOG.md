@@ -417,7 +417,7 @@ for their specific Phase 6 prerequisites.
 | ID | Title | Phase / deps | Crate / scope | Acceptance | Status |
 | --- | --- | --- | --- | --- | --- |
 | S7-01 | Supervisor/session config extensions + canonical meetings paths | Phase 7 / none | glue-core config + tests | P, I-SUPERVISOR, I-AUTH | done (integrated ce787cf; task commit ff9635b; 18 config tests; fmt/test/clippy pass) |
-| S7-02 | Synthetic Phase 7 fixture corpus (mail trees, legacy configs, metadata) | Phase 7 / none | fixtures/mail, fixtures/mirko/phase7 | G-MAIL, G-MIRKO | assigned (worktree /tmp/opencode/wt-s7-02, branch task/S7-02) |
+| S7-02 | Synthetic Phase 7 fixture corpus (mail trees, legacy configs, metadata) | Phase 7 / none | fixtures/mail, fixtures/mirko/phase7 | G-MAIL, G-MIRKO | done (integrated e7caac1; task commit 7ce41d5; 4 fixture validation tests; fmt/test/clippy pass) |
 | S7-03 | Supervisor registry schema/migrations + session/credential/trash store | Phase 7 / none | glue-meetings::supervisor::{registry,models} | I-SUPERVISOR | done (integrated c04ec1a; task commit 9544318; 16 registry tests; fmt/test/clippy pass) |
 | S7-04 | Credential hashing + one-time password generation/verify | Phase 7 / S7-03 | glue-meetings::supervisor::credentials | I-AUTH | done (integrated 0d0b1f5; task commit 1376bbe; 9 credential tests; fmt/test/clippy pass) |
 | S7-05 | Dynamic gateway streaming reverse-proxy engine over Unix sockets | Phase 7 / none | glue-web::gateway | I-GATEWAY | done (integrated 0160ef6; task commit a382407; 10 gateway tests; fmt/test/clippy pass) |
@@ -426,7 +426,7 @@ for their specific Phase 6 prerequisites.
 | S7-08 | Supervisor runtime/service facade + typed session admin operations | Phase 7 / S7-03..07, S6-01/02/26/27 | glue-meetings::supervisor::{runtime,api} | I-SUPERVISOR, I-AUTH | done (integrated a6a138b; task commit f76df4e; 14 runtime tests; fmt/test/clippy pass) |
 | S7-09 | Supervisor internal session-admin HTTP API + AppState wiring | Phase 7 / S7-08, S7-01 | glue-web::meetings_api, state/routes | I-SUPERVISOR, I-AUTH | done (integrated 75858c4; task commit 85e09ac; 10 HTTP API tests; fmt/test/clippy pass) |
 | S7-10 | Hub operator session admin UI/API | Phase 7 / S7-09, S7-01 | glue-web hub_mirko routes/templates | I-SUPERVISOR, M | done (integrated 6d5a34b; task commit de6661f; 8 hub_mirko tests; fmt/test/clippy pass) |
-| S7-11 | Session process entry + runtime config generation | Phase 7 / S7-08, S6-27/29 | glue-cli meeting runner, supervisor config gen | I-SUPERVISOR, I-MIRKO | pending |
+| S7-11 | Session process entry + runtime config generation | Phase 7 / S7-08, S6-27/29 | glue-cli meeting runner, supervisor config gen | I-SUPERVISOR, I-MIRKO | assigned (worktree /tmp/opencode/wt-s7-11, branch task/S7-11) |
 | S7-12 | Per-session auth, path-scoped cookies, prefix links, reset invalidation | Phase 7 / S6-29/30/33, S7-01/04/08/11 | glue-web auth/cookies/state/templates | I-AUTH, I-GATEWAY | pending |
 | S7-13 | Supervisor public gateway router: dynamic slug lookup/404/SSE pass-through | Phase 7 / S7-05, S7-09, S7-03 | glue-web::supervisor routes/wiring | I-GATEWAY, I-AUTH | pending |
 | S7-14 | Central mail store schema/migrations + content-addressed blobs + accounting | Phase 7 / S7-03 | glue-meetings::mail::{schema,blobs,store} | G-MAIL, I-MAIL | done (integrated b5e40fe; task commit 0449281; 11 mail store tests; fmt/test/clippy pass) |
@@ -1160,3 +1160,9 @@ production migration/cutover/archival work.
   `/api/v1/meetings` JSON proxy endpoints with operator auth/CSRF/body limits
   and status mapping; 8 tests; web+cli fmt/test/clippy pass. S7-19 assigned in
   parallel with still-running S7-02.
+- S7-02 (e7caac1, task commit 7ce41d5): synthetic Phase 7 fixtures:
+  `fixtures/mail` (shared mbox/EML/Thunderbird corpus, ignored files, raw
+  cross-source duplicate, sources.json manifest) and
+  `fixtures/mirko/phase7` (legacy mail configs, migration/session/selection
+  metadata, READMEs) plus 4 offline fixture validation tests; fmt/test/clippy
+  pass. S7-11 assigned in parallel with still-running S7-19.
