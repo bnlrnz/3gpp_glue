@@ -2,9 +2,11 @@
 //! Specs role: archive index, title catalog, search, fetch and sync
 //! operations with persisted status/history and single-run locking.
 
+pub mod config;
 pub mod fetch;
 pub mod index;
 pub mod operations;
+pub mod runtime;
 pub mod search;
 pub mod settings;
 pub mod store;
@@ -37,3 +39,14 @@ pub use store::{
 };
 pub use sync::{discover_sync_documents, normalize_sync_documents};
 pub use watcher::{scan_once, start_watcher, WatcherHandle};
+
+pub use config::{
+    EnvMap, SpecsSettings, SpecsSettingsError, DEFAULT_FETCH_TIMEOUT_SECS,
+    DEFAULT_REMOTE_ARCHIVE_ROOT, DEFAULT_REMOTE_PDF_ROOT, DEFAULT_ROLE_FETCH_TIMEOUT,
+    DEFAULT_SCAN_INTERVAL_SECS, DEFAULT_TRANSPORT_BASE_URL, ENV_CATALOG, ENV_DOWNLOADER,
+    ENV_FETCH_TIMEOUT, ENV_NO_WATCHER, ENV_RELEASES, ENV_SCAN_INTERVAL, ENV_STATIC,
+};
+pub use runtime::{
+    ensure_seed_catalog, merge_seed_catalog, CatalogSeedError, CatalogSeedOutcome, SpecsRuntime,
+    SpecsRuntimeError,
+};
