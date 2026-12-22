@@ -8,6 +8,7 @@
 
 pub mod db;
 pub mod fetch;
+pub mod ingest;
 pub mod render;
 pub mod resolve;
 pub mod sa3;
