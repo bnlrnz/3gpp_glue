@@ -334,11 +334,11 @@ task}`, `glue-3gpp::{transport,workbook}`, `glue-web` auth/shell/SSE,
 | ID | Title | Phase / deps | Crate / scope | Acceptance | Status |
 | --- | --- | --- | --- | --- | --- |
 | S6-01 | Four-part session policy model, templates SA3/SA2/SA1, legacy v1 synthesis | Phase 6 / P5-GATE | glue-meetings::policy | P, G-MIRKO | done (integrated 0aea2f3; task commit da61cb5; 19 policy tests; fmt/test/clippy pass) |
-| S6-02 | v1 meeting.json parse/validate/serialize, folder layout/open/create, atomic 0600, unknown-key preservation | Phase 6 / S6-01 | glue-meetings::{config,folder} | P, G-MIRKO | assigned (worktree /tmp/opencode/wt-s6-02, branch task/S6-02) |
+| S6-02 | v1 meeting.json parse/validate/serialize, folder layout/open/create, atomic 0600, unknown-key preservation | Phase 6 / S6-01 | glue-meetings::{config,folder} | P, G-MIRKO | done (integrated c137369; task commit dfda220; 32 config + 28 folder tests; fmt/test/clippy pass) |
 | S6-03 | Embedded Mirko schema/migrations and legacy schema_migration/user_version adoption | Phase 6 / none | glue-meetings::{db,migrations} | G-MIRKO | done (integrated 1b4d762; task commit af88101; 15 db/migration tests; fmt/test/clippy pass) |
 | S6-04 | Blob store, safe path containment, atomic file/materialization primitives | Phase 6 / none | glue-meetings::blobs | G-MIRKO | done (integrated 9c3ab45; task commit e0747df; 13 blob/path tests; fmt/test/clippy pass) |
 | S6-05 | Synthetic Mirko fixture corpus + tests/support builders/golden harness | Phase 6 / none | fixtures/mirko, test support | G-MIRKO, P | assigned (worktree /tmp/opencode/wt-s6-05, branch task/S6-05) |
-| S6-06 | Manifest diff, mtime precision rules, remote_entry/sync_state, missing retention | Phase 6 / S6-02..04 | glue-meetings::manifest | G-MIRKO | pending |
+| S6-06 | Manifest diff, mtime precision rules, remote_entry/sync_state, missing retention | Phase 6 / S6-02..04 | glue-meetings::manifest | G-MIRKO | assigned (worktree /tmp/opencode/wt-s6-06, branch task/S6-06) |
 | S6-07 | Meeting endpoint transport adapter over glue-3gpp::transport (fake/local tests, lftp boundary note) | Phase 6 / S6-02 | glue-meetings::transport | G-MIRKO, M-network | pending |
 | S6-08 | Syncer eager/lazy drafts, single-download, artifact classification/upsert, observations, missing | Phase 6 / S6-02..04, S6-06, S6-07 | glue-meetings::sync | G-MIRKO | pending |
 | S6-09 | On-demand/lineage-neighbour fetch, precise mtime refresh, retry, fetch state | Phase 6 / S6-06..08 | glue-meetings::sync | G-MIRKO | pending |
@@ -776,3 +776,12 @@ production migration/cutover/archival work.
   atomic contained writes, relative mirror symlink materialization; 13
   tests; fmt/test/clippy pass. S6-05 assigned in parallel with still-running
   S6-02.
+- S6-02 (c137369, task commit dfda220): `glue_meetings::config` legacy v1
+  meeting.json typed model/validation/defaults/unknown-key warnings+raw
+  preservation/legacy lineage-string normalization/password xor env/
+  redaction/public vs persisted JSON/policy synthesis+override/merge-safe
+  serialization; `glue_meetings::folder` portable layout create/open/
+  update/reload, atomic 0600 writes, S6-03 DB open/migration, symlink
+  rejection, partial-create cleanup, redacted Debug. 32 config + 28 folder
+  tests; fmt/test/clippy pass. S6-06 assigned in parallel with still-running
+  S6-05.
