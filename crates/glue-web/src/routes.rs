@@ -1891,7 +1891,7 @@ fn sa3_routes() -> Router<AppState> {
 }
 
 fn supervisor_public_routes() -> Router<AppState> {
-    health_routes()
+    health_routes().merge(crate::supervisor::gateway_routes())
 }
 
 fn build_public_router(state: &AppState) -> Option<Router> {
@@ -2031,6 +2031,27 @@ pub fn build_role_app_with_supervisor_and_mail(
     build_role_app_with_runtimes(config, None, None, None, None, None, supervisor, mail)
 }
 
+/// Like [`build_role_app_with_supervisor_and_mail`], with an optional injected
+/// public gateway proxy for tests/embedding. `None` builds the shared proxy
+/// from `[meetings].gateway_max_request_bytes` and the default limits.
+pub fn build_role_app_with_supervisor_proxy(
+    config: glue_core::config::Config,
+    supervisor: Option<SupervisorRuntime>,
+    gateway_proxy: Option<crate::gateway::GatewayProxy>,
+) -> Result<RoleApp, crate::error::WebError> {
+    build_role_app_with_runtimes_and_gateway(
+        config,
+        None,
+        None,
+        None,
+        None,
+        None,
+        supervisor,
+        None,
+        gateway_proxy,
+    )
+}
+
 #[allow(clippy::too_many_arguments)]
 fn build_role_app_with_runtimes(
     config: glue_core::config::Config,
@@ -2042,11 +2063,36 @@ fn build_role_app_with_runtimes(
     supervisor: Option<SupervisorRuntime>,
     mail: Option<glue_meetings::mail::service::CentralMailService>,
 ) -> Result<RoleApp, crate::error::WebError> {
+    build_role_app_with_runtimes_and_gateway(
+        config, specs, scas_paths, stats, sa3, session, supervisor, mail, None,
+    )
+}
+
+#[allow(clippy::too_many_arguments)]
+fn build_role_app_with_runtimes_and_gateway(
+    config: glue_core::config::Config,
+    specs: Option<SpecsRuntime>,
+    scas_paths: Option<glue_scas::ScasPaths>,
+    stats: Option<StatsRuntime>,
+    sa3: Option<glue_sa3::Sa3Runtime>,
+    session: Option<glue_meetings::runtime::SessionRuntime>,
+    supervisor: Option<SupervisorRuntime>,
+    mail: Option<glue_meetings::mail::service::CentralMailService>,
+    gateway_proxy: Option<crate::gateway::GatewayProxy>,
+) -> Result<RoleApp, crate::error::WebError> {
     config
         .validate()
         .map_err(|error| crate::error::WebError::InvalidConfig(error.to_string()))?;
-    let state = AppState::from_config_with_runtimes(
-        config, specs, scas_paths, stats, sa3, session, supervisor, mail,
+    let state = AppState::from_config_with_runtimes_and_gateway(
+        config,
+        specs,
+        scas_paths,
+        stats,
+        sa3,
+        session,
+        supervisor,
+        mail,
+        gateway_proxy,
     )?;
     let public = build_public_router(&state);
     let internal = internal_router(&state);
