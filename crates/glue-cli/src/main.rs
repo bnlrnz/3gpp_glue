@@ -6,6 +6,7 @@
 //! runtimes so CLI mutations persist the same operations, events and state as
 //! the role process.
 
+mod mail_cli;
 mod mcp;
 mod meeting_cli;
 mod session_entry;
@@ -35,6 +36,7 @@ const USAGE: &str = "usage: glue -c <config> serve --role <role>
        glue meeting --session <id> --config <session-config>
        glue meeting <command> [args] [-c <supervisor-config> | --socket <path>] [--json]
          commands: list [--include-trashed] | show|status|logs|edit|reset-credential|start|stop|restart|retry|delete|sync|finalize|fetch|export|share <id_or_slug> | create <id> ... | purge <id_or_slug> --confirm <slug> | help
+       glue meeting mail health|reload|verify|scan [--source <name>]|files <source> [--limit <n>]|messages [filters]|show <seq>|occurrences <tag> [filters]|prune --cutoff <RFC3339> [--dry-run] --confirm|prune-orphans [--dry-run] --confirm|worker start|stop|sources list|show|add|edit|delete [args] [--json]
        glue scas ingest (-d <zip> | -f <dir>) [--db <db>] [--update-log <path>] [-c <config>]
        glue scas etsi [--db <db>] [--specs 028,029,...] [--latest-only] [--cache-dir <dir>] [--update-log <path>] [-c <config>]
        glue scas report [--db <db>] --verz-old <path> [--verz-new <path>] [--new-source latest|verzeichnisse] [--ais-pdf <path>] [--ais-version <v>] [--extra-old-dir <dir>] [--extra-new-dir <dir>] [--check-latest|--no-check-latest] --out <path> [--json <path>] [--update-log <path>] [-c <config>]

@@ -61,6 +61,7 @@ pub(crate) const ADMIN_COMMANDS: &[&str] = &[
     "fetch",
     "export",
     "share",
+    "mail",
     "help",
 ];
 
@@ -215,6 +216,7 @@ pub(crate) enum AdminCommand {
     Share {
         target: String,
     },
+    Mail(crate::mail_cli::MailCommand),
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -223,17 +225,17 @@ pub(crate) struct AdminInvocation {
     pub(crate) command: AdminCommand,
 }
 
-struct ArgCursor {
+pub(crate) struct ArgCursor {
     items: Vec<String>,
     index: usize,
 }
 
 impl ArgCursor {
-    fn new(items: Vec<String>) -> Self {
+    pub(crate) fn new(items: Vec<String>) -> Self {
         Self { items, index: 0 }
     }
 
-    fn next(&mut self) -> Option<String> {
+    pub(crate) fn next(&mut self) -> Option<String> {
         if self.index < self.items.len() {
             let value = self.items[self.index].clone();
             self.index += 1;
@@ -244,7 +246,7 @@ impl ArgCursor {
     }
 }
 
-fn match_option<'a>(raw: &'a str, names: &[&str]) -> Option<Option<&'a str>> {
+pub(crate) fn match_option<'a>(raw: &'a str, names: &[&str]) -> Option<Option<&'a str>> {
     for name in names {
         if raw == *name {
             return Some(None);
@@ -258,7 +260,7 @@ fn match_option<'a>(raw: &'a str, names: &[&str]) -> Option<Option<&'a str>> {
     None
 }
 
-fn option_value(
+pub(crate) fn option_value(
     cursor: &mut ArgCursor,
     inline: Option<&str>,
     flag: &str,
@@ -274,7 +276,7 @@ fn option_value(
         .ok_or_else(|| CliError::Usage(format!("missing value for `{flag}`")))
 }
 
-fn set_once<T>(slot: &mut Option<T>, value: T, flag: &str) -> Result<(), CliError> {
+pub(crate) fn set_once<T>(slot: &mut Option<T>, value: T, flag: &str) -> Result<(), CliError> {
     if slot.replace(value).is_some() {
         Err(CliError::Usage(format!(
             "`{flag}` specified more than once"
@@ -284,7 +286,7 @@ fn set_once<T>(slot: &mut Option<T>, value: T, flag: &str) -> Result<(), CliErro
     }
 }
 
-fn apply_global(
+pub(crate) fn apply_global(
     cursor: &mut ArgCursor,
     raw: &str,
     common: &mut AdminCommon,
@@ -335,7 +337,7 @@ fn validate_target(value: &str) -> Result<String, CliError> {
     Ok(value.to_owned())
 }
 
-fn encode_path_segment(value: &str) -> String {
+pub(crate) fn encode_path_segment(value: &str) -> String {
     const HEX: &[u8; 16] = b"0123456789ABCDEF";
     let mut output = String::with_capacity(value.len());
     for byte in value.bytes() {
@@ -826,6 +828,10 @@ pub(crate) fn parse_admin_args(args: &[String]) -> Result<AdminInvocation, CliEr
                 let (common, target) = parse_target_only_command(&mut cursor, common, "share")?;
                 (common, AdminCommand::Share { target })
             }
+            "mail" => {
+                let (common, command) = crate::mail_cli::parse_mail_args(&mut cursor, common)?;
+                (common, AdminCommand::Mail(command))
+            }
             "help" => return Err(CliError::Help),
             other => {
                 return Err(CliError::Usage(format!(
@@ -841,7 +847,7 @@ pub(crate) fn parse_admin_args(args: &[String]) -> Result<AdminInvocation, CliEr
 // Socket/config resolution and supervisor HTTP client
 // ---------------------------------------------------------------------------
 
-fn bounded_single_line(raw: &str, max_bytes: usize) -> String {
+pub(crate) fn bounded_single_line(raw: &str, max_bytes: usize) -> String {
     let mut output = String::new();
     for ch in raw.chars() {
         let ch = if ch.is_control() { ' ' } else { ch };
@@ -949,7 +955,7 @@ fn api_error(status: u16, body: &[u8]) -> CliError {
     CliError::Runtime(text)
 }
 
-struct SupervisorClient {
+pub(crate) struct SupervisorClient {
     socket: PathBuf,
     timeout: Duration,
     max_response_bytes: usize,
@@ -1016,19 +1022,19 @@ impl SupervisorClient {
         })
     }
 
-    fn get(&self, path: &str) -> Result<Value, CliError> {
+    pub(crate) fn get(&self, path: &str) -> Result<Value, CliError> {
         self.request("GET", path, None)
     }
 
-    fn post(&self, path: &str, body: Option<&Value>) -> Result<Value, CliError> {
+    pub(crate) fn post(&self, path: &str, body: Option<&Value>) -> Result<Value, CliError> {
         self.request("POST", path, body)
     }
 
-    fn patch(&self, path: &str, body: &Value) -> Result<Value, CliError> {
+    pub(crate) fn patch(&self, path: &str, body: &Value) -> Result<Value, CliError> {
         self.request("PATCH", path, Some(body))
     }
 
-    fn delete(&self, path: &str) -> Result<Value, CliError> {
+    pub(crate) fn delete(&self, path: &str) -> Result<Value, CliError> {
         self.request("DELETE", path, None)
     }
 }
@@ -1224,11 +1230,12 @@ fn execute(client: &SupervisorClient, invocation: AdminInvocation) -> Result<(),
                 );
             }
         }
+        AdminCommand::Mail(command) => crate::mail_cli::execute_mail(client, json, command)?,
     }
     Ok(())
 }
 
-fn print_json(value: &Value) -> Result<(), CliError> {
+pub(crate) fn print_json(value: &Value) -> Result<(), CliError> {
     let text = serde_json::to_string_pretty(value).map_err(|error| {
         CliError::Runtime(format!(
             "failed to format response JSON: {}",
@@ -1239,7 +1246,7 @@ fn print_json(value: &Value) -> Result<(), CliError> {
     Ok(())
 }
 
-fn require_object<'a>(value: &'a Value, context: &str) -> Result<&'a Value, CliError> {
+pub(crate) fn require_object<'a>(value: &'a Value, context: &str) -> Result<&'a Value, CliError> {
     if value.is_object() {
         Ok(value)
     } else {
@@ -1260,7 +1267,11 @@ fn required_session<'a>(response: &'a Value, context: &str) -> Result<&'a Value,
         })
 }
 
-fn required_text<'a>(value: &'a Value, key: &str, context: &str) -> Result<&'a str, CliError> {
+pub(crate) fn required_text<'a>(
+    value: &'a Value,
+    key: &str,
+    context: &str,
+) -> Result<&'a str, CliError> {
     value
         .get(key)
         .and_then(Value::as_str)
@@ -1270,15 +1281,15 @@ fn required_text<'a>(value: &'a Value, key: &str, context: &str) -> Result<&'a s
         })
 }
 
-fn text_field<'a>(value: &'a Value, key: &str) -> Option<&'a str> {
+pub(crate) fn text_field<'a>(value: &'a Value, key: &str) -> Option<&'a str> {
     value.get(key).and_then(Value::as_str)
 }
 
-fn bool_field(value: &Value, key: &str) -> Option<bool> {
+pub(crate) fn bool_field(value: &Value, key: &str) -> Option<bool> {
     value.get(key).and_then(Value::as_bool)
 }
 
-fn scalar_field(value: &Value, key: &str) -> String {
+pub(crate) fn scalar_field(value: &Value, key: &str) -> String {
     match value.get(key) {
         None | Some(Value::Null) => "-".to_owned(),
         Some(Value::String(text)) => bounded_single_line(text, 256),
