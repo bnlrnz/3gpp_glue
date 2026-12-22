@@ -130,10 +130,14 @@ async fn serve(config: Config) -> Result<(), CliError> {
     let role = config.role;
     let app = glue_web::build_role_app(config)?;
     let specs_runtime = app.state.specs_runtime().cloned();
+    let scas_runtime = app.state.scas_runtime().cloned();
     let listeners = match bind_config_listeners(app.state.config()).await {
         Ok(listeners) => listeners,
         Err(error) => {
             if let Some(runtime) = specs_runtime {
+                runtime.shutdown();
+            }
+            if let Some(runtime) = scas_runtime {
                 runtime.shutdown();
             }
             return Err(error.into());
@@ -147,6 +151,9 @@ async fn serve(config: Config) -> Result<(), CliError> {
     eprintln!("glue role={role} listening public={public} internal={internal}");
     let served = serve_bound_listeners(listeners, app, shutdown_signal()).await;
     if let Some(runtime) = specs_runtime {
+        runtime.shutdown();
+    }
+    if let Some(runtime) = scas_runtime {
         runtime.shutdown();
     }
     served?;

@@ -758,3 +758,61 @@ end = "2026-01-02"
     assert!(WindowTime::parse("2026-01-01T10:30").is_ok());
     assert!(WindowTime::parse("not-a-date").is_err());
 }
+
+#[test]
+fn hub_scas_public_url_is_optional_and_validated() {
+    let base = |extra: &str| {
+        format!(
+            r#"role = "hub"
+state_dir = "/tmp/glue-hub-state"
+public_listener = "/tmp/glue-hub-public.sock"
+internal_listener = "/tmp/glue-hub-internal.sock"
+
+[auth]
+operator_credential = {{ env = "GLUE_OPERATOR_TOKEN" }}
+{extra}
+"#
+        )
+    };
+
+    let without = Config::from_toml_str(&base("")).expect("valid without URL");
+    assert!(without
+        .hub
+        .as_ref()
+        .is_none_or(|hub| hub.scas_public_url.is_none()));
+
+    for valid in [
+        "https://scas.example/",
+        "http://127.0.0.1:8080/scas",
+        "/scas",
+        "/",
+    ] {
+        let config = Config::from_toml_str(&base(&format!("[hub]\nscas_public_url = {valid:?}\n")))
+            .unwrap_or_else(|error| panic!("expected valid scas_public_url {valid:?}: {error}"));
+        assert_eq!(
+            config.hub.expect("hub section").scas_public_url.as_deref(),
+            Some(valid)
+        );
+    }
+
+    for invalid in [
+        "",
+        "relative/path",
+        "//evil.example",
+        "/scas/../evil",
+        "ftp://scas.example",
+        "https://",
+        "https://exa mple",
+    ] {
+        let error =
+            Config::from_toml_str(&base(&format!("[hub]\nscas_public_url = {invalid:?}\n")))
+                .expect_err("expected invalid scas_public_url");
+        let issues = error.issues().expect("validation issues");
+        assert!(
+            issues
+                .iter()
+                .any(|issue| issue.field == "hub.scas_public_url"),
+            "missing hub.scas_public_url issue for {invalid:?}: {issues:?}"
+        );
+    }
+}

@@ -1,0 +1,193 @@
+{% extends "base.html" %}
+{% block title %}AIS report · {{ shell.role_name }} · Glue{% endblock %}
+{% block content %}
+  <div class="page-header">
+    <div>
+      <h1>AIS report</h1>
+      <p class="muted">NESAS SCAS baseline update report (AIS N2 refinements vs. the newest SCAS editions).</p>
+    </div>
+  </div>
+
+  <section class="card stack inline-run" aria-label="AIS report action">
+    {% if shell.operator %}
+      <form method="post" action="/ais-report/run" data-confirm="Run AIS report?">
+        <input type="hidden" name="_csrf" value="{{ shell.csrf_token }}">
+        <input type="hidden" name="next" value="/ais-report">
+        <button type="submit" class="btn">Run AIS report</button>
+      </form>
+    {% else %}
+      {% if shell.auth_enabled %}
+        <a href="{{ run_login_href }}">Log in to run AIS report</a>
+      {% else %}
+        <span class="muted">AIS report is locked (operator access is off).</span>
+      {% endif %}
+    {% endif %}
+  </section>
+
+  {% if !available %}
+    <p class="notice">No report available.</p>
+    <div class="card">
+      <p>
+        No report has been generated yet, or the SCAS report API is unavailable. Run the
+        <strong>ais_report</strong> operation in the SCAS role to generate it: place the
+        AIS N2 PDF and the Verzeichnisse PDF in the SCAS AIS input directory, then trigger the
+        SCAS <code>ais-report-update</code> operation (use the Run button above or the SCAS
+        internal API). SCAS writes the report JSON and Markdown files, which this page reads
+        through the SCAS internal API.
+      </p>
+    </div>
+  {% else %}
+    <p class="muted">
+      Generated
+      {% if meta.has_generated_at %}
+        <time datetime="{{ meta.generated_at }}" data-timestamp="{{ meta.generated_at }}">{{ meta.generated_at_display }}</time>
+      {% else %}
+        {{ meta.generated_at_display }}
+      {% endif %}
+      · <a href="/actions#operation-ais_report">Generate new AIS report</a>
+      · AIS version {{ meta.ais_version }}
+      · Verzeichnisse {{ meta.verz_display }}
+      · {{ meta.warnings_count }} warning{% if meta.warnings_count != 1 %}s{% endif %}
+      {% if md_available %}· <a href="/ais-report/report.md">Download Markdown</a>{% endif %}
+      · <a href="/ais-report/refinements.csv">Download refinements CSV</a>
+    </p>
+
+    {% if has_markdown_notice %}
+      <p class="notice">No Markdown report (<code>latest.md</code>) alongside this report, so there is no rendered full report or download. Re-run the <strong>ais_report</strong> operation to regenerate both files.</p>
+    {% endif %}
+
+    {% if has_warnings %}
+      <section class="notice notice-warn" role="status" aria-label="Report warnings">
+        <ul>
+          {% for warning in warnings %}
+            <li>{{ warning }}</li>
+          {% endfor %}
+        </ul>
+      </section>
+    {% endif %}
+
+    <h2 id="refinements">Refinements</h2>
+    {% if has_refinements %}
+      <form method="get" action="/ais-report" class="card row refinements-filter">
+        <div class="field">
+          <label for="ais-verdict">Verdict</label>
+          <select id="ais-verdict" name="verdict">
+            <option value="">All verdicts</option>
+            {% for option in verdict_options %}
+              <option value="{{ option.value }}"{% if option.selected %} selected{% endif %}>{{ option.label }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="field">
+          <label for="ais-sort">Sort by</label>
+          <select id="ais-sort" name="sort">
+            <option value="">Report order</option>
+            <option value="refinement_id"{% if sort_key == "refinement_id" %} selected{% endif %}>Refinement</option>
+            <option value="doc_number"{% if sort_key == "doc_number" %} selected{% endif %}>Document</option>
+            <option value="test_name"{% if sort_key == "test_name" %} selected{% endif %}>Test</option>
+            <option value="valid_as_of"{% if sort_key == "valid_as_of" %} selected{% endif %}>Valid as of</option>
+            <option value="baseline_changed"{% if sort_key == "baseline_changed" %} selected{% endif %}>Baseline changed</option>
+            <option value="verdict"{% if sort_key == "verdict" %} selected{% endif %}>Verdict</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="ais-dir">Direction</label>
+          <select id="ais-dir" name="dir">
+            <option value="asc"{% if sort_dir == "asc" %} selected{% endif %}>Ascending</option>
+            <option value="desc"{% if sort_dir == "desc" %} selected{% endif %}>Descending</option>
+          </select>
+        </div>
+        <button type="submit" class="btn">Apply</button>
+        {% if has_active_filter %}
+          <a class="btn btn-secondary" href="/ais-report">Clear</a>
+        {% endif %}
+      </form>
+      <div class="table-wrap">
+        <table>
+          <caption>AIS N2 refinements</caption>
+          <thead>
+            <tr>
+              <th scope="col"><a href="{{ sort_links.refinement_id }}">Refinement{% if sort_key == "refinement_id" %} {% if sort_dir == "asc" %}↑{% else %}↓{% endif %}{% endif %}</a></th>
+              <th scope="col"><a href="{{ sort_links.test_name }}">Test{% if sort_key == "test_name" %} {% if sort_dir == "asc" %}↑{% else %}↓{% endif %}{% endif %}</a></th>
+              <th scope="col"><a href="{{ sort_links.valid_as_of }}">Valid as of{% if sort_key == "valid_as_of" %} {% if sort_dir == "asc" %}↑{% else %}↓{% endif %}{% endif %}</a></th>
+              <th scope="col">Baseline (old_ver → new_ver)</th>
+              <th scope="col"><a href="{{ sort_links.baseline_changed }}">Baseline changed?{% if sort_key == "baseline_changed" %} {% if sort_dir == "asc" %}↑{% else %}↓{% endif %}{% endif %}</a></th>
+              <th scope="col"><a href="{{ sort_links.verdict }}">Verdict{% if sort_key == "verdict" %} {% if sort_dir == "asc" %}↑{% else %}↓{% endif %}{% endif %}</a></th>
+              <th scope="col">Links</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for refinement in refinements %}
+              <tr>
+                <td>
+                  <strong>{% if refinement.refinement_id.is_empty() %}—{% else %}{{ refinement.refinement_id }}{% endif %}</strong>
+                  {% if !refinement.doc_number.is_empty() %}<div class="muted">{{ refinement.doc_number }}</div>{% endif %}
+                  {% if !refinement.db_doc_number.is_empty() && refinement.db_doc_number != refinement.doc_number %}<div class="muted">{{ refinement.db_doc_number }}</div>{% endif %}
+                  {% if refinement.truncated %}<div><span class="pill pill-warn">truncated</span></div>{% endif %}
+                </td>
+                <td>
+                  {% if refinement.test_name.is_empty() %}—{% else %}{{ refinement.test_name }}{% endif %}
+                  {% if !refinement.section_nr.is_empty() %}<div class="muted">§{{ refinement.section_nr }}</div>{% endif %}
+                </td>
+                <td>{% if refinement.valid_as_of.is_empty() %}—{% else %}{{ refinement.valid_as_of }}{% endif %}</td>
+                <td>{{ refinement.old_ver_display }} → {{ refinement.new_ver_display }}</td>
+                <td>{% if refinement.baseline_changed %}<span class="pill pill-warn">yes</span>{% else %}<span class="pill pill-ok">no</span>{% endif %}</td>
+                <td>
+                  {% if refinement.has_verdict %}
+                    {% if refinement.verdict_class == "ok" %}
+                      <span class="pill pill-ok">{{ refinement.verdict_label }}</span>
+                    {% else %}
+                      {% if refinement.verdict_class == "warn" %}
+                        <span class="pill pill-warn">{{ refinement.verdict_label }}</span>
+                      {% else %}
+                        <span class="pill">{{ refinement.verdict_label }}</span>
+                      {% endif %}
+                    {% endif %}
+                  {% else %}
+                    —
+                  {% endif %}
+                </td>
+                <td>
+                  {% if refinement.has_compare_url || refinement.has_test_url %}
+                    {% if refinement.has_compare_url %}<a href="{{ refinement.compare_url }}" target="_blank" rel="noreferrer">Compare</a>{% endif %}
+                    {% if refinement.has_test_url %}{% if refinement.has_compare_url %} · {% endif %}<a href="{{ refinement.test_url }}" target="_blank" rel="noreferrer">Test</a>{% endif %}
+                  {% else %}
+                    {% if refinement.has_doc_ids %}
+                      <span class="muted">{{ refinement.old_doc_display }} → {{ refinement.new_doc_display }}</span>
+                    {% else %}
+                      —
+                    {% endif %}
+                  {% endif %}
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      {% if !selected_verdict.is_empty() %}
+        <p class="notice">No refinements match this verdict filter. <a href="/ais-report">Clear filter</a></p>
+      {% else %}
+        <p class="notice">No refinements in this report.</p>
+      {% endif %}
+    {% endif %}
+
+    {% if has_report_html %}
+      <h2 id="full-report">Full report</h2>
+      <p class="muted">Rendered from the Markdown report — <a href="/ais-report/report.md">download as Markdown</a>.</p>
+      <div class="report-layout{% if has_toc %} has-toc{% endif %}">
+        {% if has_toc %}
+          <nav class="report-toc" aria-label="Report contents">
+            <strong>Contents</strong>
+            <ul>
+              {% for entry in report_toc %}
+                <li class="toc-level-{{ entry.level }}"><a href="#{{ entry.id }}">{{ entry.name }}</a></li>
+              {% endfor %}
+            </ul>
+          </nav>
+        {% endif %}
+        <div class="report-md">{{ report_html|safe }}</div>
+      </div>
+    {% endif %}
+  {% endif %}
+{% endblock %}
