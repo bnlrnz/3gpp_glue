@@ -13,6 +13,7 @@ axum = { workspace = true }
 chrono = { workspace = true }
 getrandom = { workspace = true }
 glue-core = { workspace = true }
+glue-sa3 = { path = "../glue-sa3" }
 glue-scas = { workspace = true }
 glue-specs = { workspace = true }
 glue-stats = { workspace = true }
@@ -31,3 +32,4 @@ glue-3gpp = { workspace = true }
 http-body-util = { workspace = true }
 tempfile = { workspace = true }
 tower = { workspace = true }
+zip = { workspace = true }

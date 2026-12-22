@@ -134,6 +134,11 @@ fn nav_for_role(role: Role, active: &str) -> Vec<NavItem> {
                 active: active == "updates",
             },
         ],
+        Role::Sa3 => vec![NavItem {
+            label: "Web UI",
+            href: "/",
+            active: active == "home",
+        }],
         _ => vec![NavItem {
             label: "Overview",
             href: "/",

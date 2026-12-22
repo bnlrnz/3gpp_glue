@@ -270,12 +270,39 @@ async fn public_and_internal_manifests_and_separation() {
                 assert_eq!(status, StatusCode::OK);
                 let manifest: serde_json::Value =
                     serde_json::from_slice(&body).expect("status json");
-                assert_eq!(manifest["role"], role.as_str());
-                assert_eq!(manifest["health"]["ok"], role != Role::Scas);
-                assert_eq!(manifest["links"]["status"], "/api/status");
-                assert!(manifest["name"]
-                    .as_str()
-                    .is_some_and(|name| !name.is_empty()));
+                if role == Role::Sa3 {
+                    // SA3 keeps the legacy six-key public manifest; the
+                    // generic role manifest stays on `/internal/v1/status`.
+                    let mut keys: Vec<&str> = manifest
+                        .as_object()
+                        .expect("legacy status object")
+                        .keys()
+                        .map(String::as_str)
+                        .collect();
+                    keys.sort_unstable();
+                    assert_eq!(
+                        keys,
+                        vec!["capabilities", "data", "health", "links", "name", "version"]
+                    );
+                    assert_eq!(manifest["name"], "SA3 Document Manager");
+                    assert_eq!(manifest["health"]["ok"], true);
+                    assert_eq!(manifest["data"]["counts"]["indexes"], 0);
+                    assert_eq!(
+                        manifest["links"],
+                        serde_json::json!({
+                            "home": "/",
+                            "meetings": "/meetings",
+                            "filter_options": "/filter_options",
+                        })
+                    );
+                } else {
+                    assert_eq!(manifest["role"], role.as_str());
+                    assert_eq!(manifest["health"]["ok"], role != Role::Scas);
+                    assert_eq!(manifest["links"]["status"], "/api/status");
+                    assert!(manifest["name"]
+                        .as_str()
+                        .is_some_and(|name| !name.is_empty()));
+                }
             }
         }
     }
