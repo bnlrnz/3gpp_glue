@@ -421,9 +421,9 @@ for their specific Phase 6 prerequisites.
 | S7-03 | Supervisor registry schema/migrations + session/credential/trash store | Phase 7 / none | glue-meetings::supervisor::{registry,models} | I-SUPERVISOR | done (integrated c04ec1a; task commit 9544318; 16 registry tests; fmt/test/clippy pass) |
 | S7-04 | Credential hashing + one-time password generation/verify | Phase 7 / S7-03 | glue-meetings::supervisor::credentials | I-AUTH | done (integrated 0d0b1f5; task commit 1376bbe; 9 credential tests; fmt/test/clippy pass) |
 | S7-05 | Dynamic gateway streaming reverse-proxy engine over Unix sockets | Phase 7 / none | glue-web::gateway | I-GATEWAY | done (integrated 0160ef6; task commit a382407; 10 gateway tests; fmt/test/clippy pass) |
-| S7-06 | Supervisor process lifecycle: spawn/stop/restart/adoption/backoff/failed/logs | Phase 7 / S7-01, S7-03 | glue-meetings::supervisor::lifecycle | I-SUPERVISOR | assigned (worktree /tmp/opencode/wt-s7-06, branch task/S7-06) |
+| S7-06 | Supervisor process lifecycle: spawn/stop/restart/adoption/backoff/failed/logs | Phase 7 / S7-01, S7-03 | glue-meetings::supervisor::lifecycle | I-SUPERVISOR | done (integrated 77a8973; task commit b8b95e1; 25 lifecycle tests; fmt/test/clippy pass) |
 | S7-07 | Trash/purge folder store + double-confirmation primitives | Phase 7 / S7-03 | glue-meetings::supervisor::trash | I-SUPERVISOR | done (integrated 6424767; task commit 19515d4; 13 trash/purge tests; fmt/test/clippy pass) |
-| S7-08 | Supervisor runtime/service facade + typed session admin operations | Phase 7 / S7-03..07, S6-01/02/26/27 | glue-meetings::supervisor::{runtime,api} | I-SUPERVISOR, I-AUTH | pending |
+| S7-08 | Supervisor runtime/service facade + typed session admin operations | Phase 7 / S7-03..07, S6-01/02/26/27 | glue-meetings::supervisor::{runtime,api} | I-SUPERVISOR, I-AUTH | assigned (worktree /tmp/opencode/wt-s7-08, branch task/S7-08) |
 | S7-09 | Supervisor internal session-admin HTTP API + AppState wiring | Phase 7 / S7-08, S7-01 | glue-web::meetings_api, state/routes | I-SUPERVISOR, I-AUTH | pending |
 | S7-10 | Hub operator session admin UI/API | Phase 7 / S7-09, S7-01 | glue-web hub_mirko routes/templates | I-SUPERVISOR, M | pending |
 | S7-11 | Session process entry + runtime config generation | Phase 7 / S7-08, S6-27/29 | glue-cli meeting runner, supervisor config gen | I-SUPERVISOR, I-MIRKO | pending |
@@ -1094,3 +1094,12 @@ production migration/cutover/archival work.
   first-flag validation, query helpers by tag/occurrence cursor/source/
   message, source-file state, storage report/blob verification; 11 tests;
   fmt/test/clippy pass. S7-15 assigned in parallel with still-running S7-06.
+- S7-06 (77a8973, task commit b8b95e1): `supervisor::lifecycle`
+  LifecycleManager with injectable spawner/process-table/probe/clock/
+  sleeper/config provider and real CommandSessionSpawner (fixed argv, no
+  shell, logs), ProcProcessTable (/proc starttime+boot id, identity-checked
+  TERM/KILL), UnixSocketHealthProbe; spawn/stop/restart/adopt/reconcile/
+  supervise, bounded exponential backoff/max attempts/failed config state,
+  stale socket cleanup, per-session locks, bounded log tails, events;
+  additive registry `mark_failed_without_process`; rustix dep; 25 tests;
+  fmt/test/clippy pass. S7-08 assigned in parallel with still-running S7-15.
