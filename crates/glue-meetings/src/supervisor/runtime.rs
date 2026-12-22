@@ -58,10 +58,11 @@ use glue_core::events::{NewEvent, Severity};
 use glue_core::lock::{LockError, ResourceLock};
 
 use super::api::SupervisorApiError;
+use super::config::{default_supervisor_socket, GeneratedSessionConfigProvider};
 use super::credentials::Pbkdf2Params;
 use super::lifecycle::{
     CommandSessionSpawner, LifecycleConfig, LifecycleManager, LifecycleReport,
-    MeetingJsonConfigProvider, UnixSocketHealthProbe,
+    UnixSocketHealthProbe,
 };
 use super::models::{
     validate_path_text, validate_session_id, validate_slug, validate_socket_path, ModelError,
@@ -265,7 +266,10 @@ impl SupervisorRuntime {
     ///
     /// Uses the default fixed-argv command spawner (`glue meeting --session
     /// <id> --config <path>`), Unix socket health probe, `/proc` process table,
-    /// system clock and `meeting.json` config provider.
+    /// system clock and [`GeneratedSessionConfigProvider`] writing runtime
+    /// configs under `<state_dir>/run/sessions/<slug>.toml`. Generated
+    /// `supervisor_socket`/`supervisor_mail_socket` fields use
+    /// `config.internal_listener` (the supervisor internal listener).
     pub fn from_config(config: &Config) -> Result<Self, SupervisorApiError> {
         config.validate().map_err(|error| {
             SupervisorApiError::Invalid(format!("invalid supervisor configuration: {error}"))
@@ -282,6 +286,7 @@ impl SupervisorRuntime {
             paths,
             lifecycle_config,
             max_sessions,
+            config.internal_listener.clone(),
             Arc::new(CommandSessionSpawner::default()),
             Arc::new(UnixSocketHealthProbe::default()),
             None,
@@ -291,13 +296,18 @@ impl SupervisorRuntime {
     }
 
     /// Builds a runtime from resolved [`MeetingsPaths`] using default
-    /// lifecycle limits and real process seams.
+    /// lifecycle limits and real process seams. Generated session runtime
+    /// configs point `supervisor_socket`/`supervisor_mail_socket` at
+    /// `<state_dir>/run/supervisor.sock` (the default supervisor internal
+    /// listener when no full role config is available).
     pub fn from_paths(paths: &MeetingsPaths) -> Result<Self, SupervisorApiError> {
         let lifecycle_config = LifecycleConfig::from_meetings(None, paths);
+        let supervisor_socket = default_supervisor_socket(paths);
         Self::from_parts_with(
             paths.clone(),
             lifecycle_config,
             DEFAULT_MAX_SESSIONS,
+            supervisor_socket,
             Arc::new(CommandSessionSpawner::default()),
             Arc::new(UnixSocketHealthProbe::default()),
             None,
@@ -336,6 +346,7 @@ impl SupervisorRuntime {
         paths: MeetingsPaths,
         lifecycle_config: LifecycleConfig,
         max_sessions: usize,
+        supervisor_socket: PathBuf,
         spawner: Arc<dyn super::lifecycle::SessionSpawner>,
         probe: Arc<dyn super::lifecycle::HealthProbe>,
         public_base_url: Option<String>,
@@ -346,8 +357,13 @@ impl SupervisorRuntime {
         let trash = TrashStore::from_paths(&paths)?;
         ensure_runtime_dirs(&paths, &trash)?;
         let registry = SupervisorRegistry::open(&paths.registry_path)?;
+        let config_provider = Arc::new(GeneratedSessionConfigProvider::new(
+            paths.clone(),
+            registry.clone(),
+            supervisor_socket,
+        ));
         let lifecycle = LifecycleManager::new(registry.clone(), lifecycle_config, spawner, probe)
-            .with_config_provider(Arc::new(MeetingJsonConfigProvider));
+            .with_config_provider(config_provider);
         Ok(Self {
             paths,
             registry,

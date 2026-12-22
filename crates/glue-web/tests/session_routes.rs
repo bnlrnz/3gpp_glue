@@ -417,6 +417,8 @@ async fn wiring_auth_fail_closed_and_route_separation() {
     assert_eq!(health["status"], "ok");
     assert_eq!(health["role"], "session");
     assert_eq!(health["version"], env!("CARGO_PKG_VERSION"));
+    assert_eq!(health["session_id"], MEETING_ID);
+    assert_eq!(health["healthy"], true);
 
     let (status, _, body) = get(fixture.router(), "/internal/v1/status", None).await;
     assert_eq!(status, StatusCode::OK);
@@ -565,6 +567,32 @@ async fn wiring_auth_fail_closed_and_route_separation() {
         "secure cookie flag: {set_cookie}"
     );
     assert!(set_cookie.contains("Path=/"));
+}
+
+#[tokio::test]
+async fn session_internal_health_reports_configured_id_and_health_flag() {
+    let fixture = fixture();
+    let config = Config::from_toml_str(&format!(
+        "role = \"session\"\nstate_dir = \"{}\"\ninternal_listener = \"{}\"\n\n[meetings]\nsession_id = \"SA3_999\"\nsession_slug = \"sa3-999\"\nsession_prefix = \"/sa3-999\"\ncredential_hash = \"test-hash-value\"\nsupervisor_socket = \"{}\"\n\n[auth]\noperator_credential = {{ file = \"{}\" }}\nsecure_cookie = false\n",
+        fixture.folder_root.display(),
+        fixture.internal_socket.display(),
+        fixture.root.join("supervisor.sock").display(),
+        fixture.secret_path.display()
+    ))
+    .expect("session config with meetings section");
+    let app = build_role_app(config).expect("build session app");
+    // Remove the runtime lock directory so the session status is degraded.
+    fs::remove_dir_all(fixture.folder_root.join("logs/locks")).expect("remove lock directory");
+    let (status, _, body) = get(&app.internal, "/internal/v1/health", None).await;
+    assert_eq!(status, StatusCode::OK);
+    let text = body_text(&body);
+    assert!(!text.contains("test-hash-value"), "{text}");
+    let health = json_body(&body);
+    assert_eq!(health["role"], "session");
+    assert_eq!(health["version"], env!("CARGO_PKG_VERSION"));
+    assert_eq!(health["session_id"], "SA3_999");
+    assert_eq!(health["healthy"], false);
+    assert_eq!(health["status"], "degraded");
 }
 
 #[tokio::test]

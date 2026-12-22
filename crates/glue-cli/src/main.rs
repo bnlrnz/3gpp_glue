@@ -8,6 +8,7 @@
 
 mod mcp;
 mod meeting_cli;
+mod session_entry;
 mod stats;
 
 use std::collections::BTreeMap;
@@ -16,7 +17,7 @@ use std::process::ExitCode;
 use std::str::FromStr;
 use std::time::Duration;
 
-use glue_core::config::{Config, Role};
+use glue_core::config::{Config, Role, MAX_SESSION_ID_BYTES};
 use glue_core::task::SubmitOutcome;
 use glue_core::{GlueError, Operation, OperationStatus};
 use glue_scas::nesas::{NewSource, ReportOptions};
@@ -235,7 +236,7 @@ fn run_meeting(args: &[String]) -> Result<(), CliError> {
         return meeting_cli::run_admin(args);
     }
     let parsed = parse_meeting_args(args.iter().cloned())?;
-    let config = Config::load(&parsed.config).map_err(GlueError::from)?;
+    let config = session_entry::load_session_config(&parsed.config)?;
     if config.role != Role::Session {
         return Err(CliError::Runtime(format!(
             "config `{}` is for role `{}`, expected `session`",
@@ -243,6 +244,7 @@ fn run_meeting(args: &[String]) -> Result<(), CliError> {
             config.role
         )));
     }
+    session_entry::preflight_session_config(&config, &parsed.session)?;
     let runtime = tokio::runtime::Builder::new_multi_thread()
         .enable_all()
         .build()
@@ -303,19 +305,22 @@ fn parse_meeting_args(args: impl IntoIterator<Item = String>) -> Result<MeetingA
 }
 
 fn validate_session_id(value: &str) -> Result<String, CliError> {
-    if value.trim().is_empty() {
+    if value.is_empty() {
         return Err(CliError::Usage(
             "`--session` id must not be empty".to_owned(),
         ));
     }
-    if value.chars().any(char::is_control) {
-        return Err(CliError::Usage(
-            "`--session` id must not contain control characters".to_owned(),
-        ));
+    if value.len() > MAX_SESSION_ID_BYTES {
+        return Err(CliError::Usage(format!(
+            "`--session` id must be at most {MAX_SESSION_ID_BYTES} bytes"
+        )));
     }
-    if value.len() > 256 {
+    if !value
+        .bytes()
+        .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'-' | b'_' | b'#'))
+    {
         return Err(CliError::Usage(
-            "`--session` id must be at most 256 bytes".to_owned(),
+            "`--session` id must contain only ASCII letters, digits, `-`, `_` or `#`".to_owned(),
         ));
     }
     Ok(value.to_owned())
