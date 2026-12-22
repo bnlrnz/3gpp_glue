@@ -36,6 +36,9 @@ pub enum WebError {
     #[error("failed to initialize the Stats runtime: {0}")]
     StatsRuntime(String),
 
+    #[error("failed to initialize the SA3 runtime: {0}")]
+    Sa3Runtime(String),
+
     #[error("failed to bind listener {spec}: {source}")]
     Bind {
         spec: String,

@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+{% block title %}SA3 Document Manager · {{ shell.role_name }} · Glue{% endblock %}
+{% block content %}
+  <div class="page-header">
+    <div>
+      <h1>SA3 Document Manager</h1>
+      <p class="muted">Browse SA3 meetings, filter contributions, and generate markdown tables.</p>
+    </div>
+  </div>
+
+  {% if !shell.operator %}
+    <p class="notice notice-warn" role="status">
+      Sign in as an operator to select meetings or apply filters.
+      {% if shell.auth_enabled %}<a href="{{ shell.login_href }}">Operator login</a>{% endif %}
+    </p>
+  {% endif %}
+
+  {% if has_error %}
+    <p class="notice notice-danger" role="alert"><strong>Error:</strong> {{ error }}</p>
+  {% endif %}
+
+  {% if has_success %}
+    <p class="notice notice-ok" role="status"><strong>Success:</strong> {{ success }}</p>
+  {% endif %}
+
+  <form method="post" action="/webui" id="meetingForm" class="card stack" aria-labelledby="select-meeting-heading">
+    <h2 id="select-meeting-heading">1. Select Meeting</h2>
+    <input type="hidden" name="_csrf" value="{{ shell.csrf_token }}">
+    <input type="hidden" name="action" value="select_meeting">
+    <div class="row">
+      <div>
+        <label for="meeting">Meeting</label>
+        <select name="meeting" id="meeting" required>
+          <option value="">-- Select a meeting --</option>
+          {% for meeting in meetings %}
+            <option value="{{ meeting.name }}"{% if meeting.selected %} selected{% endif %}>{{ meeting.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <button type="submit" id="meetingBtn" class="btn">Load Meeting</button>
+    </div>
+    {% if !has_meetings %}
+      <p class="muted">No meetings are currently available.</p>
+    {% endif %}
+    {% if has_selected_meeting %}
+      <p class="muted">
+        <strong>Current Meeting:</strong> {{ selected_meeting }}<br>
+        <strong>Total Documents:</strong> {{ total_docs }}
+        {% if has_index_updated_at %}
+          <br><strong>Index updated:</strong>
+          <time datetime="{{ index_updated_at }}" data-timestamp="{{ index_updated_at }}">{{ index_updated_at_display }}</time>
+        {% endif %}
+      </p>
+    {% endif %}
+  </form>
+
+  {% if has_selected_meeting %}
+    <section class="card stack" aria-labelledby="filter-options-heading">
+      <h2 id="filter-options-heading">2. Filter Options</h2>
+      <div class="notice">
+        <strong>Filter Syntax:</strong>
+        <ul>
+          <li>Simple OR: <code>title=SCAS,Nokia</code></li>
+          <li>Boolean AND: <code>title=SCAS &amp; source=Nokia</code></li>
+          <li>Boolean OR: <code>title=SCAS | agenda_desc=Security</code></li>
+          <li>Negation: <code>source=~Femto</code></li>
+          <li>Quotes for phrases: <code>title=&quot;post quantum&quot;</code></li>
+        </ul>
+      </div>
+
+      {% if has_filter_options_text %}
+        <details>
+          <summary><strong>Available Filter Values (click to expand)</strong></summary>
+          <pre>{{ filter_options_text }}</pre>
+        </details>
+      {% endif %}
+
+      <form method="post" action="/webui" id="filterForm" class="stack">
+        <input type="hidden" name="_csrf" value="{{ shell.csrf_token }}">
+        <input type="hidden" name="action" value="apply_filter">
+        <input type="hidden" name="meeting" value="{{ selected_meeting }}">
+        <div>
+          <label for="filter">Filter Expression</label>
+          <textarea name="filter" id="filter" rows="4" placeholder="e.g., title=SCAS &amp; source=Nokia">{{ current_filter }}</textarea>
+        </div>
+        <div class="row">
+          <button type="submit" id="filterBtn" class="btn">Apply Filter</button>
+        </div>
+      </form>
+
+      {% if has_filtered_count %}
+        <p class="muted"><strong>Filtered Documents:</strong> {{ filtered_count }}</p>
+      {% endif %}
+    </section>
+
+    {% if has_result_table %}
+      <section class="card stack" aria-labelledby="results-heading">
+        <h2 id="results-heading">3. Results (Markdown Table)</h2>
+        <pre>{{ result_table }}</pre>
+      </section>
+    {% endif %}
+  {% endif %}
+{% endblock %}

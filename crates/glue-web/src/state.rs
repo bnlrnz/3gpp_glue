@@ -11,6 +11,7 @@ use std::sync::{Arc, Mutex, MutexGuard};
 use std::time::{Duration, Instant};
 
 use glue_core::config::{AuthConfig, Config, Role};
+use glue_sa3::Sa3Runtime;
 use glue_scas::operations::ScasRuntime;
 use glue_scas::ScasPaths;
 use glue_specs::{EnvMap, SpecsRuntime};
@@ -99,6 +100,7 @@ pub(crate) struct Inner {
     scas: Option<Arc<ScasPaths>>,
     scas_runtime: Option<Arc<ScasRuntime>>,
     stats: Option<Arc<StatsRuntime>>,
+    sa3: Option<Arc<Sa3Runtime>>,
 }
 
 /// Cloneable shared state for all role routers.
@@ -116,7 +118,7 @@ impl AppState {
     /// `specs` the role runtime is assembled from config and the process
     /// environment.
     pub fn from_config(config: Config) -> Result<Self, WebError> {
-        Self::from_config_with_runtimes(config, None, None, None)
+        Self::from_config_with_runtimes(config, None, None, None, None)
     }
 
     /// Like [`Self::from_config`], with an optional pre-built Specs runtime
@@ -126,7 +128,7 @@ impl AppState {
         config: Config,
         specs: Option<SpecsRuntime>,
     ) -> Result<Self, WebError> {
-        Self::from_config_with_runtimes(config, specs, None, None)
+        Self::from_config_with_runtimes(config, specs, None, None, None)
     }
 
     /// Like [`Self::from_config`], with optional pre-resolved SCAS paths for
@@ -137,7 +139,7 @@ impl AppState {
         config: Config,
         scas_paths: impl Into<Option<ScasPaths>>,
     ) -> Result<Self, WebError> {
-        Self::from_config_with_runtimes(config, None, scas_paths.into(), None)
+        Self::from_config_with_runtimes(config, None, scas_paths.into(), None, None)
     }
 
     /// Like [`Self::from_config`], with an optional pre-built Stats runtime
@@ -148,7 +150,14 @@ impl AppState {
         config: Config,
         stats: Option<StatsRuntime>,
     ) -> Result<Self, WebError> {
-        Self::from_config_with_runtimes(config, None, None, stats)
+        Self::from_config_with_runtimes(config, None, None, stats, None)
+    }
+
+    /// Like [`Self::from_config`], with an optional pre-built SA3 runtime for
+    /// embedding/tests. Passing `None` for role `sa3` assembles the runtime
+    /// from config; supplying an SA3 runtime for any other role is rejected.
+    pub fn from_config_with_sa3(config: Config, sa3: Option<Sa3Runtime>) -> Result<Self, WebError> {
+        Self::from_config_with_runtimes(config, None, None, None, sa3)
     }
 
     pub(crate) fn from_config_with_runtimes(
@@ -156,6 +165,7 @@ impl AppState {
         specs: Option<SpecsRuntime>,
         scas_paths: Option<ScasPaths>,
         stats: Option<StatsRuntime>,
+        sa3: Option<Sa3Runtime>,
     ) -> Result<Self, WebError> {
         let credential = match &config.auth {
             Some(auth) => {
@@ -243,6 +253,22 @@ impl AppState {
             None
         };
 
+        let sa3 = if config.role == Role::Sa3 {
+            let runtime = match sa3 {
+                Some(runtime) => runtime,
+                None => Sa3Runtime::from_config(&config)
+                    .map_err(|error| WebError::Sa3Runtime(error.to_string()))?,
+            };
+            Some(Arc::new(runtime))
+        } else {
+            if sa3.is_some() {
+                return Err(WebError::InvalidConfig(
+                    "an SA3 runtime was supplied for a non-sa3 role".to_owned(),
+                ));
+            }
+            None
+        };
+
         Ok(Self {
             inner: Arc::new(Inner {
                 config,
@@ -253,6 +279,7 @@ impl AppState {
                 scas,
                 scas_runtime,
                 stats,
+                sa3,
             }),
         })
     }
@@ -282,6 +309,12 @@ impl AppState {
     /// operations), present only for the Stats role.
     pub fn stats_runtime(&self) -> Option<&Arc<StatsRuntime>> {
         self.inner.stats.as_ref()
+    }
+
+    /// SA3 role runtime (control store, archive client, index cache and
+    /// selected-meeting state), present only for the SA3 role.
+    pub fn sa3_runtime(&self) -> Option<&Arc<Sa3Runtime>> {
+        self.inner.sa3.as_ref()
     }
 
     /// The role configuration used to build this state.
