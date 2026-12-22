@@ -240,7 +240,8 @@ sidecar helpers) and `glue-core::sidecar`.
 | P4-18 | Stats internal API (`/internal/v1/stats/...`) + artifact streaming + AppState wiring | Phase 4 / P4-17a | glue-web stats routes/state + tests | I-ARTIFACT, I-MANIFEST | done (integrated 03ffbf1; task commit 0231c51; 6 stats API tests; full workspace fmt/test/clippy/TS pass; orchestrator normalized glue-stats workspace dependency) |
 | P4-19 | Hub Analytics gallery (recipes, runs, manifests, downloads, visible ZIP, live status, Run) | Phase 4 / P4-18 | glue-web hub analytics routes/templates + tests | I-ARTIFACT, G-STATS | done (integrated 4618180; task commit 7f85218; 5 analytics tests; full workspace fmt/test/clippy/TS pass) |
 | P4-20a | Nix Stats config/fetch timer + flake assertions/process checks | Phase 4 / P4-18 | nix/module.nix, flake.nix, tests | M-nix, I-ARTIFACT | done (integrated 2ef7c45; task commit 75825a2; cargo test/clippy glue-cli + nix module-eval build + flake check --offline --no-build pass; full nix flake check build blocked offline by uncached cargo-vendor-dir fetch) |
-| P4-20b | Phase 4 goldens/parity docs/render benchmark/exit gate | Phase 4 / P4-01..19, P4-20a | fixtures/stats, docs/parity/STATS.md, tests, benches | G-STATS, G-STATS-EXPECTED-CHANGE, B, gate | pending |
+| P4-20b | Phase 4 goldens/parity docs/render benchmark/exit gate | Phase 4 / P4-01..19, P4-20a | fixtures/stats, docs/parity/STATS.md, tests, benches | G-STATS, G-STATS-EXPECTED-CHANGE, B, gate | done (integrated be2776b; task commit cbd2d2e; 6 golden tests + expected-change fixture; bench idle 7.93 MiB/heavy peak 12.68 MiB; docs/parity/STATS.md; full workspace fmt/test/clippy/TS + nix flake check offline pass) |
+| P4-GATE | Phase 4 exit gate | Phase 4 / all above | verification only | fmt, clippy -D warnings, workspace tests, TS typecheck/test/build, nix flake check offline, benchmark | done (2026-12-22: all checks pass; full `nix flake check --offline` also passed in P4-20b session; manual M-network/M-real/visual/NixOS staging checks remain not run and documented in docs/parity/STATS.md) |
 
 ### Phase 4 assumptions / notes
 
@@ -271,7 +272,7 @@ Legacy references: `/home/ben/Workspace/sa3_document_manager`
 
 | ID | Title | Phase / deps | Crate / scope | Acceptance | Status |
 | --- | --- | --- | --- | --- | --- |
-| S5-01 | SA3 config/paths/models/status types | Phase 5 / P4-GATE | glue-core Sa3Config additions, glue-sa3::{config,model,status,paths} | P, I-SA3, I-MANIFEST | pending |
+| S5-01 | SA3 config/paths/models/status types | Phase 5 / P4-GATE | glue-core Sa3Config additions, glue-sa3::{config,model,status,paths} | P, I-SA3, I-MANIFEST | assigned (worktree /tmp/opencode/wt-s5-01, branch task/S5-01) |
 | S5-02 | Meeting archive listing + cache + selection + URL derivation | Phase 5 / S5-01 | glue-sa3::meetings (uses glue-3gpp::transport, fake FTP tests) | I-SA3, M-network | pending |
 | S5-03 | SA3 index workbook dialect/loading, Spec repair, filter options extraction | Phase 5 / S5-01 | glue-sa3::{workbook,index} | P, G-SA3 | pending |
 | S5-04 | Index composition cache + manifest, conditional download, manual upload/selection | Phase 5 / S5-01..03 | glue-sa3::index_cache | I-SA3, G-SA3 | pending |
@@ -398,36 +399,22 @@ task}`, `glue-3gpp::{transport,workbook}`, `glue-web` auth/shell/SSE,
 
 ## Run status / resumable next steps
 
-Run paused after P4-14 integration (2026-12-22). Phases 0–3 are complete with
-their exit gates recorded above (`docs/parity/SCAS.md`, `docs/parity/SPECS.md`).
-Phase 4 is implemented through the rendering/analytics foundation; all
-integrated workspace tests, clippy and fmt pass.
+Phases 0–4 are complete with exit gates recorded above
+(`docs/parity/{SPECS,SCAS,STATS}.md`). All integrated workspace tests, clippy,
+fmt, web checks and offline Nix checks pass. Phase 4 completed tasks:
+P4-01..P4-20b (including split P4-16a/b, P4-17a/b, P4-20a/b); key integrated
+commits are in the Phase 4 table and integration log. Phase 4 intentional
+change (uniform clean revision filtering for delegate/coop) is pinned by
+`fixtures/stats/expected_change.golden.json`. Known documented assumption:
+Stats portal credentials support env/config secret files only (no OS keyring
+fallback); needs acceptance or wording correction before cutover.
 
-Completed Phase 4 tasks so far: P4-01 workbook reader (`3fbee97`), P4-02
-schema/rebuild/snapshots/settings (`2db39d9`), P4-03 resolution/review
-(`d2b7942`), P4-04 source bridge (`08254d8`), P4-05 portal fetch/snapshots
-(`e4d0fdf`), P4-06 normalize/ingest (`b82c85c`), P4-07 SA3 registry/selectors/
-metrics (`6be85d0`), P4-08 renderer overlay/rich animation (`835a33a`),
-P4-09 drawing primitives (`0883b8e`), P4-10 SA3 static charts/recipes
-(`022b0b2`), P4-11 SA3 animations (`dd98ef3`), P4-12 attendance analytics/
-series/graphs (`1b004fa`), P4-13 contribution analytics (`bf0c0ed`), P4-14
-attendance/country/graph renderers (`bd222b6`).
-
-Next unblocked Phase 4 work (all prerequisites for each are integrated;
-no foundational blocker):
-- P4-15: contribution chart renderers (22 classes + descriptions/sidecars)
-  using `glue_stats::render::*` primitives and `analytics::contributions`.
-- P4-16: runs/manifests/artifacts/import/prune/visible bundle ZIP + control
-  DB ops/events (depends P4-10..P4-15).
-- P4-17: Stats runtime/typed operations/status manifest + `glue stats` CLI.
-- P4-18: Stats internal API + artifact streaming + AppState wiring.
-- P4-19: Hub Analytics gallery.
-- P4-20: Nix Stats config/timer + Phase 4 goldens (`G-STATS`,
-  `G-STATS-EXPECTED-CHANGE`), benchmark/parity docs and exit gate.
-Then Phases 5–7 (SA3/MCP, Mirko single-session parity, Mirko collaboration/
-shared mail) remain decomposed/planned in ROADMAP.md but not yet task-graphed
-in detail; Phase 8 production cutover/archival is out of scope for autonomous
-runs.
+Phase 5 (SA3 Document Manager and MCP) task graph is recorded above as
+S5-01..S5-17. Next unblocked task: S5-01 (SA3 config/paths/models/status
+types), followed by parallel S5-02/S5-03/S5-05 and then the remaining SA3
+modules/API/UI/MCP tasks. Phase 6 (Mirko single-session parity) task graph is
+recorded above as S6-01..S6-35; Phase 7 task graph still needs detailed
+decomposition when reached.
 
 Manual/network gates remain deferred by safety rules: live 3GPP/ETSI/BSI/
 portal/SMTP connectivity checks, NixOS staging deployment, real-document
@@ -510,3 +497,17 @@ production migration/cutover/archival work.
   with unavailable fallback, and Hub nav entry. 5 offline integration tests
   against a real Stats RoleApp Unix socket; full workspace fmt/test/clippy +
   web typecheck/test/build pass.
+- P4-20b (be2776b, task commit cbd2d2e): synthetic `fixtures/stats/`
+  corpus (3-meeting/17-TDoc workbook + attendance facts, `expected_change.json`,
+  six `phase4/*.golden.json` files), `tests/phase4_goldens.rs` replaying run
+  manifests/artifact metadata/sidecars/image hashes/animation CSV plus
+  `G-STATS-EXPECTED-CHANGE` for uniform clean delegate/coop revision filtering,
+  `examples/stats_bench.rs` (idle 7.93 MiB ≤ 50, heavy peak 12.68 MiB ≤ 300),
+  and `docs/parity/STATS.md` mapping all Stats/Hub rows with honest manual
+  gaps. Keyring credential fallback is documented as not implemented
+  (env/config secret files only); recorded as an intentional assumption
+  needing acceptance before cutover. Verification: cargo fmt --check,
+  cargo test --workspace, cargo clippy --workspace --all-targets -- -D
+  warnings, web typecheck/test/build, nix module-eval build, nix flake check
+  --offline (no-build and full offline build both passed). Phase 4 exit gate
+  complete.
