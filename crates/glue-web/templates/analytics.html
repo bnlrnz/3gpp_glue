@@ -1,0 +1,354 @@
+{% extends "base.html" %}
+{% block title %}Analytics · {{ shell.role_name }} · Glue{% endblock %}
+{% block content %}
+  <div class="page-header">
+    <div>
+      <h1>Analytics</h1>
+      <p class="muted">Stats recipe runs, manifests and visible artifact bundles through the Stats internal API.</p>
+    </div>
+  </div>
+
+  {% if has_notice %}
+    <p class="notice" role="status">{{ notice }}</p>
+  {% endif %}
+
+  {% if !available %}
+    <section class="card stack" aria-labelledby="analytics-unavailable-heading">
+      <h2 id="analytics-unavailable-heading">Analytics unavailable</h2>
+      <p>{{ unavailable_reason }}</p>
+      <p class="muted">
+        The Hub reads Stats status, recipes, runs and manifests and streams artifacts only through the
+        configured Stats internal API. It never reads Stats state files directly.
+      </p>
+    </section>
+  {% else %}
+    <section class="card stack" aria-labelledby="analytics-actions-heading">
+      <h2 id="analytics-actions-heading">Actions</h2>
+      {% if shell.operator %}
+        <div class="analytics-actions">
+          <form method="post" action="/analytics/run" data-confirm="Run Stats recipe?" class="stack">
+            <h3>Run a recipe</h3>
+            <input type="hidden" name="_csrf" value="{{ shell.csrf_token }}">
+            <div class="field">
+              <label for="analytics-recipe">Recipe</label>
+              <select id="analytics-recipe" name="recipe" required>
+                {% for name in recipe_names %}
+                  <option value="{{ name }}">{{ name }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="field">
+              <label for="analytics-params">Parameters (JSON object, optional)</label>
+              <textarea id="analytics-params" name="params" rows="3" placeholder="{}">{}</textarea>
+            </div>
+            <button type="submit" class="btn">Run recipe</button>
+            {% if !has_recipe_names %}<p class="muted">No recipes reported by Stats.</p>{% endif %}
+          </form>
+
+          <form method="post" action="/analytics/import" data-confirm="Import legacy outputs into Stats?" class="stack">
+            <h3>Import legacy outputs</h3>
+            <input type="hidden" name="_csrf" value="{{ shell.csrf_token }}">
+            <div class="field">
+              <label for="analytics-import-source">Source directory</label>
+              <input id="analytics-import-source" name="source_dir" type="text" required placeholder="/path/to/legacy/output">
+            </div>
+            <div class="field">
+              <label for="analytics-import-label">Label (optional)</label>
+              <input id="analytics-import-label" name="label" type="text" placeholder="legacy-outputs">
+            </div>
+            <button type="submit" class="btn btn-secondary">Import outputs</button>
+          </form>
+
+          <form method="post" action="/analytics/prune" data-confirm="Prune older Stats runs?" class="stack">
+            <h3>Prune runs</h3>
+            <input type="hidden" name="_csrf" value="{{ shell.csrf_token }}">
+            <div class="field">
+              <label for="analytics-prune-keep">Keep latest</label>
+              <input id="analytics-prune-keep" name="keep_latest" type="number" min="0" step="1" value="1" required>
+            </div>
+            <button type="submit" class="btn btn-secondary">Prune runs</button>
+          </form>
+        </div>
+      {% else %}
+        {% if shell.auth_enabled %}
+          <p><a href="{{ run_login_href }}">Log in to run recipes and manage Stats runs</a></p>
+        {% else %}
+          <p class="muted">Analytics actions are locked (operator access is off).</p>
+        {% endif %}
+      {% endif %}
+    </section>
+
+    <section class="card stack" aria-labelledby="stats-status-heading" data-live-poll="/analytics/status" data-live-url="/analytics/status" data-live-interval-ms="5000">
+      <h2 id="stats-status-heading">{{ status.stats_name }} status</h2>
+      <div class="row">
+        {% if status.health_ok %}
+          <span class="pill pill-ok">{{ status.health_label }}</span>
+        {% else %}
+          <span class="pill pill-warn">{{ status.health_label }}</span>
+        {% endif %}
+        <span class="muted">Version <code>{{ status.stats_version }}</code></span>
+        {% if status.has_updated_at %}
+          <span class="muted">
+            Updated
+            <time datetime="{{ status.updated_at }}" data-timestamp="{{ status.updated_at }}">{{ status.updated_at_display }}</time>
+          </span>
+        {% endif %}
+      </div>
+      <p data-live-target data-live-key="stats.health.detail">{{ status.health_detail }}</p>
+      <p class="muted">
+        Live polling reads <code>/analytics/status</code>; total runs:
+        <span data-live-target data-live-key="runs_total">{{ runs_total }}</span>.
+      </p>
+      {% if status.has_latest_run %}
+        <p>
+          Latest run:
+          <a href="{{ status.latest_run.href }}"><code>{{ status.latest_run.run_id }}</code></a>
+          ({{ status.latest_run.recipe }}, {{ status.latest_run.status }})
+          <time datetime="{{ status.latest_run.created_at }}" data-timestamp="{{ status.latest_run.created_at }}">{{ status.latest_run.created_at_display }}</time>
+        </p>
+      {% else %}
+        <p class="muted">No runs recorded yet.</p>
+      {% endif %}
+      {% if status.has_last_fetch %}
+        <p>
+          Last fetch: {{ status.last_fetch.kind }} <code>{{ status.last_fetch.key }}</code>
+          — {{ status.last_fetch.status }}
+          <time datetime="{{ status.last_fetch.fetched_at }}" data-timestamp="{{ status.last_fetch.fetched_at }}">{{ status.last_fetch.fetched_at_display }}</time>
+          {% if status.last_fetch.has_note %} · {{ status.last_fetch.note }}{% endif %}
+        </p>
+      {% endif %}
+      {% if status.has_counts %}
+        <div class="table-wrap">
+          <table class="data-table">
+            <caption>Stats status counts</caption>
+            <thead>
+              <tr>
+                <th scope="col">Metric</th>
+                <th scope="col">Count</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for count in status.counts %}
+                <tr>
+                  <td><code>{{ count.key }}</code></td>
+                  <td>{{ count.value }}</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% endif %}
+    </section>
+
+    <section class="card stack" aria-labelledby="recipes-heading">
+      <h2 id="recipes-heading">Recipes</h2>
+      {% if has_recipe_names %}
+        <ul>
+          {% for name in recipe_names %}
+            <li><code>{{ name }}</code></li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <p class="muted">No recipes reported by Stats.</p>
+      {% endif %}
+      {% if has_chart_groups %}
+        {% for group in chart_groups %}
+          <h3>{{ group.label }}</h3>
+          <div class="table-wrap">
+            <table class="data-table">
+              <caption>{{ group.label }}</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Key</th>
+                  <th scope="col">Description</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for chart in group.charts %}
+                  <tr>
+                    <td><code>{{ chart.key }}</code></td>
+                    <td>{% if chart.has_description %}{{ chart.description }}{% else %}—{% endif %}</td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        {% endfor %}
+      {% endif %}
+    </section>
+
+    <section class="card stack" aria-labelledby="runs-heading">
+      <h2 id="runs-heading">Runs</h2>
+      <p class="muted">{{ runs_total }} run{% if runs_total != 1 %}s{% endif %} recorded; newest first.</p>
+      {% if has_runs %}
+        <div class="table-wrap">
+          <table class="data-table">
+            <caption>Stats runs (newest first)</caption>
+            <thead>
+              <tr>
+                <th scope="col">Run</th>
+                <th scope="col">Recipe</th>
+                <th scope="col">Status</th>
+                <th scope="col">Origin</th>
+                <th scope="col">Created</th>
+                <th scope="col">Artifacts</th>
+                <th scope="col">Links</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for run in runs %}
+                <tr{% if run.selected %} class="selected"{% endif %}>
+                  <td>
+                    <a href="{{ run.href }}"><code>{{ run.run_short }}</code></a>
+                    <div class="muted"><code>{{ run.run_id }}</code></div>
+                    {% if run.has_error %}<div class="muted">{{ run.error }}</div>{% endif %}
+                  </td>
+                  <td><code>{{ run.recipe }}</code>{% if run.has_source_label %}<div class="muted">{{ run.source_label }}</div>{% endif %}</td>
+                  <td><span class="pill">{{ run.status }}</span></td>
+                  <td>{{ run.origin }}</td>
+                  <td><time datetime="{{ run.created_at }}" data-timestamp="{{ run.created_at }}">{{ run.created_at_display }}</time></td>
+                  <td>{{ run.visible_artifact_count }} visible / {{ run.artifact_count }} total</td>
+                  <td>
+                    <a href="{{ run.href }}">View</a> ·
+                    <a href="{{ run.manifest_href }}">Manifest</a> ·
+                    <a href="{{ run.bundle_href }}">Bundle ZIP</a>
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        <form method="get" action="/analytics/bundle.zip" class="row">
+          <div class="field">
+            <label for="analytics-bundle-runs">Visible bundle for multiple runs (comma-separated run IDs)</label>
+            <input id="analytics-bundle-runs" name="runs" type="text" placeholder="run-id-1,run-id-2">
+          </div>
+          <button type="submit" class="btn btn-secondary">Download visible bundle ZIP</button>
+        </form>
+      {% else %}
+        <p class="notice">No cached runs yet.</p>
+      {% endif %}
+    </section>
+
+    {% if has_selected %}
+      <section class="card stack" aria-labelledby="selected-run-heading">
+        <h2 id="selected-run-heading">Selected run <code>{{ selected.run_key_short }}</code></h2>
+        <dl class="meta-list">
+          <dt>Run ID</dt><dd><code>{{ selected.run_id }}</code></dd>
+          <dt>Run key</dt><dd><code>{{ selected.run_key }}</code></dd>
+          <dt>Recipe</dt><dd><code>{{ selected.recipe }}</code></dd>
+          <dt>Status</dt><dd><span class="pill">{{ selected.status }}</span></dd>
+          <dt>Origin</dt><dd>{{ selected.origin }}</dd>
+          <dt>Created</dt><dd><time datetime="{{ selected.created_at }}" data-timestamp="{{ selected.created_at }}">{{ selected.created_at_display }}</time></dd>
+          {% if selected.has_finished %}
+            <dt>Finished</dt><dd><time datetime="{{ selected.finished_at }}" data-timestamp="{{ selected.finished_at }}">{{ selected.finished_at_display }}</time></dd>
+          {% endif %}
+          {% if selected.has_source %}
+            <dt>Source</dt><dd>{{ selected.source_label }} <span class="muted">{{ selected.source_path }}</span></dd>
+          {% endif %}
+          {% if selected.has_error %}
+            <dt>Error</dt><dd>{{ selected.error }}</dd>
+          {% endif %}
+        </dl>
+        <div class="row">
+          <a class="btn btn-secondary" href="{{ selected.manifest_href }}">Download manifest JSON</a>
+          <a class="btn" href="{{ selected.bundle_href }}">Download visible bundle ZIP</a>
+          <a href="/analytics">Back to all runs</a>
+        </div>
+        <h3>Parameters</h3>
+        <pre>{{ selected.params_pretty }}</pre>
+        <h3>Artifacts</h3>
+        {% if selected.has_artifacts %}
+          <p class="muted">
+            {{ selected.visible_count }} visible / {{ selected.hidden_count }} hidden.
+            Hidden artifacts are shown here with their flag and are excluded from visible bundle ZIPs by Stats.
+          </p>
+          <div class="table-wrap">
+            <table class="data-table">
+              <caption>Artifacts for run {{ selected.run_key_short }} grouped by kind, then name</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Name</th>
+                  <th scope="col">Kind</th>
+                  <th scope="col">Media type</th>
+                  <th scope="col">Size</th>
+                  <th scope="col">SHA-256</th>
+                  <th scope="col">Visible</th>
+                  <th scope="col">Sidecar for</th>
+                  <th scope="col">Preview</th>
+                  <th scope="col">Download</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for artifact in selected.artifacts %}
+                  <tr>
+                    <td><code>{{ artifact.name }}</code></td>
+                    <td><span class="pill">{{ artifact.kind }}</span></td>
+                    <td><code>{{ artifact.media_type }}</code></td>
+                    <td title="{{ artifact.size_bytes }} bytes">{{ artifact.size_display }}</td>
+                    <td><code title="{{ artifact.sha256 }}">{{ artifact.sha256_short }}</code></td>
+                    <td>
+                      {% if artifact.visible %}
+                        <span class="pill pill-ok">visible</span>
+                      {% else %}
+                        <span class="pill pill-warn">hidden</span>
+                      {% endif %}
+                    </td>
+                    <td>{% if artifact.has_sidecar_for %}<code>{{ artifact.sidecar_for }}</code>{% else %}—{% endif %}</td>
+                    <td>
+                      {% if artifact.is_image %}
+                        <a href="{{ artifact.href }}"><img src="{{ artifact.href }}" alt="Preview of {{ artifact.name }}" loading="lazy"></a>
+                      {% else %}
+                        —
+                      {% endif %}
+                    </td>
+                    <td>
+                      <a href="{{ artifact.href }}">{% if artifact.inline %}Open{% else %}Download{% endif %}</a>
+                    </td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        {% else %}
+          <p class="notice">This run has no artifacts.</p>
+        {% endif %}
+      </section>
+    {% endif %}
+
+    <section class="card stack" aria-labelledby="analytics-operations-heading">
+      <h2 id="analytics-operations-heading">Recent analytics operations</h2>
+      {% if has_operations %}
+        <div class="table-wrap">
+          <table class="data-table">
+            <caption>Hub operations for Stats analytics</caption>
+            <thead>
+              <tr>
+                <th scope="col">ID</th>
+                <th scope="col">Status</th>
+                <th scope="col">Kind</th>
+                <th scope="col">Resource</th>
+                <th scope="col">Created</th>
+                <th scope="col">Detail</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for operation in operations %}
+                <tr>
+                  <td>{{ operation.id }}</td>
+                  <td><span class="pill">{{ operation.status }}</span></td>
+                  <td><code>{{ operation.kind }}</code></td>
+                  <td>{{ operation.resource }}</td>
+                  <td><time datetime="{{ operation.created_at }}" data-timestamp="{{ operation.created_at }}">{{ operation.created_at_display }}</time></td>
+                  <td>{% if operation.has_detail %}{{ operation.detail }}{% else %}—{% endif %}</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <p class="muted">No analytics operations yet.</p>
+      {% endif %}
+    </section>
+  {% endif %}
+{% endblock %}

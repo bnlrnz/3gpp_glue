@@ -1523,6 +1523,38 @@ fn hub_routes() -> Router<AppState> {
         .route("/", get(role_home))
         .route("/health", get(hub_health_page))
         .route("/activity", get(hub_activity_page))
+        .route("/analytics", get(crate::analytics::analytics_page))
+        .route("/analytics/status", get(crate::analytics::analytics_status))
+        .route("/analytics/run", post(crate::analytics::analytics_run))
+        .route(
+            "/analytics/import",
+            post(crate::analytics::analytics_import),
+        )
+        .route("/analytics/prune", post(crate::analytics::analytics_prune))
+        .route(
+            "/analytics/runs/{run_id}",
+            get(crate::analytics::analytics_run_page),
+        )
+        .route(
+            "/analytics/runs/{run_id}/manifest.json",
+            get(crate::analytics::analytics_manifest),
+        )
+        .route(
+            "/analytics/runs/{run_id}/artifacts/{*name}",
+            get(crate::analytics::analytics_artifact),
+        )
+        .route(
+            "/analytics/runs/{run_id}/bundle.zip",
+            get(crate::analytics::analytics_run_bundle),
+        )
+        .route(
+            "/analytics/bundle.zip",
+            get(crate::analytics::analytics_bundle_get),
+        )
+        .route(
+            "/analytics/bundle",
+            post(crate::analytics::analytics_bundle_post),
+        )
         .route("/ais-report", get(crate::aisreport::ais_report_page))
         .route(
             "/ais-report/report.md",
