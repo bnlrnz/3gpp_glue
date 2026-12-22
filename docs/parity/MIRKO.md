@@ -511,9 +511,9 @@ Task commits and integration commits recorded in `IMPLEMENTATION_LOG.md`:
 | S7-26 | NixOS supervisor/Hub config generation, hardening, `KillMode=process`, mail scan timer, flake checks | `7a8c20e` | `a525851` |
 | S7-27 | Process tests: supervisor lifecycle/gateway/auth; real supervisor serve loop; SSE gateway fix `cf3db85` | `01358a1` | `6116bf1` |
 | S7-28 | Process tests: shared mail sources/reload/backfill/migration/purge retention | `6ecdd65` | `0e5c00f` |
-| S7-29 | Phase 7 goldens (`fixtures/mirko/goldens/phase7/`), parity coverage, manual-verification and gate evidence docs | this task commit (`task/S7-29`) | pending integration |
+| S7-29 | Phase 7 goldens (`fixtures/mirko/goldens/phase7/`), parity coverage, manual-verification and gate evidence docs | this task commit (`b3363cf`); integrated `3f62a54` | integrated |
 | S7-30 | Multi-session memory benchmark example, offline test and benchmark evidence | `b2ee26c` | `0063749` |
-| S7-GATE | Phase 7 exit gate (final orchestrator rerun) | — | **pending** (this task provides pre-gate evidence below) |
+| S7-GATE | Phase 7 exit gate (final orchestrator rerun) | final integrated tree | **done** (final rerun evidence below; manual/unrun gates remain explicit) |
 
 Integration fix `7b4e570` wired `UnixSessionAdminClient` to the session internal
 `/internal/v1/supervisor/{sync,finalize,fetch,export}` routes and made the
@@ -799,9 +799,19 @@ orchestrator is still pending):
   passed/1 ignored; committed goldens match and no fixture was rewritten by
   normal tests.
 
-S7-GATE remains pending because the final exit gate rerun/status update is
-owned by the orchestrator; this task did not edit `IMPLEMENTATION_LOG.md`,
-`SPEC.md`, `PARITY.md`, `ROADMAP.md` or source code.
+S7-GATE final rerun (orchestrator, 2026-12-23) on the integrated tree:
+`cargo fmt --check` passed; `cargo test --workspace` passed (1861 passed,
+0 failed, 13 ignored); `cargo clippy --workspace --all-targets -- -D warnings`
+passed; `cargo test -p glue-meetings --test phase7_goldens` passed (2 passed,
+1 ignored); web `npm run typecheck`, `npm test` (43 passed), `npm run build`
+passed; offline `nix flake check --offline --no-build`,
+`nix build .#checks.x86_64-linux.module-eval --offline --no-link` and
+`nix fmt -- --check nix/module.nix flake.nix` passed; release benchmark
+evidence remains `benchmark_ok=true` (peak 9.43–9.63 MiB; in-process caveat).
+The full offline Nix package build was not rerun in S7-GATE (offline no-build
+flake check, module-eval build and nixfmt passed; the earlier S6-35 full flake
+check passed before Phase 7). The manual/unrun gates listed below remain
+explicit and were not performed in this offline environment.
 
 ## Phase 7 manual / unrun verification (not automated)
 

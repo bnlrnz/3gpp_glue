@@ -444,9 +444,9 @@ for their specific Phase 6 prerequisites.
 | S7-26 | NixOS supervisor/hub config/hardening/session survival + flake checks | Phase 7 / S7-01/11/19 | nix/module.nix, flake.nix | M-nix, I-SUPERVISOR | done (integrated a525851; task commit 7a8c20e; offline flake/module-eval/nixfmt pass) |
 | S7-27 | Process/integration tests: supervisor lifecycle + gateway/auth | Phase 7 / S7-06/08/11/12/13/23, S6-29 | glue-cli/tests + support | I-SUPERVISOR, I-GATEWAY, I-AUTH | done (integrated 6116bf1; task commit 01358a1; 3 process tests; fmt/test/clippy pass; SSE gateway fix cf3db85) |
 | S7-28 | Integration tests: shared mail sources/reload/backfill/migration | Phase 7 / S7-15/17/18/19/21, S6-19, S7-27 | glue-cli/tests + fixtures | I-MAIL, G-MAIL | done (integrated 0e5c00f; task commit 6ecdd65; 3 mail process tests; fmt/test/clippy pass) |
-| S7-29 | Phase 7 goldens + parity docs/manual-verification notes | Phase 7 / S7-02/15/17/21/28 | fixtures/mirko/phase7, docs/parity/MIRKO.md | G-MAIL, G-MIRKO, I-MAIL | assigned (worktree /tmp/opencode/wt-s7-29, branch task/S7-29) |
+| S7-29 | Phase 7 goldens + parity docs/manual-verification notes | Phase 7 / S7-02/15/17/21/28 | fixtures/mirko/phase7, docs/parity/MIRKO.md | G-MAIL, G-MIRKO, I-MAIL | done (integrated 3f62a54; task commit b3363cf; 2 golden tests + docs; fmt/test/clippy pass) |
 | S7-30 | Multi-session memory benchmark (supervisor/gateway/mail/session RSS) | Phase 7 / S7-11/17/21 | tests/meetings_memory_bench.rs, docs | B | done (integrated 0063749; task commit b2ee26c; 2 bench tests; release peak 9.63 MiB; fmt/test/clippy pass) |
-| S7-GATE | Phase 7 exit gate | Phase 7 / all above | verification only | fmt, clippy, tests, TS, offline Nix, integration/bench | pending |
+| S7-GATE | Phase 7 exit gate | Phase 7 / all above | verification only | fmt, clippy, tests, TS, offline Nix, integration/bench | done (integrated final tree; workspace fmt/tests/clippy, web typecheck/43 tests/build, offline Nix flake no-build/module-eval/nixfmt, process/golden tests pass; benchmark evidence recorded) |
 
 ### Phase 7 planning notes / decisions to resolve
 
@@ -1263,6 +1263,26 @@ production migration/cutover/archival work.
   wired as supervisor default, gateway/engine reject proxied `/internal`
   paths, process trigger test, phase6 OpenAPI path count updated; full
   workspace tests/clippy pass. S7-29 assigned.
+- S7-29 (3f62a54, task commit b3363cf): `phase7_goldens` replay tests +
+  ignored regeneration helper; `fixtures/mirko/goldens/phase7/{mail_central,
+  mail_migration}.golden.json`; fixture README/index updates; docs/parity/
+  MIRKO.md Phase 7 task/parity coverage/assumptions/deviations/benchmark/
+  manual-unrun gates and pre-gate verification evidence; workspace 1861
+  passed/0 failed/13 ignored, web 43 tests/build, offline Nix no-build/
+  module-eval/nixfmt, release benchmark peak 9.43 MiB, phase7 goldens pass.
+- S7-GATE (final integrated tree): `cargo fmt --check`; `cargo test
+  --workspace` (1861 passed, 0 failed, 13 ignored); `cargo clippy --workspace
+  --all-targets -- -D warnings`; `cargo test -p glue-meetings --test
+  phase7_goldens` (2 passed, 1 ignored); web `npm run typecheck`, `npm test`
+  (43 passed), `npm run build`; offline `nix flake check --offline --no-build`,
+  `nix build .#checks.x86_64-linux.module-eval --offline --no-link`, `nix fmt
+  -- --check nix/module.nix flake.nix`; release benchmark recorded (peak
+  9.43-9.63 MiB, `benchmark_ok=true`); full offline Nix package build not
+  rerun in gate (offline no-build/module-eval/nixfmt passed; earlier S6-35
+  full flake check passed). Manual/unrun gates remain documented in MIRKO.md
+  (live sources/SMTP, real migrated state, browser/visual/accessibility,
+  Caddy/TLS, NixOS/systemd staging, production load/RSS, Phase 8 migration/
+  cutover/rollback).
 - S7-21 (2e3a9e4, task commit 13aea55): session central mail consumer:
   `mail::consumer` CentralMailClient trait + bounded Unix HTTP client,
   CentralMailConsumer source selection/first-vs-any tag queries/per-tag
