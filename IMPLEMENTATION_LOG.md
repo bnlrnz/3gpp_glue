@@ -340,8 +340,8 @@ task}`, `glue-3gpp::{transport,workbook}`, `glue-web` auth/shell/SSE,
 | S6-05 | Synthetic Mirko fixture corpus + tests/support builders/golden harness | Phase 6 / none | fixtures/mirko, test support | G-MIRKO, P | done (integrated 433d9d1; task commit dd9a545; 8 fixture tests + ignored regenerator; fmt/test/clippy pass; orchestrator aligned config fixture root tags/policy and added S6-02 parser replay) |
 | S6-06 | Manifest diff, mtime precision rules, remote_entry/sync_state, missing retention | Phase 6 / S6-02..04 | glue-meetings::manifest | G-MIRKO | done (integrated 7b7b2da; task commit eeed921; 22 manifest tests; fmt/test/clippy pass) |
 | S6-07 | Meeting endpoint transport adapter over glue-3gpp::transport (fake/local tests, lftp boundary note) | Phase 6 / S6-02 | glue-meetings::transport | G-MIRKO, M-network | done (integrated e0819bd; task commit bf9626c; 10 transport tests; fmt/test/clippy pass; M-network/lftp deferred) |
-| S6-08 | Syncer eager/lazy drafts, single-download, artifact classification/upsert, observations, missing | Phase 6 / S6-02..04, S6-06, S6-07 | glue-meetings::sync | G-MIRKO | assigned (worktree /tmp/opencode/wt-s6-08, branch task/S6-08) |
-| S6-09 | On-demand/lineage-neighbour fetch, precise mtime refresh, retry, fetch state | Phase 6 / S6-06..08 | glue-meetings::sync | G-MIRKO | pending |
+| S6-08 | Syncer eager/lazy drafts, single-download, artifact classification/upsert, observations, missing | Phase 6 / S6-02..04, S6-06, S6-07 | glue-meetings::sync | G-MIRKO | done (integrated d86abfc; task commit 6bae26e; 16 sync tests + 2 unit; fmt/test/clippy pass) |
+| S6-09 | On-demand/lineage-neighbour fetch, precise mtime refresh, retry, fetch state | Phase 6 / S6-06..08 | glue-meetings::sync | G-MIRKO | assigned (worktree /tmp/opencode/wt-s6-09, branch task/S6-09) |
 | S6-10 | Adaptive poll calculations, meeting-window timezone/lines, jitter/backoff, next-due | Phase 6 / S6-02 | glue-meetings::scheduler | G-MIRKO, P | done (integrated b129815; task commit 6e475f1; 19 scheduler tests; fmt/test/clippy pass) |
 | S6-11 | Agenda HTML parser: quirks/encoding/normalization, policy-driven columns/TDoc/aliases/rows | Phase 6 / S6-01, S6-05 | glue-meetings::ingest::agenda_html | P, G-MIRKO | done (integrated 59dc98f; task commit 23b35cc; 14 agenda HTML tests; fmt/test/clippy pass) |
 | S6-12 | Agenda lineage/LS derivation, merge baseline/ambiguity/issues | Phase 6 / S6-01, S6-11 | glue-meetings::ingest::agenda_lineage | P, G-MIRKO | done (integrated ae47ef7; task commit d109ec3; 11 lineage/LS tests; fmt/test/clippy pass) |
@@ -900,3 +900,13 @@ production migration/cutover/archival work.
   duplicate-suppressed), reports unfiled paths/issues, discover_new_numbers
   for provisional TDocs, single transaction rollback; 11 tests; fmt/test/
   clippy pass. S6-26 assigned in parallel with still-running S6-08.
+- S6-08 (d86abfc, task commit 6bae26e): `glue_meetings::sync` Syncer over
+  MeetingFolder/transport/blob store/manifest: configured drafts/inbox/root
+  paths, safe filtering, manifest diff, lazy draft pending artifacts vs eager
+  downloads, content-addressed blob cache with temp staging/publish-before-
+  commit, artifact classification/upsert/raw_meta, observation kinds
+  created/changed/metadata_changed/deferred/fetch_failed/missing/returned,
+  missing retention/return, failed fetch rows, per-path transactional
+  commits, serde SyncReport counts/results/failures/health/last_error;
+  16 integration + 2 unit tests; fmt/test/clippy pass. S6-09 assigned in
+  parallel with still-running S6-26.
