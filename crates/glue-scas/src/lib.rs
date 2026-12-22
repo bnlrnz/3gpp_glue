@@ -23,6 +23,7 @@ pub mod search;
 pub mod status;
 pub mod tables;
 pub mod updates;
+pub mod zip_ingest;
 
 pub use db::{Capabilities, ScasDb, ScasError};
 pub use edition::{

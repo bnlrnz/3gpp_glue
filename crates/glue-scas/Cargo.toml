@@ -10,6 +10,7 @@ workspace = true
 [dependencies]
 chrono = { workspace = true }
 glue-core = { workspace = true }
+glue-3gpp = { workspace = true }
 lopdf = { workspace = true }
 md-5 = { workspace = true }
 pulldown-cmark = { workspace = true }

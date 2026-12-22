@@ -638,6 +638,7 @@ name = "glue-scas"
 version = "0.1.0"
 dependencies = [
  "chrono",
+ "glue-3gpp",
  "glue-core",
  "lopdf",
  "md-5 0.10.6",
