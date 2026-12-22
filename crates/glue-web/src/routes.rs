@@ -232,7 +232,7 @@ pub fn status_manifest(role: Role) -> StatusManifest {
     }
 }
 
-fn json_error(status: StatusCode, code: &str, message: impl Into<String>) -> Response {
+pub(crate) fn json_error(status: StatusCode, code: &str, message: impl Into<String>) -> Response {
     (
         status,
         Json(json!({ "error": code, "message": message.into() })),
@@ -1380,6 +1380,9 @@ pub fn internal_router(state: &AppState) -> Router {
             .route("/internal/v1/operations/dummy", post(hub_internal_dummy))
             .route("/internal/v1/events/pull", post(hub_internal_events_pull));
     }
+    if state.role() == Role::Scas {
+        router = router.merge(crate::scas_api::scas_internal_routes());
+    }
     router
         .with_state(state.clone())
         .layer(middleware::from_fn(security_headers))
@@ -1516,6 +1519,16 @@ fn hub_routes() -> Router<AppState> {
         .route("/", get(role_home))
         .route("/health", get(hub_health_page))
         .route("/activity", get(hub_activity_page))
+        .route("/ais-report", get(crate::aisreport::ais_report_page))
+        .route(
+            "/ais-report/report.md",
+            get(crate::aisreport::ais_report_markdown),
+        )
+        .route(
+            "/ais-report/refinements.csv",
+            get(crate::aisreport::ais_report_csv),
+        )
+        .route("/ais-report/run", post(crate::aisreport::ais_report_run))
         .route("/api/v1/events", get(hub_events_feed))
         .route("/api/v1/events/stream", get(hub_events_stream))
         .route("/api/v1/operations", get(hub_public_operations))

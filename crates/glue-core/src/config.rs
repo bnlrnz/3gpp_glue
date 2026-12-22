@@ -698,6 +698,15 @@ pub struct HubConfig {
     /// socket paths for each peer's internal listener.
     #[serde(default)]
     pub peers: BTreeMap<String, PathBuf>,
+    /// Optional public base URL (or local path prefix) of the SCAS Browser.
+    ///
+    /// When set, the Hub AIS report page links refinement rows and chapter-2
+    /// report entries to SCAS compare/test pages under this base. Accepted
+    /// forms are absolute `http://`/`https://` URLs or an absolute path prefix
+    /// starting with a single `/`. Omitted by default, in which case the page
+    /// shows plain document ids and no SCAS links.
+    #[serde(default)]
+    pub scas_public_url: Option<String>,
 }
 
 /// Specs role paths. Omitted fields use the role's canonical `state_dir`
@@ -904,6 +913,11 @@ impl Config {
                 }
                 validate_absolute_path(&field, path, issues);
             }
+            if let Some(url) = &hub.scas_public_url {
+                if let Err(message) = validate_scas_public_url(url) {
+                    issues.push("hub.scas_public_url", message);
+                }
+            }
         }
         if let Some(specs) = &self.specs {
             validate_optional_path("specs.archive_dir", &specs.archive_dir, issues);
@@ -929,6 +943,44 @@ impl Config {
             validate_optional_path("meetings.registry_path", &meetings.registry_path, issues);
         }
     }
+}
+
+fn validate_scas_public_url(value: &str) -> Result<(), String> {
+    let trimmed = value.trim();
+    if trimmed.is_empty() {
+        return Err("must not be empty".to_owned());
+    }
+    if trimmed
+        .chars()
+        .any(|character| character.is_control() || character.is_whitespace() || character == '\\')
+    {
+        return Err("must not contain whitespace, control characters or backslashes".to_owned());
+    }
+    if trimmed.starts_with('/') {
+        if trimmed.starts_with("//") {
+            return Err("path prefix must not start with `//`".to_owned());
+        }
+        if trimmed.split('/').any(|segment| segment == "..") {
+            return Err("path prefix must not contain `..` segments".to_owned());
+        }
+        return Ok(());
+    }
+    let Some((scheme, rest)) = trimmed.split_once("://") else {
+        return Err(
+            "must be an absolute http(s) URL or an absolute path prefix starting with `/`"
+                .to_owned(),
+        );
+    };
+    if !(scheme.eq_ignore_ascii_case("http") || scheme.eq_ignore_ascii_case("https")) {
+        return Err(format!(
+            "unsupported URL scheme {scheme:?}; expected http or https"
+        ));
+    }
+    let authority = rest.split(['/', '?', '#']).next().unwrap_or_default();
+    if authority.is_empty() {
+        return Err("absolute URL must include a host".to_owned());
+    }
+    Ok(())
 }
 
 fn validate_peer_name(name: &str) -> Result<(), String> {

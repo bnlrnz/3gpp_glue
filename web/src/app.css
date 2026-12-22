@@ -519,12 +519,101 @@ th code {
   transition: color 120ms ease-out;
 }
 
+/* AIS report page */
+
+.inline-run form {
+  margin: 0;
+}
+
+.refinements-filter {
+  align-items: flex-end;
+  gap: var(--glue-space-4);
+}
+
+.refinements-filter .field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--glue-space-1);
+  min-width: 11rem;
+}
+
+.report-layout {
+  display: grid;
+  gap: var(--glue-space-5);
+  margin-top: var(--glue-space-4);
+}
+
+.report-layout.has-toc {
+  grid-template-columns: minmax(12rem, 16rem) minmax(0, 1fr);
+  align-items: start;
+}
+
+.report-toc {
+  position: sticky;
+  top: var(--glue-space-4);
+  max-height: calc(100vh - 2rem);
+  overflow: auto;
+  padding: var(--glue-space-4);
+  border: 1px solid var(--glue-border);
+  border-radius: var(--glue-radius);
+  background: var(--glue-surface);
+}
+
+.report-toc strong {
+  display: block;
+  margin-bottom: var(--glue-space-2);
+}
+
+.report-toc ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.report-toc li {
+  margin: var(--glue-space-1) 0;
+}
+
+.report-toc .toc-level-2 {
+  padding-left: var(--glue-space-3);
+}
+
+.report-toc .toc-level-3 {
+  padding-left: var(--glue-space-5);
+}
+
+.report-md {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.report-md table {
+  margin: 0 0 var(--glue-space-4);
+  border: 1px solid var(--glue-border);
+  border-radius: var(--glue-radius);
+}
+
+.report-md img {
+  max-width: 100%;
+}
+
 footer {
   margin-top: var(--glue-space-6);
   padding: var(--glue-space-4) var(--glue-space-5);
   border-top: 1px solid var(--glue-border);
   color: var(--glue-text-muted);
   font-size: 0.82rem;
+}
+
+@media (max-width: 900px) {
+  .report-layout.has-toc {
+    grid-template-columns: 1fr;
+  }
+
+  .report-toc {
+    position: static;
+    max-height: none;
+  }
 }
 
 @media (max-width: 720px) {

@@ -11,7 +11,7 @@ use axum::body::Body;
 use axum::extract::{Path, Query, State};
 use axum::http::{header, HeaderMap, HeaderValue, StatusCode};
 use axum::response::{IntoResponse, Response};
-use axum::routing::get;
+use axum::routing::{any, get};
 use axum::Router;
 use glue_scas::ais::{ais_doc_summary, attach_ais_to_edition, AisRefinementDetail};
 use glue_scas::compare::{compare_docs_with_specs_base, CompareOptions, ComparedTest};
@@ -1459,8 +1459,8 @@ pub(crate) fn scas_page_routes() -> Router<AppState> {
         .route("/compare/{doc_number}", get(scas_compare_picker))
         .route("/doc/{doc_number}", get(scas_document))
         .route("/scas/{doc}", get(scas_alias_redirect))
-        .route("/internal", get(scas_not_found))
-        .route("/internal/{*path}", get(scas_not_found))
+        .route("/internal", any(scas_not_found))
+        .route("/internal/{*path}", any(scas_not_found))
         .route("/api/{*path}", get(scas_not_found))
         .route("/static/{*path}", get(scas_not_found))
         .route("/{doc_number}", get(scas_document))

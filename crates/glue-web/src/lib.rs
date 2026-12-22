@@ -6,14 +6,17 @@
 //! with [`build_role_app`]. See [`auth`] for route-protection helpers and
 //! [`listener`] for binding and serving the public/internal listeners.
 
+pub mod aisreport;
 pub mod assets;
 pub mod auth;
 mod cookies;
 pub mod error;
 pub mod hub;
+pub mod internal_http;
 pub mod listener;
 pub mod routes;
 pub mod scas;
+pub mod scas_api;
 pub mod security;
 pub mod state;
 pub mod templates;
