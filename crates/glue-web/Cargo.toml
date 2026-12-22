@@ -15,6 +15,7 @@ getrandom = { workspace = true }
 glue-core = { workspace = true }
 glue-scas = { workspace = true }
 glue-specs = { workspace = true }
+glue-stats = { path = "../glue-stats" }
 pulldown-cmark = { workspace = true }
 rusqlite = { workspace = true }
 serde = { workspace = true }
