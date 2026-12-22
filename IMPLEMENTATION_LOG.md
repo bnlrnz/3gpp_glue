@@ -333,8 +333,8 @@ task}`, `glue-3gpp::{transport,workbook}`, `glue-web` auth/shell/SSE,
 
 | ID | Title | Phase / deps | Crate / scope | Acceptance | Status |
 | --- | --- | --- | --- | --- | --- |
-| S6-01 | Four-part session policy model, templates SA3/SA2/SA1, legacy v1 synthesis | Phase 6 / P5-GATE | glue-meetings::policy | P, G-MIRKO | assigned (worktree /tmp/opencode/wt-s6-01, branch task/S6-01) |
-| S6-02 | v1 meeting.json parse/validate/serialize, folder layout/open/create, atomic 0600, unknown-key preservation | Phase 6 / S6-01 | glue-meetings::{config,folder} | P, G-MIRKO | pending |
+| S6-01 | Four-part session policy model, templates SA3/SA2/SA1, legacy v1 synthesis | Phase 6 / P5-GATE | glue-meetings::policy | P, G-MIRKO | done (integrated 0aea2f3; task commit da61cb5; 19 policy tests; fmt/test/clippy pass) |
+| S6-02 | v1 meeting.json parse/validate/serialize, folder layout/open/create, atomic 0600, unknown-key preservation | Phase 6 / S6-01 | glue-meetings::{config,folder} | P, G-MIRKO | assigned (worktree /tmp/opencode/wt-s6-02, branch task/S6-02) |
 | S6-03 | Embedded Mirko schema/migrations and legacy schema_migration/user_version adoption | Phase 6 / none | glue-meetings::{db,migrations} | G-MIRKO | done (integrated 1b4d762; task commit af88101; 15 db/migration tests; fmt/test/clippy pass) |
 | S6-04 | Blob store, safe path containment, atomic file/materialization primitives | Phase 6 / none | glue-meetings::blobs | G-MIRKO | assigned (worktree /tmp/opencode/wt-s6-04, branch task/S6-04) |
 | S6-05 | Synthetic Mirko fixture corpus + tests/support builders/golden harness | Phase 6 / none | fixtures/mirko, test support | G-MIRKO, P | pending |
@@ -760,3 +760,11 @@ production migration/cutover/archival work.
   timeout pragmas; 15 offline synthetic tests incl. FTS5, v7 adoption and
   v5/v6 upgrades; fmt/test/clippy pass. S6-04 assigned in parallel with
   still-running S6-01.
+- S6-01 (0aea2f3, task commit da61cb5): `glue_meetings::policy` four-part
+  model (IdentityPolicy/TagMatchMode/TdocLexicalPolicy/TextContext/
+  AgendaDialect/RemoteLayout), explicit non-regex TDoc scanner with
+  SA3 (2+4) certified/SA2 (2+5) lexical/SA1 templates, context restrictions
+  (bare forms only FilenameHint/ManualLink), legacy separators/prior years/
+  boundaries/canonicalization, legacy tag normalization/extraction/first-tag
+  compatibility, legacy v1 policy synthesis with overrides; 19 table tests;
+  fmt/test/clippy pass. S6-02 assigned in parallel with still-running S6-04.
