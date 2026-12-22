@@ -44,7 +44,7 @@ pub fn manifest_name(role: Role) -> &'static str {
 #[derive(Clone)]
 pub struct NavItem {
     pub label: &'static str,
-    pub href: &'static str,
+    pub href: String,
     pub active: bool,
 }
 
@@ -54,6 +54,8 @@ pub struct PageShell {
     pub role_id: &'static str,
     pub role_name: &'static str,
     pub version: &'static str,
+    /// Public path prefix (`/<slug>` for generated sessions, empty otherwise).
+    pub prefix: String,
     pub nav: Vec<NavItem>,
     pub operator: bool,
     pub auth_enabled: bool,
@@ -65,13 +67,13 @@ impl PageShell {
     /// Builds shell data for the current request.
     pub fn new(state: &AppState, session: Option<&Session>, active: &str, next_path: &str) -> Self {
         let role = state.role();
-        let auth_enabled = state.auth_config().is_some();
+        let auth_enabled = state.auth_enabled();
         let operator = session.is_some_and(Session::authenticated);
         let csrf_token = session
             .map(|session| session.csrf_token().to_owned())
             .unwrap_or_default();
         let login_href = if auth_enabled {
-            crate::auth::login_href(next_path)
+            crate::auth::login_href(state, next_path)
         } else {
             String::new()
         };
@@ -79,7 +81,8 @@ impl PageShell {
             role_id: role.as_str(),
             role_name: role_display_name(role),
             version: APP_VERSION,
-            nav: nav_for_role(role, active),
+            prefix: state.public_prefix().to_owned(),
+            nav: nav_for_role(state, active),
             operator,
             auth_enabled,
             csrf_token,
@@ -88,72 +91,32 @@ impl PageShell {
     }
 }
 
-fn nav_for_role(role: Role, active: &str) -> Vec<NavItem> {
-    match role {
+fn nav_item(state: &AppState, label: &'static str, href: &str, active: bool) -> NavItem {
+    NavItem {
+        label,
+        href: state.public_url(href),
+        active,
+    }
+}
+
+fn nav_for_role(state: &AppState, active: &str) -> Vec<NavItem> {
+    match state.role() {
         Role::Hub => vec![
-            NavItem {
-                label: "Overview",
-                href: "/",
-                active: active == "home",
-            },
-            NavItem {
-                label: "Health",
-                href: "/health",
-                active: active == "health",
-            },
-            NavItem {
-                label: "Activity",
-                href: "/activity",
-                active: active == "activity",
-            },
-            NavItem {
-                label: "Analytics",
-                href: "/analytics",
-                active: active == "analytics",
-            },
-            NavItem {
-                label: "AIS report",
-                href: "/ais-report",
-                active: active == "ais_report",
-            },
-            NavItem {
-                label: "Meetings",
-                href: "/meetings",
-                active: active == "meetings",
-            },
-            NavItem {
-                label: "Mail",
-                href: "/mail",
-                active: active == "mail",
-            },
+            nav_item(state, "Overview", "/", active == "home"),
+            nav_item(state, "Health", "/health", active == "health"),
+            nav_item(state, "Activity", "/activity", active == "activity"),
+            nav_item(state, "Analytics", "/analytics", active == "analytics"),
+            nav_item(state, "AIS report", "/ais-report", active == "ais_report"),
+            nav_item(state, "Meetings", "/meetings", active == "meetings"),
+            nav_item(state, "Mail", "/mail", active == "mail"),
         ],
         Role::Scas => vec![
-            NavItem {
-                label: "Documents",
-                href: "/",
-                active: active == "home",
-            },
-            NavItem {
-                label: "Search",
-                href: "/search",
-                active: active == "search",
-            },
-            NavItem {
-                label: "Updates",
-                href: "/updates",
-                active: active == "updates",
-            },
+            nav_item(state, "Documents", "/", active == "home"),
+            nav_item(state, "Search", "/search", active == "search"),
+            nav_item(state, "Updates", "/updates", active == "updates"),
         ],
-        Role::Sa3 => vec![NavItem {
-            label: "Web UI",
-            href: "/",
-            active: active == "home",
-        }],
-        _ => vec![NavItem {
-            label: "Overview",
-            href: "/",
-            active: active == "home",
-        }],
+        Role::Sa3 => vec![nav_item(state, "Web UI", "/", active == "home")],
+        _ => vec![nav_item(state, "Overview", "/", active == "home")],
     }
 }
 

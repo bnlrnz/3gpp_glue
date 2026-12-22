@@ -4,13 +4,13 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}{{ shell.role_name }} · Glue{% endblock %}</title>
-  <link rel="stylesheet" href="/static/app.css">
-  <script src="/static/app.js" defer></script>
+  <link rel="stylesheet" href="{{ shell.prefix }}/static/app.css">
+  <script src="{{ shell.prefix }}/static/app.js" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
   <header class="topbar">
-    <a class="brand" href="/">{{ shell.role_name }} · Glue</a>
+    <a class="brand" href="{{ shell.prefix }}/">{{ shell.role_name }} · Glue</a>
     <nav aria-label="Main">
       {% for item in shell.nav %}
         <a href="{{ item.href }}"{% if item.active %} aria-current="page"{% endif %}>{{ item.label }}</a>
@@ -19,7 +19,7 @@
     <div class="topbar-meta operator-nav">
       {% if shell.operator %}
         <span class="pill pill-ok">operator</span>
-        <form method="post" action="/logout" class="inline-form">
+        <form method="post" action="{{ shell.prefix }}/logout" class="inline-form">
           <input type="hidden" name="_csrf" value="{{ shell.csrf_token }}">
           <button type="submit" class="btn btn-secondary btn-sm">Log out</button>
         </form>

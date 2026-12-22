@@ -1914,7 +1914,7 @@ fn build_public_router(state: &AppState) -> Option<Router> {
     if role != Role::Specs {
         router = router.merge(static_routes());
     }
-    if state.auth_config().is_some() {
+    if state.auth_enabled() {
         router = router
             .route("/login", get(auth::login_page).post(auth::login_submit))
             .route("/logout", post(auth::logout));
@@ -1996,7 +1996,8 @@ pub fn build_role_app_with_sa3(
 /// injected for embedding or tests. `None` opens the portable meeting folder
 /// at `config.state_dir` and builds the runtime for role `session`; supplying
 /// a runtime for a non-session role is rejected. Role `session` requires
-/// `[auth]` and fails closed when it or its resolved credential is missing.
+/// `[meetings].credential_hash` or legacy `[auth]` and fails closed when it
+/// or its resolved credential is missing.
 pub fn build_role_app_with_session(
     config: glue_core::config::Config,
     session: Option<glue_meetings::runtime::SessionRuntime>,

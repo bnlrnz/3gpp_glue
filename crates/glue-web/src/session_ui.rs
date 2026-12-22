@@ -38,8 +38,9 @@
 //! * `<div id="lineageGraph" data-mirko-lineage data-layout="<escaped JSON>"
 //!   data-tabs="<escaped JSON>" data-view-id="<id>"
 //!   data-selected-tdoc="<tdoc>" data-selected-draft="<artifact id>"
-//!   data-layout-api="/api/v1/lineage/layout"
-//!   data-tabs-api="/api/v1/lineage-views">` where `data-layout` is the
+//!   data-layout-api="/<prefix>/api/v1/lineage/layout"
+//!   data-tabs-api="/<prefix>/api/v1/lineage-views">` (root-relative when no
+//!   prefix is configured) where `data-layout` is the
 //!   complete `glue_meetings::lineage::layout::LineageLayout` JSON
 //!   (positioned nodes, edges, agenda groups, bands, width/height/base_width)
 //!   and `data-tabs` is `{ "views": [...], "active_id": ... }` with each view's
@@ -52,9 +53,10 @@
 //!
 //! Mirko requires JavaScript for the interactive SVG graph, but every list,
 //! form and direct artifact/export/API link remains usable with JS disabled.
-//! URLs are root-relative (`/`, `/ui/...`, `/api/...`, `/static/...` from the
-//! shared base shell) so a future gateway/prefix layer (S7-12/S7-25) can mount
-//! the session app under `/<slug>` by rewriting or proxying as documented; no
+//! URLs are root-relative internally (`/`, `/ui/...`, `/api/...`) and are
+//! emitted with the configured public session prefix (`/<slug>/...`) in SSR
+//! pages, forms and redirects when `[meetings].session_prefix` is set; legacy
+//! direct sessions without a prefix keep root-relative output unchanged. No
 //! external CDN or absolute filesystem path is emitted.
 
 use std::collections::{BTreeMap, HashMap};
@@ -893,32 +895,40 @@ impl Tab {
     }
 }
 
-fn tab_href(tab: Tab) -> String {
-    match tab {
-        Tab::Lineage => "/?tab=lineage".to_owned(),
-        Tab::Conflicts => "/?tab=conflicts".to_owned(),
-        Tab::Notifications => "/?tab=notifications".to_owned(),
-        Tab::Log => "/?tab=log".to_owned(),
-        Tab::Mail => "/?tab=mail".to_owned(),
-        Tab::Discovery => "/?tab=discovery".to_owned(),
-        Tab::Settings => "/?tab=settings".to_owned(),
-    }
+fn prefix_path(prefix: &str, path: &str) -> String {
+    crate::state::prefix_public_path(prefix, path)
 }
 
-fn tdoc_href(tdoc_number: &str) -> String {
-    format!("/?tab=lineage&tdoc={}", encode_component(tdoc_number))
+fn tab_href(prefix: &str, tab: Tab) -> String {
+    let path = match tab {
+        Tab::Lineage => "/?tab=lineage",
+        Tab::Conflicts => "/?tab=conflicts",
+        Tab::Notifications => "/?tab=notifications",
+        Tab::Log => "/?tab=log",
+        Tab::Mail => "/?tab=mail",
+        Tab::Discovery => "/?tab=discovery",
+        Tab::Settings => "/?tab=settings",
+    };
+    prefix_path(prefix, path)
 }
 
-fn draft_href(draft_id: i64) -> String {
-    format!("/?tab=lineage&draft={draft_id}")
+fn tdoc_href(prefix: &str, tdoc_number: &str) -> String {
+    prefix_path(
+        prefix,
+        &format!("/?tab=lineage&tdoc={}", encode_component(tdoc_number)),
+    )
 }
 
-fn mail_href(mail_id: i64) -> String {
-    format!("/?tab=mail&mail={mail_id}")
+fn draft_href(prefix: &str, draft_id: i64) -> String {
+    prefix_path(prefix, &format!("/?tab=lineage&draft={draft_id}"))
 }
 
-fn conflict_subject_href(subject: &str) -> String {
-    tdoc_href(subject)
+fn mail_href(prefix: &str, mail_id: i64) -> String {
+    prefix_path(prefix, &format!("/?tab=mail&mail={mail_id}"))
+}
+
+fn conflict_subject_href(prefix: &str, subject: &str) -> String {
+    tdoc_href(prefix, subject)
 }
 
 // ---------------------------------------------------------------------------
@@ -1136,7 +1146,12 @@ impl FormData {
     }
 }
 
-fn form_redirect_target(tab: Tab, notice: Option<&str>, error: Option<&str>) -> String {
+fn form_redirect_target(
+    prefix: &str,
+    tab: Tab,
+    notice: Option<&str>,
+    error: Option<&str>,
+) -> String {
     let mut target = format!("/?tab={}", tab.as_str());
     if let Some(message) = notice {
         let cleaned = clean_notice(message, MAX_NOTICE_CHARS);
@@ -1152,11 +1167,12 @@ fn form_redirect_target(tab: Tab, notice: Option<&str>, error: Option<&str>) -> 
             target.push_str(&encode_component(&cleaned));
         }
     }
-    target
+    prefix_path(prefix, &target)
 }
 
 #[derive(Debug, Clone)]
 struct FormMeta {
+    prefix: String,
     tab: Tab,
     tdoc: String,
     draft: String,
@@ -1165,7 +1181,7 @@ struct FormMeta {
 }
 
 impl FormMeta {
-    fn from_form(form: &FormData) -> Self {
+    fn from_form(prefix: &str, form: &FormData) -> Self {
         let tab = form
             .get("return_tab")
             .and_then(Tab::parse)
@@ -1196,6 +1212,7 @@ impl FormMeta {
             })
             .unwrap_or_default();
         Self {
+            prefix: prefix.to_owned(),
             tab,
             tdoc,
             draft,
@@ -1205,7 +1222,7 @@ impl FormMeta {
     }
 
     fn redirect(&self, notice: Option<&str>, error: Option<&str>) -> Response {
-        let mut path = form_redirect_target(self.tab, notice, error);
+        let mut path = form_redirect_target(&self.prefix, self.tab, notice, error);
         if !self.tdoc.is_empty() {
             path.push_str("&tdoc=");
             path.push_str(&encode_component(&self.tdoc));
@@ -1222,8 +1239,10 @@ impl FormMeta {
             path.push_str("&view=");
             path.push_str(&encode_component(&self.view));
         }
-        let location = HeaderValue::from_str(&path)
-            .unwrap_or_else(|_| HeaderValue::from_static("/?tab=lineage"));
+        let fallback = prefix_path(&self.prefix, "/?tab=lineage");
+        let location = HeaderValue::from_str(&path).unwrap_or_else(|_| {
+            HeaderValue::from_str(&fallback).unwrap_or_else(|_| HeaderValue::from_static("/"))
+        });
         (StatusCode::SEE_OTHER, [(header::LOCATION, location)]).into_response()
     }
 }
@@ -1240,16 +1259,14 @@ fn plain_response(status: StatusCode, message: &str) -> Response {
         .into_response()
 }
 
-fn forbidden_csrf_response() -> Response {
-    (
-        StatusCode::FORBIDDEN,
-        Html(
-            "<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\"><title>Forbidden</title></head>\
-             <body><main><h1>Forbidden</h1><p role=\"alert\">Invalid or missing CSRF token.</p>\
-             <p><a href=\"/\">Back to session</a></p></main></body></html>",
-        ),
-    )
-        .into_response()
+fn forbidden_csrf_response(prefix: &str) -> Response {
+    let home = prefix_path(prefix, "/");
+    let body = format!(
+        "<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\"><title>Forbidden</title></head>\
+         <body><main><h1>Forbidden</h1><p role=\"alert\">Invalid or missing CSRF token.</p>\
+         <p><a href=\"{home}\">Back to session</a></p></main></body></html>"
+    );
+    (StatusCode::FORBIDDEN, Html(body)).into_response()
 }
 
 fn verify_csrf_form(
@@ -1260,7 +1277,7 @@ fn verify_csrf_form(
     if auth::verify_csrf(state, headers, form.get("_csrf")) {
         Ok(())
     } else {
-        Err(forbidden_csrf_response())
+        Err(forbidden_csrf_response(state.public_prefix()))
     }
 }
 
@@ -1322,14 +1339,14 @@ fn original_next_path(uri: &axum::http::Uri) -> String {
 // View-model conversion helpers
 // ---------------------------------------------------------------------------
 
-fn mail_link_view(mail: &MailSummary) -> MailLinkView {
+fn mail_link_view(prefix: &str, mail: &MailSummary) -> MailLinkView {
     let date_raw = mail
         .date_utc
         .clone()
         .unwrap_or_else(|| mail.ingested_at.clone());
     MailLinkView {
         id: mail.id,
-        href: mail_href(mail.id),
+        href: mail_href(prefix, mail.id),
         label: mail
             .subject
             .clone()
@@ -1344,7 +1361,7 @@ fn mail_link_view(mail: &MailSummary) -> MailLinkView {
     }
 }
 
-fn artifact_view(artifact: &ArtifactSummary) -> ArtifactView {
+fn artifact_view(prefix: &str, artifact: &ArtifactSummary) -> ArtifactView {
     let (remote_mtime_raw, remote_mtime_display, has_remote_mtime) =
         timestamp_fields(artifact.remote_mtime.as_deref());
     let (first_seen_raw, first_seen_display, _) =
@@ -1371,9 +1388,12 @@ fn artifact_view(artifact: &ArtifactSummary) -> ArtifactView {
         has_remote_mtime,
         first_seen_raw,
         first_seen_display,
-        download_href: format!("/api/artifacts/{}", artifact.id),
-        content_href: format!("/api/v1/artifacts/{}/content", artifact.id),
-        open_href: format!("/api/artifacts/{}/open", artifact.id),
+        download_href: prefix_path(prefix, &format!("/api/artifacts/{}", artifact.id)),
+        content_href: prefix_path(
+            prefix,
+            &format!("/api/v1/artifacts/{}/content", artifact.id),
+        ),
+        open_href: prefix_path(prefix, &format!("/api/artifacts/{}/open", artifact.id)),
     }
 }
 
@@ -1413,6 +1433,7 @@ fn detail_text(value: Option<&Value>) -> String {
 }
 
 fn assertion_view_from_summary(
+    prefix: &str,
     assertion: &glue_meetings::repository::tdocs::AssertionSummary,
 ) -> AssertionView {
     let object_ref = assertion.object_ref.clone().unwrap_or_default();
@@ -1422,7 +1443,7 @@ fn assertion_view_from_summary(
         source: assertion.source.clone(),
         predicate: assertion.predicate.clone(),
         object_href: if has_object_ref {
-            tdoc_href(&object_ref)
+            tdoc_href(prefix, &object_ref)
         } else {
             String::new()
         },
@@ -1441,6 +1462,7 @@ fn assertion_view_from_summary(
 }
 
 fn assertion_view_from_assertion(
+    prefix: &str,
     assertion: &glue_meetings::repository::assertions::Assertion,
 ) -> AssertionView {
     let object_ref = assertion.object_ref.clone().unwrap_or_default();
@@ -1451,7 +1473,7 @@ fn assertion_view_from_assertion(
         source: assertion.source.clone(),
         predicate: assertion.predicate.clone(),
         object_href: if has_object_ref {
-            tdoc_href(&object_ref)
+            tdoc_href(prefix, &object_ref)
         } else {
             String::new()
         },
@@ -1469,7 +1491,7 @@ fn assertion_view_from_assertion(
     }
 }
 
-fn conflict_view(conflict: &Conflict) -> ConflictView {
+fn conflict_view(prefix: &str, conflict: &Conflict) -> ConflictView {
     let (created_raw, created_display, has_created) =
         timestamp_fields_required(&conflict.created_at);
     let (resolved_raw, resolved_display, has_resolved) =
@@ -1477,13 +1499,13 @@ fn conflict_view(conflict: &Conflict) -> ConflictView {
     let assertions: Vec<AssertionView> = conflict
         .assertions
         .iter()
-        .map(assertion_view_from_assertion)
+        .map(|assertion| assertion_view_from_assertion(prefix, assertion))
         .collect();
     ConflictView {
         id: conflict.id,
         predicate: conflict.predicate.clone(),
         subject_ref: conflict.subject_ref.clone(),
-        subject_href: conflict_subject_href(&conflict.subject_ref),
+        subject_href: conflict_subject_href(prefix, &conflict.subject_ref),
         status: conflict.status.clone(),
         resolution: conflict.resolution.clone().unwrap_or_default(),
         created_raw,
@@ -1498,15 +1520,15 @@ fn conflict_view(conflict: &Conflict) -> ConflictView {
     }
 }
 
-fn tdoc_link(tdoc_number: &str, title: Option<&str>) -> TdocLinkView {
+fn tdoc_link(prefix: &str, tdoc_number: &str, title: Option<&str>) -> TdocLinkView {
     TdocLinkView {
         tdoc_number: tdoc_number.to_owned(),
         title: title.unwrap_or("").to_owned(),
-        href: tdoc_href(tdoc_number),
+        href: tdoc_href(prefix, tdoc_number),
     }
 }
 
-fn timeline_view(event: &TimelineEvent) -> TimelineView {
+fn timeline_view(prefix: &str, event: &TimelineEvent) -> TimelineView {
     let (occurred_raw, occurred_display, has_occurred) =
         timestamp_fields(event.occurred_at.as_deref());
     let has_artifact_link = event.artifact_id.is_some();
@@ -1522,10 +1544,13 @@ fn timeline_view(event: &TimelineEvent) -> TimelineView {
         has_artifact_link,
         artifact_href: event
             .artifact_id
-            .map(|id| format!("/api/artifacts/{id}"))
+            .map(|id| prefix_path(prefix, &format!("/api/artifacts/{id}")))
             .unwrap_or_default(),
         has_email_link: event.email_id.is_some(),
-        email_href: event.email_id.map(mail_href).unwrap_or_default(),
+        email_href: event
+            .email_id
+            .map(|id| mail_href(prefix, id))
+            .unwrap_or_default(),
         ephemeral: event.ephemeral,
     }
 }
@@ -1811,13 +1836,15 @@ fn filter_choices(options: &[FilterOption], selected: &[String]) -> Vec<FilterCh
     choices
 }
 
-fn node_row_view(positioned: &PositionedNode) -> NodeRowView {
+fn node_row_view(prefix: &str, positioned: &PositionedNode) -> NodeRowView {
     let node = &positioned.node;
     let is_draft = node.node_kind == "draft";
     let href = if is_draft {
-        node.artifact_id.map(draft_href).unwrap_or_default()
+        node.artifact_id
+            .map(|id| draft_href(prefix, id))
+            .unwrap_or_default()
     } else {
-        tdoc_href(&node.tdoc_number)
+        tdoc_href(prefix, &node.tdoc_number)
     };
     let has_href = !href.is_empty();
     NodeRowView {
@@ -1845,18 +1872,23 @@ fn node_row_view(positioned: &PositionedNode) -> NodeRowView {
 }
 
 fn edge_row_view(
+    prefix: &str,
     edge: &glue_meetings::lineage::layout::PositionedEdge,
     hrefs: &HashMap<&str, String>,
 ) -> EdgeRowView {
     let source_href = hrefs
         .get(edge.source.as_str())
         .cloned()
-        .unwrap_or_else(|| tdoc_href(&edge.source));
+        .unwrap_or_else(|| tdoc_href(prefix, &edge.source));
     let target_href = hrefs
         .get(edge.target.as_str())
         .cloned()
-        .unwrap_or_else(|| tdoc_href(&edge.target));
-    let mail_links: Vec<MailLinkView> = edge.emails.iter().map(mail_link_view).collect();
+        .unwrap_or_else(|| tdoc_href(prefix, &edge.target));
+    let mail_links: Vec<MailLinkView> = edge
+        .emails
+        .iter()
+        .map(|mail| mail_link_view(prefix, mail))
+        .collect();
     let mail_count = mail_links.len();
     let mail_envelope_label = edge
         .mail_marker
@@ -1888,6 +1920,7 @@ fn edge_row_view(
 }
 
 fn tdoc_detail_view(
+    prefix: &str,
     detail: &TdocDetail,
     conflicts: Vec<ConflictView>,
     timeline_events: Vec<TimelineEvent>,
@@ -1897,20 +1930,31 @@ fn tdoc_detail_view(
         timestamp_fields_required(&summary.first_seen_at);
     let (last_seen_raw, last_seen_display, has_last_seen) =
         timestamp_fields_required(&summary.last_seen_at);
-    let artifacts: Vec<ArtifactView> = detail.artifacts.iter().map(artifact_view).collect();
+    let artifacts: Vec<ArtifactView> = detail
+        .artifacts
+        .iter()
+        .map(|artifact| artifact_view(prefix, artifact))
+        .collect();
     let notes: Vec<NoteView> = detail.notes.iter().map(note_view).collect();
-    let emails: Vec<MailLinkView> = detail.emails.iter().map(mail_link_view).collect();
+    let emails: Vec<MailLinkView> = detail
+        .emails
+        .iter()
+        .map(|mail| mail_link_view(prefix, mail))
+        .collect();
     let assertions: Vec<AssertionView> = detail
         .assertions
         .iter()
-        .map(assertion_view_from_summary)
+        .map(|assertion| assertion_view_from_summary(prefix, assertion))
         .collect();
     let merged_from: Vec<TdocLinkView> = detail
         .merged_from
         .iter()
-        .map(|source| tdoc_link(&source.tdoc_number, source.title.as_deref()))
+        .map(|source| tdoc_link(prefix, &source.tdoc_number, source.title.as_deref()))
         .collect();
-    let timeline: Vec<TimelineView> = timeline_events.iter().map(timeline_view).collect();
+    let timeline: Vec<TimelineView> = timeline_events
+        .iter()
+        .map(|event| timeline_view(prefix, event))
+        .collect();
     let has_artifacts = !artifacts.is_empty();
     let has_notes = !notes.is_empty();
     let has_emails = !emails.is_empty();
@@ -1975,7 +2019,7 @@ fn tdoc_detail_view(
     }
 }
 
-fn draft_detail_view(draft: &DraftDetail) -> DraftDetailView {
+fn draft_detail_view(prefix: &str, draft: &DraftDetail) -> DraftDetailView {
     let (remote_mtime_raw, remote_mtime_display, has_remote_mtime) =
         timestamp_fields(draft.remote_mtime.as_deref());
     let (first_seen_raw, first_seen_display, has_first_seen) =
@@ -1991,7 +2035,7 @@ fn draft_detail_view(draft: &DraftDetail) -> DraftDetailView {
         kind: draft.kind.clone(),
         title: draft.title.clone(),
         tdoc_number: draft.tdoc_number.clone(),
-        parent_href: tdoc_href(&draft.tdoc_number),
+        parent_href: tdoc_href(prefix, &draft.tdoc_number),
         parent_title: draft.parent_title.clone().unwrap_or_default(),
         agenda_item: draft.agenda_item.clone().unwrap_or_default(),
         logical_path: draft.logical_path.clone(),
@@ -2020,15 +2064,16 @@ fn draft_detail_view(draft: &DraftDetail) -> DraftDetailView {
         node_status,
         has_status,
         is_hidden: draft.is_hidden,
-        download_href: format!("/api/artifacts/{}", draft.id),
-        content_href: format!("/api/v1/artifacts/{}/content", draft.id),
-        open_href: format!("/api/artifacts/{}/open", draft.id),
+        download_href: prefix_path(prefix, &format!("/api/artifacts/{}", draft.id)),
+        content_href: prefix_path(prefix, &format!("/api/v1/artifacts/{}/content", draft.id)),
+        open_href: prefix_path(prefix, &format!("/api/artifacts/{}/open", draft.id)),
         notes,
         has_notes,
     }
 }
 
 fn mail_detail_view(
+    prefix: &str,
     detail: &MailDetail,
     mentions: Vec<MailMention>,
     thread: Option<glue_meetings::repository::tdocs::MailThread>,
@@ -2042,7 +2087,7 @@ fn mail_detail_view(
         .iter()
         .map(|mention| MentionView {
             tdoc_number: mention.tdoc_number.clone(),
-            href: tdoc_href(&mention.tdoc_number),
+            href: tdoc_href(prefix, &mention.tdoc_number),
             scope: mention.scope.clone(),
             confidence: format!("{:.0}%", mention.confidence * 100.0),
         })
@@ -2094,7 +2139,7 @@ fn mail_detail_view(
     }
 }
 
-fn discovery_view(item: &DiscoveryItem) -> DiscoveryView {
+fn discovery_view(prefix: &str, item: &DiscoveryItem) -> DiscoveryView {
     let (created_raw, created_display, has_created) = timestamp_fields(item.created_at.as_deref());
     let artifacts: Vec<DiscoveryArtifactView> = item
         .artifacts
@@ -2109,8 +2154,8 @@ fn discovery_view(item: &DiscoveryItem) -> DiscoveryView {
             kind: artifact.kind.clone(),
             logical_path: artifact.logical_path.clone(),
             status: artifact.status.clone(),
-            download_href: format!("/api/artifacts/{}", artifact.id),
-            open_href: format!("/api/artifacts/{}/open", artifact.id),
+            download_href: prefix_path(prefix, &format!("/api/artifacts/{}", artifact.id)),
+            open_href: prefix_path(prefix, &format!("/api/artifacts/{}/open", artifact.id)),
             cached: artifact.blob_hash.is_some(),
         })
         .collect();
@@ -2118,7 +2163,7 @@ fn discovery_view(item: &DiscoveryItem) -> DiscoveryView {
     let tdocs: Vec<TdocLinkView> = item
         .tdocs
         .iter()
-        .map(|tdoc| tdoc_link(tdoc, None))
+        .map(|tdoc| tdoc_link(prefix, tdoc, None))
         .collect();
     let email = item.email.as_ref();
     DiscoveryView {
@@ -2160,23 +2205,25 @@ fn discovery_view(item: &DiscoveryItem) -> DiscoveryView {
             })
             .map(|date| time_display(&date))
             .unwrap_or_default(),
-        email_mail_href: email.map(|email| mail_href(email.id)).unwrap_or_default(),
+        email_mail_href: email
+            .map(|email| mail_href(prefix, email.id))
+            .unwrap_or_default(),
         has_assertion_id: item.assertion_id.is_some(),
         assertion_id: item.assertion_id.unwrap_or_default(),
     }
 }
 
-fn notification_view(item: &NotificationItem) -> NotificationView {
+fn notification_view(prefix: &str, item: &NotificationItem) -> NotificationView {
     let (created_raw, created_display, has_created) = timestamp_fields(item.created_at.as_deref());
     let tdocs: Vec<TdocLinkView> = item
         .tdocs
         .iter()
-        .map(|tdoc| tdoc_link(tdoc, item.tdoc_titles.get(tdoc).map(String::as_str)))
+        .map(|tdoc| tdoc_link(prefix, tdoc, item.tdoc_titles.get(tdoc).map(String::as_str)))
         .collect();
     let title_href = if let Some(first) = item.tdocs.first() {
-        tdoc_href(first)
+        tdoc_href(prefix, first)
     } else if let Some(action_ref) = item.action_ref.as_deref() {
-        tdoc_href(action_ref)
+        tdoc_href(prefix, action_ref)
     } else {
         String::new()
     };
@@ -2202,14 +2249,14 @@ fn notification_view(item: &NotificationItem) -> NotificationView {
     }
 }
 
-fn log_row_view(action: &UserAction) -> LogRowView {
+fn log_row_view(prefix: &str, action: &UserAction) -> LogRowView {
     let (created_raw, created_display, has_created) =
         timestamp_fields(action.created_at.as_deref());
     let target_kind = action.target_kind.clone().unwrap_or_default();
     let target_ref = action.target_ref.clone().unwrap_or_default();
     let has_target_ref = !target_ref.is_empty();
     let (target_href, has_target_link) = if has_target_ref && target_kind == "tdoc" {
-        (tdoc_href(&target_ref), true)
+        (tdoc_href(prefix, &target_ref), true)
     } else {
         (String::new(), false)
     };
@@ -2281,6 +2328,7 @@ fn build_session_page(
     runtime: Arc<SessionRuntime>,
     query: UiQuery,
 ) -> Result<Response, Response> {
+    let prefix = shell.prefix.clone();
     let folder = runtime.folder();
     let loaded = folder.load_config().map_err(|error| {
         plain_response(StatusCode::INTERNAL_SERVER_ERROR, &bounded_error(error))
@@ -2322,9 +2370,12 @@ fn build_session_page(
         hide_unknown: filters.hide_unknown,
         show_hidden: filters.show_hidden,
         has_active_filters: filters.has_filters(),
-        clear_href: format!(
-            "/?tab=lineage&view={}&filter=1&include_ephemeral=1",
-            encode_component(&active_view_id)
+        clear_href: prefix_path(
+            &prefix,
+            &format!(
+                "/?tab=lineage&view={}&filter=1&include_ephemeral=1",
+                encode_component(&active_view_id)
+            ),
         ),
         view_id: active_view_id.clone(),
         ..FilterFormView::default()
@@ -2348,15 +2399,18 @@ fn build_session_page(
                 for node in &layout.nodes {
                     let node_model = &node.node;
                     let href = if node_model.node_kind == "draft" {
-                        node_model.artifact_id.map(draft_href).unwrap_or_default()
+                        node_model
+                            .artifact_id
+                            .map(|id| draft_href(&prefix, id))
+                            .unwrap_or_default()
                     } else {
-                        tdoc_href(&node_model.tdoc_number)
+                        tdoc_href(&prefix, &node_model.tdoc_number)
                     };
                     hrefs.insert(node.id.as_str(), href);
-                    nodes.push(node_row_view(node));
+                    nodes.push(node_row_view(&prefix, node));
                 }
                 for edge in &layout.edges {
-                    edges.push(edge_row_view(edge, &hrefs));
+                    edges.push(edge_row_view(&prefix, edge, &hrefs));
                 }
             }
             Err(error) => error_messages.push(format!(
@@ -2396,7 +2450,7 @@ fn build_session_page(
                 .clone()
                 .or_else(|| row.topic.clone())
                 .unwrap_or_else(|| "(untitled)".to_owned()),
-            href: tdoc_href(&row.tdoc_number),
+            href: tdoc_href(&prefix, &row.tdoc_number),
             is_provisional: row.is_provisional,
             has_conflict: row.has_conflict,
         })
@@ -2438,10 +2492,11 @@ fn build_session_page(
                     .unwrap_or_default()
                     .iter()
                     .filter(|conflict| conflict.subject_ref == detail.summary.tdoc_number)
-                    .map(conflict_view)
+                    .map(|conflict| conflict_view(&prefix, conflict))
                     .collect();
                 selected_tdoc_number = detail.summary.tdoc_number.clone();
                 selected_tdoc = Some(tdoc_detail_view(
+                    &prefix,
                     &detail,
                     related_conflicts,
                     timeline_events,
@@ -2455,7 +2510,7 @@ fn build_session_page(
             Some(draft_id) => match find_draft(&connection, draft_id) {
                 Ok(Some(draft)) => {
                     selected_draft_id = draft_id.to_string();
-                    selected_draft = Some(draft_detail_view(&draft));
+                    selected_draft = Some(draft_detail_view(&prefix, &draft));
                 }
                 Ok(None) => error_messages.push(format!("Draft not found: {draft_id}")),
                 Err(error) => error_messages.push(bounded_error(error)),
@@ -2479,8 +2534,10 @@ fn build_session_page(
         ));
         Vec::new()
     });
-    let notification_views: Vec<NotificationView> =
-        notifications_data.iter().map(notification_view).collect();
+    let notification_views: Vec<NotificationView> = notifications_data
+        .iter()
+        .map(|item| notification_view(&prefix, item))
+        .collect();
     let unread_count = notification_views.iter().filter(|item| !item.seen).count();
     let has_unseen_notifications = unread_count > 0;
 
@@ -2488,7 +2545,10 @@ fn build_session_page(
         error_messages.push(format!("Log unavailable: {}", bounded_error(error)));
         Vec::new()
     });
-    let log_rows: Vec<LogRowView> = log_data.iter().map(log_row_view).collect();
+    let log_rows: Vec<LogRowView> = log_data
+        .iter()
+        .map(|action| log_row_view(&prefix, action))
+        .collect();
 
     let open_conflicts_count = list_conflicts(&connection, Some("open"))
         .map(|conflicts| conflicts.len())
@@ -2513,7 +2573,7 @@ fn build_session_page(
                 Vec::new()
             })
             .iter()
-            .map(conflict_view)
+            .map(|conflict| conflict_view(&prefix, conflict))
             .collect();
     }
 
@@ -2578,7 +2638,7 @@ fn build_session_page(
                             agenda_item: mail.agenda_item.clone().unwrap_or_default(),
                             meeting_id: mail.meeting_id.clone().unwrap_or_default(),
                             selected: query.mail == Some(mail.id),
-                            href: mail_href(mail.id),
+                            href: mail_href(&prefix, mail.id),
                         }
                     })
                     .collect();
@@ -2596,7 +2656,13 @@ fn build_session_page(
                     });
                     let attachments = extract_mail_attachments(detail.summary.inference.as_ref());
                     selected_mail_id = mail_id.to_string();
-                    selected_mail = Some(mail_detail_view(&detail, mentions, thread, attachments));
+                    selected_mail = Some(mail_detail_view(
+                        &prefix,
+                        &detail,
+                        mentions,
+                        thread,
+                        attachments,
+                    ));
                 }
                 Err(error) => {
                     error_messages.push(format!("Mail not found: {}", bounded_error(error)))
@@ -2611,7 +2677,10 @@ fn build_session_page(
             &runtime.db(),
             &glue_meetings::repository::collab::DiscoveryQuery::legacy(),
         ) {
-            Ok(items) => items.iter().map(discovery_view).collect(),
+            Ok(items) => items
+                .iter()
+                .map(|item| discovery_view(&prefix, item))
+                .collect(),
             Err(error) => {
                 error_messages.push(format!("Discovery unavailable: {}", bounded_error(error)));
                 Vec::new()
@@ -2654,7 +2723,7 @@ fn build_session_page(
         };
         nav_tabs.push(NavTabView {
             label: label.to_owned(),
-            href: tab_href(tab),
+            href: tab_href(&prefix, tab),
             active: query.tab == tab,
             has_count,
             count,
@@ -2666,7 +2735,10 @@ fn build_session_page(
         .map(|view| ViewLinkView {
             id: view.id.clone(),
             label: view.label.clone(),
-            href: format!("/?tab=lineage&view={}", encode_component(&view.id)),
+            href: prefix_path(
+                &prefix,
+                &format!("/?tab=lineage&view={}", encode_component(&view.id)),
+            ),
             active: view.id == active_view_id,
         })
         .collect();
@@ -2784,7 +2856,7 @@ async fn ui_sync(
     if let Err(response) = verify_csrf_form(&state, &headers, &form) {
         return response;
     }
-    let meta = FormMeta::from_form(&form);
+    let meta = FormMeta::from_form(state.public_prefix(), &form);
     let runtime = match mutation_runtime(&state) {
         Ok(runtime) => runtime,
         Err(response) => return response,
@@ -2821,7 +2893,7 @@ async fn ui_track(
     if let Err(response) = verify_csrf_form(&state, &headers, &form) {
         return response;
     }
-    let meta = FormMeta::from_form(&form);
+    let meta = FormMeta::from_form(state.public_prefix(), &form);
     let tdoc_number = form
         .trimmed("target_ref")
         .or_else(|| form.trimmed("tdoc_number"))
@@ -2883,7 +2955,7 @@ async fn ui_fetch(
     if let Err(response) = verify_csrf_form(&state, &headers, &form) {
         return response;
     }
-    let meta = FormMeta::from_form(&form);
+    let meta = FormMeta::from_form(state.public_prefix(), &form);
     let tdoc_number = form
         .trimmed("tdoc_number")
         .or_else(|| form.trimmed("tdoc"))
@@ -2944,7 +3016,7 @@ async fn ui_notes(
     if let Err(response) = verify_csrf_form(&state, &headers, &form) {
         return response;
     }
-    let meta = FormMeta::from_form(&form);
+    let meta = FormMeta::from_form(state.public_prefix(), &form);
     let action = form
         .get("action")
         .map(str::to_owned)
@@ -3028,7 +3100,7 @@ async fn ui_status(
     if let Err(response) = verify_csrf_form(&state, &headers, &form) {
         return response;
     }
-    let meta = FormMeta::from_form(&form);
+    let meta = FormMeta::from_form(state.public_prefix(), &form);
     let target_kind = form.trimmed("target_kind").unwrap_or_default();
     let target_ref = form
         .trimmed("target_ref")
@@ -3096,7 +3168,7 @@ async fn ui_hidden(
     if let Err(response) = verify_csrf_form(&state, &headers, &form) {
         return response;
     }
-    let meta = FormMeta::from_form(&form);
+    let meta = FormMeta::from_form(state.public_prefix(), &form);
     let target_kind = form.trimmed("target_kind").unwrap_or_default();
     let target_ref = form
         .trimmed("target_ref")
@@ -3154,7 +3226,7 @@ async fn ui_resolve_conflict(
     if let Err(response) = verify_csrf_form(&state, &headers, &form) {
         return response;
     }
-    let meta = FormMeta::from_form(&form);
+    let meta = FormMeta::from_form(state.public_prefix(), &form);
     let resolution_raw = form.trimmed("resolution").unwrap_or_default();
     let request = match ConflictResolutionKind::parse(&resolution_raw) {
         Ok(resolution) => ResolveConflictRequest {
@@ -3226,7 +3298,7 @@ async fn ui_assertions(
     if let Err(response) = verify_csrf_form(&state, &headers, &form) {
         return response;
     }
-    let meta = FormMeta::from_form(&form);
+    let meta = FormMeta::from_form(state.public_prefix(), &form);
     let subject_ref = form.trimmed("subject_ref").unwrap_or_default();
     let predicate = form.trimmed("predicate").unwrap_or_default();
     let object_ref = form.trimmed("object_ref").unwrap_or_default();
@@ -3294,7 +3366,7 @@ async fn ui_notifications_seen(
     if let Err(response) = verify_csrf_form(&state, &headers, &form) {
         return response;
     }
-    let meta = FormMeta::from_form(&form);
+    let meta = FormMeta::from_form(state.public_prefix(), &form);
     let mut refs: Vec<String> = Vec::new();
     for value in form.all("ref") {
         let cleaned = clean_text(value, 200);
@@ -3356,7 +3428,7 @@ async fn ui_promote(
     if let Err(response) = verify_csrf_form(&state, &headers, &form) {
         return response;
     }
-    let meta = FormMeta::from_form(&form);
+    let meta = FormMeta::from_form(state.public_prefix(), &form);
     let kind_raw = form.trimmed("kind").unwrap_or_default();
     let reference = form.trimmed("ref").unwrap_or_default();
     let assertion_id = form.get("assertion_id").and_then(parse_path_id_string);
@@ -3456,7 +3528,7 @@ async fn ui_lineage_views(
     if let Err(response) = verify_csrf_form(&state, &headers, &form) {
         return response;
     }
-    let meta = FormMeta::from_form(&form);
+    let meta = FormMeta::from_form(state.public_prefix(), &form);
     let action = form
         .get("action")
         .map(|value| value.trim().to_ascii_lowercase())
@@ -3723,7 +3795,7 @@ async fn ui_settings(
     if let Err(response) = verify_csrf_form(&state, &headers, &form) {
         return response;
     }
-    let meta = FormMeta::from_form(&form);
+    let meta = FormMeta::from_form(state.public_prefix(), &form);
     let runtime = match mutation_runtime(&state) {
         Ok(runtime) => runtime,
         Err(response) => return response,
@@ -3783,7 +3855,7 @@ fn parse_export_options(form: &FormData) -> ExportOptions {
     }
 }
 
-fn export_download_url(options: &ExportOptions) -> String {
+fn export_download_url(options: &ExportOptions, prefix: &str) -> String {
     let bool_flag = |value: bool| if value { "1" } else { "0" };
     let mut url = format!(
         "/api/export/markdown?tracked_only={}&include_lineage={}&include_timeline={}&\
@@ -3805,7 +3877,7 @@ fn export_download_url(options: &ExportOptions) -> String {
         url.push_str("&agenda_item=");
         url.push_str(&encode_component(agenda));
     }
-    url
+    prefix_path(prefix, &url)
 }
 
 fn export_options_summary(options: &ExportOptions) -> String {
@@ -3885,9 +3957,9 @@ fn export_preview_response(
         return Ok(response);
     }
     let template = SessionExportTemplate {
+        download_url: export_download_url(&options, &shell.prefix),
         shell,
         markdown,
-        download_url: export_download_url(&options),
         options_summary: export_options_summary(&options),
     };
     Ok(render_response(&template, StatusCode::OK))
@@ -3955,7 +4027,7 @@ async fn ui_finalize(
     if let Err(response) = verify_csrf_form(&state, &headers, &form) {
         return response;
     }
-    let meta = FormMeta::from_form(&form);
+    let meta = FormMeta::from_form(state.public_prefix(), &form);
     let mirror = if form.has("finalize_form") {
         form.truthy("mirror")
     } else {
@@ -4205,7 +4277,7 @@ async fn ui_import_excel(
     if let Err(response) = verify_csrf_form(&state, &headers, &upload.fields) {
         return response;
     }
-    let meta = FormMeta::from_form(&upload.fields);
+    let meta = FormMeta::from_form(state.public_prefix(), &upload.fields);
     if let Some(message) = upload.file_error {
         return meta.redirect(None, Some(&message));
     }

@@ -2,8 +2,12 @@
 //!
 //! The session role has no public listener: the supervisor gateway or the
 //! direct CLI runner serves this router over the session process's internal
-//! Unix socket, stripping any public `/<slug>` prefix upstream. Routes live at
-//! the root (`/`, `/login`, `/logout`, `/api/...`).
+//! Unix socket, stripping any public `/<slug>` prefix upstream. Internal
+//! routes live at the root (`/`, `/login`, `/logout`, `/api/...`); browser
+//! links, forms, assets and redirects emitted by the session UI/auth layer
+//! include the configured `[meetings].session_prefix` (`/<slug>`), and the
+//! session cookie is scoped to that path. Legacy direct sessions without a
+//! prefix keep root-relative paths and `Path=/` cookies.
 //!
 //! # Auth and CSRF
 //!
@@ -11,11 +15,12 @@
 //! (session cookie from `/login`) and returns `401` JSON otherwise. Every
 //! mutation requires the session's CSRF token via `X-CSRF-Token`, the `_csrf`
 //! query parameter, a JSON `_csrf` field (`POST /api/import/excel` has no JSON
-//! body, so use the header or query). CSRF failures return `403` JSON. Missing
-//! `[auth]` configuration or credentials fails closed when the app is built.
-//! Login/logout, cookie parsing and cookie construction reuse the shared
-//! `auth`/`cookies` helpers; the Phase 6 direct runner uses `Path=/` and keeps
-//! the structured cookie-path helper ready for Phase 7 per-session paths.
+//! body, so use the header or query). CSRF failures return `403` JSON. Generated
+//! supervisor configs authenticate against `[meetings].credential_hash`
+//! (PBKDF2-SHA256) without `[auth]`; legacy configs may still use `[auth]`.
+//! Missing both credentials fails closed when the app is built. A credential
+//! reset restarts the session process with a new hash and empty in-memory
+//! session store, invalidating old passwords and cookies.
 //!
 //! # Compatibility
 //!
