@@ -1,0 +1,3512 @@
+{
+  "export": {
+    "all_with_mail": {
+      "golden_file": "export_all_mail.golden.md",
+      "options": {
+        "agenda_item": null,
+        "include_artifacts": true,
+        "include_lineage": true,
+        "include_mail": true,
+        "include_meeting_notes": true,
+        "include_notes": true,
+        "include_state": true,
+        "include_timeline": true,
+        "tracked_only": false
+      },
+      "sha256": "605bf87b5c281fa809d2eb2a016509139b3b3c4797a1bd21b58463bf0864952e"
+    },
+    "default": {
+      "golden_file": "export_default.golden.md",
+      "options": {
+        "agenda_item": null,
+        "include_artifacts": true,
+        "include_lineage": true,
+        "include_mail": false,
+        "include_meeting_notes": true,
+        "include_notes": true,
+        "include_state": true,
+        "include_timeline": true,
+        "tracked_only": true
+      },
+      "relative_path": "exports/mirko-SA3-900-20261016T150000Z.md",
+      "sha256": "9b3bb2af15001feaeac149ddcdcbac13f633d4e13104ed65b7f2bf6050fea1d9"
+    },
+    "fixed_timestamp": "2026-10-16T15:00:00Z"
+  },
+  "lineage": {
+    "filtered_cases": [
+      {
+        "filters": {
+          "agenda": [],
+          "hide_not_treated": false,
+          "hide_unknown": false,
+          "hide_withdrawn": false,
+          "include_ephemeral": true,
+          "show_hidden": false,
+          "source": [],
+          "state": [],
+          "tracked": false,
+          "type": []
+        },
+        "layout": {
+          "agenda_groups": [
+            {
+              "agenda": "2.1",
+              "band": 1,
+              "height": 96.0,
+              "lane_count": 1,
+              "lane_end": 2,
+              "lane_start": 1,
+              "node_ids": [
+                "S3-269005"
+              ],
+              "topic": "Synthetic provisional topic",
+              "width": 222.0,
+              "x": 36.0,
+              "y": 216.0
+            },
+            {
+              "agenda": "5.1",
+              "band": 2,
+              "height": 96.0,
+              "lane_count": 1,
+              "lane_end": 3,
+              "lane_start": 2,
+              "node_ids": [
+                "S3-269006",
+                "draft:3",
+                "S3-269002",
+                "draft:2",
+                "S3-269001"
+              ],
+              "topic": "Synthetic security topics",
+              "width": 1142.0,
+              "x": 36.0,
+              "y": 396.0
+            },
+            {
+              "agenda": "5.2",
+              "band": 3,
+              "height": 96.0,
+              "lane_count": 1,
+              "lane_end": 4,
+              "lane_start": 3,
+              "node_ids": [
+                "S3-269003"
+              ],
+              "topic": "Synthetic merge topic",
+              "width": 222.0,
+              "x": 36.0,
+              "y": 576.0
+            }
+          ],
+          "bands": [
+            {
+              "agenda": "",
+              "band": 0,
+              "height": 76.0,
+              "lane_count": 1,
+              "lane_end": 1,
+              "lane_start": 0,
+              "node_ids": [
+                "S3-269007"
+              ],
+              "topic": null,
+              "y": 52.0
+            },
+            {
+              "agenda": "2.1",
+              "band": 1,
+              "height": 76.0,
+              "lane_count": 1,
+              "lane_end": 2,
+              "lane_start": 1,
+              "node_ids": [
+                "S3-269005"
+              ],
+              "topic": "Synthetic provisional topic",
+              "y": 232.0
+            },
+            {
+              "agenda": "5.1",
+              "band": 2,
+              "height": 76.0,
+              "lane_count": 1,
+              "lane_end": 3,
+              "lane_start": 2,
+              "node_ids": [
+                "S3-269006",
+                "draft:3",
+                "S3-269002",
+                "draft:2",
+                "S3-269001"
+              ],
+              "topic": "Synthetic security topics",
+              "y": 412.0
+            },
+            {
+              "agenda": "5.2",
+              "band": 3,
+              "height": 76.0,
+              "lane_count": 1,
+              "lane_end": 4,
+              "lane_start": 3,
+              "node_ids": [
+                "S3-269003"
+              ],
+              "topic": "Synthetic merge topic",
+              "y": 592.0
+            }
+          ],
+          "base_width": 1214.0,
+          "edges": [
+            {
+              "active": true,
+              "confidence": 1.0,
+              "emails": [],
+              "geometry": {
+                "end": {
+                  "x": 742.0,
+                  "y": 442.0
+                },
+                "midpoint": {
+                  "x": 722.0,
+                  "y": 442.0
+                },
+                "path": "M 702 442 L 742 442",
+                "segments": [
+                  {
+                    "end": {
+                      "x": 742.0,
+                      "y": 442.0
+                    },
+                    "start": {
+                      "x": 702.0,
+                      "y": 442.0
+                    },
+                    "type": "line"
+                  }
+                ],
+                "start": {
+                  "x": 702.0,
+                  "y": 442.0
+                }
+              },
+              "id": "S3-269002->draft:2:revision_of",
+              "index": 0,
+              "key": "S3-269002->draft:2:revision_of",
+              "kind": "revision_of",
+              "mail_marker": null,
+              "muted": false,
+              "source": "S3-269002",
+              "source_band": 2,
+              "source_ref": "agenda_synthetic.htm",
+              "style": {
+                "classes": [
+                  "edge",
+                  "revision_of",
+                  "verified"
+                ]
+              },
+              "target": "draft:2",
+              "target_band": 2,
+              "verified": true
+            },
+            {
+              "active": true,
+              "confidence": 0.9,
+              "emails": [],
+              "geometry": {
+                "end": {
+                  "x": 742.0,
+                  "y": 442.0
+                },
+                "midpoint": {
+                  "x": 492.0,
+                  "y": 442.0
+                },
+                "path": "M 242 442 L 742 442",
+                "segments": [
+                  {
+                    "end": {
+                      "x": 742.0,
+                      "y": 442.0
+                    },
+                    "start": {
+                      "x": 242.0,
+                      "y": 442.0
+                    },
+                    "type": "line"
+                  }
+                ],
+                "start": {
+                  "x": 242.0,
+                  "y": 442.0
+                }
+              },
+              "id": "S3-269006->draft:2:based_on",
+              "index": 1,
+              "key": "S3-269006->draft:2:based_on",
+              "kind": "based_on",
+              "mail_marker": null,
+              "muted": false,
+              "source": "S3-269006",
+              "source_band": 2,
+              "source_ref": null,
+              "style": {
+                "classes": [
+                  "edge",
+                  "based_on",
+                  "verified"
+                ]
+              },
+              "target": "draft:2",
+              "target_band": 2,
+              "verified": true
+            },
+            {
+              "active": true,
+              "confidence": 1.0,
+              "emails": [
+                {
+                  "agenda_item": "5.1",
+                  "cc_addrs": null,
+                  "date_utc": "2026-10-16T14:00:00.000000Z",
+                  "from_addr": "Alice Example <alice@test.invalid>",
+                  "id": 1,
+                  "inference": {
+                    "meeting_id": "SA3#900",
+                    "meeting_tags": [
+                      "SA3#900"
+                    ]
+                  },
+                  "ingested_at": "2026-10-16T15:00:00.000000Z",
+                  "meeting_id": "SA3#900",
+                  "message_id": "m1@test.invalid",
+                  "subject": "[SA3#900][S3-269001] Draft CR on fictional API",
+                  "thread_id": 1,
+                  "to_addrs": "SA3 Delegates <delegates@example.invalid>"
+                }
+              ],
+              "geometry": {
+                "end": {
+                  "x": 972.0,
+                  "y": 442.0
+                },
+                "midpoint": {
+                  "x": 952.0,
+                  "y": 442.0
+                },
+                "path": "M 932 442 L 972 442",
+                "segments": [
+                  {
+                    "end": {
+                      "x": 972.0,
+                      "y": 442.0
+                    },
+                    "start": {
+                      "x": 932.0,
+                      "y": 442.0
+                    },
+                    "type": "line"
+                  }
+                ],
+                "start": {
+                  "x": 932.0,
+                  "y": 442.0
+                }
+              },
+              "id": "draft:2->S3-269001:revision_of",
+              "index": 2,
+              "key": "draft:2->S3-269001:revision_of",
+              "kind": "revision_of",
+              "mail_marker": {
+                "bulk": false,
+                "count": 1,
+                "expanded": [
+                  {
+                    "id": 1,
+                    "label": "Mail: [SA3#900][S3-269001] Draft CR on fictional API from Alice Example <alice@test.invalid>",
+                    "x": 952.0,
+                    "y": 442.0
+                  }
+                ],
+                "key": "draft:2->S3-269001:revision_of",
+                "label": "Mail: [SA3#900][S3-269001] Draft CR on fictional API from Alice Example <alice@test.invalid>",
+                "mail_ids": [
+                  1
+                ],
+                "x": 952.0,
+                "y": 442.0
+              },
+              "muted": false,
+              "source": "draft:2",
+              "source_band": 2,
+              "source_ref": "agenda_synthetic.htm",
+              "style": {
+                "classes": [
+                  "edge",
+                  "revision_of",
+                  "verified"
+                ]
+              },
+              "target": "S3-269001",
+              "target_band": 2,
+              "verified": true
+            },
+            {
+              "active": true,
+              "confidence": 0.8,
+              "emails": [],
+              "geometry": {
+                "end": {
+                  "x": 282.0,
+                  "y": 442.0
+                },
+                "midpoint": {
+                  "x": 262.0,
+                  "y": 532.0
+                },
+                "path": "M 242 622 C 262 622, 262 442, 282 442",
+                "segments": [
+                  {
+                    "control1": {
+                      "x": 262.0,
+                      "y": 622.0
+                    },
+                    "control2": {
+                      "x": 262.0,
+                      "y": 442.0
+                    },
+                    "end": {
+                      "x": 282.0,
+                      "y": 442.0
+                    },
+                    "start": {
+                      "x": 242.0,
+                      "y": 622.0
+                    },
+                    "type": "cubic_bezier"
+                  }
+                ],
+                "start": {
+                  "x": 242.0,
+                  "y": 622.0
+                }
+              },
+              "id": "S3-269003->draft:3:merged_into",
+              "index": 3,
+              "key": "S3-269003->draft:3:merged_into",
+              "kind": "merged_into",
+              "mail_marker": null,
+              "muted": false,
+              "source": "S3-269003",
+              "source_band": 3,
+              "source_ref": "agenda_synthetic.htm",
+              "style": {
+                "classes": [
+                  "edge",
+                  "merged_into",
+                  "unverified"
+                ]
+              },
+              "target": "draft:3",
+              "target_band": 2,
+              "verified": false
+            },
+            {
+              "active": true,
+              "confidence": 0.9,
+              "emails": [],
+              "geometry": {
+                "end": {
+                  "x": 282.0,
+                  "y": 442.0
+                },
+                "midpoint": {
+                  "x": 262.0,
+                  "y": 442.0
+                },
+                "path": "M 242 442 L 282 442",
+                "segments": [
+                  {
+                    "end": {
+                      "x": 282.0,
+                      "y": 442.0
+                    },
+                    "start": {
+                      "x": 242.0,
+                      "y": 442.0
+                    },
+                    "type": "line"
+                  }
+                ],
+                "start": {
+                  "x": 242.0,
+                  "y": 442.0
+                }
+              },
+              "id": "S3-269006->draft:3:revision_of",
+              "index": 4,
+              "key": "S3-269006->draft:3:revision_of",
+              "kind": "revision_of",
+              "mail_marker": null,
+              "muted": false,
+              "source": "S3-269006",
+              "source_band": 2,
+              "source_ref": null,
+              "style": {
+                "classes": [
+                  "edge",
+                  "revision_of",
+                  "verified"
+                ]
+              },
+              "target": "draft:3",
+              "target_band": 2,
+              "verified": true
+            },
+            {
+              "active": true,
+              "confidence": 0.8,
+              "emails": [
+                {
+                  "agenda_item": "5.1",
+                  "cc_addrs": null,
+                  "date_utc": "2026-10-16T14:05:00.000000Z",
+                  "from_addr": "Bob Example <bob@test.invalid>",
+                  "id": 2,
+                  "inference": {
+                    "meeting_id": "SA3#900",
+                    "meeting_tags": [
+                      "SA3#900"
+                    ]
+                  },
+                  "ingested_at": "2026-10-16T15:00:00.000000Z",
+                  "meeting_id": "SA3#900",
+                  "message_id": "m2@test.invalid",
+                  "subject": "[SA3#900] Follow-up on revision",
+                  "thread_id": 1,
+                  "to_addrs": "SA3 Delegates <delegates@example.invalid>"
+                }
+              ],
+              "geometry": {
+                "end": {
+                  "x": 512.0,
+                  "y": 442.0
+                },
+                "midpoint": {
+                  "x": 492.0,
+                  "y": 442.0
+                },
+                "path": "M 472 442 L 512 442",
+                "segments": [
+                  {
+                    "end": {
+                      "x": 512.0,
+                      "y": 442.0
+                    },
+                    "start": {
+                      "x": 472.0,
+                      "y": 442.0
+                    },
+                    "type": "line"
+                  }
+                ],
+                "start": {
+                  "x": 472.0,
+                  "y": 442.0
+                }
+              },
+              "id": "draft:3->S3-269002:merged_into",
+              "index": 5,
+              "key": "draft:3->S3-269002:merged_into",
+              "kind": "merged_into",
+              "mail_marker": {
+                "bulk": false,
+                "count": 1,
+                "expanded": [
+                  {
+                    "id": 2,
+                    "label": "Mail: [SA3#900] Follow-up on revision from Bob Example <bob@test.invalid>",
+                    "x": 492.0,
+                    "y": 442.0
+                  }
+                ],
+                "key": "draft:3->S3-269002:merged_into",
+                "label": "Mail: [SA3#900] Follow-up on revision from Bob Example <bob@test.invalid>",
+                "mail_ids": [
+                  2
+                ],
+                "x": 492.0,
+                "y": 442.0
+              },
+              "muted": false,
+              "source": "draft:3",
+              "source_band": 2,
+              "source_ref": "agenda_synthetic.htm",
+              "style": {
+                "classes": [
+                  "edge",
+                  "merged_into",
+                  "unverified"
+                ]
+              },
+              "target": "S3-269002",
+              "target_band": 2,
+              "verified": false
+            }
+          ],
+          "height": 712.0,
+          "nodes": [
+            {
+              "band": 0,
+              "depth": 0,
+              "flags": {
+                "has_badge": false,
+                "has_notes": false,
+                "has_status": false,
+                "is_draft": false,
+                "is_hidden": false,
+                "is_provisional": false,
+                "is_tracked": false
+              },
+              "height": 64.0,
+              "id": "S3-269007",
+              "lane": 0,
+              "node": {
+                "agenda_item": null,
+                "artifact_id": null,
+                "attached_to": null,
+                "decision": "noted",
+                "first_seen_at": "2026-10-16T12:00:00.000Z",
+                "is_hidden": false,
+                "is_provisional": false,
+                "is_tracked": false,
+                "logical_path": null,
+                "node_kind": "tdoc",
+                "node_status": null,
+                "notes_count": 0,
+                "remote_mtime": null,
+                "source": "Firma Echo",
+                "state_source": "filename",
+                "status": null,
+                "tdoc_number": "S3-269007",
+                "title": "Unfiled synthetic document",
+                "topic": null,
+                "type": "TDoc"
+              },
+              "node_kind": "tdoc",
+              "styles": {
+                "badge_class": "",
+                "classes": [
+                  "node",
+                  "state-noted"
+                ],
+                "state_class": "state-noted",
+                "tint_class": ""
+              },
+              "width": 190.0,
+              "x": 52.0,
+              "y": 52.0
+            },
+            {
+              "band": 1,
+              "depth": 0,
+              "flags": {
+                "has_badge": false,
+                "has_notes": false,
+                "has_status": false,
+                "is_draft": false,
+                "is_hidden": false,
+                "is_provisional": true,
+                "is_tracked": false
+              },
+              "height": 64.0,
+              "id": "S3-269005",
+              "lane": 1,
+              "node": {
+                "agenda_item": "2.1",
+                "artifact_id": null,
+                "attached_to": null,
+                "decision": null,
+                "first_seen_at": "2026-10-16T12:00:00.000Z",
+                "is_hidden": false,
+                "is_provisional": true,
+                "is_tracked": false,
+                "logical_path": null,
+                "node_kind": "tdoc",
+                "node_status": null,
+                "notes_count": 0,
+                "remote_mtime": null,
+                "source": null,
+                "state_source": "email",
+                "status": null,
+                "tdoc_number": "S3-269005",
+                "title": "Provisional ghost from mail",
+                "topic": "Synthetic provisional topic",
+                "type": null
+              },
+              "node_kind": "tdoc",
+              "styles": {
+                "badge_class": "",
+                "classes": [
+                  "node",
+                  "state-idle",
+                  "provisional"
+                ],
+                "state_class": "state-idle",
+                "tint_class": ""
+              },
+              "width": 190.0,
+              "x": 52.0,
+              "y": 232.0
+            },
+            {
+              "band": 2,
+              "depth": 0,
+              "flags": {
+                "has_badge": false,
+                "has_notes": false,
+                "has_status": false,
+                "is_draft": false,
+                "is_hidden": false,
+                "is_provisional": false,
+                "is_tracked": false
+              },
+              "height": 64.0,
+              "id": "S3-269006",
+              "lane": 2,
+              "node": {
+                "agenda_item": "5.1",
+                "artifact_id": null,
+                "attached_to": null,
+                "decision": "agreed",
+                "first_seen_at": "2026-10-16T12:00:00.000Z",
+                "is_hidden": false,
+                "is_provisional": false,
+                "is_tracked": false,
+                "logical_path": null,
+                "node_kind": "tdoc",
+                "node_status": null,
+                "notes_count": 0,
+                "remote_mtime": null,
+                "source": "Firma Alpha",
+                "state_source": "html",
+                "status": null,
+                "tdoc_number": "S3-269006",
+                "title": "Superseded branch CR",
+                "topic": "Synthetic security topics",
+                "type": "CR"
+              },
+              "node_kind": "tdoc",
+              "styles": {
+                "badge_class": "",
+                "classes": [
+                  "node",
+                  "state-approved"
+                ],
+                "state_class": "state-approved",
+                "tint_class": ""
+              },
+              "width": 190.0,
+              "x": 52.0,
+              "y": 412.0
+            },
+            {
+              "band": 2,
+              "depth": 1,
+              "flags": {
+                "has_badge": false,
+                "has_notes": false,
+                "has_status": false,
+                "is_draft": true,
+                "is_hidden": false,
+                "is_provisional": false,
+                "is_tracked": true
+              },
+              "height": 64.0,
+              "id": "draft:3",
+              "lane": 2,
+              "node": {
+                "agenda_item": "5.1",
+                "artifact_id": 3,
+                "attached_to": "S3-269002",
+                "decision": "remote",
+                "filename": "draft S3-269002-r1.docx",
+                "first_seen_at": "2026-10-16T12:02:00.000Z",
+                "is_ephemeral": false,
+                "is_hidden": false,
+                "is_provisional": false,
+                "is_tracked": true,
+                "kind": "working_draft",
+                "logical_path": "Inbox/Drafts/draft S3-269002-r1.docx",
+                "node_kind": "draft",
+                "node_status": null,
+                "notes_count": 0,
+                "remote_mtime": "2026-10-16T08:05:00.000Z",
+                "remote_size": 12,
+                "source": null,
+                "state_source": "artifact",
+                "status": "remote",
+                "tdoc_number": "draft:3",
+                "title": "draft S3-269002-r1.docx",
+                "topic": "Synthetic security topics",
+                "type": "working draft"
+              },
+              "node_kind": "draft",
+              "styles": {
+                "badge_class": "",
+                "classes": [
+                  "node",
+                  "state-idle",
+                  "tracked",
+                  "draft"
+                ],
+                "state_class": "state-idle",
+                "tint_class": ""
+              },
+              "width": 190.0,
+              "x": 282.0,
+              "y": 412.0
+            },
+            {
+              "band": 2,
+              "depth": 2,
+              "flags": {
+                "has_badge": true,
+                "has_notes": true,
+                "has_status": true,
+                "is_draft": false,
+                "is_hidden": false,
+                "is_provisional": false,
+                "is_tracked": true
+              },
+              "height": 64.0,
+              "id": "S3-269002",
+              "lane": 2,
+              "node": {
+                "agenda_item": "5.1",
+                "artifact_id": null,
+                "attached_to": null,
+                "decision": "agreed",
+                "first_seen_at": "2026-10-16T12:00:00.000Z",
+                "is_hidden": false,
+                "is_provisional": false,
+                "is_tracked": true,
+                "logical_path": null,
+                "merged_from": [
+                  {
+                    "tdoc_number": "S3-269003",
+                    "title": "Merged CR with | pipe\nsecond line"
+                  },
+                  {
+                    "tdoc_number": "S3-269006",
+                    "title": "Superseded branch CR"
+                  }
+                ],
+                "node_kind": "tdoc",
+                "node_status": "Clarify",
+                "notes_count": 1,
+                "remote_mtime": null,
+                "source": "Firma Beta",
+                "state_source": "html",
+                "status": null,
+                "tdoc_number": "S3-269002",
+                "title": "Revision CR on fictional interface",
+                "topic": "Synthetic security topics",
+                "type": "CR"
+              },
+              "node_kind": "tdoc",
+              "styles": {
+                "badge_class": "status-badge-clarify",
+                "classes": [
+                  "node",
+                  "state-approved",
+                  "tracked",
+                  "status-tint-clarify"
+                ],
+                "state_class": "state-approved",
+                "tint_class": "status-tint-clarify"
+              },
+              "width": 190.0,
+              "x": 512.0,
+              "y": 412.0
+            },
+            {
+              "band": 2,
+              "depth": 3,
+              "flags": {
+                "has_badge": true,
+                "has_notes": true,
+                "has_status": true,
+                "is_draft": true,
+                "is_hidden": false,
+                "is_provisional": false,
+                "is_tracked": true
+              },
+              "height": 64.0,
+              "id": "draft:2",
+              "lane": 2,
+              "node": {
+                "agenda_item": "5.1",
+                "artifact_id": 2,
+                "attached_to": "S3-269001",
+                "blob_hash": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                "decision": "present",
+                "filename": "draft S3-269001-r1.docx",
+                "first_seen_at": "2026-10-16T12:01:30.000Z",
+                "is_ephemeral": true,
+                "is_hidden": false,
+                "is_provisional": false,
+                "is_tracked": true,
+                "kind": "working_draft",
+                "logical_path": "Inbox/Drafts/draft S3-269001-r1.docx",
+                "node_kind": "draft",
+                "node_status": "Object",
+                "notes_count": 1,
+                "remote_mtime": "2026-10-16T08:00:00.000Z",
+                "remote_size": 4,
+                "source": null,
+                "state_source": "artifact",
+                "status": "present",
+                "tdoc_number": "draft:2",
+                "title": "draft S3-269001-r1.docx",
+                "topic": "Synthetic security topics",
+                "type": "working draft"
+              },
+              "node_kind": "draft",
+              "styles": {
+                "badge_class": "status-badge-object",
+                "classes": [
+                  "node",
+                  "state-idle",
+                  "tracked",
+                  "draft",
+                  "status-tint-object"
+                ],
+                "state_class": "state-idle",
+                "tint_class": "status-tint-object"
+              },
+              "width": 190.0,
+              "x": 742.0,
+              "y": 412.0
+            },
+            {
+              "band": 2,
+              "depth": 4,
+              "flags": {
+                "has_badge": true,
+                "has_notes": true,
+                "has_status": true,
+                "is_draft": false,
+                "is_hidden": false,
+                "is_provisional": false,
+                "is_tracked": true
+              },
+              "height": 64.0,
+              "id": "S3-269001",
+              "lane": 2,
+              "node": {
+                "agenda_item": "5.1",
+                "artifact_id": null,
+                "attached_to": null,
+                "decision": "revised",
+                "first_seen_at": "2026-10-16T12:00:00.000Z",
+                "is_hidden": false,
+                "is_provisional": false,
+                "is_tracked": true,
+                "logical_path": null,
+                "node_kind": "tdoc",
+                "node_status": "Support",
+                "notes_count": 2,
+                "remote_mtime": null,
+                "source": "Firma Alpha",
+                "state_source": "html",
+                "status": null,
+                "tdoc_number": "S3-269001",
+                "title": "Baseline CR on fictional interface",
+                "topic": "Synthetic security topics",
+                "type": "CR"
+              },
+              "node_kind": "tdoc",
+              "styles": {
+                "badge_class": "status-badge-support",
+                "classes": [
+                  "node",
+                  "state-merged",
+                  "tracked",
+                  "status-tint-support"
+                ],
+                "state_class": "state-merged",
+                "tint_class": "status-tint-support"
+              },
+              "width": 190.0,
+              "x": 972.0,
+              "y": 412.0
+            },
+            {
+              "band": 3,
+              "depth": 0,
+              "flags": {
+                "has_badge": false,
+                "has_notes": false,
+                "has_status": false,
+                "is_draft": false,
+                "is_hidden": false,
+                "is_provisional": false,
+                "is_tracked": false
+              },
+              "height": 64.0,
+              "id": "S3-269003",
+              "lane": 3,
+              "node": {
+                "agenda_item": "5.2",
+                "artifact_id": null,
+                "attached_to": null,
+                "decision": "merged",
+                "first_seen_at": "2026-10-16T12:00:00.000Z",
+                "is_hidden": false,
+                "is_provisional": false,
+                "is_tracked": false,
+                "logical_path": null,
+                "node_kind": "tdoc",
+                "node_status": null,
+                "notes_count": 0,
+                "remote_mtime": null,
+                "source": "Firma Gamma",
+                "state_source": "html",
+                "status": null,
+                "tdoc_number": "S3-269003",
+                "title": "Merged CR with | pipe\nsecond line",
+                "topic": "Synthetic merge topic",
+                "type": "CR"
+              },
+              "node_kind": "tdoc",
+              "styles": {
+                "badge_class": "",
+                "classes": [
+                  "node",
+                  "state-merged"
+                ],
+                "state_class": "state-merged",
+                "tint_class": ""
+              },
+              "width": 190.0,
+              "x": 52.0,
+              "y": 592.0
+            }
+          ],
+          "width": 1214.0
+        },
+        "name": "default_no_filters",
+        "visible": {
+          "edges": [
+            {
+              "active": true,
+              "assertion_id": 1,
+              "assertion_source": "html",
+              "confidence": 1.0,
+              "emails": [],
+              "kind": "revision_of",
+              "muted": false,
+              "observed_at": "2026-10-16T12:00:30.000Z",
+              "source": "S3-269002",
+              "source_ref": "agenda_synthetic.htm",
+              "target": "draft:2",
+              "verified": true
+            },
+            {
+              "active": true,
+              "assertion_id": 8,
+              "assertion_source": "user",
+              "confidence": 0.9,
+              "emails": [],
+              "kind": "based_on",
+              "muted": false,
+              "observed_at": "2026-10-16T12:04:30.000Z",
+              "source": "S3-269006",
+              "source_ref": null,
+              "target": "draft:2",
+              "verified": true
+            },
+            {
+              "active": true,
+              "assertion_id": 1,
+              "assertion_source": "html",
+              "confidence": 1.0,
+              "emails": [
+                {
+                  "agenda_item": "5.1",
+                  "cc_addrs": null,
+                  "date_utc": "2026-10-16T14:00:00.000000Z",
+                  "from_addr": "Alice Example <alice@test.invalid>",
+                  "id": 1,
+                  "inference": {
+                    "meeting_id": "SA3#900",
+                    "meeting_tags": [
+                      "SA3#900"
+                    ]
+                  },
+                  "ingested_at": "2026-10-16T15:00:00.000000Z",
+                  "meeting_id": "SA3#900",
+                  "message_id": "m1@test.invalid",
+                  "subject": "[SA3#900][S3-269001] Draft CR on fictional API",
+                  "thread_id": 1,
+                  "to_addrs": "SA3 Delegates <delegates@example.invalid>"
+                }
+              ],
+              "kind": "revision_of",
+              "muted": false,
+              "observed_at": "2026-10-16T12:00:30.000Z",
+              "source": "draft:2",
+              "source_ref": "agenda_synthetic.htm",
+              "target": "S3-269001",
+              "verified": true
+            },
+            {
+              "active": true,
+              "assertion_id": 2,
+              "assertion_source": "html",
+              "confidence": 0.8,
+              "emails": [],
+              "kind": "merged_into",
+              "muted": false,
+              "observed_at": "2026-10-16T12:01:00.000Z",
+              "source": "S3-269003",
+              "source_ref": "agenda_synthetic.htm",
+              "target": "draft:3",
+              "verified": false
+            },
+            {
+              "active": true,
+              "assertion_id": 7,
+              "assertion_source": "html",
+              "confidence": 0.9,
+              "emails": [],
+              "kind": "revision_of",
+              "muted": false,
+              "observed_at": "2026-10-16T12:04:00.000Z",
+              "source": "S3-269006",
+              "source_ref": null,
+              "target": "draft:3",
+              "verified": true
+            },
+            {
+              "active": true,
+              "assertion_id": 2,
+              "assertion_source": "html",
+              "confidence": 0.8,
+              "emails": [
+                {
+                  "agenda_item": "5.1",
+                  "cc_addrs": null,
+                  "date_utc": "2026-10-16T14:05:00.000000Z",
+                  "from_addr": "Bob Example <bob@test.invalid>",
+                  "id": 2,
+                  "inference": {
+                    "meeting_id": "SA3#900",
+                    "meeting_tags": [
+                      "SA3#900"
+                    ]
+                  },
+                  "ingested_at": "2026-10-16T15:00:00.000000Z",
+                  "meeting_id": "SA3#900",
+                  "message_id": "m2@test.invalid",
+                  "subject": "[SA3#900] Follow-up on revision",
+                  "thread_id": 1,
+                  "to_addrs": "SA3 Delegates <delegates@example.invalid>"
+                }
+              ],
+              "kind": "merged_into",
+              "muted": false,
+              "observed_at": "2026-10-16T12:01:00.000Z",
+              "source": "draft:3",
+              "source_ref": "agenda_synthetic.htm",
+              "target": "S3-269002",
+              "verified": false
+            }
+          ],
+          "nodes": [
+            {
+              "agenda_item": null,
+              "artifact_id": null,
+              "attached_to": null,
+              "decision": "noted",
+              "first_seen_at": "2026-10-16T12:00:00.000Z",
+              "is_hidden": false,
+              "is_provisional": false,
+              "is_tracked": false,
+              "logical_path": null,
+              "node_kind": "tdoc",
+              "node_status": null,
+              "notes_count": 0,
+              "remote_mtime": null,
+              "source": "Firma Echo",
+              "state_source": "filename",
+              "status": null,
+              "tdoc_number": "S3-269007",
+              "title": "Unfiled synthetic document",
+              "topic": null,
+              "type": "TDoc"
+            },
+            {
+              "agenda_item": "2.1",
+              "artifact_id": null,
+              "attached_to": null,
+              "decision": null,
+              "first_seen_at": "2026-10-16T12:00:00.000Z",
+              "is_hidden": false,
+              "is_provisional": true,
+              "is_tracked": false,
+              "logical_path": null,
+              "node_kind": "tdoc",
+              "node_status": null,
+              "notes_count": 0,
+              "remote_mtime": null,
+              "source": null,
+              "state_source": "email",
+              "status": null,
+              "tdoc_number": "S3-269005",
+              "title": "Provisional ghost from mail",
+              "topic": "Synthetic provisional topic",
+              "type": null
+            },
+            {
+              "agenda_item": "5.1",
+              "artifact_id": null,
+              "attached_to": null,
+              "decision": "revised",
+              "first_seen_at": "2026-10-16T12:00:00.000Z",
+              "is_hidden": false,
+              "is_provisional": false,
+              "is_tracked": true,
+              "logical_path": null,
+              "node_kind": "tdoc",
+              "node_status": "Support",
+              "notes_count": 2,
+              "remote_mtime": null,
+              "source": "Firma Alpha",
+              "state_source": "html",
+              "status": null,
+              "tdoc_number": "S3-269001",
+              "title": "Baseline CR on fictional interface",
+              "topic": "Synthetic security topics",
+              "type": "CR"
+            },
+            {
+              "agenda_item": "5.1",
+              "artifact_id": null,
+              "attached_to": null,
+              "decision": "agreed",
+              "first_seen_at": "2026-10-16T12:00:00.000Z",
+              "is_hidden": false,
+              "is_provisional": false,
+              "is_tracked": true,
+              "logical_path": null,
+              "merged_from": [
+                {
+                  "tdoc_number": "S3-269003",
+                  "title": "Merged CR with | pipe\nsecond line"
+                },
+                {
+                  "tdoc_number": "S3-269006",
+                  "title": "Superseded branch CR"
+                }
+              ],
+              "node_kind": "tdoc",
+              "node_status": "Clarify",
+              "notes_count": 1,
+              "remote_mtime": null,
+              "source": "Firma Beta",
+              "state_source": "html",
+              "status": null,
+              "tdoc_number": "S3-269002",
+              "title": "Revision CR on fictional interface",
+              "topic": "Synthetic security topics",
+              "type": "CR"
+            },
+            {
+              "agenda_item": "5.1",
+              "artifact_id": null,
+              "attached_to": null,
+              "decision": "agreed",
+              "first_seen_at": "2026-10-16T12:00:00.000Z",
+              "is_hidden": false,
+              "is_provisional": false,
+              "is_tracked": false,
+              "logical_path": null,
+              "node_kind": "tdoc",
+              "node_status": null,
+              "notes_count": 0,
+              "remote_mtime": null,
+              "source": "Firma Alpha",
+              "state_source": "html",
+              "status": null,
+              "tdoc_number": "S3-269006",
+              "title": "Superseded branch CR",
+              "topic": "Synthetic security topics",
+              "type": "CR"
+            },
+            {
+              "agenda_item": "5.2",
+              "artifact_id": null,
+              "attached_to": null,
+              "decision": "merged",
+              "first_seen_at": "2026-10-16T12:00:00.000Z",
+              "is_hidden": false,
+              "is_provisional": false,
+              "is_tracked": false,
+              "logical_path": null,
+              "node_kind": "tdoc",
+              "node_status": null,
+              "notes_count": 0,
+              "remote_mtime": null,
+              "source": "Firma Gamma",
+              "state_source": "html",
+              "status": null,
+              "tdoc_number": "S3-269003",
+              "title": "Merged CR with | pipe\nsecond line",
+              "topic": "Synthetic merge topic",
+              "type": "CR"
+            },
+            {
+              "agenda_item": "5.1",
+              "artifact_id": 2,
+              "attached_to": "S3-269001",
+              "blob_hash": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "decision": "present",
+              "filename": "draft S3-269001-r1.docx",
+              "first_seen_at": "2026-10-16T12:01:30.000Z",
+              "is_ephemeral": true,
+              "is_hidden": false,
+              "is_provisional": false,
+              "is_tracked": true,
+              "kind": "working_draft",
+              "logical_path": "Inbox/Drafts/draft S3-269001-r1.docx",
+              "node_kind": "draft",
+              "node_status": "Object",
+              "notes_count": 1,
+              "remote_mtime": "2026-10-16T08:00:00.000Z",
+              "remote_size": 4,
+              "source": null,
+              "state_source": "artifact",
+              "status": "present",
+              "tdoc_number": "draft:2",
+              "title": "draft S3-269001-r1.docx",
+              "topic": "Synthetic security topics",
+              "type": "working draft"
+            },
+            {
+              "agenda_item": "5.1",
+              "artifact_id": 3,
+              "attached_to": "S3-269002",
+              "decision": "remote",
+              "filename": "draft S3-269002-r1.docx",
+              "first_seen_at": "2026-10-16T12:02:00.000Z",
+              "is_ephemeral": false,
+              "is_hidden": false,
+              "is_provisional": false,
+              "is_tracked": true,
+              "kind": "working_draft",
+              "logical_path": "Inbox/Drafts/draft S3-269002-r1.docx",
+              "node_kind": "draft",
+              "node_status": null,
+              "notes_count": 0,
+              "remote_mtime": "2026-10-16T08:05:00.000Z",
+              "remote_size": 12,
+              "source": null,
+              "state_source": "artifact",
+              "status": "remote",
+              "tdoc_number": "draft:3",
+              "title": "draft S3-269002-r1.docx",
+              "topic": "Synthetic security topics",
+              "type": "working draft"
+            }
+          ]
+        }
+      },
+      {
+        "filters": {
+          "agenda": [
+            "5.1"
+          ],
+          "hide_not_treated": false,
+          "hide_unknown": false,
+          "hide_withdrawn": false,
+          "include_ephemeral": true,
+          "show_hidden": false,
+          "source": [
+            "Firma Alpha"
+          ],
+          "state": [
+            "revised"
+          ],
+          "tracked": true,
+          "type": [
+            "CR"
+          ]
+        },
+        "layout": {
+          "agenda_groups": [
+            {
+              "agenda": "5.1",
+              "band": 0,
+              "height": 96.0,
+              "lane_count": 1,
+              "lane_end": 1,
+              "lane_start": 0,
+              "node_ids": [
+                "S3-269001",
+                "draft:2"
+              ],
+              "topic": "Synthetic security topics",
+              "width": 452.0,
+              "x": 36.0,
+              "y": 36.0
+            }
+          ],
+          "bands": [
+            {
+              "agenda": "5.1",
+              "band": 0,
+              "height": 76.0,
+              "lane_count": 1,
+              "lane_end": 1,
+              "lane_start": 0,
+              "node_ids": [
+                "S3-269001",
+                "draft:2"
+              ],
+              "topic": "Synthetic security topics",
+              "y": 52.0
+            }
+          ],
+          "base_width": 524.0,
+          "edges": [
+            {
+              "active": true,
+              "confidence": 1.0,
+              "emails": [],
+              "geometry": {
+                "end": {
+                  "x": 282.0,
+                  "y": 82.0
+                },
+                "midpoint": {
+                  "x": 262.0,
+                  "y": 82.0
+                },
+                "path": "M 242 82 L 282 82",
+                "segments": [
+                  {
+                    "end": {
+                      "x": 282.0,
+                      "y": 82.0
+                    },
+                    "start": {
+                      "x": 242.0,
+                      "y": 82.0
+                    },
+                    "type": "line"
+                  }
+                ],
+                "start": {
+                  "x": 242.0,
+                  "y": 82.0
+                }
+              },
+              "id": "S3-269001->draft:2:has_draft",
+              "index": 0,
+              "key": "S3-269001->draft:2:has_draft",
+              "kind": "has_draft",
+              "mail_marker": null,
+              "muted": false,
+              "source": "S3-269001",
+              "source_band": 0,
+              "source_ref": null,
+              "style": {
+                "classes": [
+                  "edge",
+                  "has_draft",
+                  "verified"
+                ]
+              },
+              "target": "draft:2",
+              "target_band": 0,
+              "verified": true
+            }
+          ],
+          "height": 180.0,
+          "nodes": [
+            {
+              "band": 0,
+              "depth": 0,
+              "flags": {
+                "has_badge": true,
+                "has_notes": true,
+                "has_status": true,
+                "is_draft": false,
+                "is_hidden": false,
+                "is_provisional": false,
+                "is_tracked": true
+              },
+              "height": 64.0,
+              "id": "S3-269001",
+              "lane": 0,
+              "node": {
+                "agenda_item": "5.1",
+                "artifact_id": null,
+                "attached_to": null,
+                "decision": "revised",
+                "first_seen_at": "2026-10-16T12:00:00.000Z",
+                "is_hidden": false,
+                "is_provisional": false,
+                "is_tracked": true,
+                "logical_path": null,
+                "node_kind": "tdoc",
+                "node_status": "Support",
+                "notes_count": 2,
+                "remote_mtime": null,
+                "source": "Firma Alpha",
+                "state_source": "html",
+                "status": null,
+                "tdoc_number": "S3-269001",
+                "title": "Baseline CR on fictional interface",
+                "topic": "Synthetic security topics",
+                "type": "CR"
+              },
+              "node_kind": "tdoc",
+              "styles": {
+                "badge_class": "status-badge-support",
+                "classes": [
+                  "node",
+                  "state-merged",
+                  "tracked",
+                  "status-tint-support"
+                ],
+                "state_class": "state-merged",
+                "tint_class": "status-tint-support"
+              },
+              "width": 190.0,
+              "x": 52.0,
+              "y": 52.0
+            },
+            {
+              "band": 0,
+              "depth": 1,
+              "flags": {
+                "has_badge": true,
+                "has_notes": true,
+                "has_status": true,
+                "is_draft": true,
+                "is_hidden": false,
+                "is_provisional": false,
+                "is_tracked": true
+              },
+              "height": 64.0,
+              "id": "draft:2",
+              "lane": 0,
+              "node": {
+                "agenda_item": "5.1",
+                "artifact_id": 2,
+                "attached_to": "S3-269001",
+                "blob_hash": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                "decision": "present",
+                "filename": "draft S3-269001-r1.docx",
+                "first_seen_at": "2026-10-16T12:01:30.000Z",
+                "is_ephemeral": true,
+                "is_hidden": false,
+                "is_provisional": false,
+                "is_tracked": true,
+                "kind": "working_draft",
+                "logical_path": "Inbox/Drafts/draft S3-269001-r1.docx",
+                "node_kind": "draft",
+                "node_status": "Object",
+                "notes_count": 1,
+                "remote_mtime": "2026-10-16T08:00:00.000Z",
+                "remote_size": 4,
+                "source": null,
+                "state_source": "artifact",
+                "status": "present",
+                "tdoc_number": "draft:2",
+                "title": "draft S3-269001-r1.docx",
+                "topic": "Synthetic security topics",
+                "type": "working draft"
+              },
+              "node_kind": "draft",
+              "styles": {
+                "badge_class": "status-badge-object",
+                "classes": [
+                  "node",
+                  "state-idle",
+                  "tracked",
+                  "draft",
+                  "status-tint-object"
+                ],
+                "state_class": "state-idle",
+                "tint_class": "status-tint-object"
+              },
+              "width": 190.0,
+              "x": 282.0,
+              "y": 52.0
+            }
+          ],
+          "width": 524.0
+        },
+        "name": "legacy_view_5_1_tracked",
+        "visible": {
+          "edges": [
+            {
+              "active": true,
+              "confidence": 1.0,
+              "emails": [],
+              "kind": "has_draft",
+              "muted": false,
+              "source": "S3-269001",
+              "source_ref": null,
+              "target": "draft:2",
+              "verified": true
+            }
+          ],
+          "nodes": [
+            {
+              "agenda_item": "5.1",
+              "artifact_id": null,
+              "attached_to": null,
+              "decision": "revised",
+              "first_seen_at": "2026-10-16T12:00:00.000Z",
+              "is_hidden": false,
+              "is_provisional": false,
+              "is_tracked": true,
+              "logical_path": null,
+              "node_kind": "tdoc",
+              "node_status": "Support",
+              "notes_count": 2,
+              "remote_mtime": null,
+              "source": "Firma Alpha",
+              "state_source": "html",
+              "status": null,
+              "tdoc_number": "S3-269001",
+              "title": "Baseline CR on fictional interface",
+              "topic": "Synthetic security topics",
+              "type": "CR"
+            },
+            {
+              "agenda_item": "5.1",
+              "artifact_id": 2,
+              "attached_to": "S3-269001",
+              "blob_hash": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "decision": "present",
+              "filename": "draft S3-269001-r1.docx",
+              "first_seen_at": "2026-10-16T12:01:30.000Z",
+              "is_ephemeral": true,
+              "is_hidden": false,
+              "is_provisional": false,
+              "is_tracked": true,
+              "kind": "working_draft",
+              "logical_path": "Inbox/Drafts/draft S3-269001-r1.docx",
+              "node_kind": "draft",
+              "node_status": "Object",
+              "notes_count": 1,
+              "remote_mtime": "2026-10-16T08:00:00.000Z",
+              "remote_size": 4,
+              "source": null,
+              "state_source": "artifact",
+              "status": "present",
+              "tdoc_number": "draft:2",
+              "title": "draft S3-269001-r1.docx",
+              "topic": "Synthetic security topics",
+              "type": "working draft"
+            }
+          ]
+        }
+      },
+      {
+        "filters": {
+          "agenda": [],
+          "hide_not_treated": false,
+          "hide_unknown": false,
+          "hide_withdrawn": false,
+          "include_ephemeral": true,
+          "show_hidden": true,
+          "source": [],
+          "state": [],
+          "tracked": false,
+          "type": []
+        },
+        "name": "show_hidden_inactive_branch",
+        "visible": {
+          "edges": [
+            {
+              "active": true,
+              "assertion_id": 1,
+              "assertion_source": "html",
+              "confidence": 1.0,
+              "emails": [],
+              "kind": "revision_of",
+              "muted": false,
+              "observed_at": "2026-10-16T12:00:30.000Z",
+              "source": "S3-269002",
+              "source_ref": "agenda_synthetic.htm",
+              "target": "draft:2",
+              "verified": true
+            },
+            {
+              "active": false,
+              "assertion_id": 3,
+              "assertion_source": "filename",
+              "confidence": 0.5,
+              "emails": [],
+              "kind": "based_on",
+              "muted": false,
+              "observed_at": "2026-10-16T12:02:00.000Z",
+              "source": "S3-269004",
+              "source_ref": null,
+              "target": "draft:2",
+              "verified": false
+            },
+            {
+              "active": true,
+              "assertion_id": 8,
+              "assertion_source": "user",
+              "confidence": 0.9,
+              "emails": [],
+              "kind": "based_on",
+              "muted": false,
+              "observed_at": "2026-10-16T12:04:30.000Z",
+              "source": "S3-269006",
+              "source_ref": null,
+              "target": "draft:2",
+              "verified": true
+            },
+            {
+              "active": true,
+              "assertion_id": 1,
+              "assertion_source": "html",
+              "confidence": 1.0,
+              "emails": [
+                {
+                  "agenda_item": "5.1",
+                  "cc_addrs": null,
+                  "date_utc": "2026-10-16T14:00:00.000000Z",
+                  "from_addr": "Alice Example <alice@test.invalid>",
+                  "id": 1,
+                  "inference": {
+                    "meeting_id": "SA3#900",
+                    "meeting_tags": [
+                      "SA3#900"
+                    ]
+                  },
+                  "ingested_at": "2026-10-16T15:00:00.000000Z",
+                  "meeting_id": "SA3#900",
+                  "message_id": "m1@test.invalid",
+                  "subject": "[SA3#900][S3-269001] Draft CR on fictional API",
+                  "thread_id": 1,
+                  "to_addrs": "SA3 Delegates <delegates@example.invalid>"
+                }
+              ],
+              "kind": "revision_of",
+              "muted": false,
+              "observed_at": "2026-10-16T12:00:30.000Z",
+              "source": "draft:2",
+              "source_ref": "agenda_synthetic.htm",
+              "target": "S3-269001",
+              "verified": true
+            },
+            {
+              "active": true,
+              "assertion_id": 2,
+              "assertion_source": "html",
+              "confidence": 0.8,
+              "emails": [],
+              "kind": "merged_into",
+              "muted": false,
+              "observed_at": "2026-10-16T12:01:00.000Z",
+              "source": "S3-269003",
+              "source_ref": "agenda_synthetic.htm",
+              "target": "draft:3",
+              "verified": false
+            },
+            {
+              "active": true,
+              "assertion_id": 4,
+              "assertion_source": "email",
+              "confidence": 0.4,
+              "emails": [],
+              "kind": "based_on",
+              "muted": true,
+              "observed_at": "2026-10-16T12:03:00.000Z",
+              "source": "S3-269004",
+              "source_ref": "m1@test.invalid",
+              "target": "draft:3",
+              "verified": false
+            },
+            {
+              "active": true,
+              "assertion_id": 7,
+              "assertion_source": "html",
+              "confidence": 0.9,
+              "emails": [],
+              "kind": "revision_of",
+              "muted": false,
+              "observed_at": "2026-10-16T12:04:00.000Z",
+              "source": "S3-269006",
+              "source_ref": null,
+              "target": "draft:3",
+              "verified": true
+            },
+            {
+              "active": true,
+              "assertion_id": 2,
+              "assertion_source": "html",
+              "confidence": 0.8,
+              "emails": [
+                {
+                  "agenda_item": "5.1",
+                  "cc_addrs": null,
+                  "date_utc": "2026-10-16T14:05:00.000000Z",
+                  "from_addr": "Bob Example <bob@test.invalid>",
+                  "id": 2,
+                  "inference": {
+                    "meeting_id": "SA3#900",
+                    "meeting_tags": [
+                      "SA3#900"
+                    ]
+                  },
+                  "ingested_at": "2026-10-16T15:00:00.000000Z",
+                  "meeting_id": "SA3#900",
+                  "message_id": "m2@test.invalid",
+                  "subject": "[SA3#900] Follow-up on revision",
+                  "thread_id": 1,
+                  "to_addrs": "SA3 Delegates <delegates@example.invalid>"
+                }
+              ],
+              "kind": "merged_into",
+              "muted": false,
+              "observed_at": "2026-10-16T12:01:00.000Z",
+              "source": "draft:3",
+              "source_ref": "agenda_synthetic.htm",
+              "target": "S3-269002",
+              "verified": false
+            }
+          ],
+          "nodes": [
+            {
+              "agenda_item": null,
+              "artifact_id": null,
+              "attached_to": null,
+              "decision": "noted",
+              "first_seen_at": "2026-10-16T12:00:00.000Z",
+              "is_hidden": false,
+              "is_provisional": false,
+              "is_tracked": false,
+              "logical_path": null,
+              "node_kind": "tdoc",
+              "node_status": null,
+              "notes_count": 0,
+              "remote_mtime": null,
+              "source": "Firma Echo",
+              "state_source": "filename",
+              "status": null,
+              "tdoc_number": "S3-269007",
+              "title": "Unfiled synthetic document",
+              "topic": null,
+              "type": "TDoc"
+            },
+            {
+              "agenda_item": "2.1",
+              "artifact_id": null,
+              "attached_to": null,
+              "decision": null,
+              "first_seen_at": "2026-10-16T12:00:00.000Z",
+              "is_hidden": false,
+              "is_provisional": true,
+              "is_tracked": false,
+              "logical_path": null,
+              "node_kind": "tdoc",
+              "node_status": null,
+              "notes_count": 0,
+              "remote_mtime": null,
+              "source": null,
+              "state_source": "email",
+              "status": null,
+              "tdoc_number": "S3-269005",
+              "title": "Provisional ghost from mail",
+              "topic": "Synthetic provisional topic",
+              "type": null
+            },
+            {
+              "agenda_item": "5.1",
+              "artifact_id": null,
+              "attached_to": null,
+              "decision": "revised",
+              "first_seen_at": "2026-10-16T12:00:00.000Z",
+              "is_hidden": false,
+              "is_provisional": false,
+              "is_tracked": true,
+              "logical_path": null,
+              "node_kind": "tdoc",
+              "node_status": "Support",
+              "notes_count": 2,
+              "remote_mtime": null,
+              "source": "Firma Alpha",
+              "state_source": "html",
+              "status": null,
+              "tdoc_number": "S3-269001",
+              "title": "Baseline CR on fictional interface",
+              "topic": "Synthetic security topics",
+              "type": "CR"
+            },
+            {
+              "agenda_item": "5.1",
+              "artifact_id": null,
+              "attached_to": null,
+              "decision": "agreed",
+              "first_seen_at": "2026-10-16T12:00:00.000Z",
+              "is_hidden": false,
+              "is_provisional": false,
+              "is_tracked": true,
+              "logical_path": null,
+              "merged_from": [
+                {
+                  "tdoc_number": "S3-269003",
+                  "title": "Merged CR with | pipe\nsecond line"
+                },
+                {
+                  "tdoc_number": "S3-269006",
+                  "title": "Superseded branch CR"
+                }
+              ],
+              "node_kind": "tdoc",
+              "node_status": "Clarify",
+              "notes_count": 1,
+              "remote_mtime": null,
+              "source": "Firma Beta",
+              "state_source": "html",
+              "status": null,
+              "tdoc_number": "S3-269002",
+              "title": "Revision CR on fictional interface",
+              "topic": "Synthetic security topics",
+              "type": "CR"
+            },
+            {
+              "agenda_item": "5.1",
+              "artifact_id": null,
+              "attached_to": null,
+              "decision": "agreed",
+              "first_seen_at": "2026-10-16T12:00:00.000Z",
+              "is_hidden": false,
+              "is_provisional": false,
+              "is_tracked": false,
+              "logical_path": null,
+              "node_kind": "tdoc",
+              "node_status": null,
+              "notes_count": 0,
+              "remote_mtime": null,
+              "source": "Firma Alpha",
+              "state_source": "html",
+              "status": null,
+              "tdoc_number": "S3-269006",
+              "title": "Superseded branch CR",
+              "topic": "Synthetic security topics",
+              "type": "CR"
+            },
+            {
+              "agenda_item": "5.2",
+              "artifact_id": null,
+              "attached_to": null,
+              "decision": "merged",
+              "first_seen_at": "2026-10-16T12:00:00.000Z",
+              "is_hidden": false,
+              "is_provisional": false,
+              "is_tracked": false,
+              "logical_path": null,
+              "node_kind": "tdoc",
+              "node_status": null,
+              "notes_count": 0,
+              "remote_mtime": null,
+              "source": "Firma Gamma",
+              "state_source": "html",
+              "status": null,
+              "tdoc_number": "S3-269003",
+              "title": "Merged CR with | pipe\nsecond line",
+              "topic": "Synthetic merge topic",
+              "type": "CR"
+            },
+            {
+              "agenda_item": "6.1",
+              "artifact_id": null,
+              "attached_to": null,
+              "decision": "withdrawn",
+              "first_seen_at": "2026-10-16T12:00:00.000Z",
+              "is_hidden": true,
+              "is_provisional": false,
+              "is_tracked": false,
+              "logical_path": null,
+              "node_kind": "tdoc",
+              "node_status": null,
+              "notes_count": 0,
+              "remote_mtime": null,
+              "source": "Firma Delta",
+              "state_source": "agenda",
+              "status": null,
+              "tdoc_number": "S3-269004",
+              "title": "Withdrawn \"quoted\" CR",
+              "topic": "Synthetic withdrawn topic",
+              "type": "CR"
+            },
+            {
+              "agenda_item": "5.1",
+              "artifact_id": 2,
+              "attached_to": "S3-269001",
+              "blob_hash": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "decision": "present",
+              "filename": "draft S3-269001-r1.docx",
+              "first_seen_at": "2026-10-16T12:01:30.000Z",
+              "is_ephemeral": true,
+              "is_hidden": false,
+              "is_provisional": false,
+              "is_tracked": true,
+              "kind": "working_draft",
+              "logical_path": "Inbox/Drafts/draft S3-269001-r1.docx",
+              "node_kind": "draft",
+              "node_status": "Object",
+              "notes_count": 1,
+              "remote_mtime": "2026-10-16T08:00:00.000Z",
+              "remote_size": 4,
+              "source": null,
+              "state_source": "artifact",
+              "status": "present",
+              "tdoc_number": "draft:2",
+              "title": "draft S3-269001-r1.docx",
+              "topic": "Synthetic security topics",
+              "type": "working draft"
+            },
+            {
+              "agenda_item": "5.1",
+              "artifact_id": 3,
+              "attached_to": "S3-269002",
+              "decision": "remote",
+              "filename": "draft S3-269002-r1.docx",
+              "first_seen_at": "2026-10-16T12:02:00.000Z",
+              "is_ephemeral": false,
+              "is_hidden": false,
+              "is_provisional": false,
+              "is_tracked": true,
+              "kind": "working_draft",
+              "logical_path": "Inbox/Drafts/draft S3-269002-r1.docx",
+              "node_kind": "draft",
+              "node_status": null,
+              "notes_count": 0,
+              "remote_mtime": "2026-10-16T08:05:00.000Z",
+              "remote_size": 12,
+              "source": null,
+              "state_source": "artifact",
+              "status": "remote",
+              "tdoc_number": "draft:3",
+              "title": "draft S3-269002-r1.docx",
+              "topic": "Synthetic security topics",
+              "type": "working draft"
+            }
+          ]
+        }
+      }
+    ],
+    "legacy_config_filters": {
+      "agenda": [
+        "5.1"
+      ],
+      "hide_not_treated": false,
+      "hide_unknown": false,
+      "hide_withdrawn": false,
+      "include_ephemeral": true,
+      "show_hidden": false,
+      "source": [
+        "Firma Alpha"
+      ],
+      "state": [
+        "revised"
+      ],
+      "tracked": true,
+      "type": [
+        "CR"
+      ]
+    },
+    "queries": {
+      "include_drafts": {
+        "edges": [
+          {
+            "active": true,
+            "assertion_id": 1,
+            "assertion_source": "html",
+            "confidence": 1.0,
+            "emails": [
+              {
+                "agenda_item": "5.1",
+                "cc_addrs": null,
+                "date_utc": "2026-10-16T14:00:00.000000Z",
+                "from_addr": "Alice Example <alice@test.invalid>",
+                "id": 1,
+                "inference": {
+                  "meeting_id": "SA3#900",
+                  "meeting_tags": [
+                    "SA3#900"
+                  ]
+                },
+                "ingested_at": "2026-10-16T15:00:00.000000Z",
+                "meeting_id": "SA3#900",
+                "message_id": "m1@test.invalid",
+                "subject": "[SA3#900][S3-269001] Draft CR on fictional API",
+                "thread_id": 1,
+                "to_addrs": "SA3 Delegates <delegates@example.invalid>"
+              }
+            ],
+            "kind": "revision_of",
+            "muted": false,
+            "observed_at": "2026-10-16T12:00:30.000Z",
+            "source": "S3-269002",
+            "source_ref": "agenda_synthetic.htm",
+            "target": "S3-269001",
+            "verified": true
+          },
+          {
+            "active": true,
+            "assertion_id": 8,
+            "assertion_source": "user",
+            "confidence": 0.9,
+            "emails": [],
+            "kind": "based_on",
+            "muted": false,
+            "observed_at": "2026-10-16T12:04:30.000Z",
+            "source": "S3-269006",
+            "source_ref": null,
+            "target": "S3-269001",
+            "verified": true
+          },
+          {
+            "active": true,
+            "assertion_id": 2,
+            "assertion_source": "html",
+            "confidence": 0.8,
+            "emails": [
+              {
+                "agenda_item": "5.1",
+                "cc_addrs": null,
+                "date_utc": "2026-10-16T14:05:00.000000Z",
+                "from_addr": "Bob Example <bob@test.invalid>",
+                "id": 2,
+                "inference": {
+                  "meeting_id": "SA3#900",
+                  "meeting_tags": [
+                    "SA3#900"
+                  ]
+                },
+                "ingested_at": "2026-10-16T15:00:00.000000Z",
+                "meeting_id": "SA3#900",
+                "message_id": "m2@test.invalid",
+                "subject": "[SA3#900] Follow-up on revision",
+                "thread_id": 1,
+                "to_addrs": "SA3 Delegates <delegates@example.invalid>"
+              }
+            ],
+            "kind": "merged_into",
+            "muted": false,
+            "observed_at": "2026-10-16T12:01:00.000Z",
+            "source": "S3-269003",
+            "source_ref": "agenda_synthetic.htm",
+            "target": "S3-269002",
+            "verified": false
+          },
+          {
+            "active": true,
+            "assertion_id": 7,
+            "assertion_source": "html",
+            "confidence": 0.9,
+            "emails": [],
+            "kind": "revision_of",
+            "muted": false,
+            "observed_at": "2026-10-16T12:04:00.000Z",
+            "source": "S3-269006",
+            "source_ref": null,
+            "target": "S3-269002",
+            "verified": true
+          },
+          {
+            "active": true,
+            "confidence": 1.0,
+            "emails": [],
+            "kind": "has_draft",
+            "muted": false,
+            "source": "S3-269001",
+            "source_ref": null,
+            "target": "draft:2",
+            "verified": true
+          },
+          {
+            "active": true,
+            "confidence": 1.0,
+            "emails": [],
+            "kind": "has_draft",
+            "muted": false,
+            "source": "S3-269002",
+            "source_ref": null,
+            "target": "draft:3",
+            "verified": true
+          }
+        ],
+        "nodes": [
+          {
+            "agenda_item": null,
+            "artifact_id": null,
+            "attached_to": null,
+            "decision": "noted",
+            "first_seen_at": "2026-10-16T12:00:00.000Z",
+            "is_hidden": false,
+            "is_provisional": false,
+            "is_tracked": false,
+            "logical_path": null,
+            "node_kind": "tdoc",
+            "node_status": null,
+            "notes_count": 0,
+            "remote_mtime": null,
+            "source": "Firma Echo",
+            "state_source": "filename",
+            "status": null,
+            "tdoc_number": "S3-269007",
+            "title": "Unfiled synthetic document",
+            "topic": null,
+            "type": "TDoc"
+          },
+          {
+            "agenda_item": "2.1",
+            "artifact_id": null,
+            "attached_to": null,
+            "decision": null,
+            "first_seen_at": "2026-10-16T12:00:00.000Z",
+            "is_hidden": false,
+            "is_provisional": true,
+            "is_tracked": false,
+            "logical_path": null,
+            "node_kind": "tdoc",
+            "node_status": null,
+            "notes_count": 0,
+            "remote_mtime": null,
+            "source": null,
+            "state_source": "email",
+            "status": null,
+            "tdoc_number": "S3-269005",
+            "title": "Provisional ghost from mail",
+            "topic": "Synthetic provisional topic",
+            "type": null
+          },
+          {
+            "agenda_item": "5.1",
+            "artifact_id": null,
+            "attached_to": null,
+            "decision": "revised",
+            "first_seen_at": "2026-10-16T12:00:00.000Z",
+            "is_hidden": false,
+            "is_provisional": false,
+            "is_tracked": true,
+            "logical_path": null,
+            "node_kind": "tdoc",
+            "node_status": "Support",
+            "notes_count": 2,
+            "remote_mtime": null,
+            "source": "Firma Alpha",
+            "state_source": "html",
+            "status": null,
+            "tdoc_number": "S3-269001",
+            "title": "Baseline CR on fictional interface",
+            "topic": "Synthetic security topics",
+            "type": "CR"
+          },
+          {
+            "agenda_item": "5.1",
+            "artifact_id": null,
+            "attached_to": null,
+            "decision": "agreed",
+            "first_seen_at": "2026-10-16T12:00:00.000Z",
+            "is_hidden": false,
+            "is_provisional": false,
+            "is_tracked": true,
+            "logical_path": null,
+            "merged_from": [
+              {
+                "tdoc_number": "S3-269003",
+                "title": "Merged CR with | pipe\nsecond line"
+              },
+              {
+                "tdoc_number": "S3-269006",
+                "title": "Superseded branch CR"
+              }
+            ],
+            "node_kind": "tdoc",
+            "node_status": "Clarify",
+            "notes_count": 1,
+            "remote_mtime": null,
+            "source": "Firma Beta",
+            "state_source": "html",
+            "status": null,
+            "tdoc_number": "S3-269002",
+            "title": "Revision CR on fictional interface",
+            "topic": "Synthetic security topics",
+            "type": "CR"
+          },
+          {
+            "agenda_item": "5.1",
+            "artifact_id": null,
+            "attached_to": null,
+            "decision": "agreed",
+            "first_seen_at": "2026-10-16T12:00:00.000Z",
+            "is_hidden": false,
+            "is_provisional": false,
+            "is_tracked": false,
+            "logical_path": null,
+            "node_kind": "tdoc",
+            "node_status": null,
+            "notes_count": 0,
+            "remote_mtime": null,
+            "source": "Firma Alpha",
+            "state_source": "html",
+            "status": null,
+            "tdoc_number": "S3-269006",
+            "title": "Superseded branch CR",
+            "topic": "Synthetic security topics",
+            "type": "CR"
+          },
+          {
+            "agenda_item": "5.2",
+            "artifact_id": null,
+            "attached_to": null,
+            "decision": "merged",
+            "first_seen_at": "2026-10-16T12:00:00.000Z",
+            "is_hidden": false,
+            "is_provisional": false,
+            "is_tracked": false,
+            "logical_path": null,
+            "node_kind": "tdoc",
+            "node_status": null,
+            "notes_count": 0,
+            "remote_mtime": null,
+            "source": "Firma Gamma",
+            "state_source": "html",
+            "status": null,
+            "tdoc_number": "S3-269003",
+            "title": "Merged CR with | pipe\nsecond line",
+            "topic": "Synthetic merge topic",
+            "type": "CR"
+          },
+          {
+            "agenda_item": "6.1",
+            "artifact_id": null,
+            "attached_to": null,
+            "decision": "withdrawn",
+            "first_seen_at": "2026-10-16T12:00:00.000Z",
+            "is_hidden": true,
+            "is_provisional": false,
+            "is_tracked": false,
+            "logical_path": null,
+            "node_kind": "tdoc",
+            "node_status": null,
+            "notes_count": 0,
+            "remote_mtime": null,
+            "source": "Firma Delta",
+            "state_source": "agenda",
+            "status": null,
+            "tdoc_number": "S3-269004",
+            "title": "Withdrawn \"quoted\" CR",
+            "topic": "Synthetic withdrawn topic",
+            "type": "CR"
+          },
+          {
+            "agenda_item": "5.1",
+            "artifact_id": 2,
+            "attached_to": "S3-269001",
+            "blob_hash": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "decision": "present",
+            "filename": "draft S3-269001-r1.docx",
+            "first_seen_at": "2026-10-16T12:01:30.000Z",
+            "is_ephemeral": true,
+            "is_hidden": false,
+            "is_provisional": false,
+            "is_tracked": true,
+            "kind": "working_draft",
+            "logical_path": "Inbox/Drafts/draft S3-269001-r1.docx",
+            "node_kind": "draft",
+            "node_status": "Object",
+            "notes_count": 1,
+            "remote_mtime": "2026-10-16T08:00:00.000Z",
+            "remote_size": 4,
+            "source": null,
+            "state_source": "artifact",
+            "status": "present",
+            "tdoc_number": "draft:2",
+            "title": "draft S3-269001-r1.docx",
+            "topic": "Synthetic security topics",
+            "type": "working draft"
+          },
+          {
+            "agenda_item": "5.1",
+            "artifact_id": 3,
+            "attached_to": "S3-269002",
+            "decision": "remote",
+            "filename": "draft S3-269002-r1.docx",
+            "first_seen_at": "2026-10-16T12:02:00.000Z",
+            "is_ephemeral": false,
+            "is_hidden": false,
+            "is_provisional": false,
+            "is_tracked": true,
+            "kind": "working_draft",
+            "logical_path": "Inbox/Drafts/draft S3-269002-r1.docx",
+            "node_kind": "draft",
+            "node_status": null,
+            "notes_count": 0,
+            "remote_mtime": "2026-10-16T08:05:00.000Z",
+            "remote_size": 12,
+            "source": null,
+            "state_source": "artifact",
+            "status": "remote",
+            "tdoc_number": "draft:3",
+            "title": "draft S3-269002-r1.docx",
+            "topic": "Synthetic security topics",
+            "type": "working draft"
+          }
+        ]
+      },
+      "include_inactive": {
+        "edges": [
+          {
+            "active": true,
+            "assertion_id": 1,
+            "assertion_source": "html",
+            "confidence": 1.0,
+            "emails": [
+              {
+                "agenda_item": "5.1",
+                "cc_addrs": null,
+                "date_utc": "2026-10-16T14:00:00.000000Z",
+                "from_addr": "Alice Example <alice@test.invalid>",
+                "id": 1,
+                "inference": {
+                  "meeting_id": "SA3#900",
+                  "meeting_tags": [
+                    "SA3#900"
+                  ]
+                },
+                "ingested_at": "2026-10-16T15:00:00.000000Z",
+                "meeting_id": "SA3#900",
+                "message_id": "m1@test.invalid",
+                "subject": "[SA3#900][S3-269001] Draft CR on fictional API",
+                "thread_id": 1,
+                "to_addrs": "SA3 Delegates <delegates@example.invalid>"
+              }
+            ],
+            "kind": "revision_of",
+            "muted": false,
+            "observed_at": "2026-10-16T12:00:30.000Z",
+            "source": "S3-269002",
+            "source_ref": "agenda_synthetic.htm",
+            "target": "S3-269001",
+            "verified": true
+          },
+          {
+            "active": false,
+            "assertion_id": 3,
+            "assertion_source": "filename",
+            "confidence": 0.5,
+            "emails": [],
+            "kind": "based_on",
+            "muted": false,
+            "observed_at": "2026-10-16T12:02:00.000Z",
+            "source": "S3-269004",
+            "source_ref": null,
+            "target": "S3-269001",
+            "verified": false
+          },
+          {
+            "active": true,
+            "assertion_id": 8,
+            "assertion_source": "user",
+            "confidence": 0.9,
+            "emails": [],
+            "kind": "based_on",
+            "muted": false,
+            "observed_at": "2026-10-16T12:04:30.000Z",
+            "source": "S3-269006",
+            "source_ref": null,
+            "target": "S3-269001",
+            "verified": true
+          },
+          {
+            "active": true,
+            "assertion_id": 2,
+            "assertion_source": "html",
+            "confidence": 0.8,
+            "emails": [
+              {
+                "agenda_item": "5.1",
+                "cc_addrs": null,
+                "date_utc": "2026-10-16T14:05:00.000000Z",
+                "from_addr": "Bob Example <bob@test.invalid>",
+                "id": 2,
+                "inference": {
+                  "meeting_id": "SA3#900",
+                  "meeting_tags": [
+                    "SA3#900"
+                  ]
+                },
+                "ingested_at": "2026-10-16T15:00:00.000000Z",
+                "meeting_id": "SA3#900",
+                "message_id": "m2@test.invalid",
+                "subject": "[SA3#900] Follow-up on revision",
+                "thread_id": 1,
+                "to_addrs": "SA3 Delegates <delegates@example.invalid>"
+              }
+            ],
+            "kind": "merged_into",
+            "muted": false,
+            "observed_at": "2026-10-16T12:01:00.000Z",
+            "source": "S3-269003",
+            "source_ref": "agenda_synthetic.htm",
+            "target": "S3-269002",
+            "verified": false
+          },
+          {
+            "active": true,
+            "assertion_id": 4,
+            "assertion_source": "email",
+            "confidence": 0.4,
+            "emails": [],
+            "kind": "based_on",
+            "muted": true,
+            "observed_at": "2026-10-16T12:03:00.000Z",
+            "source": "S3-269004",
+            "source_ref": "m1@test.invalid",
+            "target": "S3-269002",
+            "verified": false
+          },
+          {
+            "active": true,
+            "assertion_id": 7,
+            "assertion_source": "html",
+            "confidence": 0.9,
+            "emails": [],
+            "kind": "revision_of",
+            "muted": false,
+            "observed_at": "2026-10-16T12:04:00.000Z",
+            "source": "S3-269006",
+            "source_ref": null,
+            "target": "S3-269002",
+            "verified": true
+          }
+        ],
+        "nodes": [
+          {
+            "agenda_item": null,
+            "artifact_id": null,
+            "attached_to": null,
+            "decision": "noted",
+            "first_seen_at": "2026-10-16T12:00:00.000Z",
+            "is_hidden": false,
+            "is_provisional": false,
+            "is_tracked": false,
+            "logical_path": null,
+            "node_kind": "tdoc",
+            "node_status": null,
+            "notes_count": 0,
+            "remote_mtime": null,
+            "source": "Firma Echo",
+            "state_source": "filename",
+            "status": null,
+            "tdoc_number": "S3-269007",
+            "title": "Unfiled synthetic document",
+            "topic": null,
+            "type": "TDoc"
+          },
+          {
+            "agenda_item": "2.1",
+            "artifact_id": null,
+            "attached_to": null,
+            "decision": null,
+            "first_seen_at": "2026-10-16T12:00:00.000Z",
+            "is_hidden": false,
+            "is_provisional": true,
+            "is_tracked": false,
+            "logical_path": null,
+            "node_kind": "tdoc",
+            "node_status": null,
+            "notes_count": 0,
+            "remote_mtime": null,
+            "source": null,
+            "state_source": "email",
+            "status": null,
+            "tdoc_number": "S3-269005",
+            "title": "Provisional ghost from mail",
+            "topic": "Synthetic provisional topic",
+            "type": null
+          },
+          {
+            "agenda_item": "5.1",
+            "artifact_id": null,
+            "attached_to": null,
+            "decision": "revised",
+            "first_seen_at": "2026-10-16T12:00:00.000Z",
+            "is_hidden": false,
+            "is_provisional": false,
+            "is_tracked": true,
+            "logical_path": null,
+            "node_kind": "tdoc",
+            "node_status": "Support",
+            "notes_count": 2,
+            "remote_mtime": null,
+            "source": "Firma Alpha",
+            "state_source": "html",
+            "status": null,
+            "tdoc_number": "S3-269001",
+            "title": "Baseline CR on fictional interface",
+            "topic": "Synthetic security topics",
+            "type": "CR"
+          },
+          {
+            "agenda_item": "5.1",
+            "artifact_id": null,
+            "attached_to": null,
+            "decision": "agreed",
+            "first_seen_at": "2026-10-16T12:00:00.000Z",
+            "is_hidden": false,
+            "is_provisional": false,
+            "is_tracked": true,
+            "logical_path": null,
+            "merged_from": [
+              {
+                "tdoc_number": "S3-269003",
+                "title": "Merged CR with | pipe\nsecond line"
+              },
+              {
+                "tdoc_number": "S3-269006",
+                "title": "Superseded branch CR"
+              }
+            ],
+            "node_kind": "tdoc",
+            "node_status": "Clarify",
+            "notes_count": 1,
+            "remote_mtime": null,
+            "source": "Firma Beta",
+            "state_source": "html",
+            "status": null,
+            "tdoc_number": "S3-269002",
+            "title": "Revision CR on fictional interface",
+            "topic": "Synthetic security topics",
+            "type": "CR"
+          },
+          {
+            "agenda_item": "5.1",
+            "artifact_id": null,
+            "attached_to": null,
+            "decision": "agreed",
+            "first_seen_at": "2026-10-16T12:00:00.000Z",
+            "is_hidden": false,
+            "is_provisional": false,
+            "is_tracked": false,
+            "logical_path": null,
+            "node_kind": "tdoc",
+            "node_status": null,
+            "notes_count": 0,
+            "remote_mtime": null,
+            "source": "Firma Alpha",
+            "state_source": "html",
+            "status": null,
+            "tdoc_number": "S3-269006",
+            "title": "Superseded branch CR",
+            "topic": "Synthetic security topics",
+            "type": "CR"
+          },
+          {
+            "agenda_item": "5.2",
+            "artifact_id": null,
+            "attached_to": null,
+            "decision": "merged",
+            "first_seen_at": "2026-10-16T12:00:00.000Z",
+            "is_hidden": false,
+            "is_provisional": false,
+            "is_tracked": false,
+            "logical_path": null,
+            "node_kind": "tdoc",
+            "node_status": null,
+            "notes_count": 0,
+            "remote_mtime": null,
+            "source": "Firma Gamma",
+            "state_source": "html",
+            "status": null,
+            "tdoc_number": "S3-269003",
+            "title": "Merged CR with | pipe\nsecond line",
+            "topic": "Synthetic merge topic",
+            "type": "CR"
+          },
+          {
+            "agenda_item": "6.1",
+            "artifact_id": null,
+            "attached_to": null,
+            "decision": "withdrawn",
+            "first_seen_at": "2026-10-16T12:00:00.000Z",
+            "is_hidden": true,
+            "is_provisional": false,
+            "is_tracked": false,
+            "logical_path": null,
+            "node_kind": "tdoc",
+            "node_status": null,
+            "notes_count": 0,
+            "remote_mtime": null,
+            "source": "Firma Delta",
+            "state_source": "agenda",
+            "status": null,
+            "tdoc_number": "S3-269004",
+            "title": "Withdrawn \"quoted\" CR",
+            "topic": "Synthetic withdrawn topic",
+            "type": "CR"
+          }
+        ]
+      },
+      "include_inactive_and_drafts": {
+        "edges": [
+          {
+            "active": true,
+            "assertion_id": 1,
+            "assertion_source": "html",
+            "confidence": 1.0,
+            "emails": [
+              {
+                "agenda_item": "5.1",
+                "cc_addrs": null,
+                "date_utc": "2026-10-16T14:00:00.000000Z",
+                "from_addr": "Alice Example <alice@test.invalid>",
+                "id": 1,
+                "inference": {
+                  "meeting_id": "SA3#900",
+                  "meeting_tags": [
+                    "SA3#900"
+                  ]
+                },
+                "ingested_at": "2026-10-16T15:00:00.000000Z",
+                "meeting_id": "SA3#900",
+                "message_id": "m1@test.invalid",
+                "subject": "[SA3#900][S3-269001] Draft CR on fictional API",
+                "thread_id": 1,
+                "to_addrs": "SA3 Delegates <delegates@example.invalid>"
+              }
+            ],
+            "kind": "revision_of",
+            "muted": false,
+            "observed_at": "2026-10-16T12:00:30.000Z",
+            "source": "S3-269002",
+            "source_ref": "agenda_synthetic.htm",
+            "target": "S3-269001",
+            "verified": true
+          },
+          {
+            "active": false,
+            "assertion_id": 3,
+            "assertion_source": "filename",
+            "confidence": 0.5,
+            "emails": [],
+            "kind": "based_on",
+            "muted": false,
+            "observed_at": "2026-10-16T12:02:00.000Z",
+            "source": "S3-269004",
+            "source_ref": null,
+            "target": "S3-269001",
+            "verified": false
+          },
+          {
+            "active": true,
+            "assertion_id": 8,
+            "assertion_source": "user",
+            "confidence": 0.9,
+            "emails": [],
+            "kind": "based_on",
+            "muted": false,
+            "observed_at": "2026-10-16T12:04:30.000Z",
+            "source": "S3-269006",
+            "source_ref": null,
+            "target": "S3-269001",
+            "verified": true
+          },
+          {
+            "active": true,
+            "assertion_id": 2,
+            "assertion_source": "html",
+            "confidence": 0.8,
+            "emails": [
+              {
+                "agenda_item": "5.1",
+                "cc_addrs": null,
+                "date_utc": "2026-10-16T14:05:00.000000Z",
+                "from_addr": "Bob Example <bob@test.invalid>",
+                "id": 2,
+                "inference": {
+                  "meeting_id": "SA3#900",
+                  "meeting_tags": [
+                    "SA3#900"
+                  ]
+                },
+                "ingested_at": "2026-10-16T15:00:00.000000Z",
+                "meeting_id": "SA3#900",
+                "message_id": "m2@test.invalid",
+                "subject": "[SA3#900] Follow-up on revision",
+                "thread_id": 1,
+                "to_addrs": "SA3 Delegates <delegates@example.invalid>"
+              }
+            ],
+            "kind": "merged_into",
+            "muted": false,
+            "observed_at": "2026-10-16T12:01:00.000Z",
+            "source": "S3-269003",
+            "source_ref": "agenda_synthetic.htm",
+            "target": "S3-269002",
+            "verified": false
+          },
+          {
+            "active": true,
+            "assertion_id": 4,
+            "assertion_source": "email",
+            "confidence": 0.4,
+            "emails": [],
+            "kind": "based_on",
+            "muted": true,
+            "observed_at": "2026-10-16T12:03:00.000Z",
+            "source": "S3-269004",
+            "source_ref": "m1@test.invalid",
+            "target": "S3-269002",
+            "verified": false
+          },
+          {
+            "active": true,
+            "assertion_id": 7,
+            "assertion_source": "html",
+            "confidence": 0.9,
+            "emails": [],
+            "kind": "revision_of",
+            "muted": false,
+            "observed_at": "2026-10-16T12:04:00.000Z",
+            "source": "S3-269006",
+            "source_ref": null,
+            "target": "S3-269002",
+            "verified": true
+          },
+          {
+            "active": true,
+            "confidence": 1.0,
+            "emails": [],
+            "kind": "has_draft",
+            "muted": false,
+            "source": "S3-269001",
+            "source_ref": null,
+            "target": "draft:2",
+            "verified": true
+          },
+          {
+            "active": true,
+            "confidence": 1.0,
+            "emails": [],
+            "kind": "has_draft",
+            "muted": false,
+            "source": "S3-269002",
+            "source_ref": null,
+            "target": "draft:3",
+            "verified": true
+          }
+        ],
+        "nodes": [
+          {
+            "agenda_item": null,
+            "artifact_id": null,
+            "attached_to": null,
+            "decision": "noted",
+            "first_seen_at": "2026-10-16T12:00:00.000Z",
+            "is_hidden": false,
+            "is_provisional": false,
+            "is_tracked": false,
+            "logical_path": null,
+            "node_kind": "tdoc",
+            "node_status": null,
+            "notes_count": 0,
+            "remote_mtime": null,
+            "source": "Firma Echo",
+            "state_source": "filename",
+            "status": null,
+            "tdoc_number": "S3-269007",
+            "title": "Unfiled synthetic document",
+            "topic": null,
+            "type": "TDoc"
+          },
+          {
+            "agenda_item": "2.1",
+            "artifact_id": null,
+            "attached_to": null,
+            "decision": null,
+            "first_seen_at": "2026-10-16T12:00:00.000Z",
+            "is_hidden": false,
+            "is_provisional": true,
+            "is_tracked": false,
+            "logical_path": null,
+            "node_kind": "tdoc",
+            "node_status": null,
+            "notes_count": 0,
+            "remote_mtime": null,
+            "source": null,
+            "state_source": "email",
+            "status": null,
+            "tdoc_number": "S3-269005",
+            "title": "Provisional ghost from mail",
+            "topic": "Synthetic provisional topic",
+            "type": null
+          },
+          {
+            "agenda_item": "5.1",
+            "artifact_id": null,
+            "attached_to": null,
+            "decision": "revised",
+            "first_seen_at": "2026-10-16T12:00:00.000Z",
+            "is_hidden": false,
+            "is_provisional": false,
+            "is_tracked": true,
+            "logical_path": null,
+            "node_kind": "tdoc",
+            "node_status": "Support",
+            "notes_count": 2,
+            "remote_mtime": null,
+            "source": "Firma Alpha",
+            "state_source": "html",
+            "status": null,
+            "tdoc_number": "S3-269001",
+            "title": "Baseline CR on fictional interface",
+            "topic": "Synthetic security topics",
+            "type": "CR"
+          },
+          {
+            "agenda_item": "5.1",
+            "artifact_id": null,
+            "attached_to": null,
+            "decision": "agreed",
+            "first_seen_at": "2026-10-16T12:00:00.000Z",
+            "is_hidden": false,
+            "is_provisional": false,
+            "is_tracked": true,
+            "logical_path": null,
+            "merged_from": [
+              {
+                "tdoc_number": "S3-269003",
+                "title": "Merged CR with | pipe\nsecond line"
+              },
+              {
+                "tdoc_number": "S3-269006",
+                "title": "Superseded branch CR"
+              }
+            ],
+            "node_kind": "tdoc",
+            "node_status": "Clarify",
+            "notes_count": 1,
+            "remote_mtime": null,
+            "source": "Firma Beta",
+            "state_source": "html",
+            "status": null,
+            "tdoc_number": "S3-269002",
+            "title": "Revision CR on fictional interface",
+            "topic": "Synthetic security topics",
+            "type": "CR"
+          },
+          {
+            "agenda_item": "5.1",
+            "artifact_id": null,
+            "attached_to": null,
+            "decision": "agreed",
+            "first_seen_at": "2026-10-16T12:00:00.000Z",
+            "is_hidden": false,
+            "is_provisional": false,
+            "is_tracked": false,
+            "logical_path": null,
+            "node_kind": "tdoc",
+            "node_status": null,
+            "notes_count": 0,
+            "remote_mtime": null,
+            "source": "Firma Alpha",
+            "state_source": "html",
+            "status": null,
+            "tdoc_number": "S3-269006",
+            "title": "Superseded branch CR",
+            "topic": "Synthetic security topics",
+            "type": "CR"
+          },
+          {
+            "agenda_item": "5.2",
+            "artifact_id": null,
+            "attached_to": null,
+            "decision": "merged",
+            "first_seen_at": "2026-10-16T12:00:00.000Z",
+            "is_hidden": false,
+            "is_provisional": false,
+            "is_tracked": false,
+            "logical_path": null,
+            "node_kind": "tdoc",
+            "node_status": null,
+            "notes_count": 0,
+            "remote_mtime": null,
+            "source": "Firma Gamma",
+            "state_source": "html",
+            "status": null,
+            "tdoc_number": "S3-269003",
+            "title": "Merged CR with | pipe\nsecond line",
+            "topic": "Synthetic merge topic",
+            "type": "CR"
+          },
+          {
+            "agenda_item": "6.1",
+            "artifact_id": null,
+            "attached_to": null,
+            "decision": "withdrawn",
+            "first_seen_at": "2026-10-16T12:00:00.000Z",
+            "is_hidden": true,
+            "is_provisional": false,
+            "is_tracked": false,
+            "logical_path": null,
+            "node_kind": "tdoc",
+            "node_status": null,
+            "notes_count": 0,
+            "remote_mtime": null,
+            "source": "Firma Delta",
+            "state_source": "agenda",
+            "status": null,
+            "tdoc_number": "S3-269004",
+            "title": "Withdrawn \"quoted\" CR",
+            "topic": "Synthetic withdrawn topic",
+            "type": "CR"
+          },
+          {
+            "agenda_item": "5.1",
+            "artifact_id": 2,
+            "attached_to": "S3-269001",
+            "blob_hash": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "decision": "present",
+            "filename": "draft S3-269001-r1.docx",
+            "first_seen_at": "2026-10-16T12:01:30.000Z",
+            "is_ephemeral": true,
+            "is_hidden": false,
+            "is_provisional": false,
+            "is_tracked": true,
+            "kind": "working_draft",
+            "logical_path": "Inbox/Drafts/draft S3-269001-r1.docx",
+            "node_kind": "draft",
+            "node_status": "Object",
+            "notes_count": 1,
+            "remote_mtime": "2026-10-16T08:00:00.000Z",
+            "remote_size": 4,
+            "source": null,
+            "state_source": "artifact",
+            "status": "present",
+            "tdoc_number": "draft:2",
+            "title": "draft S3-269001-r1.docx",
+            "topic": "Synthetic security topics",
+            "type": "working draft"
+          },
+          {
+            "agenda_item": "5.1",
+            "artifact_id": 3,
+            "attached_to": "S3-269002",
+            "decision": "remote",
+            "filename": "draft S3-269002-r1.docx",
+            "first_seen_at": "2026-10-16T12:02:00.000Z",
+            "is_ephemeral": false,
+            "is_hidden": false,
+            "is_provisional": false,
+            "is_tracked": true,
+            "kind": "working_draft",
+            "logical_path": "Inbox/Drafts/draft S3-269002-r1.docx",
+            "node_kind": "draft",
+            "node_status": null,
+            "notes_count": 0,
+            "remote_mtime": "2026-10-16T08:05:00.000Z",
+            "remote_size": 12,
+            "source": null,
+            "state_source": "artifact",
+            "status": "remote",
+            "tdoc_number": "draft:3",
+            "title": "draft S3-269002-r1.docx",
+            "topic": "Synthetic security topics",
+            "type": "working draft"
+          }
+        ]
+      },
+      "legacy_active": {
+        "edges": [
+          {
+            "active": true,
+            "assertion_id": 1,
+            "assertion_source": "html",
+            "confidence": 1.0,
+            "emails": [
+              {
+                "agenda_item": "5.1",
+                "cc_addrs": null,
+                "date_utc": "2026-10-16T14:00:00.000000Z",
+                "from_addr": "Alice Example <alice@test.invalid>",
+                "id": 1,
+                "inference": {
+                  "meeting_id": "SA3#900",
+                  "meeting_tags": [
+                    "SA3#900"
+                  ]
+                },
+                "ingested_at": "2026-10-16T15:00:00.000000Z",
+                "meeting_id": "SA3#900",
+                "message_id": "m1@test.invalid",
+                "subject": "[SA3#900][S3-269001] Draft CR on fictional API",
+                "thread_id": 1,
+                "to_addrs": "SA3 Delegates <delegates@example.invalid>"
+              }
+            ],
+            "kind": "revision_of",
+            "muted": false,
+            "observed_at": "2026-10-16T12:00:30.000Z",
+            "source": "S3-269002",
+            "source_ref": "agenda_synthetic.htm",
+            "target": "S3-269001",
+            "verified": true
+          },
+          {
+            "active": true,
+            "assertion_id": 8,
+            "assertion_source": "user",
+            "confidence": 0.9,
+            "emails": [],
+            "kind": "based_on",
+            "muted": false,
+            "observed_at": "2026-10-16T12:04:30.000Z",
+            "source": "S3-269006",
+            "source_ref": null,
+            "target": "S3-269001",
+            "verified": true
+          },
+          {
+            "active": true,
+            "assertion_id": 2,
+            "assertion_source": "html",
+            "confidence": 0.8,
+            "emails": [
+              {
+                "agenda_item": "5.1",
+                "cc_addrs": null,
+                "date_utc": "2026-10-16T14:05:00.000000Z",
+                "from_addr": "Bob Example <bob@test.invalid>",
+                "id": 2,
+                "inference": {
+                  "meeting_id": "SA3#900",
+                  "meeting_tags": [
+                    "SA3#900"
+                  ]
+                },
+                "ingested_at": "2026-10-16T15:00:00.000000Z",
+                "meeting_id": "SA3#900",
+                "message_id": "m2@test.invalid",
+                "subject": "[SA3#900] Follow-up on revision",
+                "thread_id": 1,
+                "to_addrs": "SA3 Delegates <delegates@example.invalid>"
+              }
+            ],
+            "kind": "merged_into",
+            "muted": false,
+            "observed_at": "2026-10-16T12:01:00.000Z",
+            "source": "S3-269003",
+            "source_ref": "agenda_synthetic.htm",
+            "target": "S3-269002",
+            "verified": false
+          },
+          {
+            "active": true,
+            "assertion_id": 7,
+            "assertion_source": "html",
+            "confidence": 0.9,
+            "emails": [],
+            "kind": "revision_of",
+            "muted": false,
+            "observed_at": "2026-10-16T12:04:00.000Z",
+            "source": "S3-269006",
+            "source_ref": null,
+            "target": "S3-269002",
+            "verified": true
+          }
+        ],
+        "nodes": [
+          {
+            "agenda_item": null,
+            "artifact_id": null,
+            "attached_to": null,
+            "decision": "noted",
+            "first_seen_at": "2026-10-16T12:00:00.000Z",
+            "is_hidden": false,
+            "is_provisional": false,
+            "is_tracked": false,
+            "logical_path": null,
+            "node_kind": "tdoc",
+            "node_status": null,
+            "notes_count": 0,
+            "remote_mtime": null,
+            "source": "Firma Echo",
+            "state_source": "filename",
+            "status": null,
+            "tdoc_number": "S3-269007",
+            "title": "Unfiled synthetic document",
+            "topic": null,
+            "type": "TDoc"
+          },
+          {
+            "agenda_item": "2.1",
+            "artifact_id": null,
+            "attached_to": null,
+            "decision": null,
+            "first_seen_at": "2026-10-16T12:00:00.000Z",
+            "is_hidden": false,
+            "is_provisional": true,
+            "is_tracked": false,
+            "logical_path": null,
+            "node_kind": "tdoc",
+            "node_status": null,
+            "notes_count": 0,
+            "remote_mtime": null,
+            "source": null,
+            "state_source": "email",
+            "status": null,
+            "tdoc_number": "S3-269005",
+            "title": "Provisional ghost from mail",
+            "topic": "Synthetic provisional topic",
+            "type": null
+          },
+          {
+            "agenda_item": "5.1",
+            "artifact_id": null,
+            "attached_to": null,
+            "decision": "revised",
+            "first_seen_at": "2026-10-16T12:00:00.000Z",
+            "is_hidden": false,
+            "is_provisional": false,
+            "is_tracked": true,
+            "logical_path": null,
+            "node_kind": "tdoc",
+            "node_status": "Support",
+            "notes_count": 2,
+            "remote_mtime": null,
+            "source": "Firma Alpha",
+            "state_source": "html",
+            "status": null,
+            "tdoc_number": "S3-269001",
+            "title": "Baseline CR on fictional interface",
+            "topic": "Synthetic security topics",
+            "type": "CR"
+          },
+          {
+            "agenda_item": "5.1",
+            "artifact_id": null,
+            "attached_to": null,
+            "decision": "agreed",
+            "first_seen_at": "2026-10-16T12:00:00.000Z",
+            "is_hidden": false,
+            "is_provisional": false,
+            "is_tracked": true,
+            "logical_path": null,
+            "merged_from": [
+              {
+                "tdoc_number": "S3-269003",
+                "title": "Merged CR with | pipe\nsecond line"
+              },
+              {
+                "tdoc_number": "S3-269006",
+                "title": "Superseded branch CR"
+              }
+            ],
+            "node_kind": "tdoc",
+            "node_status": "Clarify",
+            "notes_count": 1,
+            "remote_mtime": null,
+            "source": "Firma Beta",
+            "state_source": "html",
+            "status": null,
+            "tdoc_number": "S3-269002",
+            "title": "Revision CR on fictional interface",
+            "topic": "Synthetic security topics",
+            "type": "CR"
+          },
+          {
+            "agenda_item": "5.1",
+            "artifact_id": null,
+            "attached_to": null,
+            "decision": "agreed",
+            "first_seen_at": "2026-10-16T12:00:00.000Z",
+            "is_hidden": false,
+            "is_provisional": false,
+            "is_tracked": false,
+            "logical_path": null,
+            "node_kind": "tdoc",
+            "node_status": null,
+            "notes_count": 0,
+            "remote_mtime": null,
+            "source": "Firma Alpha",
+            "state_source": "html",
+            "status": null,
+            "tdoc_number": "S3-269006",
+            "title": "Superseded branch CR",
+            "topic": "Synthetic security topics",
+            "type": "CR"
+          },
+          {
+            "agenda_item": "5.2",
+            "artifact_id": null,
+            "attached_to": null,
+            "decision": "merged",
+            "first_seen_at": "2026-10-16T12:00:00.000Z",
+            "is_hidden": false,
+            "is_provisional": false,
+            "is_tracked": false,
+            "logical_path": null,
+            "node_kind": "tdoc",
+            "node_status": null,
+            "notes_count": 0,
+            "remote_mtime": null,
+            "source": "Firma Gamma",
+            "state_source": "html",
+            "status": null,
+            "tdoc_number": "S3-269003",
+            "title": "Merged CR with | pipe\nsecond line",
+            "topic": "Synthetic merge topic",
+            "type": "CR"
+          },
+          {
+            "agenda_item": "6.1",
+            "artifact_id": null,
+            "attached_to": null,
+            "decision": "withdrawn",
+            "first_seen_at": "2026-10-16T12:00:00.000Z",
+            "is_hidden": true,
+            "is_provisional": false,
+            "is_tracked": false,
+            "logical_path": null,
+            "node_kind": "tdoc",
+            "node_status": null,
+            "notes_count": 0,
+            "remote_mtime": null,
+            "source": "Firma Delta",
+            "state_source": "agenda",
+            "status": null,
+            "tdoc_number": "S3-269004",
+            "title": "Withdrawn \"quoted\" CR",
+            "topic": "Synthetic withdrawn topic",
+            "type": "CR"
+          }
+        ]
+      },
+      "tracked_only": {
+        "edges": [
+          {
+            "active": true,
+            "assertion_id": 1,
+            "assertion_source": "html",
+            "confidence": 1.0,
+            "emails": [
+              {
+                "agenda_item": "5.1",
+                "cc_addrs": null,
+                "date_utc": "2026-10-16T14:00:00.000000Z",
+                "from_addr": "Alice Example <alice@test.invalid>",
+                "id": 1,
+                "inference": {
+                  "meeting_id": "SA3#900",
+                  "meeting_tags": [
+                    "SA3#900"
+                  ]
+                },
+                "ingested_at": "2026-10-16T15:00:00.000000Z",
+                "meeting_id": "SA3#900",
+                "message_id": "m1@test.invalid",
+                "subject": "[SA3#900][S3-269001] Draft CR on fictional API",
+                "thread_id": 1,
+                "to_addrs": "SA3 Delegates <delegates@example.invalid>"
+              }
+            ],
+            "kind": "revision_of",
+            "muted": false,
+            "observed_at": "2026-10-16T12:00:30.000Z",
+            "source": "S3-269002",
+            "source_ref": "agenda_synthetic.htm",
+            "target": "S3-269001",
+            "verified": true
+          },
+          {
+            "active": true,
+            "assertion_id": 8,
+            "assertion_source": "user",
+            "confidence": 0.9,
+            "emails": [],
+            "kind": "based_on",
+            "muted": false,
+            "observed_at": "2026-10-16T12:04:30.000Z",
+            "source": "S3-269006",
+            "source_ref": null,
+            "target": "S3-269001",
+            "verified": true
+          },
+          {
+            "active": true,
+            "assertion_id": 2,
+            "assertion_source": "html",
+            "confidence": 0.8,
+            "emails": [
+              {
+                "agenda_item": "5.1",
+                "cc_addrs": null,
+                "date_utc": "2026-10-16T14:05:00.000000Z",
+                "from_addr": "Bob Example <bob@test.invalid>",
+                "id": 2,
+                "inference": {
+                  "meeting_id": "SA3#900",
+                  "meeting_tags": [
+                    "SA3#900"
+                  ]
+                },
+                "ingested_at": "2026-10-16T15:00:00.000000Z",
+                "meeting_id": "SA3#900",
+                "message_id": "m2@test.invalid",
+                "subject": "[SA3#900] Follow-up on revision",
+                "thread_id": 1,
+                "to_addrs": "SA3 Delegates <delegates@example.invalid>"
+              }
+            ],
+            "kind": "merged_into",
+            "muted": false,
+            "observed_at": "2026-10-16T12:01:00.000Z",
+            "source": "S3-269003",
+            "source_ref": "agenda_synthetic.htm",
+            "target": "S3-269002",
+            "verified": false
+          },
+          {
+            "active": true,
+            "assertion_id": 7,
+            "assertion_source": "html",
+            "confidence": 0.9,
+            "emails": [],
+            "kind": "revision_of",
+            "muted": false,
+            "observed_at": "2026-10-16T12:04:00.000Z",
+            "source": "S3-269006",
+            "source_ref": null,
+            "target": "S3-269002",
+            "verified": true
+          }
+        ],
+        "nodes": [
+          {
+            "agenda_item": "5.1",
+            "artifact_id": null,
+            "attached_to": null,
+            "decision": "revised",
+            "first_seen_at": "2026-10-16T12:00:00.000Z",
+            "is_hidden": false,
+            "is_provisional": false,
+            "is_tracked": true,
+            "logical_path": null,
+            "node_kind": "tdoc",
+            "node_status": "Support",
+            "notes_count": 2,
+            "remote_mtime": null,
+            "source": "Firma Alpha",
+            "state_source": "html",
+            "status": null,
+            "tdoc_number": "S3-269001",
+            "title": "Baseline CR on fictional interface",
+            "topic": "Synthetic security topics",
+            "type": "CR"
+          },
+          {
+            "agenda_item": "5.1",
+            "artifact_id": null,
+            "attached_to": null,
+            "decision": "agreed",
+            "first_seen_at": "2026-10-16T12:00:00.000Z",
+            "is_hidden": false,
+            "is_provisional": false,
+            "is_tracked": true,
+            "logical_path": null,
+            "merged_from": [
+              {
+                "tdoc_number": "S3-269003",
+                "title": "Merged CR with | pipe\nsecond line"
+              },
+              {
+                "tdoc_number": "S3-269006",
+                "title": "Superseded branch CR"
+              }
+            ],
+            "node_kind": "tdoc",
+            "node_status": "Clarify",
+            "notes_count": 1,
+            "remote_mtime": null,
+            "source": "Firma Beta",
+            "state_source": "html",
+            "status": null,
+            "tdoc_number": "S3-269002",
+            "title": "Revision CR on fictional interface",
+            "topic": "Synthetic security topics",
+            "type": "CR"
+          },
+          {
+            "agenda_item": "5.1",
+            "artifact_id": null,
+            "attached_to": null,
+            "decision": "agreed",
+            "first_seen_at": "2026-10-16T12:00:00.000Z",
+            "is_hidden": false,
+            "is_provisional": false,
+            "is_tracked": false,
+            "logical_path": null,
+            "node_kind": "tdoc",
+            "node_status": null,
+            "notes_count": 0,
+            "remote_mtime": null,
+            "source": "Firma Alpha",
+            "state_source": "html",
+            "status": null,
+            "tdoc_number": "S3-269006",
+            "title": "Superseded branch CR",
+            "topic": "Synthetic security topics",
+            "type": "CR"
+          },
+          {
+            "agenda_item": "5.2",
+            "artifact_id": null,
+            "attached_to": null,
+            "decision": "merged",
+            "first_seen_at": "2026-10-16T12:00:00.000Z",
+            "is_hidden": false,
+            "is_provisional": false,
+            "is_tracked": false,
+            "logical_path": null,
+            "node_kind": "tdoc",
+            "node_status": null,
+            "notes_count": 0,
+            "remote_mtime": null,
+            "source": "Firma Gamma",
+            "state_source": "html",
+            "status": null,
+            "tdoc_number": "S3-269003",
+            "title": "Merged CR with | pipe\nsecond line",
+            "topic": "Synthetic merge topic",
+            "type": "CR"
+          }
+        ]
+      }
+    }
+  },
+  "provenance": "Rich synthetic Mirko folder/DB replay for S6-35 export, lineage projection, filters and layout; every TDoc, company, address, note and timestamp is fictional test data.",
+  "schema_version": 1,
+  "synthetic": true
+}

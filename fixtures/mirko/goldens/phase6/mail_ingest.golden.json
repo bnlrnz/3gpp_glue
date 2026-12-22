@@ -1,0 +1,2775 @@
+{
+  "eml_tree": {
+    "blobs": [
+      {
+        "hash": "092d9c2d86618f2f44d06670a5d5e514cfcedb9ab6868d11d04d1f7b28978ef1",
+        "size": 310
+      },
+      {
+        "hash": "1210d4ef89eaa5db713c15f5c2735cbd284779fdd43729ca9fd2dc333276c6d3",
+        "size": 52
+      },
+      {
+        "hash": "147ea5eef82e89c982fec02a632f3371f2fbc4720d9c126bacd233107f5d739f",
+        "size": 48
+      },
+      {
+        "hash": "2a496f635216505abc6043cb167f9442a4c8804f085aac6382706a17e21c85a5",
+        "size": 62
+      },
+      {
+        "hash": "5cf26892429c70ed3d06d0c6f4e36ece266e14ba56e0e68ffdcae24a5cda3b8b",
+        "size": 305
+      },
+      {
+        "hash": "a6ec44c55d7c67298b7da3cb345e2e1c54fcf6228dca0143d56b966579aaef6f",
+        "size": 292
+      }
+    ],
+    "counts": {
+      "blobs": 6,
+      "email_fts_rows": 3,
+      "emails": 3,
+      "mentions": 3,
+      "tdocs": 3,
+      "threads": 3
+    },
+    "emails": [
+      {
+        "agenda_item": null,
+        "body_blob_hash": "147ea5eef82e89c982fec02a632f3371f2fbc4720d9c126bacd233107f5d739f",
+        "cc_addrs": "",
+        "date_utc": "2026-10-13T10:00:00.000000Z",
+        "from_addr": "bob@test.invalid",
+        "inference": {
+          "agenda_items": [],
+          "hint_kind": null,
+          "meeting_id": "SA3#900",
+          "meeting_tags": [
+            "SA3#900",
+            "SA3#901"
+          ],
+          "message_id": "eml-nested-001@mail.example.invalid",
+          "references": [],
+          "source_hints": [],
+          "tdocs": [],
+          "working_rev": null
+        },
+        "ingested_at": "2026-10-16T12:00:00.000000Z",
+        "meeting_id": "SA3#900",
+        "message_id": "eml-nested-001@mail.example.invalid",
+        "raw_blob_hash": "a6ec44c55d7c67298b7da3cb345e2e1c54fcf6228dca0143d56b966579aaef6f",
+        "subject": "[SA3#900][SA3#901] Nested EML one",
+        "thread_normalized_subject": "[sa3#900][sa3#901] nested eml one",
+        "thread_root_message_id": "eml-nested-001@mail.example.invalid",
+        "to_addrs": "delegates@example.invalid"
+      },
+      {
+        "agenda_item": null,
+        "body_blob_hash": "2a496f635216505abc6043cb167f9442a4c8804f085aac6382706a17e21c85a5",
+        "cc_addrs": "",
+        "date_utc": "2026-10-13T11:00:00.000000Z",
+        "from_addr": "carol@test.invalid",
+        "inference": {
+          "agenda_items": [],
+          "hint_kind": null,
+          "meeting_id": "SA3#901",
+          "meeting_tags": [
+            "SA3#901"
+          ],
+          "message_id": "eml-nested-deep-001@mail.example.invalid",
+          "references": [],
+          "source_hints": [],
+          "tdocs": [],
+          "working_rev": null
+        },
+        "ingested_at": "2026-10-16T12:00:00.000000Z",
+        "meeting_id": "SA3#901",
+        "message_id": "eml-nested-deep-001@mail.example.invalid",
+        "raw_blob_hash": "5cf26892429c70ed3d06d0c6f4e36ece266e14ba56e0e68ffdcae24a5cda3b8b",
+        "subject": "[SA3#901] Deep nested EML",
+        "thread_normalized_subject": "[sa3#901] deep nested eml",
+        "thread_root_message_id": "eml-nested-deep-001@mail.example.invalid",
+        "to_addrs": "delegates@example.invalid"
+      },
+      {
+        "agenda_item": null,
+        "body_blob_hash": "1210d4ef89eaa5db713c15f5c2735cbd284779fdd43729ca9fd2dc333276c6d3",
+        "cc_addrs": "",
+        "date_utc": "2026-10-13T09:00:00.000000Z",
+        "from_addr": "alice@test.invalid",
+        "inference": {
+          "agenda_items": [],
+          "hint_kind": null,
+          "meeting_id": "SA3#901",
+          "meeting_tags": [
+            "SA3#901"
+          ],
+          "message_id": "eml-root-001@mail.example.invalid",
+          "references": [],
+          "source_hints": [],
+          "tdocs": [
+            "S3-269020"
+          ],
+          "working_rev": null
+        },
+        "ingested_at": "2026-10-16T12:00:00.000000Z",
+        "meeting_id": "SA3#901",
+        "message_id": "eml-root-001@mail.example.invalid",
+        "raw_blob_hash": "092d9c2d86618f2f44d06670a5d5e514cfcedb9ab6868d11d04d1f7b28978ef1",
+        "subject": "[SA3#901][S3-269020] Root EML synthetic message",
+        "thread_normalized_subject": "[sa3#901][s3-269020] root eml synthetic message",
+        "thread_root_message_id": "eml-root-001@mail.example.invalid",
+        "to_addrs": "delegates@example.invalid"
+      }
+    ],
+    "fts_queries": [
+      {
+        "message_ids": [
+          "eml-nested-deep-001@mail.example.invalid",
+          "eml-nested-001@mail.example.invalid",
+          "eml-root-001@mail.example.invalid"
+        ],
+        "query": "fictional"
+      },
+      {
+        "message_ids": [],
+        "query": "review"
+      },
+      {
+        "message_ids": [],
+        "query": "duplicate"
+      },
+      {
+        "message_ids": [],
+        "query": "decoy"
+      },
+      {
+        "message_ids": [],
+        "query": "S3-269002"
+      },
+      {
+        "message_ids": [],
+        "query": "S3-269012"
+      }
+    ],
+    "mentions": [
+      {
+        "confidence": 0.5,
+        "message_id": "eml-nested-001@mail.example.invalid",
+        "scope": "body",
+        "tdoc_number": "S3-269022"
+      },
+      {
+        "confidence": 0.9,
+        "message_id": "eml-root-001@mail.example.invalid",
+        "scope": "subject",
+        "tdoc_number": "S3-269020"
+      },
+      {
+        "confidence": 0.5,
+        "message_id": "eml-root-001@mail.example.invalid",
+        "scope": "body",
+        "tdoc_number": "S3-269021"
+      }
+    ],
+    "result": {
+      "errors": [],
+      "examined": 3,
+      "kind": "eml",
+      "mentions": 3,
+      "new_messages": 3,
+      "path": "fixtures/mirko/mail/eml_tree",
+      "provisional": [
+        "S3-269022",
+        "S3-269020",
+        "S3-269021"
+      ],
+      "pruned": {
+        "emails": 0,
+        "fts_rows": 0,
+        "mentions": 0,
+        "tdocs": 0,
+        "threads": 0
+      },
+      "skipped": 0,
+      "threads_created": 3,
+      "warnings": []
+    },
+    "state": {
+      "files": {
+        "nested/deeper/two.eml": {
+          "oversize": false,
+          "sha256": "5cf26892429c70ed3d06d0c6f4e36ece266e14ba56e0e68ffdcae24a5cda3b8b",
+          "size": 305
+        },
+        "nested/one.eml": {
+          "oversize": false,
+          "sha256": "a6ec44c55d7c67298b7da3cb345e2e1c54fcf6228dca0143d56b966579aaef6f",
+          "size": 292
+        },
+        "root.eml": {
+          "oversize": false,
+          "sha256": "092d9c2d86618f2f44d06670a5d5e514cfcedb9ab6868d11d04d1f7b28978ef1",
+          "size": 310
+        }
+      },
+      "omitted_volatile_fields": [
+        "mtime_unix_nanos"
+      ],
+      "root": "fixtures/mirko/mail/eml_tree",
+      "schema_version": 1
+    },
+    "tdocs": [
+      {
+        "decision": null,
+        "first_seen_at": "2026-10-16T12:00:00.000000Z",
+        "is_provisional": true,
+        "is_tracked": false,
+        "last_seen_at": "2026-10-16T12:00:00.000000Z",
+        "raw_meta": "{\"discovered_by\":\"email\"}",
+        "source": null,
+        "state_source": "email",
+        "tdoc_number": "S3-269020",
+        "title": null,
+        "type": null
+      },
+      {
+        "decision": null,
+        "first_seen_at": "2026-10-16T12:00:00.000000Z",
+        "is_provisional": true,
+        "is_tracked": false,
+        "last_seen_at": "2026-10-16T12:00:00.000000Z",
+        "raw_meta": "{\"discovered_by\":\"email\"}",
+        "source": null,
+        "state_source": "email",
+        "tdoc_number": "S3-269021",
+        "title": null,
+        "type": null
+      },
+      {
+        "decision": null,
+        "first_seen_at": "2026-10-16T12:00:00.000000Z",
+        "is_provisional": true,
+        "is_tracked": false,
+        "last_seen_at": "2026-10-16T12:00:00.000000Z",
+        "raw_meta": "{\"discovered_by\":\"email\"}",
+        "source": null,
+        "state_source": "email",
+        "tdoc_number": "S3-269022",
+        "title": null,
+        "type": null
+      }
+    ],
+    "threads": [
+      {
+        "normalized_subject": "[sa3#900][sa3#901] nested eml one",
+        "root_message_id": "eml-nested-001@mail.example.invalid"
+      },
+      {
+        "normalized_subject": "[sa3#901] deep nested eml",
+        "root_message_id": "eml-nested-deep-001@mail.example.invalid"
+      },
+      {
+        "normalized_subject": "[sa3#901][s3-269020] root eml synthetic message",
+        "root_message_id": "eml-root-001@mail.example.invalid"
+      }
+    ]
+  },
+  "mbox_tags_SA3_900_and_901": {
+    "blobs": [
+      {
+        "hash": "0582982ac1987f23ee21416e61f4303b8cfacad34f25f6df8109af4584cbc72f",
+        "size": 467
+      },
+      {
+        "hash": "25cc6f64ee83d564c776c9f35cfb52c38ef957588aa149d19f1f0e2c29ff9eba",
+        "size": 65
+      },
+      {
+        "hash": "2914025df72c5fbd2bad19433a951ef0e046c9afb40d839600fea78c9e1928e1",
+        "size": 129
+      },
+      {
+        "hash": "34c340d792be75c3d15b2b6378e185ab94518d9bf5f403b927a6619ba24dbe1c",
+        "size": 59
+      },
+      {
+        "hash": "41ea208ccc81d6e0570f07ff0328493553395e4ee21d632b6e2f20cc423b1471",
+        "size": 373
+      },
+      {
+        "hash": "58fc7b494bf26e8e03d3e8f317e620efda6aa908c6fe0d27bf120d9baca41e48",
+        "size": 329
+      },
+      {
+        "hash": "5f3565c0ade87321c7d43a2de946b97e0bdf65b582a665b72295e51d64a8ed3f",
+        "size": 393
+      },
+      {
+        "hash": "5fcd0c6c5e90ac0e794b3b11885acdea47b0df66a6cab00f0dae9ca533f41ccf",
+        "size": 477
+      },
+      {
+        "hash": "6120a9332f471950afcd9be48e95ff15609652a367fa270aadcaa676fdef68df",
+        "size": 51
+      },
+      {
+        "hash": "65db06191e65c6bc065e32c3e30815a56f9d570a4112c5b5af103d4e4b11b29f",
+        "size": 329
+      },
+      {
+        "hash": "94c9f090e0236d4db6d1469a6e9fad0543b0bcc87cf3898b3b70e7ac8ad7e837",
+        "size": 123
+      },
+      {
+        "hash": "977c20c7b217b41e6d8ed070170d98576d4cd0eebe2d8705a70eeba7542c6668",
+        "size": 395
+      },
+      {
+        "hash": "b7aedbc1ed286662fe6b79c986a95ad2bee9557379516b54149ec8bca8a752a4",
+        "size": 378
+      },
+      {
+        "hash": "cb1573cc01d17bbd787cb1c17bed559f3ad0c59ca3d7769f650a7922e1fa7efc",
+        "size": 56
+      },
+      {
+        "hash": "d06a045d5b510fd639291e102394f656fb4dc421e0fb1f176ab4f1584a1bc5e4",
+        "size": 77
+      },
+      {
+        "hash": "d09ffd1cc7b6b27bc68be0fa01d71324afa8c2519cdc7213131f5f0d7feca478",
+        "size": 74
+      },
+      {
+        "hash": "f0cf6f41c438d55874e84fd9d0b8113c29213dd01cf9c2d6df5c0787b54fb947",
+        "size": 456
+      },
+      {
+        "hash": "f19cd1768c9c0669618f27b613b6fabd91705de7e8c460afb7dd5bb6673c8907",
+        "size": 72
+      }
+    ],
+    "counts": {
+      "blobs": 18,
+      "email_fts_rows": 9,
+      "emails": 9,
+      "mentions": 12,
+      "tdocs": 12,
+      "threads": 7
+    },
+    "emails": [
+      {
+        "agenda_item": null,
+        "body_blob_hash": "d06a045d5b510fd639291e102394f656fb4dc421e0fb1f176ab4f1584a1bc5e4",
+        "cc_addrs": "",
+        "date_utc": null,
+        "from_addr": "Broken Sender <broken@test.invalid>",
+        "inference": {
+          "agenda_items": [],
+          "hint_kind": null,
+          "meeting_id": "SA3#900",
+          "meeting_tags": [
+            "SA3#900"
+          ],
+          "message_id": "mirko-65db06191e65c6bc065e32c3e30815a56f9d570a4112c5b5af103d4e4b11b29f@local",
+          "references": [],
+          "source_hints": [],
+          "tdocs": [
+            "S3-269012"
+          ],
+          "working_rev": null
+        },
+        "ingested_at": "2026-10-16T12:00:00.000000Z",
+        "meeting_id": "SA3#900",
+        "message_id": "mirko-65db06191e65c6bc065e32c3e30815a56f9d570a4112c5b5af103d4e4b11b29f@local",
+        "raw_blob_hash": "65db06191e65c6bc065e32c3e30815a56f9d570a4112c5b5af103d4e4b11b29f",
+        "subject": "[SA3#900] Broken encoded =?UTF-8?Q?caf=C3=A9? and S3-269012",
+        "thread_normalized_subject": "[sa3#900] broken encoded =?utf-8?q?caf=c3=a9? and s3-269012",
+        "thread_root_message_id": "mirko-65db06191e65c6bc065e32c3e30815a56f9d570a4112c5b5af103d4e4b11b29f@local",
+        "to_addrs": "SA3 Delegates <delegates@example.invalid>"
+      },
+      {
+        "agenda_item": null,
+        "body_blob_hash": "2914025df72c5fbd2bad19433a951ef0e046c9afb40d839600fea78c9e1928e1",
+        "cc_addrs": "Bob Example <bob@test.invalid>",
+        "date_utc": "2026-10-12T09:00:00.000000Z",
+        "from_addr": "Alice Example <alice@test.invalid>",
+        "inference": {
+          "agenda_items": [],
+          "hint_kind": null,
+          "meeting_id": "SA3#900",
+          "meeting_tags": [
+            "SA3#900"
+          ],
+          "message_id": "msg-sa3-900-001@mail.example.invalid",
+          "references": [],
+          "source_hints": [],
+          "tdocs": [
+            "S3-269001"
+          ],
+          "working_rev": null
+        },
+        "ingested_at": "2026-10-16T12:00:00.000000Z",
+        "meeting_id": "SA3#900",
+        "message_id": "msg-sa3-900-001@mail.example.invalid",
+        "raw_blob_hash": "f0cf6f41c438d55874e84fd9d0b8113c29213dd01cf9c2d6df5c0787b54fb947",
+        "subject": "[SA3#900][S3-269001] Draft CR on fictional API",
+        "thread_normalized_subject": "[sa3#900][s3-269001] draft cr on fictional api",
+        "thread_root_message_id": "msg-sa3-900-001@mail.example.invalid",
+        "to_addrs": "SA3 Delegates <delegates@example.invalid>"
+      },
+      {
+        "agenda_item": null,
+        "body_blob_hash": "25cc6f64ee83d564c776c9f35cfb52c38ef957588aa149d19f1f0e2c29ff9eba",
+        "cc_addrs": "",
+        "date_utc": "2026-10-12T10:30:00.000000Z",
+        "from_addr": "Alice Example <alice@test.invalid>",
+        "inference": {
+          "agenda_items": [],
+          "hint_kind": null,
+          "meeting_id": "SA3#900",
+          "meeting_tags": [
+            "SA3#900",
+            "SA3#901"
+          ],
+          "message_id": "msg-sa3-900-002@mail.example.invalid",
+          "references": [
+            "msg-sa3-900-001@mail.example.invalid"
+          ],
+          "source_hints": [],
+          "tdocs": [
+            "S3-269003"
+          ],
+          "working_rev": null
+        },
+        "ingested_at": "2026-10-16T12:00:00.000000Z",
+        "meeting_id": "SA3#900",
+        "message_id": "msg-sa3-900-002@mail.example.invalid",
+        "raw_blob_hash": "0582982ac1987f23ee21416e61f4303b8cfacad34f25f6df8109af4584cbc72f",
+        "subject": "[SA3#900][SA3#901][S3-269003] Shared tag conversation",
+        "thread_normalized_subject": "[sa3#900][s3-269001] draft cr on fictional api",
+        "thread_root_message_id": "msg-sa3-900-001@mail.example.invalid",
+        "to_addrs": "SA3 Delegates <delegates@example.invalid>"
+      },
+      {
+        "agenda_item": "5.2",
+        "body_blob_hash": "f19cd1768c9c0669618f27b613b6fabd91705de7e8c460afb7dd5bb6673c8907",
+        "cc_addrs": "",
+        "date_utc": "2026-10-12T12:00:00.000000Z",
+        "from_addr": "Bob Example <bob@test.invalid>",
+        "inference": {
+          "agenda_items": [
+            "5.2"
+          ],
+          "hint_kind": null,
+          "meeting_id": "SA3#900",
+          "meeting_tags": [
+            "SA3#900"
+          ],
+          "message_id": "msg-sa3-900-005@mail.example.invalid",
+          "references": [],
+          "source_hints": [],
+          "tdocs": [
+            "S3-269006"
+          ],
+          "working_rev": 2
+        },
+        "ingested_at": "2026-10-16T12:00:00.000000Z",
+        "meeting_id": "SA3#900",
+        "message_id": "msg-sa3-900-005@mail.example.invalid",
+        "raw_blob_hash": "41ea208ccc81d6e0570f07ff0328493553395e4ee21d632b6e2f20cc423b1471",
+        "subject": "[SA3#900] [5.2] [S3-269006] r2 Re: bracket revision example",
+        "thread_normalized_subject": "[sa3#900] [5.2] [s3-269006] r2 re: bracket revision example",
+        "thread_root_message_id": "msg-sa3-900-005@mail.example.invalid",
+        "to_addrs": "SA3 Delegates <delegates@example.invalid>"
+      },
+      {
+        "agenda_item": null,
+        "body_blob_hash": "94c9f090e0236d4db6d1469a6e9fad0543b0bcc87cf3898b3b70e7ac8ad7e837",
+        "cc_addrs": "",
+        "date_utc": "2026-10-12T12:30:00.000000Z",
+        "from_addr": "Bob Example <bob@test.invalid>",
+        "inference": {
+          "agenda_items": [],
+          "hint_kind": null,
+          "meeting_id": "SA3#900",
+          "meeting_tags": [
+            "SA3#900"
+          ],
+          "message_id": "msg-sa3-900-006@mail.example.invalid",
+          "references": [],
+          "source_hints": [],
+          "tdocs": [],
+          "working_rev": null
+        },
+        "ingested_at": "2026-10-16T12:00:00.000000Z",
+        "meeting_id": "SA3#900",
+        "message_id": "msg-sa3-900-006@mail.example.invalid",
+        "raw_blob_hash": "5f3565c0ade87321c7d43a2de946b97e0bdf65b582a665b72295e51d64a8ed3f",
+        "subject": "[SA3#900] Body mentions only",
+        "thread_normalized_subject": "[sa3#900] body mentions only",
+        "thread_root_message_id": "msg-sa3-900-006@mail.example.invalid",
+        "to_addrs": "SA3 Delegates <delegates@example.invalid>"
+      },
+      {
+        "agenda_item": "5.3.1",
+        "body_blob_hash": "6120a9332f471950afcd9be48e95ff15609652a367fa270aadcaa676fdef68df",
+        "cc_addrs": "",
+        "date_utc": "2026-10-12T13:00:00.000000Z",
+        "from_addr": "Dave Example <dave@test.invalid>",
+        "inference": {
+          "agenda_items": [
+            "5.3.1"
+          ],
+          "hint_kind": null,
+          "meeting_id": "SA3#900",
+          "meeting_tags": [
+            "SA3#900"
+          ],
+          "message_id": "msg-sa3-900-007@mail.example.invalid",
+          "references": [],
+          "source_hints": [],
+          "tdocs": [],
+          "working_rev": null
+        },
+        "ingested_at": "2026-10-16T12:00:00.000000Z",
+        "meeting_id": "SA3#900",
+        "message_id": "msg-sa3-900-007@mail.example.invalid",
+        "raw_blob_hash": "58fc7b494bf26e8e03d3e8f317e620efda6aa908c6fe0d27bf120d9baca41e48",
+        "subject": "[SA3#900] [5.3.1] Agenda item only",
+        "thread_normalized_subject": "[sa3#900] [5.3.1] agenda item only",
+        "thread_root_message_id": "msg-sa3-900-007@mail.example.invalid",
+        "to_addrs": "SA3 Delegates <delegates@example.invalid>"
+      },
+      {
+        "agenda_item": null,
+        "body_blob_hash": "d09ffd1cc7b6b27bc68be0fa01d71324afa8c2519cdc7213131f5f0d7feca478",
+        "cc_addrs": "",
+        "date_utc": "2026-10-12T14:00:00.000000Z",
+        "from_addr": "Dave Example <dave@test.invalid>",
+        "inference": {
+          "agenda_items": [],
+          "hint_kind": null,
+          "meeting_id": "SA3#900",
+          "meeting_tags": [
+            "SA3#900"
+          ],
+          "message_id": "msg-sa3-900-008@mail.example.invalid",
+          "references": [],
+          "source_hints": [],
+          "tdocs": [
+            "S3-269009"
+          ],
+          "working_rev": null
+        },
+        "ingested_at": "2026-10-16T12:00:00.000000Z",
+        "meeting_id": "SA3#900",
+        "message_id": "msg-sa3-900-008@mail.example.invalid",
+        "raw_blob_hash": "b7aedbc1ed286662fe6b79c986a95ad2bee9557379516b54149ec8bca8a752a4",
+        "subject": "[SA3#900][S3-269009] Café security",
+        "thread_normalized_subject": "[sa3#900][s3-269009] café security",
+        "thread_root_message_id": "msg-sa3-900-008@mail.example.invalid",
+        "to_addrs": "SA3 Delegates <delegates@example.invalid>"
+      },
+      {
+        "agenda_item": null,
+        "body_blob_hash": "cb1573cc01d17bbd787cb1c17bed559f3ad0c59ca3d7769f650a7922e1fa7efc",
+        "cc_addrs": "",
+        "date_utc": "2026-10-12T15:00:00.000000Z",
+        "from_addr": "Erin Example <erin@test.invalid>",
+        "inference": {
+          "agenda_items": [],
+          "hint_kind": null,
+          "meeting_id": "SA3#900",
+          "meeting_tags": [
+            "SA3#900"
+          ],
+          "message_id": "msg-sa3-900-009@mail.example.invalid",
+          "references": [
+            "msg-sa3-900-001@mail.example.invalid",
+            "msg-sa3-900-002@mail.example.invalid"
+          ],
+          "source_hints": [],
+          "tdocs": [],
+          "working_rev": null
+        },
+        "ingested_at": "2026-10-16T12:00:00.000000Z",
+        "meeting_id": "SA3#900",
+        "message_id": "msg-sa3-900-009@mail.example.invalid",
+        "raw_blob_hash": "5fcd0c6c5e90ac0e794b3b11885acdea47b0df66a6cab00f0dae9ca533f41ccf",
+        "subject": "Re: [SA3#900] Reply with references",
+        "thread_normalized_subject": "[sa3#900][s3-269001] draft cr on fictional api",
+        "thread_root_message_id": "msg-sa3-900-001@mail.example.invalid",
+        "to_addrs": "SA3 Delegates <delegates@example.invalid>"
+      },
+      {
+        "agenda_item": null,
+        "body_blob_hash": "34c340d792be75c3d15b2b6378e185ab94518d9bf5f403b927a6619ba24dbe1c",
+        "cc_addrs": "",
+        "date_utc": "2026-10-12T16:00:00.000000Z",
+        "from_addr": "Erin Example <erin@test.invalid>",
+        "inference": {
+          "agenda_items": [],
+          "hint_kind": null,
+          "meeting_id": "SA3#900",
+          "meeting_tags": [
+            "SA3#900"
+          ],
+          "message_id": "msg-sa3-900-011@mail.example.invalid",
+          "references": [],
+          "source_hints": [],
+          "tdocs": [],
+          "working_rev": null
+        },
+        "ingested_at": "2026-10-16T12:00:00.000000Z",
+        "meeting_id": "SA3#900",
+        "message_id": "msg-sa3-900-011@mail.example.invalid",
+        "raw_blob_hash": "977c20c7b217b41e6d8ed070170d98576d4cd0eebe2d8705a70eeba7542c6668",
+        "subject": "[SA3#900] HTML-only update",
+        "thread_normalized_subject": "[sa3#900] html-only update",
+        "thread_root_message_id": "msg-sa3-900-011@mail.example.invalid",
+        "to_addrs": "SA3 Delegates <delegates@example.invalid>"
+      }
+    ],
+    "fts_queries": [
+      {
+        "message_ids": [
+          "msg-sa3-900-011@mail.example.invalid",
+          "msg-sa3-900-009@mail.example.invalid",
+          "msg-sa3-900-007@mail.example.invalid",
+          "msg-sa3-900-006@mail.example.invalid",
+          "msg-sa3-900-002@mail.example.invalid",
+          "msg-sa3-900-001@mail.example.invalid",
+          "mirko-65db06191e65c6bc065e32c3e30815a56f9d570a4112c5b5af103d4e4b11b29f@local"
+        ],
+        "query": "fictional"
+      },
+      {
+        "message_ids": [
+          "msg-sa3-900-001@mail.example.invalid"
+        ],
+        "query": "review"
+      },
+      {
+        "message_ids": [],
+        "query": "duplicate"
+      },
+      {
+        "message_ids": [
+          "msg-sa3-900-006@mail.example.invalid"
+        ],
+        "query": "decoy"
+      },
+      {
+        "message_ids": [
+          "msg-sa3-900-001@mail.example.invalid"
+        ],
+        "query": "S3-269002"
+      },
+      {
+        "message_ids": [
+          "mirko-65db06191e65c6bc065e32c3e30815a56f9d570a4112c5b5af103d4e4b11b29f@local"
+        ],
+        "query": "S3-269012"
+      }
+    ],
+    "mentions": [
+      {
+        "confidence": 0.9,
+        "message_id": "mirko-65db06191e65c6bc065e32c3e30815a56f9d570a4112c5b5af103d4e4b11b29f@local",
+        "scope": "subject",
+        "tdoc_number": "S3-269012"
+      },
+      {
+        "confidence": 0.5,
+        "message_id": "mirko-65db06191e65c6bc065e32c3e30815a56f9d570a4112c5b5af103d4e4b11b29f@local",
+        "scope": "body",
+        "tdoc_number": "S3-269013"
+      },
+      {
+        "confidence": 0.9,
+        "message_id": "msg-sa3-900-001@mail.example.invalid",
+        "scope": "subject",
+        "tdoc_number": "S3-269001"
+      },
+      {
+        "confidence": 0.5,
+        "message_id": "msg-sa3-900-001@mail.example.invalid",
+        "scope": "body",
+        "tdoc_number": "S3-269002"
+      },
+      {
+        "confidence": 0.9,
+        "message_id": "msg-sa3-900-002@mail.example.invalid",
+        "scope": "subject",
+        "tdoc_number": "S3-269003"
+      },
+      {
+        "confidence": 0.5,
+        "message_id": "msg-sa3-900-002@mail.example.invalid",
+        "scope": "body",
+        "tdoc_number": "S3-269004"
+      },
+      {
+        "confidence": 0.9,
+        "message_id": "msg-sa3-900-005@mail.example.invalid",
+        "scope": "subject",
+        "tdoc_number": "S3-269006"
+      },
+      {
+        "confidence": 0.5,
+        "message_id": "msg-sa3-900-006@mail.example.invalid",
+        "scope": "body",
+        "tdoc_number": "S3-269007"
+      },
+      {
+        "confidence": 0.5,
+        "message_id": "msg-sa3-900-006@mail.example.invalid",
+        "scope": "body",
+        "tdoc_number": "S3-269008"
+      },
+      {
+        "confidence": 0.9,
+        "message_id": "msg-sa3-900-008@mail.example.invalid",
+        "scope": "subject",
+        "tdoc_number": "S3-269009"
+      },
+      {
+        "confidence": 0.5,
+        "message_id": "msg-sa3-900-009@mail.example.invalid",
+        "scope": "body",
+        "tdoc_number": "S3-269010"
+      },
+      {
+        "confidence": 0.5,
+        "message_id": "msg-sa3-900-011@mail.example.invalid",
+        "scope": "body",
+        "tdoc_number": "S3-269011"
+      }
+    ],
+    "result": {
+      "errors": [],
+      "examined": 13,
+      "kind": "mbox",
+      "mentions": 12,
+      "new_messages": 9,
+      "path": "fixtures/mirko/mail/corpus.mbox",
+      "provisional": [
+        "S3-269001",
+        "S3-269002",
+        "S3-269003",
+        "S3-269004",
+        "S3-269006",
+        "S3-269007",
+        "S3-269008",
+        "S3-269009",
+        "S3-269010",
+        "S3-269011",
+        "S3-269012",
+        "S3-269013"
+      ],
+      "pruned": {
+        "emails": 0,
+        "fts_rows": 0,
+        "mentions": 0,
+        "tdocs": 0,
+        "threads": 0
+      },
+      "skipped": 4,
+      "threads_created": 7,
+      "warnings": []
+    },
+    "state": {
+      "files": {
+        "corpus.mbox": {
+          "last_complete_offset": 5688,
+          "prefix_hash": "660c31b0470cba1a54c4d74bb8da6c82344e5766178d4a20a31a17ec4cc6e88f",
+          "prefix_len": 4096,
+          "reached_eof": true,
+          "size": 5688
+        }
+      },
+      "omitted_volatile_fields": [
+        "file_id",
+        "dev",
+        "inode",
+        "mtime_unix_nanos"
+      ],
+      "root": "fixtures/mirko/mail/corpus.mbox",
+      "schema_version": 1
+    },
+    "tdocs": [
+      {
+        "decision": null,
+        "first_seen_at": "2026-10-16T12:00:00.000000Z",
+        "is_provisional": true,
+        "is_tracked": false,
+        "last_seen_at": "2026-10-16T12:00:00.000000Z",
+        "raw_meta": "{\"discovered_by\":\"email\"}",
+        "source": null,
+        "state_source": "email",
+        "tdoc_number": "S3-269001",
+        "title": null,
+        "type": null
+      },
+      {
+        "decision": null,
+        "first_seen_at": "2026-10-16T12:00:00.000000Z",
+        "is_provisional": true,
+        "is_tracked": false,
+        "last_seen_at": "2026-10-16T12:00:00.000000Z",
+        "raw_meta": "{\"discovered_by\":\"email\"}",
+        "source": null,
+        "state_source": "email",
+        "tdoc_number": "S3-269002",
+        "title": null,
+        "type": null
+      },
+      {
+        "decision": null,
+        "first_seen_at": "2026-10-16T12:00:00.000000Z",
+        "is_provisional": true,
+        "is_tracked": false,
+        "last_seen_at": "2026-10-16T12:00:00.000000Z",
+        "raw_meta": "{\"discovered_by\":\"email\"}",
+        "source": null,
+        "state_source": "email",
+        "tdoc_number": "S3-269003",
+        "title": null,
+        "type": null
+      },
+      {
+        "decision": null,
+        "first_seen_at": "2026-10-16T12:00:00.000000Z",
+        "is_provisional": true,
+        "is_tracked": false,
+        "last_seen_at": "2026-10-16T12:00:00.000000Z",
+        "raw_meta": "{\"discovered_by\":\"email\"}",
+        "source": null,
+        "state_source": "email",
+        "tdoc_number": "S3-269004",
+        "title": null,
+        "type": null
+      },
+      {
+        "decision": null,
+        "first_seen_at": "2026-10-16T12:00:00.000000Z",
+        "is_provisional": true,
+        "is_tracked": false,
+        "last_seen_at": "2026-10-16T12:00:00.000000Z",
+        "raw_meta": "{\"discovered_by\":\"email\"}",
+        "source": null,
+        "state_source": "email",
+        "tdoc_number": "S3-269006",
+        "title": null,
+        "type": null
+      },
+      {
+        "decision": null,
+        "first_seen_at": "2026-10-16T12:00:00.000000Z",
+        "is_provisional": true,
+        "is_tracked": false,
+        "last_seen_at": "2026-10-16T12:00:00.000000Z",
+        "raw_meta": "{\"discovered_by\":\"email\"}",
+        "source": null,
+        "state_source": "email",
+        "tdoc_number": "S3-269007",
+        "title": null,
+        "type": null
+      },
+      {
+        "decision": null,
+        "first_seen_at": "2026-10-16T12:00:00.000000Z",
+        "is_provisional": true,
+        "is_tracked": false,
+        "last_seen_at": "2026-10-16T12:00:00.000000Z",
+        "raw_meta": "{\"discovered_by\":\"email\"}",
+        "source": null,
+        "state_source": "email",
+        "tdoc_number": "S3-269008",
+        "title": null,
+        "type": null
+      },
+      {
+        "decision": null,
+        "first_seen_at": "2026-10-16T12:00:00.000000Z",
+        "is_provisional": true,
+        "is_tracked": false,
+        "last_seen_at": "2026-10-16T12:00:00.000000Z",
+        "raw_meta": "{\"discovered_by\":\"email\"}",
+        "source": null,
+        "state_source": "email",
+        "tdoc_number": "S3-269009",
+        "title": null,
+        "type": null
+      },
+      {
+        "decision": null,
+        "first_seen_at": "2026-10-16T12:00:00.000000Z",
+        "is_provisional": true,
+        "is_tracked": false,
+        "last_seen_at": "2026-10-16T12:00:00.000000Z",
+        "raw_meta": "{\"discovered_by\":\"email\"}",
+        "source": null,
+        "state_source": "email",
+        "tdoc_number": "S3-269010",
+        "title": null,
+        "type": null
+      },
+      {
+        "decision": null,
+        "first_seen_at": "2026-10-16T12:00:00.000000Z",
+        "is_provisional": true,
+        "is_tracked": false,
+        "last_seen_at": "2026-10-16T12:00:00.000000Z",
+        "raw_meta": "{\"discovered_by\":\"email\"}",
+        "source": null,
+        "state_source": "email",
+        "tdoc_number": "S3-269011",
+        "title": null,
+        "type": null
+      },
+      {
+        "decision": null,
+        "first_seen_at": "2026-10-16T12:00:00.000000Z",
+        "is_provisional": true,
+        "is_tracked": false,
+        "last_seen_at": "2026-10-16T12:00:00.000000Z",
+        "raw_meta": "{\"discovered_by\":\"email\"}",
+        "source": null,
+        "state_source": "email",
+        "tdoc_number": "S3-269012",
+        "title": null,
+        "type": null
+      },
+      {
+        "decision": null,
+        "first_seen_at": "2026-10-16T12:00:00.000000Z",
+        "is_provisional": true,
+        "is_tracked": false,
+        "last_seen_at": "2026-10-16T12:00:00.000000Z",
+        "raw_meta": "{\"discovered_by\":\"email\"}",
+        "source": null,
+        "state_source": "email",
+        "tdoc_number": "S3-269013",
+        "title": null,
+        "type": null
+      }
+    ],
+    "threads": [
+      {
+        "normalized_subject": "[sa3#900] [5.2] [s3-269006] r2 re: bracket revision example",
+        "root_message_id": "msg-sa3-900-005@mail.example.invalid"
+      },
+      {
+        "normalized_subject": "[sa3#900] [5.3.1] agenda item only",
+        "root_message_id": "msg-sa3-900-007@mail.example.invalid"
+      },
+      {
+        "normalized_subject": "[sa3#900] body mentions only",
+        "root_message_id": "msg-sa3-900-006@mail.example.invalid"
+      },
+      {
+        "normalized_subject": "[sa3#900] broken encoded =?utf-8?q?caf=c3=a9? and s3-269012",
+        "root_message_id": "mirko-65db06191e65c6bc065e32c3e30815a56f9d570a4112c5b5af103d4e4b11b29f@local"
+      },
+      {
+        "normalized_subject": "[sa3#900] html-only update",
+        "root_message_id": "msg-sa3-900-011@mail.example.invalid"
+      },
+      {
+        "normalized_subject": "[sa3#900][s3-269001] draft cr on fictional api",
+        "root_message_id": "msg-sa3-900-001@mail.example.invalid"
+      },
+      {
+        "normalized_subject": "[sa3#900][s3-269009] café security",
+        "root_message_id": "msg-sa3-900-008@mail.example.invalid"
+      }
+    ]
+  },
+  "mbox_tags_SA3_900_any_detected": {
+    "blobs": [
+      {
+        "hash": "0582982ac1987f23ee21416e61f4303b8cfacad34f25f6df8109af4584cbc72f",
+        "size": 467
+      },
+      {
+        "hash": "25cc6f64ee83d564c776c9f35cfb52c38ef957588aa149d19f1f0e2c29ff9eba",
+        "size": 65
+      },
+      {
+        "hash": "2914025df72c5fbd2bad19433a951ef0e046c9afb40d839600fea78c9e1928e1",
+        "size": 129
+      },
+      {
+        "hash": "34c340d792be75c3d15b2b6378e185ab94518d9bf5f403b927a6619ba24dbe1c",
+        "size": 59
+      },
+      {
+        "hash": "41ea208ccc81d6e0570f07ff0328493553395e4ee21d632b6e2f20cc423b1471",
+        "size": 373
+      },
+      {
+        "hash": "58fc7b494bf26e8e03d3e8f317e620efda6aa908c6fe0d27bf120d9baca41e48",
+        "size": 329
+      },
+      {
+        "hash": "5f3565c0ade87321c7d43a2de946b97e0bdf65b582a665b72295e51d64a8ed3f",
+        "size": 393
+      },
+      {
+        "hash": "5fcd0c6c5e90ac0e794b3b11885acdea47b0df66a6cab00f0dae9ca533f41ccf",
+        "size": 477
+      },
+      {
+        "hash": "6120a9332f471950afcd9be48e95ff15609652a367fa270aadcaa676fdef68df",
+        "size": 51
+      },
+      {
+        "hash": "65db06191e65c6bc065e32c3e30815a56f9d570a4112c5b5af103d4e4b11b29f",
+        "size": 329
+      },
+      {
+        "hash": "7926e2e148b36dc123202b72ce5792dfc5f6ed8a858b9841445330c572b6e7ed",
+        "size": 110
+      },
+      {
+        "hash": "7cbfdbb30e92fd532f2329e212dd3687bc56d207d4f07205d93f8b9417fd39a4",
+        "size": 410
+      },
+      {
+        "hash": "94c9f090e0236d4db6d1469a6e9fad0543b0bcc87cf3898b3b70e7ac8ad7e837",
+        "size": 123
+      },
+      {
+        "hash": "977c20c7b217b41e6d8ed070170d98576d4cd0eebe2d8705a70eeba7542c6668",
+        "size": 395
+      },
+      {
+        "hash": "b7aedbc1ed286662fe6b79c986a95ad2bee9557379516b54149ec8bca8a752a4",
+        "size": 378
+      },
+      {
+        "hash": "cb1573cc01d17bbd787cb1c17bed559f3ad0c59ca3d7769f650a7922e1fa7efc",
+        "size": 56
+      },
+      {
+        "hash": "d06a045d5b510fd639291e102394f656fb4dc421e0fb1f176ab4f1584a1bc5e4",
+        "size": 77
+      },
+      {
+        "hash": "d09ffd1cc7b6b27bc68be0fa01d71324afa8c2519cdc7213131f5f0d7feca478",
+        "size": 74
+      },
+      {
+        "hash": "f0cf6f41c438d55874e84fd9d0b8113c29213dd01cf9c2d6df5c0787b54fb947",
+        "size": 456
+      },
+      {
+        "hash": "f19cd1768c9c0669618f27b613b6fabd91705de7e8c460afb7dd5bb6673c8907",
+        "size": 72
+      }
+    ],
+    "counts": {
+      "blobs": 20,
+      "email_fts_rows": 10,
+      "emails": 10,
+      "mentions": 12,
+      "tdocs": 12,
+      "threads": 8
+    },
+    "emails": [
+      {
+        "agenda_item": null,
+        "body_blob_hash": "d06a045d5b510fd639291e102394f656fb4dc421e0fb1f176ab4f1584a1bc5e4",
+        "cc_addrs": "",
+        "date_utc": null,
+        "from_addr": "Broken Sender <broken@test.invalid>",
+        "inference": {
+          "agenda_items": [],
+          "hint_kind": null,
+          "meeting_id": "SA3#900",
+          "meeting_tags": [
+            "SA3#900"
+          ],
+          "message_id": "mirko-65db06191e65c6bc065e32c3e30815a56f9d570a4112c5b5af103d4e4b11b29f@local",
+          "references": [],
+          "source_hints": [],
+          "tdocs": [
+            "S3-269012"
+          ],
+          "working_rev": null
+        },
+        "ingested_at": "2026-10-16T12:00:00.000000Z",
+        "meeting_id": "SA3#900",
+        "message_id": "mirko-65db06191e65c6bc065e32c3e30815a56f9d570a4112c5b5af103d4e4b11b29f@local",
+        "raw_blob_hash": "65db06191e65c6bc065e32c3e30815a56f9d570a4112c5b5af103d4e4b11b29f",
+        "subject": "[SA3#900] Broken encoded =?UTF-8?Q?caf=C3=A9? and S3-269012",
+        "thread_normalized_subject": "[sa3#900] broken encoded =?utf-8?q?caf=c3=a9? and s3-269012",
+        "thread_root_message_id": "mirko-65db06191e65c6bc065e32c3e30815a56f9d570a4112c5b5af103d4e4b11b29f@local",
+        "to_addrs": "SA3 Delegates <delegates@example.invalid>"
+      },
+      {
+        "agenda_item": null,
+        "body_blob_hash": "2914025df72c5fbd2bad19433a951ef0e046c9afb40d839600fea78c9e1928e1",
+        "cc_addrs": "Bob Example <bob@test.invalid>",
+        "date_utc": "2026-10-12T09:00:00.000000Z",
+        "from_addr": "Alice Example <alice@test.invalid>",
+        "inference": {
+          "agenda_items": [],
+          "hint_kind": null,
+          "meeting_id": "SA3#900",
+          "meeting_tags": [
+            "SA3#900"
+          ],
+          "message_id": "msg-sa3-900-001@mail.example.invalid",
+          "references": [],
+          "source_hints": [],
+          "tdocs": [
+            "S3-269001"
+          ],
+          "working_rev": null
+        },
+        "ingested_at": "2026-10-16T12:00:00.000000Z",
+        "meeting_id": "SA3#900",
+        "message_id": "msg-sa3-900-001@mail.example.invalid",
+        "raw_blob_hash": "f0cf6f41c438d55874e84fd9d0b8113c29213dd01cf9c2d6df5c0787b54fb947",
+        "subject": "[SA3#900][S3-269001] Draft CR on fictional API",
+        "thread_normalized_subject": "[sa3#900][s3-269001] draft cr on fictional api",
+        "thread_root_message_id": "msg-sa3-900-001@mail.example.invalid",
+        "to_addrs": "SA3 Delegates <delegates@example.invalid>"
+      },
+      {
+        "agenda_item": null,
+        "body_blob_hash": "25cc6f64ee83d564c776c9f35cfb52c38ef957588aa149d19f1f0e2c29ff9eba",
+        "cc_addrs": "",
+        "date_utc": "2026-10-12T10:30:00.000000Z",
+        "from_addr": "Alice Example <alice@test.invalid>",
+        "inference": {
+          "agenda_items": [],
+          "hint_kind": null,
+          "meeting_id": "SA3#900",
+          "meeting_tags": [
+            "SA3#900",
+            "SA3#901"
+          ],
+          "message_id": "msg-sa3-900-002@mail.example.invalid",
+          "references": [
+            "msg-sa3-900-001@mail.example.invalid"
+          ],
+          "source_hints": [],
+          "tdocs": [
+            "S3-269003"
+          ],
+          "working_rev": null
+        },
+        "ingested_at": "2026-10-16T12:00:00.000000Z",
+        "meeting_id": "SA3#900",
+        "message_id": "msg-sa3-900-002@mail.example.invalid",
+        "raw_blob_hash": "0582982ac1987f23ee21416e61f4303b8cfacad34f25f6df8109af4584cbc72f",
+        "subject": "[SA3#900][SA3#901][S3-269003] Shared tag conversation",
+        "thread_normalized_subject": "[sa3#900][s3-269001] draft cr on fictional api",
+        "thread_root_message_id": "msg-sa3-900-001@mail.example.invalid",
+        "to_addrs": "SA3 Delegates <delegates@example.invalid>"
+      },
+      {
+        "agenda_item": "5.2",
+        "body_blob_hash": "f19cd1768c9c0669618f27b613b6fabd91705de7e8c460afb7dd5bb6673c8907",
+        "cc_addrs": "",
+        "date_utc": "2026-10-12T12:00:00.000000Z",
+        "from_addr": "Bob Example <bob@test.invalid>",
+        "inference": {
+          "agenda_items": [
+            "5.2"
+          ],
+          "hint_kind": null,
+          "meeting_id": "SA3#900",
+          "meeting_tags": [
+            "SA3#900"
+          ],
+          "message_id": "msg-sa3-900-005@mail.example.invalid",
+          "references": [],
+          "source_hints": [],
+          "tdocs": [
+            "S3-269006"
+          ],
+          "working_rev": 2
+        },
+        "ingested_at": "2026-10-16T12:00:00.000000Z",
+        "meeting_id": "SA3#900",
+        "message_id": "msg-sa3-900-005@mail.example.invalid",
+        "raw_blob_hash": "41ea208ccc81d6e0570f07ff0328493553395e4ee21d632b6e2f20cc423b1471",
+        "subject": "[SA3#900] [5.2] [S3-269006] r2 Re: bracket revision example",
+        "thread_normalized_subject": "[sa3#900] [5.2] [s3-269006] r2 re: bracket revision example",
+        "thread_root_message_id": "msg-sa3-900-005@mail.example.invalid",
+        "to_addrs": "SA3 Delegates <delegates@example.invalid>"
+      },
+      {
+        "agenda_item": null,
+        "body_blob_hash": "94c9f090e0236d4db6d1469a6e9fad0543b0bcc87cf3898b3b70e7ac8ad7e837",
+        "cc_addrs": "",
+        "date_utc": "2026-10-12T12:30:00.000000Z",
+        "from_addr": "Bob Example <bob@test.invalid>",
+        "inference": {
+          "agenda_items": [],
+          "hint_kind": null,
+          "meeting_id": "SA3#900",
+          "meeting_tags": [
+            "SA3#900"
+          ],
+          "message_id": "msg-sa3-900-006@mail.example.invalid",
+          "references": [],
+          "source_hints": [],
+          "tdocs": [],
+          "working_rev": null
+        },
+        "ingested_at": "2026-10-16T12:00:00.000000Z",
+        "meeting_id": "SA3#900",
+        "message_id": "msg-sa3-900-006@mail.example.invalid",
+        "raw_blob_hash": "5f3565c0ade87321c7d43a2de946b97e0bdf65b582a665b72295e51d64a8ed3f",
+        "subject": "[SA3#900] Body mentions only",
+        "thread_normalized_subject": "[sa3#900] body mentions only",
+        "thread_root_message_id": "msg-sa3-900-006@mail.example.invalid",
+        "to_addrs": "SA3 Delegates <delegates@example.invalid>"
+      },
+      {
+        "agenda_item": "5.3.1",
+        "body_blob_hash": "6120a9332f471950afcd9be48e95ff15609652a367fa270aadcaa676fdef68df",
+        "cc_addrs": "",
+        "date_utc": "2026-10-12T13:00:00.000000Z",
+        "from_addr": "Dave Example <dave@test.invalid>",
+        "inference": {
+          "agenda_items": [
+            "5.3.1"
+          ],
+          "hint_kind": null,
+          "meeting_id": "SA3#900",
+          "meeting_tags": [
+            "SA3#900"
+          ],
+          "message_id": "msg-sa3-900-007@mail.example.invalid",
+          "references": [],
+          "source_hints": [],
+          "tdocs": [],
+          "working_rev": null
+        },
+        "ingested_at": "2026-10-16T12:00:00.000000Z",
+        "meeting_id": "SA3#900",
+        "message_id": "msg-sa3-900-007@mail.example.invalid",
+        "raw_blob_hash": "58fc7b494bf26e8e03d3e8f317e620efda6aa908c6fe0d27bf120d9baca41e48",
+        "subject": "[SA3#900] [5.3.1] Agenda item only",
+        "thread_normalized_subject": "[sa3#900] [5.3.1] agenda item only",
+        "thread_root_message_id": "msg-sa3-900-007@mail.example.invalid",
+        "to_addrs": "SA3 Delegates <delegates@example.invalid>"
+      },
+      {
+        "agenda_item": null,
+        "body_blob_hash": "d09ffd1cc7b6b27bc68be0fa01d71324afa8c2519cdc7213131f5f0d7feca478",
+        "cc_addrs": "",
+        "date_utc": "2026-10-12T14:00:00.000000Z",
+        "from_addr": "Dave Example <dave@test.invalid>",
+        "inference": {
+          "agenda_items": [],
+          "hint_kind": null,
+          "meeting_id": "SA3#900",
+          "meeting_tags": [
+            "SA3#900"
+          ],
+          "message_id": "msg-sa3-900-008@mail.example.invalid",
+          "references": [],
+          "source_hints": [],
+          "tdocs": [
+            "S3-269009"
+          ],
+          "working_rev": null
+        },
+        "ingested_at": "2026-10-16T12:00:00.000000Z",
+        "meeting_id": "SA3#900",
+        "message_id": "msg-sa3-900-008@mail.example.invalid",
+        "raw_blob_hash": "b7aedbc1ed286662fe6b79c986a95ad2bee9557379516b54149ec8bca8a752a4",
+        "subject": "[SA3#900][S3-269009] Café security",
+        "thread_normalized_subject": "[sa3#900][s3-269009] café security",
+        "thread_root_message_id": "msg-sa3-900-008@mail.example.invalid",
+        "to_addrs": "SA3 Delegates <delegates@example.invalid>"
+      },
+      {
+        "agenda_item": null,
+        "body_blob_hash": "cb1573cc01d17bbd787cb1c17bed559f3ad0c59ca3d7769f650a7922e1fa7efc",
+        "cc_addrs": "",
+        "date_utc": "2026-10-12T15:00:00.000000Z",
+        "from_addr": "Erin Example <erin@test.invalid>",
+        "inference": {
+          "agenda_items": [],
+          "hint_kind": null,
+          "meeting_id": "SA3#900",
+          "meeting_tags": [
+            "SA3#900"
+          ],
+          "message_id": "msg-sa3-900-009@mail.example.invalid",
+          "references": [
+            "msg-sa3-900-001@mail.example.invalid",
+            "msg-sa3-900-002@mail.example.invalid"
+          ],
+          "source_hints": [],
+          "tdocs": [],
+          "working_rev": null
+        },
+        "ingested_at": "2026-10-16T12:00:00.000000Z",
+        "meeting_id": "SA3#900",
+        "message_id": "msg-sa3-900-009@mail.example.invalid",
+        "raw_blob_hash": "5fcd0c6c5e90ac0e794b3b11885acdea47b0df66a6cab00f0dae9ca533f41ccf",
+        "subject": "Re: [SA3#900] Reply with references",
+        "thread_normalized_subject": "[sa3#900][s3-269001] draft cr on fictional api",
+        "thread_root_message_id": "msg-sa3-900-001@mail.example.invalid",
+        "to_addrs": "SA3 Delegates <delegates@example.invalid>"
+      },
+      {
+        "agenda_item": null,
+        "body_blob_hash": "34c340d792be75c3d15b2b6378e185ab94518d9bf5f403b927a6619ba24dbe1c",
+        "cc_addrs": "",
+        "date_utc": "2026-10-12T16:00:00.000000Z",
+        "from_addr": "Erin Example <erin@test.invalid>",
+        "inference": {
+          "agenda_items": [],
+          "hint_kind": null,
+          "meeting_id": "SA3#900",
+          "meeting_tags": [
+            "SA3#900"
+          ],
+          "message_id": "msg-sa3-900-011@mail.example.invalid",
+          "references": [],
+          "source_hints": [],
+          "tdocs": [],
+          "working_rev": null
+        },
+        "ingested_at": "2026-10-16T12:00:00.000000Z",
+        "meeting_id": "SA3#900",
+        "message_id": "msg-sa3-900-011@mail.example.invalid",
+        "raw_blob_hash": "977c20c7b217b41e6d8ed070170d98576d4cd0eebe2d8705a70eeba7542c6668",
+        "subject": "[SA3#900] HTML-only update",
+        "thread_normalized_subject": "[sa3#900] html-only update",
+        "thread_root_message_id": "msg-sa3-900-011@mail.example.invalid",
+        "to_addrs": "SA3 Delegates <delegates@example.invalid>"
+      },
+      {
+        "agenda_item": null,
+        "body_blob_hash": "7926e2e148b36dc123202b72ce5792dfc5f6ed8a858b9841445330c572b6e7ed",
+        "cc_addrs": "",
+        "date_utc": "2026-10-12T11:20:00.000000Z",
+        "from_addr": "Carol Example <carol@test.invalid>",
+        "inference": {
+          "agenda_items": [],
+          "hint_kind": null,
+          "meeting_id": "SA3#902",
+          "meeting_tags": [
+            "SA3#902",
+            "SA3#900"
+          ],
+          "message_id": "msg-sa3-900-013@mail.example.invalid",
+          "references": [],
+          "source_hints": [],
+          "tdocs": [],
+          "working_rev": null
+        },
+        "ingested_at": "2026-10-16T12:00:00.000000Z",
+        "meeting_id": "SA3#902",
+        "message_id": "msg-sa3-900-013@mail.example.invalid",
+        "raw_blob_hash": "7cbfdbb30e92fd532f2329e212dd3687bc56d207d4f07205d93f8b9417fd39a4",
+        "subject": "[SA3#902][SA3#900] First tag foreign synthetic message",
+        "thread_normalized_subject": "[sa3#902][sa3#900] first tag foreign synthetic message",
+        "thread_root_message_id": "msg-sa3-900-013@mail.example.invalid",
+        "to_addrs": "SA3 Delegates <delegates@example.invalid>"
+      }
+    ],
+    "fts_queries": [
+      {
+        "message_ids": [
+          "msg-sa3-900-011@mail.example.invalid",
+          "msg-sa3-900-009@mail.example.invalid",
+          "msg-sa3-900-007@mail.example.invalid",
+          "msg-sa3-900-006@mail.example.invalid",
+          "msg-sa3-900-002@mail.example.invalid",
+          "msg-sa3-900-001@mail.example.invalid",
+          "mirko-65db06191e65c6bc065e32c3e30815a56f9d570a4112c5b5af103d4e4b11b29f@local"
+        ],
+        "query": "fictional"
+      },
+      {
+        "message_ids": [
+          "msg-sa3-900-001@mail.example.invalid"
+        ],
+        "query": "review"
+      },
+      {
+        "message_ids": [],
+        "query": "duplicate"
+      },
+      {
+        "message_ids": [
+          "msg-sa3-900-006@mail.example.invalid"
+        ],
+        "query": "decoy"
+      },
+      {
+        "message_ids": [
+          "msg-sa3-900-001@mail.example.invalid"
+        ],
+        "query": "S3-269002"
+      },
+      {
+        "message_ids": [
+          "mirko-65db06191e65c6bc065e32c3e30815a56f9d570a4112c5b5af103d4e4b11b29f@local"
+        ],
+        "query": "S3-269012"
+      }
+    ],
+    "mentions": [
+      {
+        "confidence": 0.9,
+        "message_id": "mirko-65db06191e65c6bc065e32c3e30815a56f9d570a4112c5b5af103d4e4b11b29f@local",
+        "scope": "subject",
+        "tdoc_number": "S3-269012"
+      },
+      {
+        "confidence": 0.5,
+        "message_id": "mirko-65db06191e65c6bc065e32c3e30815a56f9d570a4112c5b5af103d4e4b11b29f@local",
+        "scope": "body",
+        "tdoc_number": "S3-269013"
+      },
+      {
+        "confidence": 0.9,
+        "message_id": "msg-sa3-900-001@mail.example.invalid",
+        "scope": "subject",
+        "tdoc_number": "S3-269001"
+      },
+      {
+        "confidence": 0.5,
+        "message_id": "msg-sa3-900-001@mail.example.invalid",
+        "scope": "body",
+        "tdoc_number": "S3-269002"
+      },
+      {
+        "confidence": 0.9,
+        "message_id": "msg-sa3-900-002@mail.example.invalid",
+        "scope": "subject",
+        "tdoc_number": "S3-269003"
+      },
+      {
+        "confidence": 0.5,
+        "message_id": "msg-sa3-900-002@mail.example.invalid",
+        "scope": "body",
+        "tdoc_number": "S3-269004"
+      },
+      {
+        "confidence": 0.9,
+        "message_id": "msg-sa3-900-005@mail.example.invalid",
+        "scope": "subject",
+        "tdoc_number": "S3-269006"
+      },
+      {
+        "confidence": 0.5,
+        "message_id": "msg-sa3-900-006@mail.example.invalid",
+        "scope": "body",
+        "tdoc_number": "S3-269007"
+      },
+      {
+        "confidence": 0.5,
+        "message_id": "msg-sa3-900-006@mail.example.invalid",
+        "scope": "body",
+        "tdoc_number": "S3-269008"
+      },
+      {
+        "confidence": 0.9,
+        "message_id": "msg-sa3-900-008@mail.example.invalid",
+        "scope": "subject",
+        "tdoc_number": "S3-269009"
+      },
+      {
+        "confidence": 0.5,
+        "message_id": "msg-sa3-900-009@mail.example.invalid",
+        "scope": "body",
+        "tdoc_number": "S3-269010"
+      },
+      {
+        "confidence": 0.5,
+        "message_id": "msg-sa3-900-011@mail.example.invalid",
+        "scope": "body",
+        "tdoc_number": "S3-269011"
+      }
+    ],
+    "result": {
+      "errors": [],
+      "examined": 13,
+      "kind": "mbox",
+      "mentions": 12,
+      "new_messages": 10,
+      "path": "fixtures/mirko/mail/corpus.mbox",
+      "provisional": [
+        "S3-269001",
+        "S3-269002",
+        "S3-269003",
+        "S3-269004",
+        "S3-269006",
+        "S3-269007",
+        "S3-269008",
+        "S3-269009",
+        "S3-269010",
+        "S3-269011",
+        "S3-269012",
+        "S3-269013"
+      ],
+      "pruned": {
+        "emails": 0,
+        "fts_rows": 0,
+        "mentions": 0,
+        "tdocs": 0,
+        "threads": 0
+      },
+      "skipped": 3,
+      "threads_created": 8,
+      "warnings": []
+    },
+    "state": {
+      "files": {
+        "corpus.mbox": {
+          "last_complete_offset": 5688,
+          "prefix_hash": "660c31b0470cba1a54c4d74bb8da6c82344e5766178d4a20a31a17ec4cc6e88f",
+          "prefix_len": 4096,
+          "reached_eof": true,
+          "size": 5688
+        }
+      },
+      "omitted_volatile_fields": [
+        "file_id",
+        "dev",
+        "inode",
+        "mtime_unix_nanos"
+      ],
+      "root": "fixtures/mirko/mail/corpus.mbox",
+      "schema_version": 1
+    },
+    "tdocs": [
+      {
+        "decision": null,
+        "first_seen_at": "2026-10-16T12:00:00.000000Z",
+        "is_provisional": true,
+        "is_tracked": false,
+        "last_seen_at": "2026-10-16T12:00:00.000000Z",
+        "raw_meta": "{\"discovered_by\":\"email\"}",
+        "source": null,
+        "state_source": "email",
+        "tdoc_number": "S3-269001",
+        "title": null,
+        "type": null
+      },
+      {
+        "decision": null,
+        "first_seen_at": "2026-10-16T12:00:00.000000Z",
+        "is_provisional": true,
+        "is_tracked": false,
+        "last_seen_at": "2026-10-16T12:00:00.000000Z",
+        "raw_meta": "{\"discovered_by\":\"email\"}",
+        "source": null,
+        "state_source": "email",
+        "tdoc_number": "S3-269002",
+        "title": null,
+        "type": null
+      },
+      {
+        "decision": null,
+        "first_seen_at": "2026-10-16T12:00:00.000000Z",
+        "is_provisional": true,
+        "is_tracked": false,
+        "last_seen_at": "2026-10-16T12:00:00.000000Z",
+        "raw_meta": "{\"discovered_by\":\"email\"}",
+        "source": null,
+        "state_source": "email",
+        "tdoc_number": "S3-269003",
+        "title": null,
+        "type": null
+      },
+      {
+        "decision": null,
+        "first_seen_at": "2026-10-16T12:00:00.000000Z",
+        "is_provisional": true,
+        "is_tracked": false,
+        "last_seen_at": "2026-10-16T12:00:00.000000Z",
+        "raw_meta": "{\"discovered_by\":\"email\"}",
+        "source": null,
+        "state_source": "email",
+        "tdoc_number": "S3-269004",
+        "title": null,
+        "type": null
+      },
+      {
+        "decision": null,
+        "first_seen_at": "2026-10-16T12:00:00.000000Z",
+        "is_provisional": true,
+        "is_tracked": false,
+        "last_seen_at": "2026-10-16T12:00:00.000000Z",
+        "raw_meta": "{\"discovered_by\":\"email\"}",
+        "source": null,
+        "state_source": "email",
+        "tdoc_number": "S3-269006",
+        "title": null,
+        "type": null
+      },
+      {
+        "decision": null,
+        "first_seen_at": "2026-10-16T12:00:00.000000Z",
+        "is_provisional": true,
+        "is_tracked": false,
+        "last_seen_at": "2026-10-16T12:00:00.000000Z",
+        "raw_meta": "{\"discovered_by\":\"email\"}",
+        "source": null,
+        "state_source": "email",
+        "tdoc_number": "S3-269007",
+        "title": null,
+        "type": null
+      },
+      {
+        "decision": null,
+        "first_seen_at": "2026-10-16T12:00:00.000000Z",
+        "is_provisional": true,
+        "is_tracked": false,
+        "last_seen_at": "2026-10-16T12:00:00.000000Z",
+        "raw_meta": "{\"discovered_by\":\"email\"}",
+        "source": null,
+        "state_source": "email",
+        "tdoc_number": "S3-269008",
+        "title": null,
+        "type": null
+      },
+      {
+        "decision": null,
+        "first_seen_at": "2026-10-16T12:00:00.000000Z",
+        "is_provisional": true,
+        "is_tracked": false,
+        "last_seen_at": "2026-10-16T12:00:00.000000Z",
+        "raw_meta": "{\"discovered_by\":\"email\"}",
+        "source": null,
+        "state_source": "email",
+        "tdoc_number": "S3-269009",
+        "title": null,
+        "type": null
+      },
+      {
+        "decision": null,
+        "first_seen_at": "2026-10-16T12:00:00.000000Z",
+        "is_provisional": true,
+        "is_tracked": false,
+        "last_seen_at": "2026-10-16T12:00:00.000000Z",
+        "raw_meta": "{\"discovered_by\":\"email\"}",
+        "source": null,
+        "state_source": "email",
+        "tdoc_number": "S3-269010",
+        "title": null,
+        "type": null
+      },
+      {
+        "decision": null,
+        "first_seen_at": "2026-10-16T12:00:00.000000Z",
+        "is_provisional": true,
+        "is_tracked": false,
+        "last_seen_at": "2026-10-16T12:00:00.000000Z",
+        "raw_meta": "{\"discovered_by\":\"email\"}",
+        "source": null,
+        "state_source": "email",
+        "tdoc_number": "S3-269011",
+        "title": null,
+        "type": null
+      },
+      {
+        "decision": null,
+        "first_seen_at": "2026-10-16T12:00:00.000000Z",
+        "is_provisional": true,
+        "is_tracked": false,
+        "last_seen_at": "2026-10-16T12:00:00.000000Z",
+        "raw_meta": "{\"discovered_by\":\"email\"}",
+        "source": null,
+        "state_source": "email",
+        "tdoc_number": "S3-269012",
+        "title": null,
+        "type": null
+      },
+      {
+        "decision": null,
+        "first_seen_at": "2026-10-16T12:00:00.000000Z",
+        "is_provisional": true,
+        "is_tracked": false,
+        "last_seen_at": "2026-10-16T12:00:00.000000Z",
+        "raw_meta": "{\"discovered_by\":\"email\"}",
+        "source": null,
+        "state_source": "email",
+        "tdoc_number": "S3-269013",
+        "title": null,
+        "type": null
+      }
+    ],
+    "threads": [
+      {
+        "normalized_subject": "[sa3#900] [5.2] [s3-269006] r2 re: bracket revision example",
+        "root_message_id": "msg-sa3-900-005@mail.example.invalid"
+      },
+      {
+        "normalized_subject": "[sa3#900] [5.3.1] agenda item only",
+        "root_message_id": "msg-sa3-900-007@mail.example.invalid"
+      },
+      {
+        "normalized_subject": "[sa3#900] body mentions only",
+        "root_message_id": "msg-sa3-900-006@mail.example.invalid"
+      },
+      {
+        "normalized_subject": "[sa3#900] broken encoded =?utf-8?q?caf=c3=a9? and s3-269012",
+        "root_message_id": "mirko-65db06191e65c6bc065e32c3e30815a56f9d570a4112c5b5af103d4e4b11b29f@local"
+      },
+      {
+        "normalized_subject": "[sa3#900] html-only update",
+        "root_message_id": "msg-sa3-900-011@mail.example.invalid"
+      },
+      {
+        "normalized_subject": "[sa3#900][s3-269001] draft cr on fictional api",
+        "root_message_id": "msg-sa3-900-001@mail.example.invalid"
+      },
+      {
+        "normalized_subject": "[sa3#900][s3-269009] café security",
+        "root_message_id": "msg-sa3-900-008@mail.example.invalid"
+      },
+      {
+        "normalized_subject": "[sa3#902][sa3#900] first tag foreign synthetic message",
+        "root_message_id": "msg-sa3-900-013@mail.example.invalid"
+      }
+    ]
+  },
+  "mbox_tags_SA3_900_first_tag_only": {
+    "blobs": [
+      {
+        "hash": "0582982ac1987f23ee21416e61f4303b8cfacad34f25f6df8109af4584cbc72f",
+        "size": 467
+      },
+      {
+        "hash": "25cc6f64ee83d564c776c9f35cfb52c38ef957588aa149d19f1f0e2c29ff9eba",
+        "size": 65
+      },
+      {
+        "hash": "2914025df72c5fbd2bad19433a951ef0e046c9afb40d839600fea78c9e1928e1",
+        "size": 129
+      },
+      {
+        "hash": "34c340d792be75c3d15b2b6378e185ab94518d9bf5f403b927a6619ba24dbe1c",
+        "size": 59
+      },
+      {
+        "hash": "41ea208ccc81d6e0570f07ff0328493553395e4ee21d632b6e2f20cc423b1471",
+        "size": 373
+      },
+      {
+        "hash": "58fc7b494bf26e8e03d3e8f317e620efda6aa908c6fe0d27bf120d9baca41e48",
+        "size": 329
+      },
+      {
+        "hash": "5f3565c0ade87321c7d43a2de946b97e0bdf65b582a665b72295e51d64a8ed3f",
+        "size": 393
+      },
+      {
+        "hash": "5fcd0c6c5e90ac0e794b3b11885acdea47b0df66a6cab00f0dae9ca533f41ccf",
+        "size": 477
+      },
+      {
+        "hash": "6120a9332f471950afcd9be48e95ff15609652a367fa270aadcaa676fdef68df",
+        "size": 51
+      },
+      {
+        "hash": "65db06191e65c6bc065e32c3e30815a56f9d570a4112c5b5af103d4e4b11b29f",
+        "size": 329
+      },
+      {
+        "hash": "94c9f090e0236d4db6d1469a6e9fad0543b0bcc87cf3898b3b70e7ac8ad7e837",
+        "size": 123
+      },
+      {
+        "hash": "977c20c7b217b41e6d8ed070170d98576d4cd0eebe2d8705a70eeba7542c6668",
+        "size": 395
+      },
+      {
+        "hash": "b7aedbc1ed286662fe6b79c986a95ad2bee9557379516b54149ec8bca8a752a4",
+        "size": 378
+      },
+      {
+        "hash": "cb1573cc01d17bbd787cb1c17bed559f3ad0c59ca3d7769f650a7922e1fa7efc",
+        "size": 56
+      },
+      {
+        "hash": "d06a045d5b510fd639291e102394f656fb4dc421e0fb1f176ab4f1584a1bc5e4",
+        "size": 77
+      },
+      {
+        "hash": "d09ffd1cc7b6b27bc68be0fa01d71324afa8c2519cdc7213131f5f0d7feca478",
+        "size": 74
+      },
+      {
+        "hash": "f0cf6f41c438d55874e84fd9d0b8113c29213dd01cf9c2d6df5c0787b54fb947",
+        "size": 456
+      },
+      {
+        "hash": "f19cd1768c9c0669618f27b613b6fabd91705de7e8c460afb7dd5bb6673c8907",
+        "size": 72
+      }
+    ],
+    "counts": {
+      "blobs": 18,
+      "email_fts_rows": 9,
+      "emails": 9,
+      "mentions": 12,
+      "tdocs": 12,
+      "threads": 7
+    },
+    "emails": [
+      {
+        "agenda_item": null,
+        "body_blob_hash": "d06a045d5b510fd639291e102394f656fb4dc421e0fb1f176ab4f1584a1bc5e4",
+        "cc_addrs": "",
+        "date_utc": null,
+        "from_addr": "Broken Sender <broken@test.invalid>",
+        "inference": {
+          "agenda_items": [],
+          "hint_kind": null,
+          "meeting_id": "SA3#900",
+          "meeting_tags": [
+            "SA3#900"
+          ],
+          "message_id": "mirko-65db06191e65c6bc065e32c3e30815a56f9d570a4112c5b5af103d4e4b11b29f@local",
+          "references": [],
+          "source_hints": [],
+          "tdocs": [
+            "S3-269012"
+          ],
+          "working_rev": null
+        },
+        "ingested_at": "2026-10-16T12:00:00.000000Z",
+        "meeting_id": "SA3#900",
+        "message_id": "mirko-65db06191e65c6bc065e32c3e30815a56f9d570a4112c5b5af103d4e4b11b29f@local",
+        "raw_blob_hash": "65db06191e65c6bc065e32c3e30815a56f9d570a4112c5b5af103d4e4b11b29f",
+        "subject": "[SA3#900] Broken encoded =?UTF-8?Q?caf=C3=A9? and S3-269012",
+        "thread_normalized_subject": "[sa3#900] broken encoded =?utf-8?q?caf=c3=a9? and s3-269012",
+        "thread_root_message_id": "mirko-65db06191e65c6bc065e32c3e30815a56f9d570a4112c5b5af103d4e4b11b29f@local",
+        "to_addrs": "SA3 Delegates <delegates@example.invalid>"
+      },
+      {
+        "agenda_item": null,
+        "body_blob_hash": "2914025df72c5fbd2bad19433a951ef0e046c9afb40d839600fea78c9e1928e1",
+        "cc_addrs": "Bob Example <bob@test.invalid>",
+        "date_utc": "2026-10-12T09:00:00.000000Z",
+        "from_addr": "Alice Example <alice@test.invalid>",
+        "inference": {
+          "agenda_items": [],
+          "hint_kind": null,
+          "meeting_id": "SA3#900",
+          "meeting_tags": [
+            "SA3#900"
+          ],
+          "message_id": "msg-sa3-900-001@mail.example.invalid",
+          "references": [],
+          "source_hints": [],
+          "tdocs": [
+            "S3-269001"
+          ],
+          "working_rev": null
+        },
+        "ingested_at": "2026-10-16T12:00:00.000000Z",
+        "meeting_id": "SA3#900",
+        "message_id": "msg-sa3-900-001@mail.example.invalid",
+        "raw_blob_hash": "f0cf6f41c438d55874e84fd9d0b8113c29213dd01cf9c2d6df5c0787b54fb947",
+        "subject": "[SA3#900][S3-269001] Draft CR on fictional API",
+        "thread_normalized_subject": "[sa3#900][s3-269001] draft cr on fictional api",
+        "thread_root_message_id": "msg-sa3-900-001@mail.example.invalid",
+        "to_addrs": "SA3 Delegates <delegates@example.invalid>"
+      },
+      {
+        "agenda_item": null,
+        "body_blob_hash": "25cc6f64ee83d564c776c9f35cfb52c38ef957588aa149d19f1f0e2c29ff9eba",
+        "cc_addrs": "",
+        "date_utc": "2026-10-12T10:30:00.000000Z",
+        "from_addr": "Alice Example <alice@test.invalid>",
+        "inference": {
+          "agenda_items": [],
+          "hint_kind": null,
+          "meeting_id": "SA3#900",
+          "meeting_tags": [
+            "SA3#900",
+            "SA3#901"
+          ],
+          "message_id": "msg-sa3-900-002@mail.example.invalid",
+          "references": [
+            "msg-sa3-900-001@mail.example.invalid"
+          ],
+          "source_hints": [],
+          "tdocs": [
+            "S3-269003"
+          ],
+          "working_rev": null
+        },
+        "ingested_at": "2026-10-16T12:00:00.000000Z",
+        "meeting_id": "SA3#900",
+        "message_id": "msg-sa3-900-002@mail.example.invalid",
+        "raw_blob_hash": "0582982ac1987f23ee21416e61f4303b8cfacad34f25f6df8109af4584cbc72f",
+        "subject": "[SA3#900][SA3#901][S3-269003] Shared tag conversation",
+        "thread_normalized_subject": "[sa3#900][s3-269001] draft cr on fictional api",
+        "thread_root_message_id": "msg-sa3-900-001@mail.example.invalid",
+        "to_addrs": "SA3 Delegates <delegates@example.invalid>"
+      },
+      {
+        "agenda_item": "5.2",
+        "body_blob_hash": "f19cd1768c9c0669618f27b613b6fabd91705de7e8c460afb7dd5bb6673c8907",
+        "cc_addrs": "",
+        "date_utc": "2026-10-12T12:00:00.000000Z",
+        "from_addr": "Bob Example <bob@test.invalid>",
+        "inference": {
+          "agenda_items": [
+            "5.2"
+          ],
+          "hint_kind": null,
+          "meeting_id": "SA3#900",
+          "meeting_tags": [
+            "SA3#900"
+          ],
+          "message_id": "msg-sa3-900-005@mail.example.invalid",
+          "references": [],
+          "source_hints": [],
+          "tdocs": [
+            "S3-269006"
+          ],
+          "working_rev": 2
+        },
+        "ingested_at": "2026-10-16T12:00:00.000000Z",
+        "meeting_id": "SA3#900",
+        "message_id": "msg-sa3-900-005@mail.example.invalid",
+        "raw_blob_hash": "41ea208ccc81d6e0570f07ff0328493553395e4ee21d632b6e2f20cc423b1471",
+        "subject": "[SA3#900] [5.2] [S3-269006] r2 Re: bracket revision example",
+        "thread_normalized_subject": "[sa3#900] [5.2] [s3-269006] r2 re: bracket revision example",
+        "thread_root_message_id": "msg-sa3-900-005@mail.example.invalid",
+        "to_addrs": "SA3 Delegates <delegates@example.invalid>"
+      },
+      {
+        "agenda_item": null,
+        "body_blob_hash": "94c9f090e0236d4db6d1469a6e9fad0543b0bcc87cf3898b3b70e7ac8ad7e837",
+        "cc_addrs": "",
+        "date_utc": "2026-10-12T12:30:00.000000Z",
+        "from_addr": "Bob Example <bob@test.invalid>",
+        "inference": {
+          "agenda_items": [],
+          "hint_kind": null,
+          "meeting_id": "SA3#900",
+          "meeting_tags": [
+            "SA3#900"
+          ],
+          "message_id": "msg-sa3-900-006@mail.example.invalid",
+          "references": [],
+          "source_hints": [],
+          "tdocs": [],
+          "working_rev": null
+        },
+        "ingested_at": "2026-10-16T12:00:00.000000Z",
+        "meeting_id": "SA3#900",
+        "message_id": "msg-sa3-900-006@mail.example.invalid",
+        "raw_blob_hash": "5f3565c0ade87321c7d43a2de946b97e0bdf65b582a665b72295e51d64a8ed3f",
+        "subject": "[SA3#900] Body mentions only",
+        "thread_normalized_subject": "[sa3#900] body mentions only",
+        "thread_root_message_id": "msg-sa3-900-006@mail.example.invalid",
+        "to_addrs": "SA3 Delegates <delegates@example.invalid>"
+      },
+      {
+        "agenda_item": "5.3.1",
+        "body_blob_hash": "6120a9332f471950afcd9be48e95ff15609652a367fa270aadcaa676fdef68df",
+        "cc_addrs": "",
+        "date_utc": "2026-10-12T13:00:00.000000Z",
+        "from_addr": "Dave Example <dave@test.invalid>",
+        "inference": {
+          "agenda_items": [
+            "5.3.1"
+          ],
+          "hint_kind": null,
+          "meeting_id": "SA3#900",
+          "meeting_tags": [
+            "SA3#900"
+          ],
+          "message_id": "msg-sa3-900-007@mail.example.invalid",
+          "references": [],
+          "source_hints": [],
+          "tdocs": [],
+          "working_rev": null
+        },
+        "ingested_at": "2026-10-16T12:00:00.000000Z",
+        "meeting_id": "SA3#900",
+        "message_id": "msg-sa3-900-007@mail.example.invalid",
+        "raw_blob_hash": "58fc7b494bf26e8e03d3e8f317e620efda6aa908c6fe0d27bf120d9baca41e48",
+        "subject": "[SA3#900] [5.3.1] Agenda item only",
+        "thread_normalized_subject": "[sa3#900] [5.3.1] agenda item only",
+        "thread_root_message_id": "msg-sa3-900-007@mail.example.invalid",
+        "to_addrs": "SA3 Delegates <delegates@example.invalid>"
+      },
+      {
+        "agenda_item": null,
+        "body_blob_hash": "d09ffd1cc7b6b27bc68be0fa01d71324afa8c2519cdc7213131f5f0d7feca478",
+        "cc_addrs": "",
+        "date_utc": "2026-10-12T14:00:00.000000Z",
+        "from_addr": "Dave Example <dave@test.invalid>",
+        "inference": {
+          "agenda_items": [],
+          "hint_kind": null,
+          "meeting_id": "SA3#900",
+          "meeting_tags": [
+            "SA3#900"
+          ],
+          "message_id": "msg-sa3-900-008@mail.example.invalid",
+          "references": [],
+          "source_hints": [],
+          "tdocs": [
+            "S3-269009"
+          ],
+          "working_rev": null
+        },
+        "ingested_at": "2026-10-16T12:00:00.000000Z",
+        "meeting_id": "SA3#900",
+        "message_id": "msg-sa3-900-008@mail.example.invalid",
+        "raw_blob_hash": "b7aedbc1ed286662fe6b79c986a95ad2bee9557379516b54149ec8bca8a752a4",
+        "subject": "[SA3#900][S3-269009] Café security",
+        "thread_normalized_subject": "[sa3#900][s3-269009] café security",
+        "thread_root_message_id": "msg-sa3-900-008@mail.example.invalid",
+        "to_addrs": "SA3 Delegates <delegates@example.invalid>"
+      },
+      {
+        "agenda_item": null,
+        "body_blob_hash": "cb1573cc01d17bbd787cb1c17bed559f3ad0c59ca3d7769f650a7922e1fa7efc",
+        "cc_addrs": "",
+        "date_utc": "2026-10-12T15:00:00.000000Z",
+        "from_addr": "Erin Example <erin@test.invalid>",
+        "inference": {
+          "agenda_items": [],
+          "hint_kind": null,
+          "meeting_id": "SA3#900",
+          "meeting_tags": [
+            "SA3#900"
+          ],
+          "message_id": "msg-sa3-900-009@mail.example.invalid",
+          "references": [
+            "msg-sa3-900-001@mail.example.invalid",
+            "msg-sa3-900-002@mail.example.invalid"
+          ],
+          "source_hints": [],
+          "tdocs": [],
+          "working_rev": null
+        },
+        "ingested_at": "2026-10-16T12:00:00.000000Z",
+        "meeting_id": "SA3#900",
+        "message_id": "msg-sa3-900-009@mail.example.invalid",
+        "raw_blob_hash": "5fcd0c6c5e90ac0e794b3b11885acdea47b0df66a6cab00f0dae9ca533f41ccf",
+        "subject": "Re: [SA3#900] Reply with references",
+        "thread_normalized_subject": "[sa3#900][s3-269001] draft cr on fictional api",
+        "thread_root_message_id": "msg-sa3-900-001@mail.example.invalid",
+        "to_addrs": "SA3 Delegates <delegates@example.invalid>"
+      },
+      {
+        "agenda_item": null,
+        "body_blob_hash": "34c340d792be75c3d15b2b6378e185ab94518d9bf5f403b927a6619ba24dbe1c",
+        "cc_addrs": "",
+        "date_utc": "2026-10-12T16:00:00.000000Z",
+        "from_addr": "Erin Example <erin@test.invalid>",
+        "inference": {
+          "agenda_items": [],
+          "hint_kind": null,
+          "meeting_id": "SA3#900",
+          "meeting_tags": [
+            "SA3#900"
+          ],
+          "message_id": "msg-sa3-900-011@mail.example.invalid",
+          "references": [],
+          "source_hints": [],
+          "tdocs": [],
+          "working_rev": null
+        },
+        "ingested_at": "2026-10-16T12:00:00.000000Z",
+        "meeting_id": "SA3#900",
+        "message_id": "msg-sa3-900-011@mail.example.invalid",
+        "raw_blob_hash": "977c20c7b217b41e6d8ed070170d98576d4cd0eebe2d8705a70eeba7542c6668",
+        "subject": "[SA3#900] HTML-only update",
+        "thread_normalized_subject": "[sa3#900] html-only update",
+        "thread_root_message_id": "msg-sa3-900-011@mail.example.invalid",
+        "to_addrs": "SA3 Delegates <delegates@example.invalid>"
+      }
+    ],
+    "fts_queries": [
+      {
+        "message_ids": [
+          "msg-sa3-900-011@mail.example.invalid",
+          "msg-sa3-900-009@mail.example.invalid",
+          "msg-sa3-900-007@mail.example.invalid",
+          "msg-sa3-900-006@mail.example.invalid",
+          "msg-sa3-900-002@mail.example.invalid",
+          "msg-sa3-900-001@mail.example.invalid",
+          "mirko-65db06191e65c6bc065e32c3e30815a56f9d570a4112c5b5af103d4e4b11b29f@local"
+        ],
+        "query": "fictional"
+      },
+      {
+        "message_ids": [
+          "msg-sa3-900-001@mail.example.invalid"
+        ],
+        "query": "review"
+      },
+      {
+        "message_ids": [],
+        "query": "duplicate"
+      },
+      {
+        "message_ids": [
+          "msg-sa3-900-006@mail.example.invalid"
+        ],
+        "query": "decoy"
+      },
+      {
+        "message_ids": [
+          "msg-sa3-900-001@mail.example.invalid"
+        ],
+        "query": "S3-269002"
+      },
+      {
+        "message_ids": [
+          "mirko-65db06191e65c6bc065e32c3e30815a56f9d570a4112c5b5af103d4e4b11b29f@local"
+        ],
+        "query": "S3-269012"
+      }
+    ],
+    "mentions": [
+      {
+        "confidence": 0.9,
+        "message_id": "mirko-65db06191e65c6bc065e32c3e30815a56f9d570a4112c5b5af103d4e4b11b29f@local",
+        "scope": "subject",
+        "tdoc_number": "S3-269012"
+      },
+      {
+        "confidence": 0.5,
+        "message_id": "mirko-65db06191e65c6bc065e32c3e30815a56f9d570a4112c5b5af103d4e4b11b29f@local",
+        "scope": "body",
+        "tdoc_number": "S3-269013"
+      },
+      {
+        "confidence": 0.9,
+        "message_id": "msg-sa3-900-001@mail.example.invalid",
+        "scope": "subject",
+        "tdoc_number": "S3-269001"
+      },
+      {
+        "confidence": 0.5,
+        "message_id": "msg-sa3-900-001@mail.example.invalid",
+        "scope": "body",
+        "tdoc_number": "S3-269002"
+      },
+      {
+        "confidence": 0.9,
+        "message_id": "msg-sa3-900-002@mail.example.invalid",
+        "scope": "subject",
+        "tdoc_number": "S3-269003"
+      },
+      {
+        "confidence": 0.5,
+        "message_id": "msg-sa3-900-002@mail.example.invalid",
+        "scope": "body",
+        "tdoc_number": "S3-269004"
+      },
+      {
+        "confidence": 0.9,
+        "message_id": "msg-sa3-900-005@mail.example.invalid",
+        "scope": "subject",
+        "tdoc_number": "S3-269006"
+      },
+      {
+        "confidence": 0.5,
+        "message_id": "msg-sa3-900-006@mail.example.invalid",
+        "scope": "body",
+        "tdoc_number": "S3-269007"
+      },
+      {
+        "confidence": 0.5,
+        "message_id": "msg-sa3-900-006@mail.example.invalid",
+        "scope": "body",
+        "tdoc_number": "S3-269008"
+      },
+      {
+        "confidence": 0.9,
+        "message_id": "msg-sa3-900-008@mail.example.invalid",
+        "scope": "subject",
+        "tdoc_number": "S3-269009"
+      },
+      {
+        "confidence": 0.5,
+        "message_id": "msg-sa3-900-009@mail.example.invalid",
+        "scope": "body",
+        "tdoc_number": "S3-269010"
+      },
+      {
+        "confidence": 0.5,
+        "message_id": "msg-sa3-900-011@mail.example.invalid",
+        "scope": "body",
+        "tdoc_number": "S3-269011"
+      }
+    ],
+    "result": {
+      "errors": [],
+      "examined": 13,
+      "kind": "mbox",
+      "mentions": 12,
+      "new_messages": 9,
+      "path": "fixtures/mirko/mail/corpus.mbox",
+      "provisional": [
+        "S3-269001",
+        "S3-269002",
+        "S3-269003",
+        "S3-269004",
+        "S3-269006",
+        "S3-269007",
+        "S3-269008",
+        "S3-269009",
+        "S3-269010",
+        "S3-269011",
+        "S3-269012",
+        "S3-269013"
+      ],
+      "pruned": {
+        "emails": 0,
+        "fts_rows": 0,
+        "mentions": 0,
+        "tdocs": 0,
+        "threads": 0
+      },
+      "skipped": 4,
+      "threads_created": 7,
+      "warnings": []
+    },
+    "state": {
+      "files": {
+        "corpus.mbox": {
+          "last_complete_offset": 5688,
+          "prefix_hash": "660c31b0470cba1a54c4d74bb8da6c82344e5766178d4a20a31a17ec4cc6e88f",
+          "prefix_len": 4096,
+          "reached_eof": true,
+          "size": 5688
+        }
+      },
+      "omitted_volatile_fields": [
+        "file_id",
+        "dev",
+        "inode",
+        "mtime_unix_nanos"
+      ],
+      "root": "fixtures/mirko/mail/corpus.mbox",
+      "schema_version": 1
+    },
+    "tdocs": [
+      {
+        "decision": null,
+        "first_seen_at": "2026-10-16T12:00:00.000000Z",
+        "is_provisional": true,
+        "is_tracked": false,
+        "last_seen_at": "2026-10-16T12:00:00.000000Z",
+        "raw_meta": "{\"discovered_by\":\"email\"}",
+        "source": null,
+        "state_source": "email",
+        "tdoc_number": "S3-269001",
+        "title": null,
+        "type": null
+      },
+      {
+        "decision": null,
+        "first_seen_at": "2026-10-16T12:00:00.000000Z",
+        "is_provisional": true,
+        "is_tracked": false,
+        "last_seen_at": "2026-10-16T12:00:00.000000Z",
+        "raw_meta": "{\"discovered_by\":\"email\"}",
+        "source": null,
+        "state_source": "email",
+        "tdoc_number": "S3-269002",
+        "title": null,
+        "type": null
+      },
+      {
+        "decision": null,
+        "first_seen_at": "2026-10-16T12:00:00.000000Z",
+        "is_provisional": true,
+        "is_tracked": false,
+        "last_seen_at": "2026-10-16T12:00:00.000000Z",
+        "raw_meta": "{\"discovered_by\":\"email\"}",
+        "source": null,
+        "state_source": "email",
+        "tdoc_number": "S3-269003",
+        "title": null,
+        "type": null
+      },
+      {
+        "decision": null,
+        "first_seen_at": "2026-10-16T12:00:00.000000Z",
+        "is_provisional": true,
+        "is_tracked": false,
+        "last_seen_at": "2026-10-16T12:00:00.000000Z",
+        "raw_meta": "{\"discovered_by\":\"email\"}",
+        "source": null,
+        "state_source": "email",
+        "tdoc_number": "S3-269004",
+        "title": null,
+        "type": null
+      },
+      {
+        "decision": null,
+        "first_seen_at": "2026-10-16T12:00:00.000000Z",
+        "is_provisional": true,
+        "is_tracked": false,
+        "last_seen_at": "2026-10-16T12:00:00.000000Z",
+        "raw_meta": "{\"discovered_by\":\"email\"}",
+        "source": null,
+        "state_source": "email",
+        "tdoc_number": "S3-269006",
+        "title": null,
+        "type": null
+      },
+      {
+        "decision": null,
+        "first_seen_at": "2026-10-16T12:00:00.000000Z",
+        "is_provisional": true,
+        "is_tracked": false,
+        "last_seen_at": "2026-10-16T12:00:00.000000Z",
+        "raw_meta": "{\"discovered_by\":\"email\"}",
+        "source": null,
+        "state_source": "email",
+        "tdoc_number": "S3-269007",
+        "title": null,
+        "type": null
+      },
+      {
+        "decision": null,
+        "first_seen_at": "2026-10-16T12:00:00.000000Z",
+        "is_provisional": true,
+        "is_tracked": false,
+        "last_seen_at": "2026-10-16T12:00:00.000000Z",
+        "raw_meta": "{\"discovered_by\":\"email\"}",
+        "source": null,
+        "state_source": "email",
+        "tdoc_number": "S3-269008",
+        "title": null,
+        "type": null
+      },
+      {
+        "decision": null,
+        "first_seen_at": "2026-10-16T12:00:00.000000Z",
+        "is_provisional": true,
+        "is_tracked": false,
+        "last_seen_at": "2026-10-16T12:00:00.000000Z",
+        "raw_meta": "{\"discovered_by\":\"email\"}",
+        "source": null,
+        "state_source": "email",
+        "tdoc_number": "S3-269009",
+        "title": null,
+        "type": null
+      },
+      {
+        "decision": null,
+        "first_seen_at": "2026-10-16T12:00:00.000000Z",
+        "is_provisional": true,
+        "is_tracked": false,
+        "last_seen_at": "2026-10-16T12:00:00.000000Z",
+        "raw_meta": "{\"discovered_by\":\"email\"}",
+        "source": null,
+        "state_source": "email",
+        "tdoc_number": "S3-269010",
+        "title": null,
+        "type": null
+      },
+      {
+        "decision": null,
+        "first_seen_at": "2026-10-16T12:00:00.000000Z",
+        "is_provisional": true,
+        "is_tracked": false,
+        "last_seen_at": "2026-10-16T12:00:00.000000Z",
+        "raw_meta": "{\"discovered_by\":\"email\"}",
+        "source": null,
+        "state_source": "email",
+        "tdoc_number": "S3-269011",
+        "title": null,
+        "type": null
+      },
+      {
+        "decision": null,
+        "first_seen_at": "2026-10-16T12:00:00.000000Z",
+        "is_provisional": true,
+        "is_tracked": false,
+        "last_seen_at": "2026-10-16T12:00:00.000000Z",
+        "raw_meta": "{\"discovered_by\":\"email\"}",
+        "source": null,
+        "state_source": "email",
+        "tdoc_number": "S3-269012",
+        "title": null,
+        "type": null
+      },
+      {
+        "decision": null,
+        "first_seen_at": "2026-10-16T12:00:00.000000Z",
+        "is_provisional": true,
+        "is_tracked": false,
+        "last_seen_at": "2026-10-16T12:00:00.000000Z",
+        "raw_meta": "{\"discovered_by\":\"email\"}",
+        "source": null,
+        "state_source": "email",
+        "tdoc_number": "S3-269013",
+        "title": null,
+        "type": null
+      }
+    ],
+    "threads": [
+      {
+        "normalized_subject": "[sa3#900] [5.2] [s3-269006] r2 re: bracket revision example",
+        "root_message_id": "msg-sa3-900-005@mail.example.invalid"
+      },
+      {
+        "normalized_subject": "[sa3#900] [5.3.1] agenda item only",
+        "root_message_id": "msg-sa3-900-007@mail.example.invalid"
+      },
+      {
+        "normalized_subject": "[sa3#900] body mentions only",
+        "root_message_id": "msg-sa3-900-006@mail.example.invalid"
+      },
+      {
+        "normalized_subject": "[sa3#900] broken encoded =?utf-8?q?caf=c3=a9? and s3-269012",
+        "root_message_id": "mirko-65db06191e65c6bc065e32c3e30815a56f9d570a4112c5b5af103d4e4b11b29f@local"
+      },
+      {
+        "normalized_subject": "[sa3#900] html-only update",
+        "root_message_id": "msg-sa3-900-011@mail.example.invalid"
+      },
+      {
+        "normalized_subject": "[sa3#900][s3-269001] draft cr on fictional api",
+        "root_message_id": "msg-sa3-900-001@mail.example.invalid"
+      },
+      {
+        "normalized_subject": "[sa3#900][s3-269009] café security",
+        "root_message_id": "msg-sa3-900-008@mail.example.invalid"
+      }
+    ]
+  },
+  "normalization": [
+    "injected fixed MailIngestor clock 2026-10-16T12:00:00.000000Z for ingested_at/provisional first/last_seen_at",
+    "absolute fixture paths normalized to fixtures/mirko/...",
+    "durable cursor mtime/dev/inode/file_id fields omitted as host/checkout-dependent; offsets, sizes, prefix hashes and file hashes retained",
+    "row ids omitted from semantic snapshots; message ids, thread keys, tags, mentions, blob digests and FTS hits retained"
+  ],
+  "provenance": "Local G-MAIL subset replay of synthetic fixtures/mirko/mail/{corpus.mbox,eml_tree,thunderbird} through S6-18 source scan and S6-19 session MailIngestor; central shared mail store is Phase 7 and not claimed here.",
+  "schema_version": 1,
+  "synthetic": true,
+  "thunderbird_sbd": {
+    "blobs": [
+      {
+        "hash": "24c8d557e539c119649c592519c588f99cc72bc98b208d81d4b49f2fedfe6703",
+        "size": 333
+      },
+      {
+        "hash": "2c71cee8bdb5fd9a48e7cd6a6a943e26f8eb48a12587be63e11cc777652d37ff",
+        "size": 55
+      },
+      {
+        "hash": "748c8f42a9cee12f6c078cc190ea3246fd98605b303d2ecdab9234997f8f62f2",
+        "size": 349
+      },
+      {
+        "hash": "8d9d26d0d70e099f606dcd17550ae9251618cd0dd00d8ce4e67a1bbb6d010b10",
+        "size": 76
+      },
+      {
+        "hash": "92d759880e89f0d67cdf3337ec027c2aba28e9ae2cada2d2329b3201dda16b61",
+        "size": 321
+      },
+      {
+        "hash": "9da9359cff70895bcdd345f551bb7f24862e39f12eb1fba4ace2d655af4cb5a2",
+        "size": 43
+      }
+    ],
+    "counts": {
+      "blobs": 6,
+      "email_fts_rows": 3,
+      "emails": 3,
+      "mentions": 4,
+      "tdocs": 4,
+      "threads": 3
+    },
+    "emails": [
+      {
+        "agenda_item": null,
+        "body_blob_hash": "8d9d26d0d70e099f606dcd17550ae9251618cd0dd00d8ce4e67a1bbb6d010b10",
+        "cc_addrs": "",
+        "date_utc": "2026-10-13T13:00:00.000000Z",
+        "from_addr": "Carol Example <carol@test.invalid>",
+        "inference": {
+          "agenda_items": [],
+          "hint_kind": null,
+          "meeting_id": "SA3#900",
+          "meeting_tags": [
+            "SA3#900"
+          ],
+          "message_id": "tb-archive-001@mail.example.invalid",
+          "references": [],
+          "source_hints": [],
+          "tdocs": [],
+          "working_rev": null
+        },
+        "ingested_at": "2026-10-16T12:00:00.000000Z",
+        "meeting_id": "SA3#900",
+        "message_id": "tb-archive-001@mail.example.invalid",
+        "raw_blob_hash": "748c8f42a9cee12f6c078cc190ea3246fd98605b303d2ecdab9234997f8f62f2",
+        "subject": "[SA3#900] Thunderbird Archive nested message",
+        "thread_normalized_subject": "[sa3#900] thunderbird archive nested message",
+        "thread_root_message_id": "tb-archive-001@mail.example.invalid",
+        "to_addrs": "delegates@example.invalid"
+      },
+      {
+        "agenda_item": null,
+        "body_blob_hash": "2c71cee8bdb5fd9a48e7cd6a6a943e26f8eb48a12587be63e11cc777652d37ff",
+        "cc_addrs": "",
+        "date_utc": "2026-10-13T12:00:00.000000Z",
+        "from_addr": "Alice Example <alice@test.invalid>",
+        "inference": {
+          "agenda_items": [],
+          "hint_kind": null,
+          "meeting_id": "SA3#900",
+          "meeting_tags": [
+            "SA3#900"
+          ],
+          "message_id": "tb-inbox-001@mail.example.invalid",
+          "references": [],
+          "source_hints": [],
+          "tdocs": [
+            "S3-269030"
+          ],
+          "working_rev": null
+        },
+        "ingested_at": "2026-10-16T12:00:00.000000Z",
+        "meeting_id": "SA3#900",
+        "message_id": "tb-inbox-001@mail.example.invalid",
+        "raw_blob_hash": "24c8d557e539c119649c592519c588f99cc72bc98b208d81d4b49f2fedfe6703",
+        "subject": "[SA3#900][S3-269030] Thunderbird Inbox root message",
+        "thread_normalized_subject": "[sa3#900][s3-269030] thunderbird inbox root message",
+        "thread_root_message_id": "tb-inbox-001@mail.example.invalid",
+        "to_addrs": "delegates@example.invalid"
+      },
+      {
+        "agenda_item": null,
+        "body_blob_hash": "9da9359cff70895bcdd345f551bb7f24862e39f12eb1fba4ace2d655af4cb5a2",
+        "cc_addrs": "",
+        "date_utc": "2026-10-13T12:30:00.000000Z",
+        "from_addr": "Bob Example <bob@test.invalid>",
+        "inference": {
+          "agenda_items": [],
+          "hint_kind": null,
+          "meeting_id": "SA3#901",
+          "meeting_tags": [
+            "SA3#901"
+          ],
+          "message_id": "tb-sa3-001@mail.example.invalid",
+          "references": [],
+          "source_hints": [],
+          "tdocs": [
+            "S3-269032"
+          ],
+          "working_rev": null
+        },
+        "ingested_at": "2026-10-16T12:00:00.000000Z",
+        "meeting_id": "SA3#901",
+        "message_id": "tb-sa3-001@mail.example.invalid",
+        "raw_blob_hash": "92d759880e89f0d67cdf3337ec027c2aba28e9ae2cada2d2329b3201dda16b61",
+        "subject": "[SA3#901][S3-269032] Thunderbird SA3 child folder message",
+        "thread_normalized_subject": "[sa3#901][s3-269032] thunderbird sa3 child folder message",
+        "thread_root_message_id": "tb-sa3-001@mail.example.invalid",
+        "to_addrs": "delegates@example.invalid"
+      }
+    ],
+    "fts_queries": [
+      {
+        "message_ids": [
+          "tb-archive-001@mail.example.invalid",
+          "tb-sa3-001@mail.example.invalid",
+          "tb-inbox-001@mail.example.invalid"
+        ],
+        "query": "fictional"
+      },
+      {
+        "message_ids": [],
+        "query": "review"
+      },
+      {
+        "message_ids": [],
+        "query": "duplicate"
+      },
+      {
+        "message_ids": [],
+        "query": "decoy"
+      },
+      {
+        "message_ids": [],
+        "query": "S3-269002"
+      },
+      {
+        "message_ids": [],
+        "query": "S3-269012"
+      }
+    ],
+    "mentions": [
+      {
+        "confidence": 0.5,
+        "message_id": "tb-archive-001@mail.example.invalid",
+        "scope": "body",
+        "tdoc_number": "S3-269033"
+      },
+      {
+        "confidence": 0.9,
+        "message_id": "tb-inbox-001@mail.example.invalid",
+        "scope": "subject",
+        "tdoc_number": "S3-269030"
+      },
+      {
+        "confidence": 0.5,
+        "message_id": "tb-inbox-001@mail.example.invalid",
+        "scope": "body",
+        "tdoc_number": "S3-269031"
+      },
+      {
+        "confidence": 0.9,
+        "message_id": "tb-sa3-001@mail.example.invalid",
+        "scope": "subject",
+        "tdoc_number": "S3-269032"
+      }
+    ],
+    "result": {
+      "errors": [],
+      "examined": 3,
+      "kind": "thunderbird",
+      "mentions": 4,
+      "new_messages": 3,
+      "path": "fixtures/mirko/mail/thunderbird",
+      "provisional": [
+        "S3-269030",
+        "S3-269031",
+        "S3-269032",
+        "S3-269033"
+      ],
+      "pruned": {
+        "emails": 0,
+        "fts_rows": 0,
+        "mentions": 0,
+        "tdocs": 0,
+        "threads": 0
+      },
+      "skipped": 0,
+      "threads_created": 3,
+      "warnings": []
+    },
+    "state": {
+      "files": {
+        "Inbox": {
+          "last_complete_offset": 382,
+          "prefix_hash": "ea2bd2b07cc5a44a0581cf0eb7ff345292fead2d1d11a1a84d2efed44daaf847",
+          "prefix_len": 382,
+          "reached_eof": true,
+          "size": 382
+        },
+        "Inbox.sbd/SA3": {
+          "last_complete_offset": 368,
+          "prefix_hash": "ce0cd25104b40175f6e31ad100a65fae72767f4646490c79c3db50242ee56f7a",
+          "prefix_len": 368,
+          "reached_eof": true,
+          "size": 368
+        },
+        "Inbox.sbd/SA3.sbd/Archive": {
+          "last_complete_offset": 398,
+          "prefix_hash": "f37fbac6023705025a44d9c72c7d386dcd7a43e32db88c6ae5217bc1c64ac970",
+          "prefix_len": 398,
+          "reached_eof": true,
+          "size": 398
+        }
+      },
+      "omitted_volatile_fields": [
+        "file_id",
+        "dev",
+        "inode",
+        "mtime_unix_nanos"
+      ],
+      "root": "fixtures/mirko/mail/thunderbird",
+      "schema_version": 1
+    },
+    "tdocs": [
+      {
+        "decision": null,
+        "first_seen_at": "2026-10-16T12:00:00.000000Z",
+        "is_provisional": true,
+        "is_tracked": false,
+        "last_seen_at": "2026-10-16T12:00:00.000000Z",
+        "raw_meta": "{\"discovered_by\":\"email\"}",
+        "source": null,
+        "state_source": "email",
+        "tdoc_number": "S3-269030",
+        "title": null,
+        "type": null
+      },
+      {
+        "decision": null,
+        "first_seen_at": "2026-10-16T12:00:00.000000Z",
+        "is_provisional": true,
+        "is_tracked": false,
+        "last_seen_at": "2026-10-16T12:00:00.000000Z",
+        "raw_meta": "{\"discovered_by\":\"email\"}",
+        "source": null,
+        "state_source": "email",
+        "tdoc_number": "S3-269031",
+        "title": null,
+        "type": null
+      },
+      {
+        "decision": null,
+        "first_seen_at": "2026-10-16T12:00:00.000000Z",
+        "is_provisional": true,
+        "is_tracked": false,
+        "last_seen_at": "2026-10-16T12:00:00.000000Z",
+        "raw_meta": "{\"discovered_by\":\"email\"}",
+        "source": null,
+        "state_source": "email",
+        "tdoc_number": "S3-269032",
+        "title": null,
+        "type": null
+      },
+      {
+        "decision": null,
+        "first_seen_at": "2026-10-16T12:00:00.000000Z",
+        "is_provisional": true,
+        "is_tracked": false,
+        "last_seen_at": "2026-10-16T12:00:00.000000Z",
+        "raw_meta": "{\"discovered_by\":\"email\"}",
+        "source": null,
+        "state_source": "email",
+        "tdoc_number": "S3-269033",
+        "title": null,
+        "type": null
+      }
+    ],
+    "threads": [
+      {
+        "normalized_subject": "[sa3#900] thunderbird archive nested message",
+        "root_message_id": "tb-archive-001@mail.example.invalid"
+      },
+      {
+        "normalized_subject": "[sa3#900][s3-269030] thunderbird inbox root message",
+        "root_message_id": "tb-inbox-001@mail.example.invalid"
+      },
+      {
+        "normalized_subject": "[sa3#901][s3-269032] thunderbird sa3 child folder message",
+        "root_message_id": "tb-sa3-001@mail.example.invalid"
+      }
+    ]
+  }
+}
