@@ -7,6 +7,7 @@
 //! listing, workbook parsing, filtering, tables and downloads on these types.
 
 pub mod config;
+pub mod downloads;
 pub mod filter;
 pub mod index;
 pub mod index_cache;
@@ -21,6 +22,13 @@ pub use config::{
     normalize_meeting_identifier, Sa3Settings, DEFAULT_BASE_PATH, DEFAULT_FTP_PORT,
     DEFAULT_FTP_SERVER, DEFAULT_MY_COMPANY, DEFAULT_SYNC_PATH, DEFAULT_TIMEOUT_SECS,
     INDEX_FILE_PREFIX, INDEX_FILE_SUFFIX,
+};
+pub use downloads::{
+    candidate_filenames, download_documents, execute_downloads, extract_tdoc_selection,
+    plan_downloads, plan_downloads_from_index, plan_downloads_from_names, validate_tdoc_stem,
+    DownloadItem, DownloadItemResult, DownloadItemStatus, DownloadListingEntry, DownloadPlan,
+    DownloadPlanCounts, DownloadRequest, DownloadSummary, DownloadsError, DOCUMENT_EXTENSIONS,
+    LEGACY_EXTENSIONS,
 };
 pub use index_cache::{
     cache_workbook_path, find_index_file, load_manifest, manifest_bytes, manifest_path,
