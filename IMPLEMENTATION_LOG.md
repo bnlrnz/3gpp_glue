@@ -500,7 +500,8 @@ unsupported; manual M/M-network/M-web/staging checks not run.
 Phase 7 (Mirko collaboration and shared mail) task graph is recorded above as
 S7-01..S7-30 + S7-GATE. Independent foundation tasks S7-01..S7-07/S7-14 can
 start next, followed by tasks depending on the specific S6 contracts (all
-Phase 6 tasks now complete).
+Phase 6 tasks now complete). S7-01 (config extensions) and S7-03 (supervisor
+registry/models) are in progress in parallel.
 
 Manual/network gates remain deferred by safety rules: live 3GPP/ETSI/BSI/
 portal/SMTP connectivity checks, NixOS staging deployment, real-document
