@@ -284,11 +284,11 @@ Legacy references: `/home/ben/Workspace/sa3_document_manager`
 | S5-10 | Public legacy compatibility routes `/health`, `/api/status`, `/meetings`, `/filter_options`, `/table`, `/webui`, `/` | Phase 5 / S5-09 | glue-web sa3 routes/state/routes, glue-cli | I-SA3, I-MANIFEST | done (integrated 2b5ebee; task commit d65ebb4; 7 SA3 route tests; fmt/test/clippy/TS pass; orchestrator normalized glue-sa3 workspace dep and updated process test legacy SA3 manifest check) |
 | S5-11 | Typed `/api/v1` + internal API + OpenAPI JSON | Phase 5 / S5-09, S5-10 | glue-web sa3_api, routes, glue-sa3 api types | I-SA3, I-MANIFEST, I-OPENAPI | done (integrated a16aefb; task commit 8a3ddae; 10 SA3 API tests; fmt/test/clippy pass) |
 | S5-12 | SA3 web UI SSR (meeting select/upload, structured + advanced filter, tables, download selection, status) | Phase 5 / S5-05..08, S5-10 | glue-web sa3 templates/routes, templates.rs | I-SA3, M | done (integrated 504ceeb; task commit e726d87; 5 new UI tests; fmt/test/clippy pass) |
-| S5-13 | SA3 progressive-enhancement TS island + focused TS tests | Phase 5 / S5-12 | web/src, web/tests, web/dist | I-SA3, frontend | assigned (worktree /tmp/opencode/wt-s5-13, branch task/S5-13) |
+| S5-13 | SA3 progressive-enhancement TS island + focused TS tests | Phase 5 / S5-12 | web/src, web/tests, web/dist | I-SA3, frontend | done (integrated 9fe8a23; task commit 1598842; 23 TS tests; typecheck/test/build + glue-web tests pass; orchestrator to raise server row capacity to match TS 8-row builder) |
 | S5-14 | MCP protocol/transport core in `glue mcp` (stdio default, loopback-only `--http 127.0.0.1:5555`) | Phase 5 / S5-01, S5-09 | glue-sa3::mcp, glue-cli mcp, CLI args | I-MCP | done (integrated b7a2e80; task commit 874e3c1; 9 protocol + 5 CLI tests; fmt/test/clippy pass; orchestrator normalized glue-sa3 workspace dep) |
 | S5-15 | MCP tools over real typed operations (`meetings`, `table`, `search`, `fetch`) | Phase 5 / S5-09, S5-14 (OpenAPI schema cross-check in S5-17) | glue-sa3::mcp::tools / glue-cli | I-MCP | done (integrated 529c6d6; task commit 23b6dd2; 5 library + 2 CLI tool tests; fmt/test/clippy pass) |
 | S5-16 | Nix SA3 config + process tests + docs (retire Tkinter/dummy MCP references) | Phase 5 / S5-01, S5-10, S5-14 | nix/module.nix, flake.nix, glue-cli tests, docs | M-nix, I-MCP, I-SA3 | done (integrated cd5722a; task commit f02003c; cargo test/clippy glue-cli + nix module-eval build + flake check offline no-build/full offline pass; SA3 process test added) |
-| S5-17 | Phase 5 fixtures/goldens/parity docs/benchmark/exit gate | Phase 5 / S5-01..16 | fixtures/sa3, tests, docs/parity/SA3.md | P, G-SA3, I-SA3, I-MCP, B, M, gate | pending |
+| S5-17 | Phase 5 fixtures/goldens/parity docs/benchmark/exit gate | Phase 5 / S5-01..16 | fixtures/sa3, tests, docs/parity/SA3.md | P, G-SA3, I-SA3, I-MCP, B, M, gate | assigned (worktree /tmp/opencode/wt-s5-17, branch task/S5-17) |
 
 ### Phase 5 planning notes / assumptions to resolve
 
@@ -729,3 +729,13 @@ production migration/cutover/archival work.
   summary via runtime, cached index/status/operations/events display,
   data-sa3-* hooks for TS; 5 new UI tests + updated CSRF assertion;
   fmt/test/clippy pass.
+- S5-13 (9fe8a23, task commit 1598842): `web/src/sa3.ts` pure helpers
+  mirroring Rust filter text/quoting and TDoc selection state, plus DOM
+  island for builder add/remove rows, live generated-filter preview,
+  opt-in sync to advanced textarea, select-all/indeterminate/count hooks
+  guarded for SSR/no-JS; `web/tests/sa3.test.ts` (23 TS tests total),
+  rebuilt deterministic `web/dist/app.js`; typecheck/test/build + glue-web
+  tests pass. Server row-capacity mismatch (3 vs TS 8) handled as small
+  integration fix: `WEBUI_INITIAL_FILTER_ROWS=3`/`WEBUI_MAX_FILTER_ROWS=8`,
+  server parses all 8 rows while initial render stays 3; glue-web sa3_routes
+  tests + clippy pass. S5-17 final gate assigned.

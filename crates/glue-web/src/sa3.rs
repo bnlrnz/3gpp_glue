@@ -59,7 +59,8 @@ const MAX_TABLE_DOWNLOAD_BYTES: usize = 8 * 1024 * 1024;
 /// Legacy web UI meeting list limit.
 const WEBUI_MEETINGS_LIMIT: usize = 50;
 /// Number of structured filter condition rows rendered in the web UI.
-const WEBUI_FILTER_ROWS: usize = 3;
+const WEBUI_INITIAL_FILTER_ROWS: usize = 3;
+const WEBUI_MAX_FILTER_ROWS: usize = 8;
 /// Number of recent operations shown in the web UI status section.
 const WEBUI_OPERATIONS_LIMIT: usize = 10;
 /// Number of recent events shown in the web UI status section.
@@ -695,7 +696,7 @@ impl Default for WebuiContext {
             current_filter: String::new(),
             generated_filter_text: None,
             filter_mode: "auto".to_owned(),
-            filter_rows: vec![FilterRowInput::default(); WEBUI_FILTER_ROWS],
+            filter_rows: vec![FilterRowInput::default(); WEBUI_INITIAL_FILTER_ROWS],
             filtered_count: None,
             result_table: None,
             result_rows: Vec::new(),
@@ -1274,8 +1275,8 @@ fn extract_filter_inputs(fields: &FormFields, ctx: &mut WebuiContext) {
     };
     ctx.current_filter = fields.get("filter").unwrap_or("").trim().to_owned();
     ctx.generated_filter_text = None;
-    let mut rows = Vec::with_capacity(WEBUI_FILTER_ROWS);
-    for index in 0..WEBUI_FILTER_ROWS {
+    let mut rows = Vec::with_capacity(WEBUI_MAX_FILTER_ROWS);
+    for index in 0..WEBUI_MAX_FILTER_ROWS {
         let field = fields
             .get(&format!("field_{index}"))
             .unwrap_or("")
@@ -1287,7 +1288,7 @@ fn extract_filter_inputs(fields: &FormFields, ctx: &mut WebuiContext) {
             .trim()
             .to_owned();
         let negate = fields.truthy(&format!("negate_{index}"));
-        let op_after = if index + 1 < WEBUI_FILTER_ROWS {
+        let op_after = if index + 1 < WEBUI_MAX_FILTER_ROWS {
             let raw = fields
                 .get(&format!("op_{index}"))
                 .unwrap_or("")
@@ -2305,6 +2306,7 @@ async fn render_sa3_webui(
     let selected_meeting = selected_meeting.unwrap_or_default();
     let has_filter_options_text = !filter_options_text.is_empty();
 
+    let filter_row_count = ctx.filter_rows.len();
     let filter_rows = ctx
         .filter_rows
         .iter()
@@ -2321,7 +2323,7 @@ async fn render_sa3_webui(
                 negate_name: format!("negate_{index}"),
                 op_id: format!("op_{index}"),
                 op_name: format!("op_{index}"),
-                show_op: index + 1 < WEBUI_FILTER_ROWS,
+                show_op: index + 1 < filter_row_count,
                 selected_field: row.field.clone(),
                 value: row.value.clone(),
                 negate: row.negate,
