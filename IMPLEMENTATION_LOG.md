@@ -363,8 +363,8 @@ task}`, `glue-3gpp::{transport,workbook}`, `glue-web` auth/shell/SSE,
 | S6-28 | Artifact service: blob streaming metadata/read, safe materialization, allow-listed open, upload import | Phase 6 / S6-04, S6-25, S6-27 | glue-meetings::artifacts | G-MIRKO, I-MIRKO | pending |
 | S6-29 | Session HTTP router: legacy /api compatibility, per-session auth/CSRF/prefix, live SSE, internal status, CLI runner | Phase 6 / S6-27, S6-28 | glue-web session module, glue-cli | I-MIRKO, I-AUTH | pending |
 | S6-30 | Typed /api/v1 models/routes + OpenAPI JSON document + schema/route tests | Phase 6 / S6-29 | glue-meetings::api, glue-web::openapi/session routes | I-MIRKO, I-OPENAPI | pending |
-| S6-31 | Rust lineage filter/topology: filters, draft chaining, email distribution, tracked/html-connected sets | Phase 6 / S6-21 | glue-meetings::lineage::filter | P, G-MIRKO | assigned (worktree /tmp/opencode/wt-s6-31, branch task/S6-31) |
-| S6-32 | Rust lineage layout geometry: Kahn depth, agenda bands/lanes, baseline lane, boxes, canvas bounds | Phase 6 / S6-31 | glue-meetings::lineage::layout | G-MIRKO, P | pending |
+| S6-31 | Rust lineage filter/topology: filters, draft chaining, email distribution, tracked/html-connected sets | Phase 6 / S6-21 | glue-meetings::lineage::filter | P, G-MIRKO | done (integrated 39e6eba; task commit 2e02e91; 17 filter/draft tests; fmt/test/clippy pass) |
+| S6-32 | Rust lineage layout geometry: Kahn depth, agenda bands/lanes, baseline lane, boxes, canvas bounds | Phase 6 / S6-31 | glue-meetings::lineage::layout | G-MIRKO, P | assigned (worktree /tmp/opencode/wt-s6-32, branch task/S6-32) |
 | S6-33 | Askama session SSR shell/pages: tabs/filters, graph host, detail/draft/mail/conflict/notification/log panels, forms | Phase 6 / S6-27, S6-30..32 | glue-web templates/routes | I-MIRKO, M | pending |
 | S6-34 | Thin TS SVG island consuming Rust layout JSON + focused TS tests + browser smoke | Phase 6 / S6-32, S6-33 | web/src/mirko.ts, web/tests, web/dist | I-MIRKO, M | pending |
 | S6-35 | Phase 6 golden replay/parity docs/exit gate (legacy synthetic migration, export/lineage, SA3/SA2, local G-MAIL) | Phase 6 / S6-01..34 | fixtures/mirko, docs/parity/MIRKO.md, tests | G-MIRKO, P, I-MIRKO, G-MAIL, gate | pending |
@@ -968,3 +968,11 @@ production migration/cutover/archival work.
   safe relative symlinks/replacement/skip missing blobs; 12 tests incl. four
   pinned Markdown goldens; fmt/test/clippy pass. S6-27 assigned in parallel
   with still-running S6-31.
+- S6-31 (39e6eba, task commit 2e02e91): `glue_meetings::lineage::filter`
+  legacy LineageFilters serde/normalization/parsing, case-insensitive
+  agenda/type/state/source matching, comma source splitting, agenda natural
+  ordering/topic labels, filter_matches/filter_lineage/visible_lineage,
+  hidden_by_controls, html/tracked connected sets, draft chaining with edge
+  splicing/shared segments/email distribution and deterministic ordering;
+  17 tests replaying legacy TS cases; fmt/test/clippy pass. S6-32 assigned
+  in parallel with still-running S6-27.
