@@ -12,6 +12,7 @@ use std::time::{Duration, Instant};
 
 use glue_core::config::{AuthConfig, Config, Role};
 use glue_meetings::folder::MeetingFolder;
+use glue_meetings::mail::consumer::UnixCentralMailClient;
 use glue_meetings::mail::service::CentralMailService;
 use glue_meetings::runtime::SessionRuntime;
 use glue_meetings::supervisor::runtime::SupervisorRuntime;
@@ -340,7 +341,7 @@ impl AppState {
         };
 
         let session = if config.role == Role::Session {
-            let runtime = match session {
+            let mut runtime = match session {
                 Some(runtime) => runtime,
                 None => {
                     let folder = MeetingFolder::open(&config.state_dir)
@@ -349,6 +350,18 @@ impl AppState {
                         .map_err(|error| WebError::SessionRuntime(error.to_string()))?
                 }
             };
+            if runtime.central_mail_client().is_none() {
+                if let Some(socket) = config.meetings.as_ref().and_then(|meetings| {
+                    meetings
+                        .supervisor_mail_socket
+                        .as_ref()
+                        .or(meetings.supervisor_socket.as_ref())
+                }) {
+                    runtime = runtime.with_central_mail_client(Arc::new(
+                        UnixCentralMailClient::new(socket.clone()),
+                    ));
+                }
+            }
             Some(Arc::new(runtime))
         } else {
             if session.is_some() {
