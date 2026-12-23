@@ -131,6 +131,10 @@ let
 
   isWatchlistKindEntry = value: lib.isString value && builtins.match "[A-Za-z0-9_.-]+" value != null;
 
+  isValidSpecsReleaseList =
+    value:
+    lib.isString value && (value == "" || builtins.match "[A-Za-z0-9](,[A-Za-z0-9])*" value != null);
+
   isHubIdentifier =
     value:
     lib.isString value
@@ -734,6 +738,77 @@ let
         catalogPath = mkPathOption "Specs title catalog file." (
           "${config.services.glue.stateDir}/specs/catalog.json"
         );
+        sync = {
+          enable = lib.mkOption {
+            type = lib.types.bool;
+            default = false;
+            description = ''
+              Enable the scheduled Specs sync systemd timer
+              (`glue-specs-sync`). The oneshot service is a thin `curl` client
+              of the Specs role internal API over its Unix socket
+              (`POST /internal/v1/specs/sync`, then polls
+              `GET /internal/v1/specs/operations/{id}`). Defaults to false.
+            '';
+          };
+          interval = lib.mkOption {
+            type = lib.types.str;
+            default = "Sun *-*-* 03:00:00";
+            description = "systemd `OnCalendar` expression for the Specs sync timer.";
+          };
+          randomizedDelaySec = lib.mkOption {
+            type = lib.types.str;
+            default = "1h";
+            description = "Random delay added to the Specs sync timer run.";
+          };
+          persistent = lib.mkOption {
+            type = lib.types.bool;
+            default = true;
+            description = "Run the Specs sync timer after downtime if a trigger was missed.";
+          };
+          releases = lib.mkOption {
+            type = lib.types.str;
+            default = "";
+            description = ''
+              Optional comma-separated release filter (single ASCII letter or
+              digit tokens, for example `g,h`; empty means latest overall).
+              When non-empty, `SPEC_BUTLER_RELEASES` is added to the generated
+              environment of the Specs role service and the sync service. The
+              explicit sync option takes precedence over the same variable in
+              `extraEnvironment`; a runtime `extraEnvironmentFile` is loaded by
+              systemd and can still override it.
+            '';
+          };
+          purge = lib.mkOption {
+            type = lib.types.nullOr lib.types.bool;
+            default = null;
+            description = "Tri-state `purge` flag sent to the Specs sync endpoint when set.";
+          };
+          preferPdf = lib.mkOption {
+            type = lib.types.nullOr lib.types.bool;
+            default = null;
+            description = "Tri-state `prefer_pdf` flag sent to the Specs sync endpoint when set.";
+          };
+          force = lib.mkOption {
+            type = lib.types.bool;
+            default = false;
+            description = "Send `force: true` to the Specs sync endpoint when enabled.";
+          };
+          dryRun = lib.mkOption {
+            type = lib.types.bool;
+            default = false;
+            description = "Send `dry_run: true` to the Specs sync endpoint when enabled.";
+          };
+          timeoutSecs = lib.mkOption {
+            type = lib.types.int;
+            default = 3600;
+            description = "Overall poll deadline for the sync operation in seconds (greater than zero).";
+          };
+          pollIntervalSecs = lib.mkOption {
+            type = lib.types.int;
+            default = 5;
+            description = "Operation status poll interval in seconds (greater than zero).";
+          };
+        };
       };
 
     scas =
@@ -1031,6 +1106,7 @@ let
 
   enabledEntries = builtins.filter (entry: entry.cfg.enable) roleEntries;
   hubEntry = builtins.head (builtins.filter (entry: entry.key == "hub") roleEntries);
+  specsEntry = builtins.head (builtins.filter (entry: entry.key == "specs") roleEntries);
   statsEntry = builtins.head (builtins.filter (entry: entry.key == "stats") roleEntries);
   meetingsSupervisorEntry = builtins.head (
     builtins.filter (entry: entry.key == "meetingsSupervisor") roleEntries
@@ -1782,6 +1858,30 @@ let
       message = "services.glue.hub.daily.randomizedDelaySec must be a systemd time span such as `1h` or `30min`.";
     }
     {
+      assertion = !cfg.specs.sync.enable || cfg.specs.enable;
+      message = "services.glue.specs.sync.enable requires services.glue.specs.enable.";
+    }
+    {
+      assertion = isNonEmptySingleLine cfg.specs.sync.interval;
+      message = "services.glue.specs.sync.interval must be a non-empty single-line systemd OnCalendar expression.";
+    }
+    {
+      assertion = isSystemdTimeSpan cfg.specs.sync.randomizedDelaySec;
+      message = "services.glue.specs.sync.randomizedDelaySec must be a systemd time span such as `1h` or `30min`.";
+    }
+    {
+      assertion = cfg.specs.sync.timeoutSecs > 0;
+      message = "services.glue.specs.sync.timeoutSecs must be greater than zero.";
+    }
+    {
+      assertion = cfg.specs.sync.pollIntervalSecs > 0;
+      message = "services.glue.specs.sync.pollIntervalSecs must be greater than zero.";
+    }
+    {
+      assertion = isValidSpecsReleaseList cfg.specs.sync.releases;
+      message = "services.glue.specs.sync.releases must be empty or a comma-separated list of single [A-Za-z0-9] release tokens without whitespace or control characters.";
+    }
+    {
       assertion = !cfg.stats.fetch.enable || cfg.stats.enable;
       message = "services.glue.stats.fetch.enable requires services.glue.stats.enable.";
     }
@@ -1896,6 +1996,13 @@ let
   ++ hubAssertions
   ++ lib.concatMap pathAssertions enabledEntries;
 
+  roleEffectiveEnvironment =
+    entry:
+    entry.cfg.extraEnvironment
+    // lib.optionalAttrs (entry.key == "specs" && cfg.specs.sync.releases != "") {
+      SPEC_BUTLER_RELEASES = cfg.specs.sync.releases;
+    };
+
   hardeningFor =
     entry:
     let
@@ -1906,7 +2013,7 @@ let
       environment = [
         "HOME=${entry.stateDir}"
       ]
-      ++ lib.mapAttrsToList (name: value: "${name}=${value}") roleCfg.extraEnvironment;
+      ++ lib.mapAttrsToList (name: value: "${name}=${value}") (roleEffectiveEnvironment entry);
       supplementaryGroups =
         if entry.key == "hub" then
           lib.unique (
@@ -1977,6 +2084,84 @@ let
         OnCalendar = cfg.hub.daily.interval;
         Persistent = true;
         RandomizedDelaySec = cfg.hub.daily.randomizedDelaySec;
+      };
+    };
+  };
+
+  specsSyncPayload = lib.filterAttrs (_: value: value != null) {
+    purge = cfg.specs.sync.purge;
+    prefer_pdf = cfg.specs.sync.preferPdf;
+    force = if cfg.specs.sync.force then true else null;
+    dry_run = if cfg.specs.sync.dryRun then true else null;
+  };
+  specsSyncPayloadJson = builtins.toJSON specsSyncPayload;
+  specsSyncMaxPolls =
+    (cfg.specs.sync.timeoutSecs + cfg.specs.sync.pollIntervalSecs - 1)
+    / cfg.specs.sync.pollIntervalSecs;
+
+  specsSyncScript = pkgs.writeShellScript "glue-specs-sync" ''
+    set -euo pipefail
+    operation_id="$(
+      ${pkgs.curl}/bin/curl --fail --silent --show-error --unix-socket ${lib.escapeShellArg cfg.specs.internalListener} -X POST -H 'Content-Type: application/json' -d ${lib.escapeShellArg specsSyncPayloadJson} http://localhost/internal/v1/specs/sync \
+        | ${pkgs.jq}/bin/jq -er '.operation.id'
+    )"
+    attempt=0
+    while [ "$attempt" -lt ${toString specsSyncMaxPolls} ]; do
+      ${pkgs.coreutils}/bin/sleep ${toString cfg.specs.sync.pollIntervalSecs}
+      attempt=$((attempt + 1))
+      operation="$(${pkgs.curl}/bin/curl --fail --silent --show-error --unix-socket ${lib.escapeShellArg cfg.specs.internalListener} "http://localhost/internal/v1/specs/operations/$operation_id")"
+      status="$(printf '%s' "$operation" | ${pkgs.jq}/bin/jq -r '.status // empty')"
+      case "$status" in
+        succeeded)
+          exit 0
+          ;;
+        queued|running)
+          ;;
+        failed|interrupted|cancelled)
+          error="$(printf '%s' "$operation" | ${pkgs.jq}/bin/jq -r '.error // "unknown error"')"
+          printf 'glue specs sync operation %s %s: %s\n' "$operation_id" "$status" "$error" >&2
+          exit 1
+          ;;
+        *)
+          printf 'glue specs sync operation %s returned unknown status: %s\n' "$operation_id" "$status" >&2
+          exit 1
+          ;;
+      esac
+    done
+    printf 'glue specs sync operation %s timed out after %s seconds\n' "$operation_id" "${toString cfg.specs.sync.timeoutSecs}" >&2
+    exit 1
+  '';
+
+  specsSyncServiceConfig = hardeningFor specsEntry // {
+    Type = "oneshot";
+    Restart = "no";
+    TimeoutStartSec = "${toString (cfg.specs.sync.timeoutSecs + 60)}s";
+    ExecStart = "${specsSyncScript}";
+  };
+
+  specsSyncService = lib.optionalAttrs (cfg.specs.enable && cfg.specs.sync.enable) {
+    glue-specs-sync = {
+      description = "Glue Specs scheduled sync";
+      after = [
+        "network-online.target"
+        "glue-specs.service"
+      ];
+      wants = [
+        "network-online.target"
+        "glue-specs.service"
+      ];
+      serviceConfig = specsSyncServiceConfig;
+    };
+  };
+
+  specsSyncTimer = lib.optionalAttrs (cfg.specs.enable && cfg.specs.sync.enable) {
+    glue-specs-sync = {
+      description = "Glue Specs scheduled sync timer";
+      wantedBy = [ "timers.target" ];
+      timerConfig = {
+        OnCalendar = cfg.specs.sync.interval;
+        Persistent = cfg.specs.sync.persistent;
+        RandomizedDelaySec = cfg.specs.sync.randomizedDelaySec;
       };
     };
   };
@@ -2132,6 +2317,15 @@ in
           )
           "services.glue.stats.fetch: enabled without Stats portal credentials in stats.extraEnvironmentFile (`GPPSTATS_USER`/`GPPSTATS_PASSWORD`); fetch operations fail closed until the Stats role environment supplies them."
         ++
+          lib.optional
+            (
+              cfg.enable
+              && cfg.specs.sync.enable
+              && cfg.specs.extraEnvironmentFile == null
+              && !(cfg.specs.extraEnvironment ? SPEC_DOWNLOADER)
+            )
+            "services.glue.specs.sync: enabled without SPEC_DOWNLOADER in specs.extraEnvironment or specs.extraEnvironmentFile; sync endpoint returns no_downloader until configured."
+        ++
           lib.optional (!cfg.enable && lib.any (entry: entry.cfg.enable) roleEntries)
             "services.glue: role options are enabled but services.glue.enable is false; no Glue services will be configured.";
     }
@@ -2183,10 +2377,11 @@ in
           }) enabledEntries
         )
         // dailyService
+        // specsSyncService
         // statsFetchService
         // meetingsMailScanService;
 
-      systemd.timers = dailyTimer // statsFetchTimer // meetingsMailScanTimer;
+      systemd.timers = dailyTimer // specsSyncTimer // statsFetchTimer // meetingsMailScanTimer;
     })
   ];
 }
