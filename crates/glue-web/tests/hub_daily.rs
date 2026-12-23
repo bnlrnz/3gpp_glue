@@ -901,6 +901,114 @@ operation = "update"
 // ---------------------------------------------------------------------------
 
 #[test]
+fn specs_job_daily_runs_through_internal_api_and_reports_result() {
+    let dir = tempfile::tempdir().expect("tempdir");
+    let socket = dir.path().join("run/specs.sock");
+    let result = json!({"kind": "sync", "status": "ok", "documents": ["33.128"]});
+    let result_string = result.to_string();
+    let result_handler = result_string.clone();
+    let server = FakeScas::start(socket.clone(), move |method, target| {
+        match (method, target) {
+            ("POST", "/internal/v1/specs/sync") => (
+                202,
+                json!({
+                    "operation": {
+                        "id": 7,
+                        "kind": "specs.sync",
+                        "resource": "specs.download",
+                        "status": "queued",
+                        "params_json": null,
+                        "result": null,
+                        "error": null,
+                        "requested_by": null,
+                        "owner_pid": null,
+                        "created_at": "2026-12-23T12:00:00Z",
+                        "started_at": null,
+                        "finished_at": null
+                    },
+                    "status": {
+                        "status": "running",
+                        "documents": [],
+                        "started": null,
+                        "finished": null,
+                        "output": "",
+                        "error": null
+                    }
+                })
+                .to_string(),
+            ),
+            ("GET", "/internal/v1/specs/operations/7") => (
+                200,
+                json!({
+                    "id": 7,
+                    "kind": "specs.sync",
+                    "resource": "specs.download",
+                    "status": "succeeded",
+                    "params_json": null,
+                    "result": result_handler,
+                    "error": null,
+                    "requested_by": null,
+                    "owner_pid": null,
+                    "created_at": "2026-12-23T12:00:00Z",
+                    "started_at": "2026-12-23T12:00:01Z",
+                    "finished_at": "2026-12-23T12:00:02Z"
+                })
+                .to_string(),
+            ),
+            _ => (404, "not found".to_owned()),
+        }
+    });
+    let config = hub_config(
+        dir.path(),
+        &format!(
+            r#"
+[hub.peers]
+specs = "{}"
+
+[hub.jobs.specs_sync]
+type = "specs"
+schedule = "daily"
+timeout = 5
+documents = ["33.128"]
+dry_run = true
+"#,
+            socket.display()
+        ),
+    );
+    let runtime = open_runtime(&config);
+    let now = at("2026-12-23T12:00:00Z");
+
+    let mut calls = Vec::new();
+    let report = run_daily_with(&config, Arc::clone(&runtime), now, |_, body, subject| {
+        calls.push((body.to_owned(), subject.map(str::to_owned)));
+        Ok(true)
+    })
+    .expect("daily run");
+    assert_eq!(report.results.len(), 1);
+    let result = &report.results[0];
+    assert_eq!(result.name, "specs_sync");
+    assert_eq!(result.status, "ok");
+    assert_eq!(result.output, result_string);
+    assert!(result.new_documents.is_empty());
+    assert!(result.error.is_none());
+    assert!(report.events.is_empty());
+    assert!(!report.notified);
+    assert!(report.report_ok());
+    assert!(calls.is_empty());
+    let requests = server
+        .requests
+        .lock()
+        .unwrap_or_else(|poison| poison.into_inner())
+        .clone();
+    assert!(requests
+        .iter()
+        .any(|(method, target)| method == "POST" && target == "/internal/v1/specs/sync"));
+    assert!(requests.iter().any(|(method, target)| {
+        method == "GET" && target == "/internal/v1/specs/operations/7"
+    }));
+}
+
+#[test]
 fn generated_report_events_notify_with_changes_and_noisy_events_stay_silent() {
     let dir = tempfile::tempdir().expect("tempdir");
     let config = hub_config(dir.path(), &daily_command_job("printf 'ok'"));

@@ -852,6 +852,7 @@ pub enum HubJobType {
     #[default]
     Command,
     Scas,
+    Specs,
 }
 
 /// When a Hub job runs.
@@ -872,6 +873,30 @@ pub enum HubScasOperation {
     AisReportUpdate,
 }
 
+/// Internal operation selected by a Hub job's `operation` field.
+///
+/// `update`/`ais_report_update` belong to `type = "scas"` jobs and
+/// `sync`/`fetch` belong to `type = "specs"` jobs. The field is optional so an
+/// omitted operation keeps the type-specific default (`update` for scas,
+/// `sync` for specs).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum HubJobOperation {
+    Update,
+    AisReportUpdate,
+    Sync,
+    Fetch,
+}
+
+/// Specs internal operation triggered by a Hub specs job.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum HubSpecsOperation {
+    #[default]
+    Sync,
+    Fetch,
+}
+
 /// A configured Hub job, keyed by job name in [`HubConfig::jobs`].
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -890,9 +915,11 @@ pub struct HubJob {
     pub env: BTreeMap<String, String>,
     #[serde(default = "default_hub_job_timeout")]
     pub timeout: u64,
-    /// SCAS operation for `type = "scas"` jobs.
+    /// Type-specific internal operation: `update`/`ais_report_update` for
+    /// `type = "scas"` jobs and `sync`/`fetch` for `type = "specs"` jobs.
+    /// Omitted defaults to `update` for scas and `sync` for specs.
     #[serde(default)]
-    pub operation: HubScasOperation,
+    pub operation: Option<HubJobOperation>,
     /// Whether a SCAS update also ingests ETSI PDFs.
     #[serde(default)]
     pub run_etsi: bool,
@@ -902,6 +929,20 @@ pub struct HubJob {
     /// Whether a SCAS AIS report update refreshes the Verzeichnisse input.
     #[serde(default)]
     pub refresh_verzeichnisse: bool,
+    /// Document selection for `type = "specs"` jobs (`33.128`, `33.328`).
+    /// Must be non-empty for `operation = "fetch"`; sync may omit it.
+    #[serde(default)]
+    pub documents: Vec<String>,
+    /// Optional per-run Specs downloader flag overrides for `type = "specs"`
+    /// jobs. `None` keeps the Specs role's configured default.
+    #[serde(default)]
+    pub purge: Option<bool>,
+    #[serde(default)]
+    pub prefer_pdf: Option<bool>,
+    #[serde(default)]
+    pub force: Option<bool>,
+    #[serde(default)]
+    pub dry_run: Option<bool>,
 }
 
 impl Default for HubJob {
@@ -914,10 +955,35 @@ impl Default for HubJob {
             cwd: None,
             env: BTreeMap::new(),
             timeout: DEFAULT_HUB_JOB_TIMEOUT_SECS,
-            operation: HubScasOperation::default(),
+            operation: None,
             run_etsi: false,
             latest_only: None,
             refresh_verzeichnisse: false,
+            documents: Vec::new(),
+            purge: None,
+            prefer_pdf: None,
+            force: None,
+            dry_run: None,
+        }
+    }
+}
+
+impl HubJob {
+    /// SCAS internal operation for a `type = "scas"` job, defaulting to
+    /// `update` when `operation` is omitted.
+    pub fn scas_operation(&self) -> HubScasOperation {
+        match self.operation {
+            Some(HubJobOperation::AisReportUpdate) => HubScasOperation::AisReportUpdate,
+            _ => HubScasOperation::Update,
+        }
+    }
+
+    /// Specs internal operation for a `type = "specs"` job, defaulting to
+    /// `sync` when `operation` is omitted.
+    pub fn specs_operation(&self) -> HubSpecsOperation {
+        match self.operation {
+            Some(HubJobOperation::Fetch) => HubSpecsOperation::Fetch,
+            _ => HubSpecsOperation::Sync,
         }
     }
 }
@@ -1747,11 +1813,16 @@ fn validate_hub_jobs(hub: &HubConfig, issues: &mut ValidationErrors) {
                     "command job",
                     issues,
                 );
-                if job.operation != HubScasOperation::Update {
-                    issues.push(
+                match job.operation {
+                    None | Some(HubJobOperation::Update) => {}
+                    Some(HubJobOperation::AisReportUpdate) => issues.push(
                         format!("{base}.operation"),
                         "SCAS operations are only valid for scas jobs",
-                    );
+                    ),
+                    Some(HubJobOperation::Sync | HubJobOperation::Fetch) => issues.push(
+                        format!("{base}.operation"),
+                        "specs operations are only valid for specs jobs",
+                    ),
                 }
                 if job.run_etsi {
                     issues.push(
@@ -1771,12 +1842,63 @@ fn validate_hub_jobs(hub: &HubConfig, issues: &mut ValidationErrors) {
                         "SCAS-only setting is not valid for a command job",
                     );
                 }
+                validate_specs_only_job_fields(&base, job, "command", issues);
             }
             HubJobType::Scas => {
                 if !job.command.is_empty() {
                     issues.push(
                         format!("{base}.command"),
                         "scas job must not configure a command",
+                    );
+                }
+                match job.operation {
+                    None | Some(HubJobOperation::Update | HubJobOperation::AisReportUpdate) => {}
+                    Some(HubJobOperation::Sync | HubJobOperation::Fetch) => issues.push(
+                        format!("{base}.operation"),
+                        "specs operations are only valid for specs jobs",
+                    ),
+                }
+                validate_specs_only_job_fields(&base, job, "scas", issues);
+            }
+            HubJobType::Specs => {
+                if !job.command.is_empty() {
+                    issues.push(
+                        format!("{base}.command"),
+                        "specs job must not configure a command",
+                    );
+                }
+                match job.operation {
+                    None | Some(HubJobOperation::Sync | HubJobOperation::Fetch) => {}
+                    Some(HubJobOperation::Update | HubJobOperation::AisReportUpdate) => {
+                        issues.push(
+                            format!("{base}.operation"),
+                            "SCAS operations are only valid for scas jobs",
+                        );
+                    }
+                }
+                if job.run_etsi {
+                    issues.push(
+                        format!("{base}.run_etsi"),
+                        "SCAS-only setting is not valid for a specs job",
+                    );
+                }
+                if job.latest_only.is_some() {
+                    issues.push(
+                        format!("{base}.latest_only"),
+                        "SCAS-only setting is not valid for a specs job",
+                    );
+                }
+                if job.refresh_verzeichnisse {
+                    issues.push(
+                        format!("{base}.refresh_verzeichnisse"),
+                        "SCAS-only setting is not valid for a specs job",
+                    );
+                }
+                validate_hub_documents(&format!("{base}.documents"), &job.documents, issues);
+                if job.specs_operation() == HubSpecsOperation::Fetch && job.documents.is_empty() {
+                    issues.push(
+                        format!("{base}.documents"),
+                        "specs fetch job requires at least one document",
                     );
                 }
             }
@@ -1895,6 +2017,62 @@ fn validate_hub_actions(hub: &HubConfig, issues: &mut ValidationErrors) {
                     );
                 }
             }
+        }
+    }
+}
+
+fn validate_specs_only_job_fields(
+    base: &str,
+    job: &HubJob,
+    kind: &str,
+    issues: &mut ValidationErrors,
+) {
+    if !job.documents.is_empty() {
+        issues.push(
+            format!("{base}.documents"),
+            format!("specs-only setting is not valid for a {kind} job"),
+        );
+    }
+    for (field, value) in [
+        ("purge", job.purge),
+        ("prefer_pdf", job.prefer_pdf),
+        ("force", job.force),
+        ("dry_run", job.dry_run),
+    ] {
+        if value.is_some() {
+            issues.push(
+                format!("{base}.{field}"),
+                format!("specs-only setting is not valid for a {kind} job"),
+            );
+        }
+    }
+}
+
+fn validate_hub_documents(field: &str, documents: &[String], issues: &mut ValidationErrors) {
+    for (index, document) in documents.iter().enumerate() {
+        let item_field = format!("{field}[{index}]");
+        if document.is_empty() {
+            issues.push(item_field, "must not be empty");
+            continue;
+        }
+        if document
+            .chars()
+            .any(|character| character.is_whitespace() || character.is_control())
+        {
+            issues.push(
+                item_field,
+                "must not contain whitespace or control characters",
+            );
+            continue;
+        }
+        if !document
+            .bytes()
+            .all(|byte| byte.is_ascii_alphanumeric() || byte == b'.' || byte == b'-')
+        {
+            issues.push(
+                item_field,
+                "must contain only ASCII letters, digits, `.` or `-`",
+            );
         }
     }
 }

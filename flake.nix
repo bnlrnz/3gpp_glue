@@ -171,6 +171,28 @@
                         };
                         timeout = 900;
                       };
+                      specs_sync = {
+                        type = "specs";
+                        schedule = "daily";
+                        documents = [ "33.128" ];
+                        preferPdf = true;
+                        dryRun = true;
+                        timeout = 900;
+                      };
+                      specs_fetch = {
+                        type = "specs";
+                        schedule = "manual";
+                        operation = "fetch";
+                        documents = [
+                          "33.328"
+                          "33.511"
+                        ];
+                        purge = true;
+                        preferPdf = false;
+                        force = true;
+                        dryRun = false;
+                        timeout = 300;
+                      };
                     };
                     actions = {
                       rebuild_scas = {
@@ -491,6 +513,11 @@
                           "A=B" = "value";
                           "" = "value";
                         };
+                        documents = [ "33.128" ];
+                        purge = true;
+                        preferPdf = false;
+                        force = true;
+                        dryRun = false;
                         timeout = 0;
                       };
                       spec_metadata = {
@@ -501,6 +528,33 @@
                         latestOnly = false;
                         refreshVerzeichnisse = true;
                         timeout = 0;
+                      };
+                      command_specs_fields = {
+                        type = "command";
+                        command = [ "/bin/true" ];
+                        operation = "sync";
+                        documents = [ "33.128" ];
+                        purge = true;
+                        preferPdf = false;
+                        force = true;
+                        dryRun = false;
+                      };
+                      specs_bad = {
+                        type = "specs";
+                        command = [ "/bin/true" ];
+                        operation = "ais_report_update";
+                        runEtsi = true;
+                        latestOnly = false;
+                        refreshVerzeichnisse = true;
+                        documents = [
+                          ""
+                          "bad doc"
+                        ];
+                      };
+                      specs_fetch_missing_documents = {
+                        type = "specs";
+                        operation = "fetch";
+                        documents = [ ];
                       };
                       "bad job!" = {
                         type = "command";
@@ -708,6 +762,24 @@
               "services.glue.hub.jobs.spec_metadata.run_etsi"
               "services.glue.hub.jobs.spec_metadata.latest_only"
               "services.glue.hub.jobs.spec_metadata.refresh_verzeichnisse"
+              "services.glue.hub.jobs.scas_update.documents is only valid for specs jobs"
+              "services.glue.hub.jobs.scas_update.purge is only valid for specs jobs"
+              "services.glue.hub.jobs.scas_update.prefer_pdf is only valid for specs jobs"
+              "services.glue.hub.jobs.scas_update.force is only valid for specs jobs"
+              "services.glue.hub.jobs.scas_update.dry_run is only valid for specs jobs"
+              "services.glue.hub.jobs.command_specs_fields.operation: specs operations are only valid for specs jobs"
+              "services.glue.hub.jobs.command_specs_fields.documents is only valid for specs jobs"
+              "services.glue.hub.jobs.command_specs_fields.purge is only valid for specs jobs"
+              "services.glue.hub.jobs.command_specs_fields.prefer_pdf is only valid for specs jobs"
+              "services.glue.hub.jobs.command_specs_fields.force is only valid for specs jobs"
+              "services.glue.hub.jobs.command_specs_fields.dry_run is only valid for specs jobs"
+              "services.glue.hub.jobs.specs_bad.command must be empty for specs jobs"
+              "services.glue.hub.jobs.specs_bad.operation: SCAS operations are only valid for scas jobs"
+              "services.glue.hub.jobs.specs_bad.run_etsi is only valid for scas jobs"
+              "services.glue.hub.jobs.specs_bad.latest_only is only valid for scas jobs"
+              "services.glue.hub.jobs.specs_bad.refresh_verzeichnisse is only valid for scas jobs"
+              "services.glue.hub.jobs.specs_bad.documents entries must be non-empty and match"
+              "services.glue.hub.jobs.specs_fetch_missing_documents.documents: specs fetch job requires at least one document"
               "services.glue.hub.actions: action names"
               "services.glue.hub.actions.rebuild_scas.job"
               "services.glue.hub.actions.rebuild_scas.timeout"
@@ -938,6 +1010,24 @@
                   'services.glue.hub.jobs.spec_metadata.run_etsi' \
                   'services.glue.hub.jobs.spec_metadata.latest_only' \
                   'services.glue.hub.jobs.spec_metadata.refresh_verzeichnisse' \
+                  'services.glue.hub.jobs.scas_update.documents is only valid for specs jobs' \
+                  'services.glue.hub.jobs.scas_update.purge is only valid for specs jobs' \
+                  'services.glue.hub.jobs.scas_update.prefer_pdf is only valid for specs jobs' \
+                  'services.glue.hub.jobs.scas_update.force is only valid for specs jobs' \
+                  'services.glue.hub.jobs.scas_update.dry_run is only valid for specs jobs' \
+                  'services.glue.hub.jobs.command_specs_fields.operation: specs operations are only valid for specs jobs' \
+                  'services.glue.hub.jobs.command_specs_fields.documents is only valid for specs jobs' \
+                  'services.glue.hub.jobs.command_specs_fields.purge is only valid for specs jobs' \
+                  'services.glue.hub.jobs.command_specs_fields.prefer_pdf is only valid for specs jobs' \
+                  'services.glue.hub.jobs.command_specs_fields.force is only valid for specs jobs' \
+                  'services.glue.hub.jobs.command_specs_fields.dry_run is only valid for specs jobs' \
+                  'services.glue.hub.jobs.specs_bad.command must be empty for specs jobs' \
+                  'services.glue.hub.jobs.specs_bad.operation: SCAS operations are only valid for scas jobs' \
+                  'services.glue.hub.jobs.specs_bad.run_etsi is only valid for scas jobs' \
+                  'services.glue.hub.jobs.specs_bad.latest_only is only valid for scas jobs' \
+                  'services.glue.hub.jobs.specs_bad.refresh_verzeichnisse is only valid for scas jobs' \
+                  'services.glue.hub.jobs.specs_bad.documents entries must be non-empty and match' \
+                  'services.glue.hub.jobs.specs_fetch_missing_documents.documents: specs fetch job requires at least one document' \
                   'services.glue.hub.actions: action names' \
                   'services.glue.hub.actions.rebuild_scas.job' \
                   'services.glue.hub.actions.rebuild_scas.timeout' \
@@ -1049,6 +1139,21 @@
                 grep -Eq '^\[hub\.jobs\.spec_metadata\.env\]$' "$out/hub.toml"
                 grep -Eq '^PYTHONPATH = "/opt/lib"$' "$out/hub.toml"
                 grep -Eq '^LANG = "C\.UTF-8"$' "$out/hub.toml"
+                grep -Eq '^\[hub\.jobs\.specs_sync\]$' "$out/hub.toml"
+                grep -Fq 'documents = ["33.128"]' "$out/hub.toml"
+                grep -Eq '^prefer_pdf = true$' "$out/hub.toml"
+                grep -Eq '^dry_run = true$' "$out/hub.toml"
+                grep -Eq '^timeout = 900$' "$out/hub.toml"
+                grep -Eq '^\[hub\.jobs\.specs_fetch\]$' "$out/hub.toml"
+                grep -Eq '^type = "specs"$' "$out/hub.toml"
+                grep -Eq '^operation = "fetch"$' "$out/hub.toml"
+                grep -Fq 'documents = ["33.328", "33.511"]' "$out/hub.toml"
+                grep -Eq '^purge = true$' "$out/hub.toml"
+                grep -Eq '^prefer_pdf = false$' "$out/hub.toml"
+                grep -Eq '^force = true$' "$out/hub.toml"
+                grep -Eq '^dry_run = false$' "$out/hub.toml"
+                grep -Eq '^timeout = 300$' "$out/hub.toml"
+                test "$(grep -Ec '^operation = ' "$out/hub.toml")" = "2"
                 grep -Eq '^\[hub\.actions\.rebuild_scas\]$' "$out/hub.toml"
                 grep -Eq '^label = "Rebuild SCAS"$' "$out/hub.toml"
                 grep -Eq '^type = "job"$' "$out/hub.toml"

@@ -129,6 +129,8 @@ let
 
   isWatchlistSpecEntry = value: lib.isString value && builtins.match "[A-Za-z0-9.-]+" value != null;
 
+  isSpecsDocument = value: lib.isString value && builtins.match "[A-Za-z0-9.-]+" value != null;
+
   isWatchlistKindEntry = value: lib.isString value && builtins.match "[A-Za-z0-9_.-]+" value != null;
 
   isValidSpecsReleaseList =
@@ -543,9 +545,10 @@ let
                   type = lib.types.enum [
                     "command"
                     "scas"
+                    "specs"
                   ];
                   default = "command";
-                  description = "Job implementation: fixed-argv `command` or typed SCAS operation.";
+                  description = "Job implementation: fixed-argv `command`, typed SCAS operation, or typed Specs operation.";
                 };
                 schedule = lib.mkOption {
                   type = lib.types.enum [
@@ -558,7 +561,7 @@ let
                 command = lib.mkOption {
                   type = lib.types.listOf lib.types.str;
                   default = [ ];
-                  description = "Fixed argv for a command job (required non-empty); must be empty for scas jobs.";
+                  description = "Fixed argv for a command job (required non-empty); must be empty for scas and specs jobs.";
                 };
                 cwd = lib.mkOption {
                   type = lib.types.nullOr lib.types.str;
@@ -576,12 +579,16 @@ let
                   description = "Seconds before the job is stopped (greater than zero).";
                 };
                 operation = lib.mkOption {
-                  type = lib.types.enum [
-                    "update"
-                    "ais_report_update"
-                  ];
-                  default = "update";
-                  description = "SCAS internal operation triggered by a scas job; only `update` is valid for command jobs.";
+                  type = lib.types.nullOr (
+                    lib.types.enum [
+                      "update"
+                      "ais_report_update"
+                      "sync"
+                      "fetch"
+                    ]
+                  );
+                  default = null;
+                  description = "Internal operation: `update`/`ais_report_update` for scas jobs, `sync`/`fetch` for specs jobs. Omitted keeps the type default (`update` for scas, `sync` for specs).";
                 };
                 runEtsi = lib.mkOption {
                   type = lib.types.bool;
@@ -598,6 +605,31 @@ let
                   default = false;
                   description = "Whether a SCAS AIS report update refreshes the Verzeichnisse input; SCAS-only.";
                 };
+                documents = lib.mkOption {
+                  type = lib.types.listOf lib.types.str;
+                  default = [ ];
+                  description = "Document selection for a specs job; entries must be non-empty and match [A-Za-z0-9.-]+ (for example `33.128`). Required non-empty for `operation = \"fetch\"`; sync may omit it.";
+                };
+                purge = lib.mkOption {
+                  type = lib.types.nullOr lib.types.bool;
+                  default = null;
+                  description = "Optional Specs downloader `purge` override for a specs job; null keeps the Specs role default.";
+                };
+                preferPdf = lib.mkOption {
+                  type = lib.types.nullOr lib.types.bool;
+                  default = null;
+                  description = "Optional Specs downloader `prefer_pdf` override for a specs job; null keeps the Specs role default.";
+                };
+                force = lib.mkOption {
+                  type = lib.types.nullOr lib.types.bool;
+                  default = null;
+                  description = "Optional Specs downloader `force` override for a specs job; null keeps the Specs role default.";
+                };
+                dryRun = lib.mkOption {
+                  type = lib.types.nullOr lib.types.bool;
+                  default = null;
+                  description = "Optional Specs downloader `dry_run` override for a specs job; null keeps the Specs role default.";
+                };
               };
             }
           );
@@ -606,7 +638,10 @@ let
             Configured Hub jobs keyed by job name, generated as
             `[hub.jobs.<name>]`. Names must match `[A-Za-z0-9_-]+` and be at
             most 64 bytes. Command jobs run a non-empty fixed argv; scas jobs
-            trigger the SCAS internal operation and must not define a command.
+            trigger the SCAS internal operation and must not define a command;
+            specs jobs trigger the Specs internal fetch/sync operation through
+            `[hub.peers] specs` (no new direct file access) and must not define
+            a command or SCAS-only settings.
           '';
         };
         actions = lib.mkOption {
@@ -1330,7 +1365,7 @@ let
     // {
       timeout = job.timeout;
     }
-    // lib.optionalAttrs (job.operation != "update") {
+    // lib.optionalAttrs (job.operation != null) {
       operation = job.operation;
     }
     // lib.optionalAttrs job.runEtsi {
@@ -1341,6 +1376,21 @@ let
     }
     // lib.optionalAttrs job.refreshVerzeichnisse {
       refresh_verzeichnisse = true;
+    }
+    // lib.optionalAttrs (job.documents != [ ]) {
+      documents = job.documents;
+    }
+    // lib.optionalAttrs (job.purge != null) {
+      purge = job.purge;
+    }
+    // lib.optionalAttrs (job.preferPdf != null) {
+      prefer_pdf = job.preferPdf;
+    }
+    // lib.optionalAttrs (job.force != null) {
+      force = job.force;
+    }
+    // lib.optionalAttrs (job.dryRun != null) {
+      dry_run = job.dryRun;
     };
 
   hubJobsConfig = lib.mapAttrs (_: hubJobConfig) cfg.hub.jobs;
@@ -1587,6 +1637,7 @@ let
       base = "services.glue.hub.jobs.${name}";
       isCommand = job.type == "command";
       isScas = job.type == "scas";
+      isSpecs = job.type == "specs";
     in
     [
       {
@@ -1608,7 +1659,7 @@ let
     }
     ++ lib.optionals isCommand [
       {
-        assertion = job.operation == "update";
+        assertion = job.operation == null || job.operation == "update";
         message = "${base}.operation: SCAS operations are only valid for scas jobs.";
       }
       {
@@ -1624,10 +1675,66 @@ let
         message = "${base}.refresh_verzeichnisse is only valid for scas jobs.";
       }
     ]
+    ++ lib.optionals (isCommand || isScas) [
+      {
+        assertion = job.operation != "sync" && job.operation != "fetch";
+        message = "${base}.operation: specs operations are only valid for specs jobs.";
+      }
+      {
+        assertion = job.documents == [ ];
+        message = "${base}.documents is only valid for specs jobs.";
+      }
+      {
+        assertion = job.purge == null;
+        message = "${base}.purge is only valid for specs jobs.";
+      }
+      {
+        assertion = job.preferPdf == null;
+        message = "${base}.prefer_pdf is only valid for specs jobs.";
+      }
+      {
+        assertion = job.force == null;
+        message = "${base}.force is only valid for specs jobs.";
+      }
+      {
+        assertion = job.dryRun == null;
+        message = "${base}.dry_run is only valid for specs jobs.";
+      }
+    ]
     ++ lib.optional isScas {
       assertion = job.command == [ ];
       message = "${base}.command must be empty for scas jobs.";
     }
+    ++ lib.optional isSpecs {
+      assertion = job.command == [ ];
+      message = "${base}.command must be empty for specs jobs.";
+    }
+    ++ lib.optionals isSpecs [
+      {
+        assertion = job.operation == null || job.operation == "sync" || job.operation == "fetch";
+        message = "${base}.operation: SCAS operations are only valid for scas jobs.";
+      }
+      {
+        assertion = !job.runEtsi;
+        message = "${base}.run_etsi is only valid for scas jobs.";
+      }
+      {
+        assertion = job.latestOnly == null;
+        message = "${base}.latest_only is only valid for scas jobs.";
+      }
+      {
+        assertion = !job.refreshVerzeichnisse;
+        message = "${base}.refresh_verzeichnisse is only valid for scas jobs.";
+      }
+      {
+        assertion = lib.all isSpecsDocument job.documents;
+        message = "${base}.documents entries must be non-empty and match [A-Za-z0-9.-]+.";
+      }
+      {
+        assertion = !(job.operation == "fetch" && job.documents == [ ]);
+        message = "${base}.documents: specs fetch job requires at least one document.";
+      }
+    ]
   ) (builtins.attrNames cfg.hub.jobs);
 
   hubActionAssertions = lib.concatMap (

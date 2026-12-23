@@ -10,7 +10,7 @@ legacy Hub state or production hostnames. Hostnames use the reserved
 | Path | Provenance | Purpose |
 | --- | --- | --- |
 | `tls/ca.cert.der`, `tls/server.cert.der`, `tls/server.key.der` | Synthetic localhost test CA/leaf generated with OpenSSL 3.5.9 by HUB-02; generation commands are recorded in `tls/README.md`. | Loopback STARTTLS/implicit-TLS SMTP tests in `crates/glue-web/tests/hub_notify.rs`. The CA root is injected through the test-only `with_extra_root_der` seam; the certs protect no real service and are never installed in a production trust store. The CA key and PEM intermediates were deleted after conversion. |
-| `example-hub.toml` | Synthetic, hand-written example Hub-role configuration (HUB-10). | Demonstrates and validates the complete `[hub]` schema: `meeting_windows`, `peers`, `apps`, `watchlist`, disabled `notify` with runtime `password_file`/`password_env` references only, `jobs` (fixed-argv command plus daily/manual SCAS jobs) and allow-listed `actions` (`job`, fixed `command`, `http` with JSON body and headers). |
+| `example-hub.toml` | Synthetic, hand-written example Hub-role configuration (HUB-10; extended by GAP-HUB-SPECS). | Demonstrates and validates the complete `[hub]` schema: `meeting_windows`, `peers`, `apps`, `watchlist`, disabled `notify` with runtime `password_file`/`password_env` references only, `jobs` (fixed-argv command, daily/manual SCAS jobs, and a manual Specs fetch job with document selection/flag overrides) and allow-listed `actions` (`job`, fixed `command`, `http` with JSON body and headers). |
 
 ## How tests use the fixtures
 
