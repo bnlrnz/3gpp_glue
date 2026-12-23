@@ -643,7 +643,7 @@ fn fetch_archive_success_persists_status_history_events_and_reindexes() {
         .unwrap()
         .map(Result::unwrap)
         .collect();
-    assert_eq!(versions, vec![1, 2]);
+    assert_eq!(versions, vec![1, 2, 3]);
 }
 
 #[test]
@@ -1349,9 +1349,10 @@ fn existing_control_db_upgrades_non_destructively() {
         .unwrap()
         .map(Result::unwrap)
         .collect();
-    assert_eq!(migrations.len(), 2);
+    assert_eq!(migrations.len(), 3);
     assert_eq!(migrations[0], (1, "core_operations_events".to_owned()));
     assert_eq!(migrations[1], (2, "specs_fetch_state_history".to_owned()));
+    assert_eq!(migrations[2], (3, "specs_scan_baseline".to_owned()));
     drop(statement);
     drop(conn);
 
@@ -1378,7 +1379,7 @@ fn existing_control_db_upgrades_non_destructively() {
             row.get(0)
         })
         .unwrap();
-    assert_eq!(count, 2);
+    assert_eq!(count, 3);
 }
 
 #[test]

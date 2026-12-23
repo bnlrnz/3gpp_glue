@@ -17,6 +17,7 @@
 use std::collections::BTreeSet;
 use std::fs;
 use std::io;
+use std::panic::{catch_unwind, AssertUnwindSafe};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, PoisonError, RwLock, RwLockReadGuard, RwLockWriteGuard};
 use std::time::{SystemTime, UNIX_EPOCH};
@@ -155,11 +156,23 @@ struct Inner {
     scan_interval: f64,
 }
 
+/// Previous and new immutable snapshots from one successful updated scan.
+#[derive(Debug, Clone)]
+pub struct ScanUpdate {
+    pub previous: Arc<IndexSnapshot>,
+    pub current: Arc<IndexSnapshot>,
+}
+
+/// Best-effort notification callback invoked after a successful scan updates
+/// the snapshot. Errors and panics are ignored by the index.
+pub type ScanListener = Arc<dyn Fn(ScanUpdate) -> Result<(), String> + Send + Sync>;
+
 /// Thread-safe, atomically swapped archive index.
 pub struct SpecIndex {
     archive_dir: PathBuf,
     catalog_path: PathBuf,
     scan_lock: Mutex<()>,
+    listener: RwLock<Option<ScanListener>>,
     state: RwLock<Inner>,
 }
 
@@ -189,6 +202,7 @@ impl SpecIndex {
             archive_dir: archive_dir.into(),
             catalog_path: catalog_path.into(),
             scan_lock: Mutex::new(()),
+            listener: RwLock::new(None),
             state: RwLock::new(Inner {
                 snapshot,
                 catalog,
@@ -227,6 +241,16 @@ impl SpecIndex {
         let effective = clamp_scan_interval(secs);
         self.write_state().scan_interval = effective;
         effective
+    }
+
+    /// Set the scan-change listener. The callback runs after a successful
+    /// updated scan with the index state lock released; errors and panics are
+    /// ignored so event persistence can never break or poison a scan.
+    pub fn set_scan_listener(&self, listener: ScanListener) {
+        *self
+            .listener
+            .write()
+            .unwrap_or_else(PoisonError::into_inner) = Some(listener);
     }
 
     /// Clone the current immutable snapshot.
@@ -343,17 +367,26 @@ impl SpecIndex {
         // Build the complete replacement snapshot before taking the write lock.
         let entries = Arc::new(build_entries(&files, catalog.as_ref()));
         let count = entries.len();
-        let mut state = self.write_state();
-        let revision = state.snapshot.revision + 1;
-        state.snapshot = Arc::new(IndexSnapshot {
-            entries: Arc::clone(&entries),
-            revision,
-            catalog: Arc::clone(&catalog),
-            catalog_error: catalog_error.clone(),
+        let (revision, previous_snapshot, current_snapshot) = {
+            let mut state = self.write_state();
+            let revision = state.snapshot.revision + 1;
+            let previous = Arc::clone(&state.snapshot);
+            let current = Arc::new(IndexSnapshot {
+                entries: Arc::clone(&entries),
+                revision,
+                catalog: Arc::clone(&catalog),
+                catalog_error: catalog_error.clone(),
+            });
+            state.snapshot = Arc::clone(&current);
+            state.signature = Some(signature);
+            state.indexed_catalog_mtime_ns = state.catalog_mtime_ns;
+            state.last_error = None;
+            (revision, previous, current)
+        };
+        self.notify_scan(ScanUpdate {
+            previous: previous_snapshot,
+            current: current_snapshot,
         });
-        state.signature = Some(signature);
-        state.indexed_catalog_mtime_ns = state.catalog_mtime_ns;
-        state.last_error = None;
         ScanOutcome::Updated {
             revision,
             entries: count,
@@ -425,6 +458,20 @@ impl SpecIndex {
         }
         signature.sort_by(|left, right| left.filename.cmp(&right.filename));
         Ok(signature)
+    }
+
+    fn notify_scan(&self, update: ScanUpdate) {
+        let listener = self
+            .listener
+            .read()
+            .unwrap_or_else(PoisonError::into_inner)
+            .clone();
+        let Some(listener) = listener else {
+            return;
+        };
+        let _ = catch_unwind(AssertUnwindSafe(|| {
+            let _ = listener(update);
+        }));
     }
 
     fn finish_scan(&self) {

@@ -14,7 +14,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 use chrono::{DateTime, SecondsFormat, Utc};
 use glue_core::db::{self, DbError, Migration, MigrationError};
-use glue_core::events::{insert_event, NewEvent};
+use glue_core::events::{insert_event, Event, NewEvent};
 use glue_core::ops::{Operation, OpsError};
 use glue_core::task::{TaskError, TaskRunner, DEFAULT_DB_FILENAME};
 use glue_core::CORE_MIGRATIONS;
@@ -23,6 +23,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::json;
 use thiserror::Error;
 
+use crate::events::ScanBaseline;
 use crate::fetch::FetchStatus;
 
 /// Resource shared by fetch and sync operations so they never overlap, in
@@ -30,10 +31,11 @@ use crate::fetch::FetchStatus;
 pub const SPECS_DOWNLOAD_RESOURCE: &str = "specs.download";
 
 /// Specs role migrations, starting at version 2 (version 1 is core).
-pub const SPECS_MIGRATIONS: &[Migration] = &[Migration {
-    version: 2,
-    name: "specs_fetch_state_history",
-    sql: "
+pub const SPECS_MIGRATIONS: &[Migration] = &[
+    Migration {
+        version: 2,
+        name: "specs_fetch_state_history",
+        sql: "
         CREATE TABLE IF NOT EXISTS specs_fetch_state (
             id INTEGER PRIMARY KEY CHECK (id = 1),
             status_json TEXT NOT NULL,
@@ -56,7 +58,19 @@ pub const SPECS_MIGRATIONS: &[Migration] = &[Migration {
         CREATE INDEX IF NOT EXISTS idx_specs_fetch_history_operation
             ON specs_fetch_history(operation_id);
     ",
-}];
+    },
+    Migration {
+        version: 3,
+        name: "specs_scan_baseline",
+        sql: "
+        CREATE TABLE IF NOT EXISTS specs_scan_baseline (
+            id INTEGER PRIMARY KEY CHECK (id = 1),
+            baseline_json TEXT NOT NULL,
+            updated_at TEXT NOT NULL
+        );
+    ",
+    },
+];
 
 /// Returns the embedded Specs migrations (version 2 and later).
 pub fn specs_migrations() -> &'static [Migration] {
@@ -336,6 +350,69 @@ impl SpecsControlStore {
     /// Latest persisted fetch status parsed from `status_json`.
     pub fn try_fetch_status(&self) -> Result<FetchStatus, SpecsStoreError> {
         Ok(self.fetch_status()?.unwrap_or_else(FetchStatus::idle))
+    }
+
+    /// Reads the last persisted scan baseline, if any.
+    pub fn scan_baseline(&self) -> Result<Option<ScanBaseline>, SpecsStoreError> {
+        let conn = self.open_read()?;
+        scan_baseline_in(&conn)
+    }
+
+    /// Atomically diffs the previous baseline, appends the resulting events
+    /// and stores the new baseline in one control-database transaction.
+    ///
+    /// The closure receives the persisted previous baseline (if any) so the
+    /// diff is computed against the same state the transaction commits.
+    pub fn apply_scan_update<F>(
+        &self,
+        baseline: &ScanBaseline,
+        build_events: F,
+    ) -> Result<Vec<Event>, SpecsStoreError>
+    where
+        F: FnOnce(Option<&ScanBaseline>) -> Vec<NewEvent>,
+    {
+        let mut conn = self.open_write()?;
+        let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
+        let previous = scan_baseline_in(&tx)?;
+        let events = build_events(previous.as_ref());
+        let mut stored = Vec::with_capacity(events.len());
+        for event in &events {
+            stored.push(insert_event(&tx, event).map_err(store_event_error)?);
+        }
+        let serialized = serde_json::to_string(baseline)?;
+        let updated_at = now_rfc3339();
+        tx.execute(
+            "INSERT INTO specs_scan_baseline (id, baseline_json, updated_at)
+             VALUES (1, ?1, ?2)
+             ON CONFLICT(id) DO UPDATE SET
+                 baseline_json = excluded.baseline_json,
+                 updated_at = excluded.updated_at",
+            params![serialized, updated_at],
+        )?;
+        tx.commit()?;
+        Ok(stored)
+    }
+}
+
+fn scan_baseline_in(conn: &Connection) -> Result<Option<ScanBaseline>, SpecsStoreError> {
+    let mut statement = conn.prepare(
+        "SELECT baseline_json
+         FROM specs_scan_baseline
+         WHERE id = 1",
+    )?;
+    let mut rows = statement.query_map([], |row| row.get::<_, String>(0))?;
+    match rows.next() {
+        Some(row) => {
+            let raw = row?;
+            match serde_json::from_str::<ScanBaseline>(&raw) {
+                Ok(baseline) => Ok(Some(baseline)),
+                // A corrupt baseline is treated as missing so the next
+                // successful scan re-establishes it silently instead of
+                // repeatedly failing event emission.
+                Err(_) => Ok(None),
+            }
+        }
+        None => Ok(None),
     }
 }
 
