@@ -530,7 +530,7 @@ fixtures are used in tests, no real network or legacy state is touched.
 | HUB-02 | Hub SMTP/digest/watchlist core (TLS/STARTTLS/SSL, env/file password, error summary, spec normalization) | Hub completion / HUB-01 | glue-web::hub_notify, Cargo.toml | I-DIGEST, P | done (integrated 8801f84; task commit 85a4fbb; 30 SMTP/digest/watchlist tests; workspace 1911 passed/0 failed/13 ignored; fmt/clippy pass) |
 | CORE-PROC | Bounded fixed-argv process runner: timeout/process-group kill/signal/OOM reporting + tests | Hub completion / S7-GATE | glue-core::process + tests | I-TASK, P | done (integrated cf4a732; task commit 5b2f910; full fmt/test/clippy pass; 12 process tests) |
 | HUB-03 | Hub jobs/actions engine over TaskRunner + role internal APIs (job/command/http, confirm/status/audit, locks) | Hub completion / HUB-01, HUB-02, CORE-PROC | glue-web::hub_actions + glue-core ops query + tests | I-TASK | done (integrated e55833a; task commit 9072ef3; 18 action tests + ops latest_for; workspace 1933 passed/0 failed/13 ignored; fmt/clippy pass) |
-| HUB-04 | Hub daily orchestrator + `glue daily` CLI (ordered daily jobs, cursor pull, watchlist digest, silence when unchanged, failures notify, daily report) | Hub completion / HUB-03, HUB-02, P0-05 | glue-web::hub_daily, glue-core ops, glue-cli | I-DIGEST, I-TASK | assigned (task/HUB-04 worktree /tmp/opencode/wt-hub-04) |
+| HUB-04 | Hub daily orchestrator + `glue daily` CLI (ordered daily jobs, cursor pull, watchlist digest, silence when unchanged, failures notify, daily report) | Hub completion / HUB-03, HUB-02, P0-05 | glue-web::hub_daily, glue-cli | I-DIGEST, I-TASK | done (integrated 371a576; task commit a261ee3; 14 daily + 5 CLI tests; migration v3 hub_meta; workspace 1954 passed/0 failed/13 ignored; fmt/clippy pass) |
 | HUB-05 | Hub health/inventory/manifests backend (peer probes, warnings, counts, freshness, active meeting windows, real Hub status manifest) | Hub completion / HUB-01 | glue-web::hub_health + routes manifest | I-HUB, I-MANIFEST, P | pending |
 | HUB-06 | Hub activity/operations routes: filters, pagination, CSV/JSON export, refresh, Run buttons, status polling, `/actions` compatibility | Hub completion / HUB-03, HUB-05 | glue-web routes/templates/tests | I-EVENTS, I-TASK, I-AUTH | pending |
 | HUB-07 | Hub landing + health SSR pages (status strip, warnings, daily state, meeting banner, tools grid, inventory, manifests/freshness, auto-refresh island) | Hub completion / HUB-05, HUB-06 | glue-web templates/views, web TS | I-HUB, I-AUTH, I-MANIFEST | pending |
@@ -1418,3 +1418,16 @@ fixtures are used in tests, no real network or legacy state is touched.
   tails and no secret echo, `scas_new_documents` extraction; additive
   `OperationStore::latest_for` + tests; 18 offline fake-server/socket tests;
   workspace 1933 passed/0 failed/13 ignored; fmt/clippy pass. HUB-04 next.
+- HUB-04 (371a576, task commit a261ee3): `glue_web::hub_daily`: additive
+  Hub migration v3 `hub_meta`; `DailyJobResult`/`DailyReport`/
+  `DailyOptions`+`run_daily`/`run_daily_with` sender+clock seams,
+  `last_daily_report`/`daily_event_cursor`/`daily_jobs`; ordered daily job
+  submission/wait via HubActions, SCAS new-document extraction, post-job
+  peer pull errors surfaced non-fatally, digest-relevant event filtering with
+  explicit change-kind allowlist and synthetic failure/new-doc events,
+  watchlist filtering, forced failure notification, unchanged silence, mail
+  error keeps cursor for retry, atomic report+cursor persistence, bounded
+  output/errors; `glue daily [-c <config>] [--json]` with pre/post-subcommand
+  config, role validation, exit 1 on failed job/mail error; 14 glue-web + 5
+  CLI tests; workspace 1954 passed/0 failed/13 ignored; fmt/clippy pass.
+  HUB-05 next.
