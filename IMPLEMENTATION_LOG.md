@@ -536,8 +536,8 @@ fixtures are used in tests, no real network or legacy state is touched.
 | HUB-07 | Hub landing + health SSR pages (status strip, warnings, daily state, meeting banner, tools grid, inventory, manifests/freshness, auto-refresh island) | Hub completion / HUB-05, HUB-06 | glue-web templates/views, web TS | I-HUB, I-AUTH, I-MANIFEST | done (integrated ac0598c; task commit 016db53; 5 page tests + 7 unit tests; workspace 1988 passed/0 failed/13 ignored; fmt/clippy pass) |
 | HUB-08 | NixOS Hub module wiring: apps/peers/jobs/actions/watchlist/notify (secret refs)/daily timer, flake assertions | Hub completion / HUB-01, HUB-04 | nix/module.nix, flake.nix | M-nix, I-DIGEST | done (integrated 0f0ab38; task commit 4479c94; offline flake/module-eval/nixfmt pass) |
 | HUB-09 | Document/spec/catalog change events for Hub feed/digest (SCAS new-document; Specs archive/catalog diffs with persisted baseline) | Hub completion / HUB-02, HUB-03, HUB-04 | glue-scas::operations, glue-specs store/runtime/events + tests | I-EVENTS, I-DIGEST, G | done (integrated e1b8f05; task commit b1e7807; 3 SCAS + 5 Specs event tests; Specs migration v3 baseline; workspace 1970 passed/0 failed/13 ignored; fmt/clippy pass) |
-| HUB-10 | Hub fixtures/goldens/parity docs/benchmark + exit gate evidence | Hub completion / HUB-01..09 | fixtures/hub, docs/parity/HUB.md, tests | G, I-*, B, gate | done (integrated; task commit 71fddf3; docs/parity/HUB.md; example config fixture+test; workspace 1989 passed/0 failed/13 ignored; web 43 TS tests; offline nix flake/module-eval/nixfmt pass) |
-| HUB-GATE | Hub pre-cutover verification gate | Hub completion / all above | verification only | fmt, clippy, tests, TS, nix, goldens, benchmark | done (final integrated tree verification recorded in docs/parity/HUB.md; workspace 2006 passed/0 failed/13 ignored incl. later GAP merges; fmt/clippy/web/nix pass; manual gates not run) |
+| HUB-10 | Hub fixtures/goldens/parity docs/benchmark + exit gate evidence | Hub completion / HUB-01..09 | fixtures/hub, docs/parity/HUB.md, tests | G, I-*, B, gate | done (integrated 37c7391; task commit 71fddf3; docs/parity/HUB.md; example config fixture+test; workspace 1989 passed/0 failed/13 ignored; web 43 TS tests; offline nix flake/module-eval/nixfmt pass) |
+| HUB-GATE | Hub pre-cutover verification gate | Hub completion / all above | verification only | fmt, clippy, tests, TS, nix, goldens, benchmark | done (final integrated tree verification recorded in docs/parity/HUB.md; workspace 2029 passed/0 failed/13 ignored after Specs completion merges; fmt/clippy/web typecheck+43 tests/build/offline nix flake/module-eval/nixfmt pass; manual gates not run) |
 
 ### Hub completion assumptions / notes
 
@@ -575,17 +575,20 @@ fixtures are used in tests, no real network or legacy state is touched.
     `SpecsRuntime::update_catalog/check_catalog`, atomic write, rescan/event,
     malformed-tolerant load, 8 source + 9 catalog update tests; workspace
     2006 passed/0 failed/13 ignored; fmt/clippy pass).
-  * `GAP-SPECS-CAT-2`: done (integrated; task commit a1460be;
+  * `GAP-SPECS-CAT-2`: done (integrated e192604; task commit a1460be;
     `glue specs catalog` legacy flags/exit codes + internal update/check API;
     workspace 2017 passed/0 failed/13 ignored; fmt/clippy pass).
-  * `GAP-SPECS-SYNC-1`: done (integrated; task commit 40d42dd;
+  * `GAP-SPECS-SYNC-1`: done (integrated f34f83c; task commit 40d42dd;
     `FetchFlagOverrides` + operations start/wait/read helpers; public
     `/api/fetch` optional flags; internal fetch/sync/status/history/operations
     routes; `glue specs fetch|sync` CLI with dry-run tests; workspace 2029
     passed/0 failed/13 ignored; fmt/clippy pass).
-  * `GAP-SPECS-SYNC-2`: NixOS Specs sync timer/config (`services.glue.specs.sync`)
-    with internal-API thin-client script + offline module-eval checks; assigned
-    (task/GAP-SPECS-SYNC-2 worktree /tmp/opencode/wt-specs-sync-2).
+  * `GAP-SPECS-SYNC-2`: done (integrated 23e4282; task commit cdb63bd; NixOS
+    `services.glue.specs.sync` options/generated oneshot+timer/thin
+    internal-API script/polling/SPEC_BUTLER_RELEASES env/assertions/offline
+    module-eval checks).
+  * `GAP-SPECS-DOCS`: update docs/parity/SPECS.md with new catalog/sync
+    exposure coverage/tests/commits/limitations; pending/assigned.
 - `GAP-SPECS-SYNC`: Specs sync operation exists in library but is not exposed
   via CLI/internal API/Nix timer; add typed operation/route/CLI + offline
   tests (real network stays manual M-network).
@@ -1519,3 +1522,33 @@ fixtures are used in tests, no real network or legacy state is touched.
   rescan emitting `spec.catalog_updated`, typed `SpecsCatalogError`; 8 + 9
   tests; workspace 2006 passed/0 failed/13 ignored; fmt/clippy pass.
   GAP-SPECS-CAT-2 next.
+- GAP-SPECS-CAT-2 (e192604, task commit a1460be): `glue specs catalog`
+  CLI (`--series`/`--all-series`/`--documents`/`--check`/`--static`/`--output`/
+  `--timeout`/`--user-agent`/`--json`, config before/after, legacy exit
+  codes 0/1/2, watcher disabled, explicit shutdown), parser/process tests;
+  `glue_web::specs_api` internal-only catalog `update`/`check` routes with
+  bounded JSON, validation/400/409 Busy/413/500 mapping, summary JSON,
+  `spawn_blocking`, public/other-role 404 separation; workspace-promoted
+  path deps and CLI/path deps; 3 parser + 4 CLI process + 4 web API tests;
+  workspace 2017 passed/0 failed/13 ignored; fmt/clippy pass.
+- GAP-SPECS-SYNC-1 (f34f83c, task commit 40d42dd): `FetchFlagOverrides`
+  (`purge`/`prefer_pdf`/`force`/`dry_run` optional overrides applied to
+  `FetchOptions`), `SpecsOperations::{start_fetch_with_flags,
+  start_sync_with_flags,operation,list_operations,wait}`, operation params
+  include resolved flags; public `/api/fetch` optional flags tri-state
+  bool/string/number parsing with legacy validation/auth/CSRF/503/409 quirks
+  preserved; internal Specs `POST fetch`/`sync`, `GET fetch/status`, history,
+  operations, operation-by-id routes bounded/role-separated; CLI
+  `glue specs fetch|sync` flags/releases/dry-run/wait/JSON/exit codes;
+  library pipeline flag tests, public/internal API tests and CLI parser/
+  process dry-run tests; workspace 2029 passed/0 failed/13 ignored;
+  fmt/clippy pass.
+- GAP-SPECS-SYNC-2 (23e4282, task commit cdb63bd): NixOS
+  `services.glue.specs.sync` options (enable/interval/delay/persistent/
+  releases/purge/preferPdf/force/dryRun/timeoutSecs/pollIntervalSecs),
+  generated `glue-specs-sync` oneshot service + timer, curl+jq internal-API
+  thin client payload/poll loop bounded, inherited specs hardening/env,
+  `SPEC_BUTLER_RELEASES` effective env from releases, assertions + missing
+  downloader warning, module-eval valid/disabled/default/invalid fixtures
+  and script/content assertions; offline nixfmt + flake check no-build +
+  module-eval build pass.
