@@ -169,6 +169,10 @@ SCAS internal API. Old Hub direct filesystem writes are not reintroduced.
 
 ## Parallel-run and rollback procedure
 
+A ready side-by-side NixOS example and local rehearsal helper are under
+`deploy/parallel-run/`; local rehearsal results and the defect log are recorded
+in `docs/MIGRATION_NEXT_STEPS.md`.
+
 1. Keep all legacy services running and legacy directories untouched.
 2. For each role in recommended cutover order (Specs, SCAS, Stats, SA3,
    Mirko, Hub), run `--dry-run --json` first, review counts/warnings, then run

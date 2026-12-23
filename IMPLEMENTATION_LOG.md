@@ -1806,11 +1806,32 @@ writes configured Glue target state.
 
 | ID | Title | Phase / deps | Owner / scope | Acceptance | Status |
 | --- | --- | --- | --- | --- | --- |
-| MIG-NEXT-01 | Prepare side-by-side Glue role configs, distinct state dirs/sockets/ports and service-user permissions | Phase 8 / MIG-08 | deployment configs/NixOS | legacy paths untouched; new targets configured separately | pending (operator; checklist in docs/MIGRATION_NEXT_STEPS.md) |
-| MIG-NEXT-02 | Dry-run all six roles against deployment legacy state and review counts/warnings | Phase 8 / MIG-NEXT-01 | operator runbook | JSON reports reviewed; zero unexpected conflicts/warnings | pending |
-| MIG-NEXT-03 | Apply migrations into parallel target state; save reports and Mirko credentials separately | Phase 8 / MIG-NEXT-02 | operator runbook | all roles Copied; counts match legacy; target DBs validate/health | pending |
-| MIG-NEXT-04 | Start legacy and Glue variants side by side; compare per-role reads/operations and log defects | Phase 8 / MIG-NEXT-03 | operator + parity docs | smoke/parity checks in next-steps doc pass; defects triaged/fixed | pending |
-| MIG-NEXT-05 | Real-state copy parity matrix, per-role RSS benchmarks, staging rollback rehearsal and remaining M gates | Phase 8 / MIG-NEXT-04 | staging + manual gates | PARITY rows on real copies pass; RSS recorded; rollback tested once on staging | pending (approval/staging required) |
-| MIG-NEXT-06 | Ordered cutover (Specs → SCAS → Stats → SA3 → Mirko → Hub), disable old services, archive legacy repos | Phase 8 / MIG-NEXT-05 | production cutover | explicit approval; old services rollback-ready; no legacy mutation by migration | pending (explicit approval required) |
+| MIG-NEXT-01 | Prepare side-by-side Glue role configs, distinct state dirs/sockets/ports and service-user permissions | Phase 8 / MIG-08 | deployment configs/NixOS | legacy paths untouched; new targets configured separately | done (commit 389c2ce; deploy/parallel-run/nixos-parallel.nix + parallel_run.py; Nix eval assertions true with separate state/runtime/per-role users and loopback 18091..18095; local perms root 0700/state 0750/config 0640/token 0600; legacy untouched) |
+| MIG-NEXT-02 | Dry-run all six roles against deployment legacy state and review counts/warnings | Phase 8 / MIG-NEXT-01 | operator runbook | JSON reports reviewed; zero unexpected conflicts/warnings | done locally (commit 389c2ce; docs/MIGRATION_NEXT_STEPS.md; all six dry-run reports reviewed, zero target state files written; Hub warning expected due no local legacy state dir; deployment-host dry-run still operator step) |
+| MIG-NEXT-03 | Apply migrations into parallel target state; save reports and Mirko credentials separately | Phase 8 / MIG-NEXT-02 | operator runbook | all roles Copied; counts match legacy; target DBs validate/health | done locally (commit 389c2ce; all six Copied; target counts match legacy; SCAS/Stats/Mirko/registry integrity_check ok; Mirko password only in secrets file 0600, stripped from reports) |
+| MIG-NEXT-04 | Start legacy and Glue variants side by side; compare per-role reads/operations and log defects | Phase 8 / MIG-NEXT-03 | operator + parity docs | smoke/parity checks in next-steps doc pass; defects triaged/fixed | done locally (commit 389c2ce; defects fixed in 3ab999e; all six migrated Glue roles started and 22 smoke checks passed against read-only legacy oracles; legacy local services were not running; DEF-1 Mirko degraded health process liveness, DEF-2 SQLite temp sidecars, DEF-3 Hub /meetings route doc) |
+| MIG-NEXT-05 | Real-state copy parity matrix, per-role RSS benchmarks, staging rollback rehearsal and remaining M gates | Phase 8 / MIG-NEXT-04 | staging + manual gates | PARITY rows on real copies pass; RSS recorded; rollback tested once on staging | partial/blocked (local scope done in 389c2ce: real-copy read/operation checks passed, release RSS recorded Specs 20.98 / SCAS 21.91 / Stats 18.45 / SA3 21.73 / supervisor 18.95 + session 17.24 / Hub 17.34 MiB, local stop/move-aside rollback verified 2127 legacy files unchanged; remaining NixOS staging/systemd rollback, full production-copy PARITY matrix and M-network/M-doc/M-nix/M-web gates require staging/approval) |
+| MIG-NEXT-06 | Ordered cutover (Specs → SCAS → Stats → SA3 → Mirko → Hub), disable old services, archive legacy repos | Phase 8 / MIG-NEXT-05 | production cutover | explicit approval; old services rollback-ready; no legacy mutation by migration | blocked (explicit production cutover approval, production host/services and staging rollback prerequisite required; legacy repositories remain read-only and unmodified) |
+
+### Parallel-run rehearsal results (2026-12-23)
+
+- Local full rehearsal ran with release `glue` via
+  `deploy/parallel-run/parallel_run.py` into `/tmp/opencode/glue-parallel-run`
+  against the read-only workspace legacy repos: prepare, dry-run (no writes),
+  apply (all Copied, Stats imported run 52 artifacts, Mirko 476 files/43.9 MB +
+  DB snapshot + mail source, SA3 6 workbooks/manifests, SCAS 196/1061/2735 +
+  log + 68 ZIPs, Specs catalog 3814), start all six roles, all smoke/DB
+  integrity/credential-separation checks pass, RSS recorded, legacy manifest
+  (2127 files) unchanged before/after, then stop/rollback moved target
+  state/runtime aside with no leftover processes.
+- Verified fixes after preflight findings: `3ab999e` (SQLite migration temp
+  sidecar cleanup; Mirko session `process_healthy` liveness flag so historical
+  degraded domain health does not trigger supervisor restart loop;
+  docs runbook Hub `/meetings` route in `389c2ce`).
+- Evidence docs: `docs/MIGRATION_NEXT_STEPS.md` (local rehearsal table, defect
+  log, remaining deployment/staging gates). Remaining manual gates and
+  production cutover/retirement remain approval-required; no legacy service
+  was stopped/disabled, no legacy repository was modified or archived, and no
+  live network source was contacted.
 
 

@@ -15,10 +15,13 @@ local-first data.
   (`glue migrate`), parallel-run notes and rollback (cutover pending)
 - [docs/MIGRATION_NEXT_STEPS.md](docs/MIGRATION_NEXT_STEPS.md) — parallel-run
   execution checklist, rehearsal results and defect-comparison next steps
+- [deploy/parallel-run](deploy/parallel-run/README.md) — side-by-side NixOS
+  example config and local parallel-run rehearsal helper
 
 Status: implementation through Phase 7, Hub parity completion (HUB-01..10),
-Specs catalog/sync exposure and offline Phase 8 state migration tooling;
-production cutover/retirement and manual/staging gates remain pending.
+Specs catalog/sync exposure, offline Phase 8 state migration tooling and local
+parallel-run rehearsal/copy parity checks; production cutover/retirement,
+staging deployment/rollback rehearsal and manual/staging gates remain pending.
 
 Scope: `3gpp_hub`, `3gpp_stats`, `3gpp_spec_butler`, `scas_browser`,
 `scas_doc_processor`, `sa3_document_manager`, `mirko`, plus the downloader
