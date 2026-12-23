@@ -26,7 +26,8 @@ use glue_core::task::{SubmitOutcome, DEFAULT_DB_FILENAME};
 use glue_meetings::supervisor::runtime::SupervisorRuntime;
 use glue_scas::{ScasCounts, StatusSnapshot};
 use glue_specs::{
-    CatalogStatus, DocumentsInput, FetchStatus, IndexStatus, SpecEntry, SpecsOpsError, SpecsRuntime,
+    CatalogStatus, DocumentsInput, FetchFlagOverrides, FetchStatus, IndexStatus, SpecEntry,
+    SpecsOpsError, SpecsRuntime,
 };
 use glue_stats::StatsRuntime;
 use serde::ser::SerializeMap;
@@ -418,6 +419,19 @@ fn as_bool_json(value: Option<&Value>) -> bool {
     }
 }
 
+/// Parse an optional tri-state fetch flag from `/api/fetch` JSON: absent or
+/// `null` keeps the configured default (`None`); booleans, strings and numbers
+/// map through the legacy truthy token rules; other JSON types are rejected.
+fn as_optional_bool_json(value: Option<&Value>) -> Result<Option<bool>, ()> {
+    match value {
+        None | Some(Value::Null) => Ok(None),
+        Some(Value::Bool(value)) => Ok(Some(*value)),
+        Some(Value::String(value)) => Ok(Some(is_truthy_token(value))),
+        Some(Value::Number(value)) => Ok(Some(is_truthy_token(&value.to_string()))),
+        Some(_) => Err(()),
+    }
+}
+
 fn as_release_str(value: Option<&str>) -> Option<i64> {
     let raw = value?;
     if raw.is_empty() || raw.eq_ignore_ascii_case("all") {
@@ -785,9 +799,32 @@ async fn api_fetch(State(state): State<AppState>, headers: HeaderMap, body: Byte
         }
     };
 
+    let purge = match as_optional_bool_json(payload.get("purge")) {
+        Ok(value) => value,
+        Err(()) => return simple_error(StatusCode::BAD_REQUEST, "invalid flag purge"),
+    };
+    let prefer_pdf = match as_optional_bool_json(payload.get("prefer_pdf")) {
+        Ok(value) => value,
+        Err(()) => return simple_error(StatusCode::BAD_REQUEST, "invalid flag prefer_pdf"),
+    };
+    let force = match as_optional_bool_json(payload.get("force")) {
+        Ok(value) => value,
+        Err(()) => return simple_error(StatusCode::BAD_REQUEST, "invalid flag force"),
+    };
+    let dry_run = match as_optional_bool_json(payload.get("dry_run")) {
+        Ok(value) => value,
+        Err(()) => return simple_error(StatusCode::BAD_REQUEST, "invalid flag dry_run"),
+    };
+    let overrides = FetchFlagOverrides {
+        purge,
+        prefer_pdf,
+        force,
+        dry_run,
+    };
+
     let operations = runtime.operations();
     let outcome = tokio::task::spawn_blocking(move || {
-        operations.start_fetch(DocumentsInput::List(documents))
+        operations.start_fetch_with_flags(DocumentsInput::List(documents), overrides)
     })
     .await;
     match outcome {

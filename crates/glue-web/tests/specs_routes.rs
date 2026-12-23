@@ -1432,3 +1432,124 @@ cookie_name = "glue_session"
     drop(router);
     drop(app);
 }
+
+async fn latest_operation_params(fixture: &SpecsFixture) -> Value {
+    let operations = fixture
+        .runtime()
+        .operations()
+        .list_operations(20)
+        .expect("list operations");
+    let operation = operations.first().expect("operation row");
+    serde_json::from_str(
+        operation
+            .params_json
+            .as_deref()
+            .expect("operation params_json"),
+    )
+    .expect("valid params JSON")
+}
+
+#[tokio::test]
+async fn fetch_accepts_optional_flag_overrides_and_rejects_bad_flag_types() {
+    let transport = FakeTransport::empty();
+    let fixture =
+        SpecsFixture::with_transport(Some(Arc::clone(&transport) as Arc<dyn RemoteTransport>));
+    let router = fixture.router();
+    let mut jar = CookieJar::default();
+    let csrf = login_operator(&router, &mut jar).await;
+
+    // Absent flags keep configured defaults: purge=true, others false.
+    post_fetch_until_accepted(&router, r#"{"documents":"33.117"}"#, &jar, Some(&csrf)).await;
+    let finished = poll_fetch_status(&router, Instant::now() + Duration::from_secs(5)).await;
+    assert_eq!(finished["status"], "ok");
+    let params = latest_operation_params(&fixture).await;
+    assert_eq!(params["documents"], json!(["33.117"]));
+    assert_eq!(params["purge"], true);
+    assert_eq!(params["prefer_pdf"], false);
+    assert_eq!(params["force"], false);
+    assert_eq!(params["dry_run"], false);
+
+    // Explicit booleans override config; null keeps default; unknown fields
+    // are ignored for legacy compatibility. Dry-run makes no transport calls.
+    let calls_before = transport.calls.lock().expect("calls lock").len();
+    post_fetch_until_accepted(
+        &router,
+        r#"{"documents":"33.116","purge":null,"prefer_pdf":true,"force":false,"dry_run":true,"extra":1}"#,
+        &jar,
+        Some(&csrf),
+    )
+    .await;
+    let finished = poll_fetch_status(&router, Instant::now() + Duration::from_secs(5)).await;
+    assert_eq!(finished["status"], "ok");
+    assert!(finished["output"]
+        .as_str()
+        .is_some_and(|output| output.contains("Dry run")));
+    assert_eq!(
+        transport.calls.lock().expect("calls lock").len(),
+        calls_before
+    );
+    let params = latest_operation_params(&fixture).await;
+    assert_eq!(params["documents"], json!(["33.116"]));
+    assert_eq!(params["purge"], true);
+    assert_eq!(params["prefer_pdf"], true);
+    assert_eq!(params["force"], false);
+    assert_eq!(params["dry_run"], true);
+
+    // Truthy/falsy strings and numbers map through the legacy helper rules.
+    post_fetch_until_accepted(
+        &router,
+        r#"{"documents":"33.117","purge":"no","prefer_pdf":"yes","force":1,"dry_run":0}"#,
+        &jar,
+        Some(&csrf),
+    )
+    .await;
+    let finished = poll_fetch_status(&router, Instant::now() + Duration::from_secs(5)).await;
+    assert_eq!(finished["status"], "ok");
+    let params = latest_operation_params(&fixture).await;
+    assert_eq!(params["purge"], false);
+    assert_eq!(params["prefer_pdf"], true);
+    assert_eq!(params["force"], true);
+    assert_eq!(params["dry_run"], false);
+
+    // Invalid flag JSON types are rejected with a single legacy error key.
+    for flag in ["purge", "prefer_pdf", "force", "dry_run"] {
+        for invalid in ["[]", "{}"] {
+            let payload = format!(r#"{{"documents":"33.117","{flag}":{invalid}}}"#);
+            let request = post_json_with("/api/fetch", &payload, Some(&jar), Some(&csrf));
+            let (status, _, body) = send(&router, request).await;
+            assert_eq!(status, StatusCode::BAD_REQUEST, "{payload}");
+            assert_eq!(
+                body_json(&body),
+                json!({"error": format!("invalid flag {flag}")}),
+                "{payload}"
+            );
+        }
+    }
+
+    // Legacy documents validation and auth/CSRF still apply with flags present.
+    let request = post_json_with(
+        "/api/fetch",
+        r#"{"documents":123,"dry_run":true}"#,
+        Some(&jar),
+        Some(&csrf),
+    );
+    let (status, _, body) = send(&router, request).await;
+    assert_eq!(status, StatusCode::BAD_REQUEST);
+    assert_eq!(
+        body_json(&body),
+        json!({"error": "documents must be a list or comma-separated string"})
+    );
+
+    let request = post_json("/api/fetch", json!({"documents":"33.117","dry_run":true}));
+    let (status, _, _) = send(&router, request).await;
+    assert_eq!(status, StatusCode::UNAUTHORIZED);
+
+    let request = post_json_with(
+        "/api/fetch",
+        r#"{"documents":"33.117","dry_run":true}"#,
+        Some(&jar),
+        None,
+    );
+    let (status, _, _) = send(&router, request).await;
+    assert_eq!(status, StatusCode::FORBIDDEN);
+}

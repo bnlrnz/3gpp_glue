@@ -1,17 +1,27 @@
 //! `glue specs ...` argument parsing and execution over the Specs runtime.
 //!
 //! The catalog command exposes the locked title-catalog update/check operation
-//! with legacy-compatible flags and exit codes: 0 success, 1 refresh/check or
-//! runtime failure, 2 usage or selector validation error. It reuses the role
-//! runtime/settings resolution so configured catalog/archive paths and
-//! environment overrides match the Specs service.
+//! with legacy-compatible flags and exit codes, and `fetch`/`sync` expose the
+//! shared downloader pipeline with per-run flag/release overrides: 0 success,
+//! 1 operation/runtime failure, 2 usage or input validation error. Commands
+//! reuse the role runtime/settings resolution so configured catalog/archive
+//! paths and environment overrides match the Specs service.
 
 use std::path::PathBuf;
+use std::sync::Arc;
 use std::time::Duration;
 
-use glue_3gpp::{CatalogUpdateSelection, NativeTitleSource, UpdateOutcome};
+use glue_3gpp::downloader::{DocConverter, SofficeConverter};
+use glue_3gpp::{
+    CatalogUpdateSelection, NativeTitleSource, NativeTransport, RemoteTransport, TransportConfig,
+    TransportEndpoint, UpdateOutcome,
+};
 use glue_core::config::{Config, Role};
-use glue_specs::{EnvMap, SpecsCatalogError, SpecsRuntime, SpecsSettings};
+use glue_core::Operation;
+use glue_specs::{
+    normalize_document_numbers, parse_release_filter, DocumentsInput, EnvMap, FetchFlagOverrides,
+    FetchStatus, SpecsCatalogError, SpecsOpsError, SpecsRuntime, SpecsSettings,
+};
 use serde::Serialize;
 
 use crate::CliError;
@@ -35,9 +45,23 @@ pub(crate) struct SpecsCatalogArgs {
     pub(crate) json: bool,
 }
 
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub(crate) struct SpecsDownloadArgs {
+    pub(crate) common: SpecsCommon,
+    pub(crate) documents: Option<String>,
+    pub(crate) releases: Option<Vec<String>>,
+    pub(crate) purge: Option<bool>,
+    pub(crate) prefer_pdf: Option<bool>,
+    pub(crate) force: bool,
+    pub(crate) dry_run: bool,
+    pub(crate) json: bool,
+}
+
 #[derive(Debug, PartialEq, Eq)]
 pub(crate) enum SpecsCommand {
     Catalog(SpecsCatalogArgs),
+    Fetch(SpecsDownloadArgs),
+    Sync(SpecsDownloadArgs),
 }
 
 struct SpecsArgCursor {
@@ -146,7 +170,7 @@ pub(crate) fn parse_specs_args(
     loop {
         let Some(raw) = cursor.next() else {
             return Err(CliError::Usage(
-                "missing Specs command (expected catalog)".to_owned(),
+                "missing Specs command (expected catalog, fetch or sync)".to_owned(),
             ));
         };
         if raw == "-h" || raw == "--help" {
@@ -160,6 +184,8 @@ pub(crate) fn parse_specs_args(
         }
         return match raw.as_str() {
             "catalog" => parse_catalog(&mut cursor, common),
+            "fetch" => parse_download(&mut cursor, common, false),
+            "sync" => parse_download(&mut cursor, common, true),
             other => Err(CliError::Usage(format!("unknown Specs command `{other}`"))),
         };
     }
@@ -238,6 +264,116 @@ fn parse_catalog(
     }))
 }
 
+fn parse_releases_arg(value: &str) -> Result<Vec<String>, CliError> {
+    let parsed = parse_release_filter(value).map_err(|reason| {
+        CliError::Usage(format!(
+            "invalid value `{value}` for `--releases`: {reason}"
+        ))
+    })?;
+    if parsed.is_empty() {
+        return Err(CliError::Usage(format!(
+            "invalid value `{value}` for `--releases`: no releases given"
+        )));
+    }
+    Ok(parsed)
+}
+
+fn set_flag_bool(
+    slot: &mut Option<bool>,
+    value: bool,
+    positive: &str,
+    negative: &str,
+) -> Result<(), CliError> {
+    if slot.is_some() {
+        return Err(CliError::Usage(format!(
+            "`{positive}`/`{negative}` specified more than once or conflicting"
+        )));
+    }
+    *slot = Some(value);
+    Ok(())
+}
+
+fn parse_download(
+    cursor: &mut SpecsArgCursor,
+    mut common: SpecsCommon,
+    sync: bool,
+) -> Result<SpecsCommand, CliError> {
+    let mut documents: Option<String> = None;
+    let mut releases: Option<Vec<String>> = None;
+    let mut purge: Option<bool> = None;
+    let mut prefer_pdf: Option<bool> = None;
+    let mut force: Option<()> = None;
+    let mut dry_run: Option<()> = None;
+    let mut json: Option<()> = None;
+
+    while let Some(raw) = cursor.next() {
+        if raw == "-h" || raw == "--help" {
+            return Err(CliError::Help);
+        }
+        if apply_common_option(cursor, &raw, &mut common)? {
+            continue;
+        }
+        if let Some(inline) = match_option(&raw, &["--documents"]) {
+            let value = required_value(cursor, inline, &raw)?;
+            set_once(&mut documents, value, "--documents")?;
+        } else if let Some(inline) = match_option(&raw, &["--releases"]) {
+            let value = required_value(cursor, inline, &raw)?;
+            let parsed = parse_releases_arg(&value)?;
+            set_once(&mut releases, parsed, "--releases")?;
+        } else if raw == "--purge" {
+            set_flag_bool(&mut purge, true, "--purge", "--no-purge")?;
+        } else if raw == "--no-purge" {
+            set_flag_bool(&mut purge, false, "--purge", "--no-purge")?;
+        } else if raw == "--prefer-pdf" {
+            set_flag_bool(&mut prefer_pdf, true, "--prefer-pdf", "--no-prefer-pdf")?;
+        } else if raw == "--no-prefer-pdf" {
+            set_flag_bool(&mut prefer_pdf, false, "--prefer-pdf", "--no-prefer-pdf")?;
+        } else if raw == "--force" {
+            set_flag(&mut force, "--force")?;
+        } else if raw == "--dry-run" {
+            set_flag(&mut dry_run, "--dry-run")?;
+        } else if raw == "--json" {
+            set_flag(&mut json, "--json")?;
+        } else if raw.starts_with('-') {
+            return Err(CliError::Usage(format!("unknown option `{raw}`")));
+        } else {
+            return Err(CliError::Usage(format!("unexpected argument `{raw}`")));
+        }
+    }
+
+    if !sync {
+        match documents.as_deref() {
+            None => {
+                return Err(CliError::Usage(
+                    "missing `--documents <csv>` for `glue specs fetch`".to_owned(),
+                ))
+            }
+            Some(raw) if !raw.split(',').any(|token| !token.trim().is_empty()) => {
+                return Err(CliError::Usage(
+                    "`--documents` for `glue specs fetch` must not be empty".to_owned(),
+                ))
+            }
+            _ => {}
+        }
+    }
+
+    let args = SpecsDownloadArgs {
+        common,
+        documents,
+        releases,
+        purge,
+        prefer_pdf,
+        force: force.is_some(),
+        dry_run: dry_run.is_some(),
+        json: json.is_some(),
+    };
+    Ok(if sync {
+        SpecsCommand::Sync(args)
+    } else {
+        SpecsCommand::Fetch(args)
+    })
+}
+
 #[derive(Debug, Serialize)]
 struct CatalogSummary {
     fetched_series: Vec<String>,
@@ -302,6 +438,8 @@ pub(crate) fn run_specs(args: &[String]) -> Result<(), CliError> {
     let command = parse_specs_args(args.iter().cloned())?;
     match command {
         SpecsCommand::Catalog(args) => execute_catalog(&args),
+        SpecsCommand::Fetch(args) => execute_download(&args, false),
+        SpecsCommand::Sync(args) => execute_download(&args, true),
     }
 }
 
@@ -411,5 +549,161 @@ fn execute_catalog(args: &SpecsCatalogArgs) -> Result<(), CliError> {
     } else {
         let code = u8::try_from(outcome.exit_code).unwrap_or(1);
         Err(CliError::Exit(code))
+    }
+}
+
+#[derive(Debug, Serialize)]
+struct DownloadSummary {
+    operation: Operation,
+    status: FetchStatus,
+}
+
+fn validate_download_documents(
+    args: &SpecsDownloadArgs,
+    sync: bool,
+) -> Result<Option<Vec<String>>, CliError> {
+    let raw = match args.documents.as_deref() {
+        Some(raw) => raw,
+        None if !sync => {
+            return Err(CliError::Usage(
+                "missing `--documents <csv>` for `glue specs fetch`".to_owned(),
+            ))
+        }
+        None => return Ok(None),
+    };
+    match normalize_document_numbers(raw.split(',').map(str::to_owned)) {
+        Ok(documents) => Ok(Some(documents)),
+        Err(message) => {
+            eprintln!("error: {message}");
+            Err(CliError::Exit(2))
+        }
+    }
+}
+
+fn execute_download(args: &SpecsDownloadArgs, sync: bool) -> Result<(), CliError> {
+    let label = if sync { "sync" } else { "fetch" };
+    let config_path = args.common.config.as_ref().ok_or_else(|| {
+        CliError::Usage(format!("missing `-c <config>` for `glue specs {label}`"))
+    })?;
+    let config = Config::load(config_path).map_err(|error| CliError::Runtime(error.to_string()))?;
+    if config.role != Role::Specs {
+        return Err(CliError::Runtime(format!(
+            "config `{}` is for role `{}`, expected `specs`",
+            config_path.display(),
+            config.role
+        )));
+    }
+    let documents = validate_download_documents(args, sync)?;
+    let env = EnvMap::from_process_env();
+    let mut settings = SpecsSettings::from_config_and_env(&config, &env)
+        .map_err(|error| CliError::Runtime(error.to_string()))?;
+    if let Some(releases) = &args.releases {
+        settings.major_versions = releases.clone();
+    }
+    // One-shot CLI runs never leave a watcher thread behind.
+    settings.watcher_enabled = false;
+    if !settings.fetch_enabled {
+        return Err(CliError::Runtime(
+            "no downloader configured (set SPEC_DOWNLOADER)".to_owned(),
+        ));
+    }
+    let wait_timeout = settings
+        .fetch_timeout
+        .saturating_mul(4)
+        .max(Duration::from_secs(60));
+    let transport_config = TransportConfig::new(TransportEndpoint::Http {
+        base_url: settings.transport_base_url.clone(),
+    });
+    let transport = NativeTransport::new(transport_config)
+        .map_err(|error| CliError::Runtime(format!("failed to build remote transport: {error}")))?;
+    let transport: Option<Arc<dyn RemoteTransport>> = Some(Arc::new(transport));
+    let converter: Option<Arc<dyn DocConverter>> =
+        SofficeConverter::discover().map(|converter| Arc::new(converter) as _);
+    let runtime = SpecsRuntime::from_settings(settings, transport, converter)
+        .map_err(|error| CliError::Runtime(error.to_string()))?;
+    let operations = runtime.operations();
+    let overrides = FetchFlagOverrides {
+        purge: args.purge,
+        prefer_pdf: args.prefer_pdf,
+        force: args.force.then_some(true),
+        dry_run: args.dry_run.then_some(true),
+    };
+    let started = if sync {
+        operations.start_sync_with_flags(documents, overrides)
+    } else {
+        operations.start_fetch_with_flags(
+            DocumentsInput::List(documents.unwrap_or_default()),
+            overrides,
+        )
+    };
+    let operation = match started {
+        Ok(operation) => operation,
+        Err(SpecsOpsError::InvalidInput(message)) => {
+            runtime.shutdown();
+            eprintln!("error: {message}");
+            return Err(CliError::Exit(2));
+        }
+        Err(error) => {
+            runtime.shutdown();
+            return Err(CliError::Runtime(error.to_string()));
+        }
+    };
+    let waited = match operations.wait(operation.id, wait_timeout) {
+        Ok(Some(waited)) => waited,
+        Ok(None) => {
+            runtime.shutdown();
+            return Err(CliError::Runtime(format!(
+                "{label} operation {} timed out after {}s",
+                operation.id,
+                wait_timeout.as_secs()
+            )));
+        }
+        Err(error) => {
+            runtime.shutdown();
+            return Err(CliError::Runtime(error.to_string()));
+        }
+    };
+    let operation = match operations.operation(operation.id) {
+        Ok(Some(operation)) => operation,
+        Ok(None) => waited,
+        Err(error) => {
+            runtime.shutdown();
+            return Err(CliError::Runtime(error.to_string()));
+        }
+    };
+    let status = operations.fetch_status();
+    let history = operations.history(50).unwrap_or_default();
+    let output = history
+        .iter()
+        .find(|entry| entry.operation_id() == Some(operation.id))
+        .map(|entry| entry.output().to_owned())
+        .unwrap_or_else(|| status.output.clone());
+    let failure = history
+        .iter()
+        .find(|entry| entry.operation_id() == Some(operation.id))
+        .and_then(|entry| entry.error().map(str::to_owned))
+        .or_else(|| operation.error.clone());
+    let succeeded = operation.status == glue_core::OperationStatus::Succeeded;
+    runtime.shutdown();
+
+    if args.json {
+        let summary = DownloadSummary { operation, status };
+        let text = serde_json::to_string(&summary).map_err(|error| {
+            CliError::Runtime(format!("failed to serialize JSON output: {error}"))
+        })?;
+        println!("{text}");
+    } else if !output.trim().is_empty() {
+        print!("{output}");
+        if !output.ends_with('\n') {
+            println!();
+        }
+    }
+
+    if succeeded {
+        Ok(())
+    } else {
+        let message = failure.unwrap_or_else(|| format!("{label} operation failed"));
+        eprintln!("error: {message}");
+        Err(CliError::Exit(1))
     }
 }

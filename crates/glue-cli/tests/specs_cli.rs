@@ -5,7 +5,7 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
 
 use glue_core::lock::ResourceLock;
-use glue_specs::SPECS_CATALOG_RESOURCE;
+use glue_specs::{SPECS_CATALOG_RESOURCE, SPECS_DOWNLOAD_RESOURCE};
 use serde_json::{json, Value};
 use tempfile::TempDir;
 
@@ -115,10 +115,17 @@ secure_cookie = false
 }
 
 fn run_glue(args: &[&str]) -> Output {
+    run_glue_with_env(args, &[])
+}
+
+fn run_glue_with_env(args: &[&str], envs: &[(&str, &str)]) -> Output {
     let mut command = Command::new(glue());
     command.args(args);
     for key in ISOLATED_ENV_KEYS {
         command.env_remove(key);
+    }
+    for (key, value) in envs {
+        command.env(key, value);
     }
     command.output().expect("run glue")
 }
@@ -443,4 +450,282 @@ fn catalog_check_reports_busy_and_malformed_catalog_as_runtime_errors() {
         fs::read_to_string(&fx.catalog_path).expect("read malformed catalog after"),
         malformed
     );
+}
+
+const OFFLINE_DOWNLOADER: (&str, &str) = ("SPEC_DOWNLOADER", "http://127.0.0.1:9/unused");
+
+fn operation_params(summary: &Value) -> Value {
+    let raw = summary["operation"]["params_json"]
+        .as_str()
+        .expect("operation params_json");
+    serde_json::from_str(raw).expect("params JSON")
+}
+
+#[test]
+fn fetch_and_sync_cli_dry_run_are_offline_and_apply_flags() {
+    let fx = fixture(false);
+    let config = fx.config.display().to_string();
+    let archive_before: Vec<(String, Vec<u8>)> = fs::read_dir(&fx.archive_dir)
+        .unwrap()
+        .map(|entry| {
+            let entry = entry.unwrap();
+            (
+                entry.file_name().to_string_lossy().into_owned(),
+                fs::read(entry.path()).unwrap(),
+            )
+        })
+        .collect();
+
+    // Sync auto-discovers the fixture archive and succeeds offline in dry-run.
+    let output = run_glue_with_env(
+        &["specs", "sync", "--dry-run", "--json", "-c", &config],
+        &[OFFLINE_DOWNLOADER],
+    );
+    assert_eq!(
+        output.status.code(),
+        Some(0),
+        "stdout={}\nstderr={}",
+        stdout(&output),
+        stderr(&output)
+    );
+    let summary: Value = serde_json::from_str(stdout(&output).trim()).expect("JSON summary");
+    assert_eq!(summary["operation"]["kind"], "specs.sync");
+    assert_eq!(summary["operation"]["status"], "succeeded");
+    assert!(summary["status"].is_object());
+    assert_eq!(summary["status"]["status"], "idle");
+    let params = operation_params(&summary);
+    assert_eq!(params["documents"], json!(["33.128", "33.511"]));
+    assert_eq!(params["purge"], true);
+    assert_eq!(params["prefer_pdf"], false);
+    assert_eq!(params["force"], false);
+    assert_eq!(params["dry_run"], true);
+    assert!(summary["operation"]["result"]
+        .as_str()
+        .is_some_and(|result| result.contains("sync")));
+    assert_eq!(
+        stderr(&output).trim(),
+        "",
+        "dry run must not emit errors: {}",
+        stderr(&output)
+    );
+    assert_eq!(
+        fs::read_dir(&fx.archive_dir)
+            .unwrap()
+            .map(|entry| {
+                let entry = entry.unwrap();
+                (
+                    entry.file_name().to_string_lossy().into_owned(),
+                    fs::read(entry.path()).unwrap(),
+                )
+            })
+            .collect::<Vec<_>>(),
+        archive_before
+    );
+
+    // Explicit documents, flag overrides and releases with leading config form.
+    let output = run_glue_with_env(
+        &[
+            "-c",
+            &config,
+            "specs",
+            "sync",
+            "--documents",
+            "33.511,33.128",
+            "--releases",
+            "H,k,h",
+            "--no-purge",
+            "--prefer-pdf",
+            "--force",
+            "--dry-run",
+            "--json",
+        ],
+        &[OFFLINE_DOWNLOADER],
+    );
+    assert_eq!(
+        output.status.code(),
+        Some(0),
+        "stdout={}\nstderr={}",
+        stdout(&output),
+        stderr(&output)
+    );
+    let summary: Value = serde_json::from_str(stdout(&output).trim()).expect("JSON summary");
+    let params = operation_params(&summary);
+    assert_eq!(params["documents"], json!(["33.128", "33.511"]));
+    assert_eq!(params["purge"], false);
+    assert_eq!(params["prefer_pdf"], true);
+    assert_eq!(params["force"], true);
+    assert_eq!(params["dry_run"], true);
+
+    // Fetch dry-run with explicit documents and default flags.
+    let output = run_glue_with_env(
+        &[
+            "specs",
+            "fetch",
+            "--documents",
+            "33.328,33.116",
+            "--dry-run",
+            "--json",
+            "--config",
+            &config,
+        ],
+        &[OFFLINE_DOWNLOADER],
+    );
+    assert_eq!(
+        output.status.code(),
+        Some(0),
+        "stdout={}\nstderr={}",
+        stdout(&output),
+        stderr(&output)
+    );
+    let summary: Value = serde_json::from_str(stdout(&output).trim()).expect("JSON summary");
+    assert_eq!(summary["operation"]["kind"], "specs.fetch");
+    assert_eq!(summary["operation"]["status"], "succeeded");
+    assert_eq!(summary["status"]["status"], "ok");
+    assert_eq!(summary["status"]["documents"], json!(["33.116", "33.328"]));
+    let params = operation_params(&summary);
+    assert_eq!(params["documents"], json!(["33.116", "33.328"]));
+    assert_eq!(params["purge"], true);
+    assert_eq!(params["prefer_pdf"], false);
+    assert_eq!(params["force"], false);
+    assert_eq!(params["dry_run"], true);
+
+    // Human output for sync shows the dry-run plan including the release filter.
+    let output = run_glue_with_env(
+        &[
+            "specs",
+            "sync",
+            "--documents",
+            "33.117",
+            "--releases",
+            "h",
+            "--dry-run",
+            "-c",
+            &config,
+        ],
+        &[OFFLINE_DOWNLOADER],
+    );
+    assert_eq!(
+        output.status.code(),
+        Some(0),
+        "stdout={}\nstderr={}",
+        stdout(&output),
+        stderr(&output)
+    );
+    assert!(
+        stdout(&output).contains("Dry run: tracking 1 document(s) (h)"),
+        "stdout: {}",
+        stdout(&output)
+    );
+    assert!(stdout(&output).contains("33.117"));
+    assert!(!stderr(&output).contains("usage:"));
+}
+
+#[test]
+fn fetch_and_sync_cli_errors_and_busy_exit_codes() {
+    let fx = fixture(false);
+    let config = fx.config.display().to_string();
+
+    // Missing downloader: runtime error exit 1 and no state created.
+    let output = run_glue(&["specs", "sync", "--dry-run", "-c", &config]);
+    assert_eq!(output.status.code(), Some(1));
+    assert!(
+        stderr(&output).contains("no downloader configured (set SPEC_DOWNLOADER)"),
+        "stderr: {}",
+        stderr(&output)
+    );
+    assert!(!stderr(&output).contains("usage:"));
+    assert!(!fx.state_dir.exists());
+
+    // Invalid explicit documents: exit 2 with an error line, no usage dump.
+    for args in [
+        vec!["specs", "fetch", "--documents", "33.328; rm", "-c", &config],
+        vec!["specs", "sync", "--documents", "33.328; rm", "-c", &config],
+    ] {
+        let output = run_glue_with_env(&args, &[OFFLINE_DOWNLOADER]);
+        assert_eq!(output.status.code(), Some(2), "{args:?}");
+        assert!(
+            stderr(&output).contains("invalid document number(s)"),
+            "{args:?}: {}",
+            stderr(&output)
+        );
+        assert!(!stderr(&output).contains("usage:"), "{args:?}");
+        assert!(!fx.state_dir.exists(), "{args:?}");
+    }
+
+    // Missing config / missing fetch documents / flag conflicts are usage
+    // errors (exit 2 with usage block).
+    for args in [
+        vec!["specs", "fetch", "--documents", "33.328"],
+        vec!["specs", "sync"],
+        vec!["specs", "fetch", "-c", &config],
+        vec!["specs", "sync", "--purge", "--no-purge", "-c", &config],
+        vec!["specs", "sync", "--releases", "rel17", "-c", &config],
+        vec!["specs", "sync", "--unknown", "-c", &config],
+    ] {
+        let output = run_glue_with_env(&args, &[OFFLINE_DOWNLOADER]);
+        assert_eq!(output.status.code(), Some(2), "{args:?}");
+        assert!(stderr(&output).contains("usage:"), "{args:?}");
+    }
+
+    // Wrong role config: runtime error exit 1.
+    let hub_secret = fx.root.join("hub.token");
+    fs::write(&hub_secret, format!("{OPERATOR_TOKEN}\n")).expect("write hub token");
+    let hub_config = fx.root.join("hub.toml");
+    fs::write(
+        &hub_config,
+        format!(
+            r#"role = "hub"
+state_dir = "{}"
+public_listener = "{}"
+internal_listener = "{}"
+
+[auth]
+operator_credential = {{ file = "{}" }}
+secure_cookie = false
+"#,
+            fx.root.join("hub-state").display(),
+            fx.root.join("hub-run/public.sock").display(),
+            fx.root.join("hub-run/internal.sock").display(),
+            hub_secret.display()
+        ),
+    )
+    .expect("write hub config");
+    let output = run_glue_with_env(
+        &[
+            "specs",
+            "sync",
+            "--dry-run",
+            "-c",
+            &hub_config.display().to_string(),
+        ],
+        &[OFFLINE_DOWNLOADER],
+    );
+    assert_eq!(output.status.code(), Some(1));
+    assert!(
+        stderr(&output).contains("expected `specs`"),
+        "stderr: {}",
+        stderr(&output)
+    );
+
+    // Held downloader lock: busy runtime error exit 1 without creating work.
+    let held = ResourceLock::acquire(fx.state_dir.join("locks"), SPECS_DOWNLOAD_RESOURCE)
+        .expect("acquire download lock");
+    let output = run_glue_with_env(
+        &["specs", "sync", "--dry-run", "-c", &config],
+        &[OFFLINE_DOWNLOADER],
+    );
+    assert_eq!(
+        output.status.code(),
+        Some(1),
+        "stdout={}\nstderr={}",
+        stdout(&output),
+        stderr(&output)
+    );
+    assert!(
+        stderr(&output).contains("already running"),
+        "stderr: {}",
+        stderr(&output)
+    );
+    assert!(!stderr(&output).contains("usage:"));
+    drop(held);
 }

@@ -13,6 +13,7 @@ use std::time::Duration;
 
 use glue_3gpp::downloader::{DocConverter, ZipLimits, ARCHIVE_ROOT, PDF_ROOT};
 use glue_3gpp::{parse_document, RemoteTransport};
+use serde::{Deserialize, Serialize};
 
 use crate::store::SpecIndex;
 
@@ -64,6 +65,46 @@ impl Default for FetchOptions {
             prefer_pdf: false,
             force: false,
             dry_run: false,
+        }
+    }
+}
+
+/// Optional per-run overrides for downloader flags.
+///
+/// `None` keeps the configured value from [`SpecsFetchSettings`]; `Some`
+/// overrides only that flag. Used by `/api/fetch`, the Specs internal API and
+/// `glue specs fetch|sync` so callers can change flags without rewriting the
+/// role configuration.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct FetchFlagOverrides {
+    /// Purge intermediates on success (`--purge` / `--no-purge`).
+    pub purge: Option<bool>,
+    /// Prefer direct PDFs over newer archive versions.
+    pub prefer_pdf: Option<bool>,
+    /// Download/reprocess even when the output already exists.
+    pub force: Option<bool>,
+    /// Plan and log without transport calls or archive mutations.
+    pub dry_run: Option<bool>,
+}
+
+impl FetchFlagOverrides {
+    /// True when at least one flag override is set.
+    pub fn has_any(&self) -> bool {
+        self.purge.is_some()
+            || self.prefer_pdf.is_some()
+            || self.force.is_some()
+            || self.dry_run.is_some()
+    }
+
+    /// Apply set overrides to `base`, leaving unset flags untouched.
+    pub fn apply(&self, base: FetchOptions) -> FetchOptions {
+        FetchOptions {
+            purge: self.purge.unwrap_or(base.purge),
+            prefer_pdf: self.prefer_pdf.unwrap_or(base.prefer_pdf),
+            force: self.force.unwrap_or(base.force),
+            dry_run: self.dry_run.unwrap_or(base.dry_run),
+            ..base
         }
     }
 }
@@ -217,6 +258,30 @@ pub fn remote_archive_document_dir(
         series_number,
         document_number
     )
+}
+
+/// Parse a comma-separated release/major-version filter (`h,k`) with the same
+/// rules as `SPEC_BUTLER_RELEASES`: tokens are trimmed, lowercased,
+/// deduplicated in order, and each non-empty token must be a single ASCII
+/// letter or digit. Empty tokens are skipped; empty raw input returns an empty
+/// filter (latest overall).
+pub fn parse_release_filter(raw: &str) -> Result<Vec<String>, String> {
+    let mut versions = Vec::new();
+    for token in raw.split(',') {
+        let token = token.trim().to_ascii_lowercase();
+        if token.is_empty() {
+            continue;
+        }
+        if token.len() != 1 || !token.as_bytes()[0].is_ascii_alphanumeric() {
+            return Err(format!(
+                "token {token:?} must be a single ASCII letter or digit"
+            ));
+        }
+        if !versions.iter().any(|existing| existing == &token) {
+            versions.push(token);
+        }
+    }
+    Ok(versions)
 }
 
 /// Split document tokens (`33.117`, `33.129-1`) into a sorted map of series to

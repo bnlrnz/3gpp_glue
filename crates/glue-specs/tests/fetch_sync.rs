@@ -17,9 +17,9 @@ use glue_core::events::{EventLog, Severity};
 use glue_core::ops::{OperationStatus, OperationStore};
 use glue_core::CORE_MIGRATIONS;
 use glue_specs::{
-    parse_fetch_documents, parse_fetch_documents_value, DocumentsInput, FetchHistoryEntry,
-    FetchInputError, FetchOptions, FetchState, FetchStatus, SpecsControlStore, SpecsFetchSettings,
-    SpecsOperations, SpecsOpsError,
+    parse_fetch_documents, parse_fetch_documents_value, parse_release_filter, DocumentsInput,
+    FetchFlagOverrides, FetchHistoryEntry, FetchInputError, FetchOptions, FetchState, FetchStatus,
+    SpecsControlStore, SpecsFetchSettings, SpecsOperations, SpecsOpsError,
 };
 use tempfile::tempdir;
 use zip::write::SimpleFileOptions;
@@ -1575,4 +1575,324 @@ fn assert_history_accessors(entry: &FetchHistoryEntry) {
     let _ = entry.finished_at();
     let _ = entry.output();
     let _ = entry.error();
+}
+
+#[test]
+fn flag_overrides_apply_partial_none_and_parse_releases() {
+    let base = FetchOptions {
+        latest_only: false,
+        extract: true,
+        pdf: false,
+        purge: true,
+        prefer_pdf: false,
+        force: false,
+        dry_run: false,
+    };
+    let none = FetchFlagOverrides::default();
+    assert!(!none.has_any());
+    assert_eq!(none.apply(base), base);
+
+    let partial = FetchFlagOverrides {
+        purge: Some(false),
+        prefer_pdf: Some(true),
+        ..FetchFlagOverrides::default()
+    };
+    assert!(partial.has_any());
+    let applied = partial.apply(base);
+    assert_eq!(
+        applied,
+        FetchOptions {
+            latest_only: false,
+            extract: true,
+            pdf: false,
+            purge: false,
+            prefer_pdf: true,
+            force: false,
+            dry_run: false,
+        }
+    );
+
+    let all = FetchFlagOverrides {
+        purge: Some(true),
+        prefer_pdf: Some(false),
+        force: Some(true),
+        dry_run: Some(true),
+    };
+    assert_eq!(
+        all.apply(FetchOptions::default()),
+        FetchOptions {
+            purge: true,
+            prefer_pdf: false,
+            force: true,
+            dry_run: true,
+            ..FetchOptions::default()
+        }
+    );
+
+    // Serde round trip and defaulting of missing fields.
+    let parsed: FetchFlagOverrides =
+        serde_json::from_str(r#"{"purge":false,"prefer_pdf":true}"#).unwrap();
+    assert_eq!(
+        parsed,
+        FetchFlagOverrides {
+            purge: Some(false),
+            prefer_pdf: Some(true),
+            force: None,
+            dry_run: None,
+        }
+    );
+    assert_eq!(
+        serde_json::from_str::<FetchFlagOverrides>("{}").unwrap(),
+        FetchFlagOverrides::default()
+    );
+    assert_eq!(
+        serde_json::to_string(&partial).unwrap(),
+        r#"{"purge":false,"prefer_pdf":true,"force":null,"dry_run":null}"#
+    );
+
+    assert_eq!(
+        parse_release_filter(" H, k,h , ").unwrap(),
+        vec!["h".to_owned(), "k".to_owned()]
+    );
+    assert_eq!(parse_release_filter("").unwrap(), Vec::<String>::new());
+    assert!(parse_release_filter("h,rel17").is_err());
+}
+
+#[test]
+fn sync_dry_run_with_flags_avoids_transport_and_mutations() {
+    let dir = tempdir().unwrap();
+    let archive = archive_dir(dir.path());
+    fs::create_dir_all(&archive).unwrap();
+    fs::write(archive.join("33328-h10.pdf"), b"existing pdf\n").unwrap();
+    let before: Vec<_> = fs::read_dir(&archive)
+        .unwrap()
+        .map(|entry| entry.unwrap().file_name())
+        .collect();
+    let transport = FakeTransport::new().into_arc();
+    let converter = FakeConverter::new();
+    let service = build_service(
+        dir.path(),
+        Arc::clone(&transport),
+        Some(Arc::clone(&converter) as Arc<dyn DocConverter>),
+        |_| {},
+    );
+    let op = service
+        .start_sync_with_flags(
+            None,
+            FetchFlagOverrides {
+                purge: Some(false),
+                prefer_pdf: Some(true),
+                force: Some(true),
+                dry_run: Some(true),
+            },
+        )
+        .unwrap();
+    assert_eq!(op.kind, "specs.sync");
+    wait_ok(&service, op.id);
+    let params: serde_json::Value =
+        serde_json::from_str(op.params_json.as_deref().expect("params")).unwrap();
+    assert_eq!(params["documents"], serde_json::json!(["33.328"]));
+    assert_eq!(params["purge"], false);
+    assert_eq!(params["prefer_pdf"], true);
+    assert_eq!(params["force"], true);
+    assert_eq!(params["dry_run"], true);
+    assert!(transport.calls().is_empty());
+    assert!(converter.calls().is_empty());
+    let after: Vec<_> = fs::read_dir(&archive)
+        .unwrap()
+        .map(|entry| entry.unwrap().file_name())
+        .collect();
+    assert_eq!(after, before);
+    assert_eq!(
+        fs::read(archive.join("33328-h10.pdf")).unwrap(),
+        b"existing pdf\n"
+    );
+    let history = service.sync_history(10).unwrap();
+    assert_eq!(history[0].status(), "ok");
+    assert!(history[0].output().contains("Dry run"));
+
+    // The same dry-run override path works for fetch_with_flags.
+    let dir = tempdir().unwrap();
+    let transport = FakeTransport::new().into_arc();
+    let service = build_service(dir.path(), Arc::clone(&transport), None, |_| {});
+    let op = service
+        .start_fetch_with_flags(
+            DocumentsInput::Text("33.117".to_owned()),
+            FetchFlagOverrides {
+                dry_run: Some(true),
+                ..FetchFlagOverrides::default()
+            },
+        )
+        .unwrap();
+    wait_ok(&service, op.id);
+    assert!(transport.calls().is_empty());
+    assert!(!archive_dir(dir.path()).exists());
+    let status = service.fetch_status();
+    assert_eq!(status.status, FetchState::Ok);
+    assert!(status.output.contains("Dry run"));
+}
+
+#[test]
+fn flag_overrides_purge_prefer_pdf_and_force_change_pipeline_behavior() {
+    // purge=false keeps the source ZIP after successful conversion.
+    let dir = tempdir().unwrap();
+    let transport = archive_zip_transport().into_arc();
+    let converter = FakeConverter::new();
+    let service = build_service(
+        dir.path(),
+        Arc::clone(&transport),
+        Some(Arc::clone(&converter) as Arc<dyn DocConverter>),
+        |_| {},
+    );
+    let op = service
+        .start_fetch_with_flags(
+            DocumentsInput::Text("33.117".to_owned()),
+            FetchFlagOverrides {
+                purge: Some(false),
+                ..FetchFlagOverrides::default()
+            },
+        )
+        .unwrap();
+    wait_ok(&service, op.id);
+    assert!(archive_dir(dir.path()).join("33117-h10.pdf").is_file());
+    assert!(archive_dir(dir.path()).join("33117-h10.zip").is_file());
+    assert_eq!(converter.calls(), vec!["33117-h10.docx"]);
+
+    // purge=true removes the source ZIP after success.
+    let dir = tempdir().unwrap();
+    let transport = archive_zip_transport().into_arc();
+    let converter = FakeConverter::new();
+    let service = build_service(
+        dir.path(),
+        Arc::clone(&transport),
+        Some(Arc::clone(&converter) as Arc<dyn DocConverter>),
+        |_| {},
+    );
+    let op = service
+        .start_fetch_with_flags(
+            DocumentsInput::Text("33.117".to_owned()),
+            FetchFlagOverrides {
+                purge: Some(true),
+                ..FetchFlagOverrides::default()
+            },
+        )
+        .unwrap();
+    wait_ok(&service, op.id);
+    assert!(archive_dir(dir.path()).join("33117-h10.pdf").is_file());
+    assert!(!archive_dir(dir.path()).join("33117-h10.zip").exists());
+
+    // prefer_pdf=true selects the direct PDF even though the archive is newer.
+    for prefer_pdf in [true, false] {
+        let dir = tempdir().unwrap();
+        let transport = FakeTransport::new()
+            .dir("/Specs/PDF", &["2026-12"])
+            .dir("/Specs/PDF/2026-12", &["Rel-20"])
+            .dir("/Specs/PDF/2026-12/Rel-20/33_series", &["33117-j00.pdf"])
+            .dir("/Specs/archive/33_series", &["33.117"])
+            .dir("/Specs/archive/33_series/33.117", &["33117-k10.zip"])
+            .file(
+                "/Specs/PDF/2026-12/Rel-20/33_series/33117-j00.pdf",
+                b"%PDF-1.4 direct j\n".to_vec(),
+            )
+            .file(
+                "/Specs/archive/33_series/33.117/33117-k10.zip",
+                doc_zip("33117-k10.docx"),
+            )
+            .into_arc();
+        let converter = FakeConverter::new();
+        let service = build_service(
+            dir.path(),
+            Arc::clone(&transport),
+            Some(Arc::clone(&converter) as Arc<dyn DocConverter>),
+            |_| {},
+        );
+        let op = service
+            .start_fetch_with_flags(
+                DocumentsInput::Text("33.117".to_owned()),
+                FetchFlagOverrides {
+                    prefer_pdf: Some(prefer_pdf),
+                    ..FetchFlagOverrides::default()
+                },
+            )
+            .unwrap();
+        wait_ok(&service, op.id);
+        let archive = archive_dir(dir.path());
+        if prefer_pdf {
+            assert_eq!(
+                fs::read(archive.join("33117-j00.pdf")).unwrap(),
+                b"%PDF-1.4 direct j\n"
+            );
+            assert!(!archive.join("33117-k10.pdf").exists());
+            assert!(transport
+                .calls()
+                .iter()
+                .any(|call| call == "download:/Specs/PDF/2026-12/Rel-20/33_series/33117-j00.pdf"));
+        } else {
+            assert_eq!(
+                fs::read(archive.join("33117-k10.pdf")).unwrap(),
+                b"%PDF-1.4 fake converter\n"
+            );
+            assert!(!archive.join("33117-j00.pdf").exists());
+            assert_eq!(converter.calls(), vec!["33117-k10.docx"]);
+        }
+    }
+
+    // force=true bypasses an existing output and re-downloads/reprocesses.
+    let dir = tempdir().unwrap();
+    let transport = archive_zip_transport().into_arc();
+    let converter = FakeConverter::new();
+    let service = build_service(
+        dir.path(),
+        Arc::clone(&transport),
+        Some(Arc::clone(&converter) as Arc<dyn DocConverter>),
+        |_| {},
+    );
+    let archive = archive_dir(dir.path());
+    fs::create_dir_all(&archive).unwrap();
+    fs::write(archive.join("33117-h10.pdf"), b"pre-existing pdf").unwrap();
+    let op = service
+        .start_fetch_with_flags(
+            DocumentsInput::Text("33.117".to_owned()),
+            FetchFlagOverrides {
+                force: Some(true),
+                ..FetchFlagOverrides::default()
+            },
+        )
+        .unwrap();
+    wait_ok(&service, op.id);
+    assert_eq!(transport.downloads(), 1);
+    assert_eq!(converter.calls(), vec!["33117-h10.docx"]);
+    assert_eq!(
+        fs::read(archive.join("33117-h10.pdf")).unwrap(),
+        b"%PDF-1.4 fake converter\n"
+    );
+}
+
+#[test]
+fn operation_list_read_and_wait_helpers() {
+    let dir = tempdir().unwrap();
+    let transport = FakeTransport::new().into_arc();
+    let service = build_service(dir.path(), Arc::clone(&transport), None, |_| {});
+    let op = service
+        .start_fetch_with_flags(
+            DocumentsInput::Text("33.117".to_owned()),
+            FetchFlagOverrides {
+                dry_run: Some(true),
+                ..FetchFlagOverrides::default()
+            },
+        )
+        .unwrap();
+    let waited = service
+        .wait(op.id, Duration::from_secs(5))
+        .unwrap()
+        .expect("operation finishes");
+    assert_eq!(waited.status, OperationStatus::Succeeded);
+    assert_eq!(
+        service.operation(op.id).unwrap().unwrap().status,
+        OperationStatus::Succeeded
+    );
+    assert!(service.operation(999_999).unwrap().is_none());
+    let listed = service.list_operations(10).unwrap();
+    assert_eq!(listed.len(), 1);
+    assert_eq!(listed[0].id, op.id);
 }
