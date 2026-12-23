@@ -291,6 +291,26 @@ impl OperationStore {
         rows.collect::<Result<Vec<_>, _>>().map_err(Into::into)
     }
 
+    /// Finds the newest operation for an exact `kind` and `resource`, if any.
+    ///
+    /// Uses parameterized read-only SQL and orders by newest operation id.
+    pub fn latest_for(&self, kind: &str, resource: &str) -> Result<Option<Operation>, OpsError> {
+        let conn = self.open_read()?;
+        let mut stmt = conn.prepare(
+            "SELECT id, kind, resource, status, params_json, result, error, requested_by,
+                    owner_pid, created_at, started_at, finished_at
+             FROM operations
+             WHERE kind = ?1 AND resource = ?2
+             ORDER BY id DESC
+             LIMIT 1",
+        )?;
+        let mut rows = stmt.query_map(params![kind, resource], row_to_operation)?;
+        match rows.next() {
+            Some(row) => Ok(Some(row?)),
+            None => Ok(None),
+        }
+    }
+
     /// Finds the newest active operation for `resource`, if any.
     pub fn active_for_resource(&self, resource: &str) -> Result<Option<Operation>, OpsError> {
         let conn = self.open_read()?;

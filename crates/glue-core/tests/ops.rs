@@ -386,3 +386,105 @@ fn operation_roundtrips_serde() {
     assert_eq!(decoded, op);
     let _ = json!({"status": op.status.as_str()});
 }
+
+#[test]
+fn latest_for_filters_kind_resource_and_orders_newest() {
+    let dir = tempdir().expect("tempdir");
+    let store = OperationStore::open(dir.path().join("ops.db")).expect("open");
+
+    let first_job = store
+        .create("hub.job", Some("hub.job:fast"), Some("1"), Some("a"))
+        .expect("create first job");
+    let action = store
+        .create("hub.action", Some("hub.job:fast"), Some("2"), Some("b"))
+        .expect("create action");
+    let newest_job = store
+        .create("hub.job", Some("hub.job:fast"), Some("3"), Some("c"))
+        .expect("create newest job");
+    let other_job = store
+        .create("hub.job", Some("hub.job:other"), Some("4"), Some("d"))
+        .expect("create other job");
+
+    assert_eq!(
+        store
+            .latest_for("hub.job", "hub.job:fast")
+            .expect("latest job")
+            .expect("present")
+            .id,
+        newest_job.id
+    );
+    assert_eq!(
+        store
+            .latest_for("hub.action", "hub.job:fast")
+            .expect("latest action")
+            .expect("present")
+            .id,
+        action.id
+    );
+    assert_eq!(
+        store
+            .latest_for("hub.job", "hub.job:other")
+            .expect("latest other")
+            .expect("present")
+            .id,
+        other_job.id
+    );
+    assert_ne!(first_job.id, newest_job.id);
+    assert!(store
+        .latest_for("hub.job", "hub.job:missing")
+        .expect("missing")
+        .is_none());
+    assert!(store
+        .latest_for("hub.action", "hub.job:other")
+        .expect("kind mismatch")
+        .is_none());
+    assert!(store
+        .latest_for("", "hub.job:fast")
+        .expect("empty kind")
+        .is_none());
+    assert!(store
+        .latest_for("hub.job", "")
+        .expect("empty resource")
+        .is_none());
+
+    // Terminal operations remain the latest run for the resource.
+    store.start(newest_job.id, 123).expect("start");
+    store
+        .finish(newest_job.id, OperationStatus::Failed, None, Some("five"))
+        .expect("finish");
+    let latest = store
+        .latest_for("hub.job", "hub.job:fast")
+        .expect("latest after finish")
+        .expect("present");
+    assert_eq!(latest.id, newest_job.id);
+    assert_eq!(latest.status, OperationStatus::Failed);
+    assert_eq!(latest.error.as_deref(), Some("five"));
+}
+
+#[test]
+fn latest_for_treats_inputs_as_sql_parameters() {
+    let dir = tempdir().expect("tempdir");
+    let store = OperationStore::open(dir.path().join("ops.db")).expect("open");
+
+    let weird_resource = "hub.job:x' OR '1'='1";
+    let weird = store
+        .create("hub.job", Some(weird_resource), None, None)
+        .expect("create weird resource");
+    store
+        .create("hub.job", Some("hub.job:normal"), None, None)
+        .expect("create normal");
+
+    let found = store
+        .latest_for("hub.job", weird_resource)
+        .expect("quoted resource query")
+        .expect("exact match");
+    assert_eq!(found.id, weird.id);
+    assert!(store
+        .latest_for("' OR '1'='1", "hub.job:normal")
+        .expect("quoted kind query")
+        .is_none());
+    assert!(store
+        .latest_for("hub.job", "' OR '1'='1")
+        .expect("injection resource query")
+        .is_none());
+}

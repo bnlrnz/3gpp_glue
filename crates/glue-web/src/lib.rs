@@ -15,6 +15,7 @@ mod cookies;
 pub mod error;
 pub mod gateway;
 pub mod hub;
+pub mod hub_actions;
 pub mod hub_mail;
 pub mod hub_mirko;
 pub mod hub_notify;
@@ -45,6 +46,10 @@ pub use error::WebError;
 pub use hub::{
     AggregatedEvent, DummyOperationRequest, EventQuery, HubError, HubRuntime, PullSummary,
     SourcePullSummary, HUB_MIGRATIONS, HUB_SOURCE,
+};
+pub use hub_actions::{
+    action_resource, job_resource, sanitize_trigger, scas_new_documents, HubActions,
+    HubActionsError, HUB_ACTION_OPERATION_KIND, HUB_JOB_OPERATION_KIND,
 };
 pub use listener::{
     bind_config_listeners, bind_listener, serve_bound_listeners, serve_public_and_internal,
