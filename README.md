@@ -12,7 +12,8 @@ local-first data.
   intentional changes and acceptance coverage
 - [ROADMAP.md](ROADMAP.md) — phased delivery, spikes, cutover gates and risks
 
-Status: specification agreed, implementation not started.
+Status: implementation through Phase 7 and Hub parity completion (HUB-01..10);
+Phase 8 migration/cutover and manual/staging gates remain pending.
 
 Scope: `3gpp_hub`, `3gpp_stats`, `3gpp_spec_butler`, `scas_browser`,
 `scas_doc_processor`, `sa3_document_manager`, `mirko`, plus the downloader

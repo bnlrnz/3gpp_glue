@@ -1,0 +1,164 @@
+# Synthetic example Hub configuration for documentation and tests.
+#
+# This file is fictional: hostnames use the reserved `.example.test` domain,
+# paths point at conventional deployment locations, and every credential is a
+# runtime secret reference. It contains no real tokens, passwords, mailboxes,
+# personal data or legacy state. Do not reuse the example values as a real
+# production configuration.
+#
+# Validate with `glue-core` config tests
+# (`crates/glue-core/tests/hub_example_fixture.rs`).
+
+role = "hub"
+state_dir = "/var/lib/glue/hub"
+public_listener = "unix:/run/glue/hub/public.sock"
+internal_listener = "/run/glue/hub/internal.sock"
+
+[auth]
+# Operator credential is always a runtime secret reference, never inline.
+operator_credential = { file = "/run/secrets/glue-hub-token" }
+secure_cookie = true
+cookie_name = "glue_session"
+
+[hub]
+# Optional public base URLs used to build cross-role links. Fictional hosts.
+scas_public_url = "https://scas.example.test"
+mirko_public_url = "https://mirko.example.test"
+
+# Internal Unix sockets of the other roles. The Hub reads manifests/events and
+# submits typed operations through these sockets; it never reads role files.
+[hub.peers]
+specs = "/run/glue/specs/internal.sock"
+scas = "/run/glue/scas/internal.sock"
+stats = "/run/glue/stats/internal.sock"
+sa3 = "/run/glue/sa3/internal.sock"
+supervisor = "/run/glue/meetings-supervisor/internal.sock"
+
+# Optional meeting windows shown as overview banners. Dates/datetimes are
+# inclusive; `end_day_inclusive` makes an end date cover the whole day.
+[[hub.meeting_windows]]
+label = "Example SA3 Meeting Week (synthetic)"
+start = "2027-01-11"
+end = "2027-01-15"
+end_day_inclusive = true
+
+[[hub.meeting_windows]]
+label = "Example Offset-Aware Plenary (synthetic)"
+start = "2027-02-08T09:00:00+01:00"
+end = "2027-02-12T17:00:00+01:00"
+end_day_inclusive = true
+
+# Display cards for the landing-page tools grid and health page. `url`,
+# `health_url` and `status_url` are absolute http(s) URLs or root-relative
+# paths; `icon` is a relative display path (never an absolute path or `..`).
+[[hub.apps]]
+name = "Specs"
+url = "https://specs.example.test/"
+description = "Search and download 3GPP specifications from the synthetic archive."
+category = "Documents"
+icon = "logos/specs.svg"
+health_url = "https://specs.example.test/healthz"
+status_url = "https://specs.example.test/api/status"
+
+[[hub.apps]]
+name = "SCAS"
+url = "https://scas.example.test/"
+description = "Browse SCAS test cases and synthetic AIS reports."
+category = "Documents"
+icon = "logos/scas.svg"
+health_url = "https://scas.example.test/healthz"
+status_url = "https://scas.example.test/api/status"
+
+[[hub.apps]]
+name = "Analytics"
+url = "/analytics"
+description = "Run and download Stats recipes through the internal Stats API."
+category = "Analytics"
+icon = "logos/stats.svg"
+
+[[hub.apps]]
+name = "Meetings"
+url = "https://mirko.example.test/"
+description = "Open Mirko meeting sessions through the supervisor gateway."
+category = "Meetings"
+icon = "logos/meetings.svg"
+status_url = "https://mirko.example.test/health"
+
+# Digest mail watchlist. Empty lists mean "everything"; these entries are
+# fictional example filters. Watchlists filter mail only, never the feed.
+[hub.watchlist]
+specs = ["33.128", "33.501"]
+scas = ["33.511"]
+kinds = ["spec.new_pdf", "scas.new_document"]
+
+# SMTP digest settings. Disabled in the example so no mail is sent. STARTTLS
+# and implicit TLS are mutually exclusive; this example enables STARTTLS only.
+# The password is only ever a runtime env/file reference: `HUB_SMTP_PASSWORD`
+# wins when set and non-empty, otherwise `password_file` is read at runtime.
+[hub.notify]
+enabled = false
+host = "smtp.example.test"
+port = 587
+starttls = true
+ssl = false
+username = "hub@example.test"
+password_file = "/run/secrets/glue-smtp-password"
+password_env = "HUB_SMTP_PASSWORD"
+sender = "hub@example.test"
+recipients = ["ops@example.test"]
+subject_prefix = "[Example 3GPP Hub]"
+
+# Configured jobs. Command jobs are fixed argv only (no shell); SCAS jobs
+# trigger typed SCAS internal operations and carry no command.
+[hub.jobs.example_daily_report]
+description = "Example daily fixed-argv command job (synthetic)."
+type = "command"
+schedule = "daily"
+command = ["/usr/bin/true"]
+timeout = 60
+
+[hub.jobs.scas_update]
+description = "Example daily SCAS update with ETSI ingest and latest-only selection (synthetic)."
+type = "scas"
+schedule = "daily"
+operation = "update"
+run_etsi = true
+latest_only = true
+timeout = 1800
+
+[hub.jobs.scas_ais_report]
+description = "Example manual SCAS AIS report update refreshing Verzeichnisse (synthetic)."
+type = "scas"
+schedule = "manual"
+operation = "ais_report_update"
+refresh_verzeichnisse = true
+timeout = 900
+
+# Allow-listed actions. `job` wraps a configured job, `command` runs a fixed
+# argv, and `http` sends a bounded request with optional JSON body/headers.
+[hub.actions.run_scas_update]
+label = "Run SCAS update"
+description = "Run the configured SCAS update job after confirmation."
+type = "job"
+job = "scas_update"
+confirm = true
+timeout = 1800
+
+[hub.actions.run_example_command]
+label = "Run example command"
+description = "Run a fixed-argv example command."
+type = "command"
+command = ["/usr/bin/true"]
+confirm = false
+timeout = 60
+
+[hub.actions.notify_example_webhook]
+label = "Post example webhook"
+description = "POST a synthetic JSON payload to the example hook."
+type = "http"
+url = "https://hooks.example.test/example-action"
+method = "POST"
+json = { example = "payload", dry_run = true }
+headers = { "X-Example-Client" = "glue-hub-example", "Accept" = "application/json" }
+confirm = true
+timeout = 30
