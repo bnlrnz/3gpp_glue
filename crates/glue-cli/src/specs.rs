@@ -13,8 +13,8 @@ use std::time::Duration;
 
 use glue_3gpp::downloader::{DocConverter, SofficeConverter};
 use glue_3gpp::{
-    CatalogUpdateSelection, NativeTitleSource, NativeTransport, RemoteTransport, TransportConfig,
-    TransportEndpoint, UpdateOutcome,
+    CatalogUpdateSelection, NativeTitleSource, NativeTransport, RemoteTransport, TitlePageSource,
+    TransportConfig, TransportEndpoint, UpdateOutcome,
 };
 use glue_core::config::{Config, Role};
 use glue_core::Operation;
@@ -619,8 +619,14 @@ fn execute_download(args: &SpecsDownloadArgs, sync: bool) -> Result<(), CliError
     let transport: Option<Arc<dyn RemoteTransport>> = Some(Arc::new(transport));
     let converter: Option<Arc<dyn DocConverter>> =
         SofficeConverter::discover().map(|converter| Arc::new(converter) as _);
-    let runtime = SpecsRuntime::from_settings(settings, transport, converter)
-        .map_err(|error| CliError::Runtime(error.to_string()))?;
+    let title_source: Arc<dyn TitlePageSource> = Arc::new(NativeTitleSource::new());
+    let runtime = SpecsRuntime::from_settings_with_title_source(
+        settings,
+        transport,
+        converter,
+        Some(title_source),
+    )
+    .map_err(|error| CliError::Runtime(error.to_string()))?;
     let operations = runtime.operations();
     let overrides = FetchFlagOverrides {
         purge: args.purge,

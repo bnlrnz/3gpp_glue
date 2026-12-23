@@ -1,4 +1,4 @@
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 use std::fs;
 use std::io::{Cursor, Write};
 use std::path::{Path, PathBuf};
@@ -9,17 +9,19 @@ use std::time::Duration;
 use chrono::{DateTime, Utc};
 use glue_3gpp::downloader::{ConvertError, DocConverter};
 use glue_3gpp::{
-    DownloadOptions, DownloadOutcome, DownloadStatus, RemoteEntry, RemoteMetadata, RemoteTransport,
-    TransportError,
+    Catalog, CatalogEntry, DownloadOptions, DownloadOutcome, DownloadStatus, RemoteEntry,
+    RemoteMetadata, RemoteTransport, TitlePageSource, TransportError,
 };
 use glue_core::db;
 use glue_core::events::{EventLog, Severity};
+use glue_core::lock::ResourceLock;
 use glue_core::ops::{OperationStatus, OperationStore};
 use glue_core::CORE_MIGRATIONS;
 use glue_specs::{
     parse_fetch_documents, parse_fetch_documents_value, parse_release_filter, DocumentsInput,
     FetchFlagOverrides, FetchHistoryEntry, FetchInputError, FetchOptions, FetchState, FetchStatus,
-    SpecsControlStore, SpecsFetchSettings, SpecsOperations, SpecsOpsError,
+    SpecIndex, SpecsControlStore, SpecsFetchSettings, SpecsOperations, SpecsOpsError,
+    SPECS_CATALOG_RESOURCE,
 };
 use tempfile::tempdir;
 use zip::write::SimpleFileOptions;
@@ -299,6 +301,76 @@ impl DocConverter for FakeConverter {
     }
 }
 
+struct FakeTitleSource {
+    calls: Mutex<Vec<String>>,
+    responses: Mutex<HashMap<String, Result<String, String>>>,
+}
+
+impl FakeTitleSource {
+    fn new() -> Arc<Self> {
+        Arc::new(Self {
+            calls: Mutex::new(Vec::new()),
+            responses: Mutex::new(HashMap::new()),
+        })
+    }
+
+    fn set_page(&self, series: &str, page: &str) {
+        self.responses
+            .lock()
+            .unwrap()
+            .insert(series.to_owned(), Ok(page.to_owned()));
+    }
+
+    fn set_error(&self, series: &str, error: impl Into<String>) {
+        self.responses
+            .lock()
+            .unwrap()
+            .insert(series.to_owned(), Err(error.into()));
+    }
+
+    fn calls(&self) -> Vec<String> {
+        self.calls.lock().unwrap().clone()
+    }
+}
+
+impl TitlePageSource for FakeTitleSource {
+    fn fetch_series(&self, series: &str) -> Result<String, String> {
+        self.calls.lock().unwrap().push(series.to_owned());
+        match self.responses.lock().unwrap().get(series) {
+            Some(Ok(page)) => Ok(page.clone()),
+            Some(Err(error)) => Err(error.clone()),
+            None => Err(format!("unexpected series {series}")),
+        }
+    }
+}
+
+const TITLE_PAGE_SERIES_33: &str = r#"
+<table>
+  <tr><td>TS <a href="/dynareport/33117.htm">33.117</a></td>
+      <td>Refreshed title for 33.117</td></tr>
+  <tr><td>TR <a href="/dynareport/33858.htm">33.858</a></td>
+      <td>Refreshed title for 33.858</td></tr>
+</table>
+"#;
+
+fn baseline_catalog() -> Catalog {
+    let mut catalog = Catalog {
+        generated_at: Some("2025-01-01T00:00:00+00:00".to_owned()),
+        source: Some("old-source".to_owned()),
+        series: vec!["33".to_owned(), "38".to_owned()],
+        specs: BTreeMap::new(),
+    };
+    catalog.specs.insert(
+        "33.500".to_owned(),
+        CatalogEntry::new("TS", "33.500", "Kept existing 33 title", "33"),
+    );
+    catalog.specs.insert(
+        "38.133".to_owned(),
+        CatalogEntry::new("TS", "38.133", "Kept existing 38 title", "38"),
+    );
+    catalog
+}
+
 fn zip_bytes(members: &[(&str, &[u8])]) -> Vec<u8> {
     let mut writer = ZipWriter::new(Cursor::new(Vec::new()));
     let options = SimpleFileOptions::default().compression_method(CompressionMethod::Stored);
@@ -565,7 +637,11 @@ fn fetch_archive_success_persists_status_history_events_and_reindexes() {
     assert_eq!(status.status.as_str(), "ok");
     assert!(status.output.contains("/Specs/archive/33_series/33.117"));
     assert!(status.output.contains("downloaded"));
+    assert!(status
+        .output
+        .contains("warning: title refresh after fetch skipped: no title source configured"));
     assert!(status.output.chars().count() <= 4000);
+    assert!(service.settings().title_source.is_none());
 
     assert_eq!(converter.calls(), vec!["33117-h10.docx"]);
     assert_eq!(converter.timeouts(), vec![Duration::from_secs(600)]);
@@ -1895,4 +1971,244 @@ fn operation_list_read_and_wait_helpers() {
     let listed = service.list_operations(10).unwrap();
     assert_eq!(listed.len(), 1);
     assert_eq!(listed[0].id, op.id);
+}
+
+#[test]
+fn fetch_title_refresh_failures_are_nonfatal_bounded_warnings_with_archive_indexed() {
+    // A source error/exit-code failure warns once without failing the fetch.
+    let dir = tempdir().unwrap();
+    let transport = archive_zip_transport().into_arc();
+    let converter = FakeConverter::new();
+    let title_source = FakeTitleSource::new();
+    let long_error = format!("network down {}\nsecond line", "x".repeat(2000));
+    title_source.set_error("33", long_error);
+    let catalog_path = dir.path().join("spec_titles.json");
+    baseline_catalog().write_to(&catalog_path).unwrap();
+    let index = Arc::new(SpecIndex::new(archive_dir(dir.path()), &catalog_path));
+    let service = build_service(
+        dir.path(),
+        Arc::clone(&transport),
+        Some(Arc::clone(&converter) as Arc<dyn DocConverter>),
+        |settings| {
+            settings.index = Some(Arc::clone(&index));
+            settings.title_source = Some(Arc::clone(&title_source) as Arc<dyn TitlePageSource>);
+        },
+    );
+    let op = service.start_fetch_text("33.117").unwrap();
+    wait_ok(&service, op.id);
+    let status = service.fetch_status();
+    assert_eq!(status.status, FetchState::Ok);
+    assert!(status.error.is_none());
+    assert_eq!(service.fetch_history(10).unwrap()[0].status(), "ok");
+    assert_eq!(title_source.calls(), vec!["33"]);
+    let warning = status
+        .output
+        .lines()
+        .find(|line| line.contains("warning: title refresh after fetch"))
+        .expect("title refresh warning recorded");
+    assert!(warning.contains("network down"), "{warning}");
+    assert!(warning.contains("exit code 1"), "{warning}");
+    assert!(
+        warning.chars().count() <= 503,
+        "warning not bounded: {warning}"
+    );
+    assert!(!warning.contains('\n'));
+    assert!(status.output.chars().count() <= 4000);
+    assert!(archive_dir(dir.path()).join("33117-h10.pdf").is_file());
+    assert!(index
+        .entries()
+        .iter()
+        .any(|entry| entry.filename == "33117-h10.pdf" && entry.doc_key == "33.117"));
+    let kept = Catalog::load_tolerant(&catalog_path).catalog;
+    assert_eq!(kept.title_for("38.133"), Some("Kept existing 38 title"));
+
+    // A series page with no titles also warns without failing the fetch and
+    // leaves a missing catalog unwritten.
+    let dir = tempdir().unwrap();
+    let transport = archive_zip_transport().into_arc();
+    let converter = FakeConverter::new();
+    let title_source = FakeTitleSource::new();
+    title_source.set_page("33", "<html><body>no rows</body></html>");
+    let catalog_path = dir.path().join("spec_titles.json");
+    let index = Arc::new(SpecIndex::new(archive_dir(dir.path()), &catalog_path));
+    let service = build_service(
+        dir.path(),
+        Arc::clone(&transport),
+        Some(Arc::clone(&converter) as Arc<dyn DocConverter>),
+        |settings| {
+            settings.index = Some(Arc::clone(&index));
+            settings.title_source = Some(Arc::clone(&title_source) as Arc<dyn TitlePageSource>);
+        },
+    );
+    let op = service.start_fetch_text("33.117").unwrap();
+    wait_ok(&service, op.id);
+    let status = service.fetch_status();
+    assert_eq!(status.status, FetchState::Ok);
+    assert!(status.error.is_none());
+    assert_eq!(title_source.calls(), vec!["33"]);
+    assert!(status
+        .output
+        .contains("warning: title refresh after fetch completed with exit code 1"));
+    assert!(status.output.contains("no titles found for series 33"));
+    assert!(!catalog_path.exists());
+    assert!(archive_dir(dir.path()).join("33117-h10.pdf").is_file());
+    assert!(index
+        .entries()
+        .iter()
+        .any(|entry| entry.filename == "33117-h10.pdf"));
+}
+
+#[test]
+fn fetch_title_refresh_does_not_overwrite_malformed_catalog() {
+    let dir = tempdir().unwrap();
+    let transport = archive_zip_transport().into_arc();
+    let converter = FakeConverter::new();
+    let catalog_path = dir.path().join("spec_titles.json");
+    fs::write(&catalog_path, b"{ malformed catalog").unwrap();
+    let before = fs::read(&catalog_path).unwrap();
+    let title_source = FakeTitleSource::new();
+    title_source.set_page("33", TITLE_PAGE_SERIES_33);
+    let index = Arc::new(SpecIndex::new(archive_dir(dir.path()), &catalog_path));
+    let service = build_service(
+        dir.path(),
+        Arc::clone(&transport),
+        Some(Arc::clone(&converter) as Arc<dyn DocConverter>),
+        |settings| {
+            settings.index = Some(Arc::clone(&index));
+            settings.title_source = Some(Arc::clone(&title_source) as Arc<dyn TitlePageSource>);
+        },
+    );
+    let op = service.start_fetch_text("33.117").unwrap();
+    wait_ok(&service, op.id);
+    let status = service.fetch_status();
+    assert_eq!(status.status, FetchState::Ok);
+    assert!(status.error.is_none());
+    assert_eq!(service.fetch_history(10).unwrap()[0].status(), "ok");
+    assert!(status
+        .output
+        .contains("warning: title refresh after fetch failed"));
+    assert!(status.output.contains("failed to load title catalog"));
+    assert_eq!(fs::read(&catalog_path).unwrap(), before);
+    assert!(title_source.calls().is_empty());
+    assert!(archive_dir(dir.path()).join("33117-h10.pdf").is_file());
+    assert!(index
+        .entries()
+        .iter()
+        .any(|entry| entry.filename == "33117-h10.pdf"));
+}
+
+#[test]
+fn fetch_title_refresh_trigger_scope_excludes_dry_run_failure_and_sync() {
+    // Dry-run fetch never calls the title source.
+    let dir = tempdir().unwrap();
+    let title_source = FakeTitleSource::new();
+    title_source.set_page("33", TITLE_PAGE_SERIES_33);
+    let service = build_service(
+        dir.path(),
+        FakeTransport::new().into_arc(),
+        None,
+        |settings| {
+            settings.title_source = Some(Arc::clone(&title_source) as Arc<dyn TitlePageSource>);
+        },
+    );
+    let options = FetchOptions {
+        dry_run: true,
+        ..service.settings().fetch_options()
+    };
+    let op = service
+        .start_fetch_with_options(DocumentsInput::Text("33.117".to_owned()), options)
+        .unwrap();
+    wait_ok(&service, op.id);
+    assert_eq!(service.fetch_status().status, FetchState::Ok);
+    assert!(title_source.calls().is_empty());
+
+    // Failed fetch never calls the title source.
+    let dir = tempdir().unwrap();
+    let title_source = FakeTitleSource::new();
+    title_source.set_page("33", TITLE_PAGE_SERIES_33);
+    let transport = FakeTransport::new()
+        .dir_error(
+            "/Specs/archive/33_series",
+            ErrorKind::Permanent,
+            "series boom",
+        )
+        .into_arc();
+    let service = build_service(dir.path(), transport, None, |settings| {
+        settings.pdf = false;
+        settings.title_source = Some(Arc::clone(&title_source) as Arc<dyn TitlePageSource>);
+    });
+    let op = service.start_fetch_text("33.117").unwrap();
+    let op = wait_done(&service, op.id);
+    assert_eq!(op.status, OperationStatus::Failed);
+    assert_eq!(service.fetch_status().status, FetchState::Failed);
+    assert!(title_source.calls().is_empty());
+
+    // Successful sync never calls the title source.
+    let dir = tempdir().unwrap();
+    let title_source = FakeTitleSource::new();
+    title_source.set_page("33", TITLE_PAGE_SERIES_33);
+    let transport = archive_zip_transport().into_arc();
+    let converter = FakeConverter::new();
+    let service = build_service(
+        dir.path(),
+        Arc::clone(&transport),
+        Some(Arc::clone(&converter) as Arc<dyn DocConverter>),
+        |settings| {
+            settings.title_source = Some(Arc::clone(&title_source) as Arc<dyn TitlePageSource>);
+        },
+    );
+    let op = service
+        .start_sync(Some(vec!["33.117".to_owned()]), false, false)
+        .unwrap();
+    wait_ok(&service, op.id);
+    assert_eq!(service.sync_history(10).unwrap()[0].status(), "ok");
+    assert!(archive_dir(dir.path()).join("33117-h10.pdf").is_file());
+    assert!(title_source.calls().is_empty());
+}
+
+#[test]
+fn fetch_title_refresh_busy_catalog_lock_warns_without_failing_fetch() {
+    let dir = tempdir().unwrap();
+    let transport = archive_zip_transport().into_arc();
+    let converter = FakeConverter::new();
+    let title_source = FakeTitleSource::new();
+    title_source.set_page("33", TITLE_PAGE_SERIES_33);
+    let catalog_path = dir.path().join("spec_titles.json");
+    baseline_catalog().write_to(&catalog_path).unwrap();
+    let before = fs::read_to_string(&catalog_path).unwrap();
+    let index = Arc::new(SpecIndex::new(archive_dir(dir.path()), &catalog_path));
+    let service = build_service(
+        dir.path(),
+        Arc::clone(&transport),
+        Some(Arc::clone(&converter) as Arc<dyn DocConverter>),
+        |settings| {
+            settings.index = Some(Arc::clone(&index));
+            settings.title_source = Some(Arc::clone(&title_source) as Arc<dyn TitlePageSource>);
+        },
+    );
+    let lock_dir = state_dir(dir.path()).join("locks");
+    fs::create_dir_all(&lock_dir).unwrap();
+    let lock = ResourceLock::try_acquire(&lock_dir, SPECS_CATALOG_RESOURCE)
+        .unwrap()
+        .expect("catalog lock acquired");
+    let op = service.start_fetch_text("33.117").unwrap();
+    wait_ok(&service, op.id);
+    let status = service.fetch_status();
+    assert_eq!(status.status, FetchState::Ok);
+    assert!(status.error.is_none());
+    assert_eq!(service.fetch_history(10).unwrap()[0].status(), "ok");
+    assert!(status
+        .output
+        .contains("warning: title refresh after fetch failed"));
+    assert!(status
+        .output
+        .contains("a catalog update is already running"));
+    assert!(title_source.calls().is_empty());
+    assert_eq!(fs::read_to_string(&catalog_path).unwrap(), before);
+    assert!(archive_dir(dir.path()).join("33117-h10.pdf").is_file());
+    assert!(index
+        .entries()
+        .iter()
+        .any(|entry| entry.filename == "33117-h10.pdf"));
+    drop(lock);
 }
