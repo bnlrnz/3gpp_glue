@@ -578,10 +578,14 @@ fixtures are used in tests, no real network or legacy state is touched.
   * `GAP-SPECS-CAT-2`: done (integrated; task commit a1460be;
     `glue specs catalog` legacy flags/exit codes + internal update/check API;
     workspace 2017 passed/0 failed/13 ignored; fmt/clippy pass).
-  * `GAP-SPECS-SYNC-1`: fetch/sync flag overrides + public `/api/fetch`
-    optional flags + internal fetch/sync/status/history API + `glue specs
-    fetch|sync` CLI; assigned (task/GAP-SPECS-SYNC-1 worktree
-    /tmp/opencode/wt-specs-sync-1).
+  * `GAP-SPECS-SYNC-1`: done (integrated; task commit 40d42dd;
+    `FetchFlagOverrides` + operations start/wait/read helpers; public
+    `/api/fetch` optional flags; internal fetch/sync/status/history/operations
+    routes; `glue specs fetch|sync` CLI with dry-run tests; workspace 2029
+    passed/0 failed/13 ignored; fmt/clippy pass).
+  * `GAP-SPECS-SYNC-2`: NixOS Specs sync timer/config (`services.glue.specs.sync`)
+    with internal-API thin-client script + offline module-eval checks; assigned
+    (task/GAP-SPECS-SYNC-2 worktree /tmp/opencode/wt-specs-sync-2).
 - `GAP-SPECS-SYNC`: Specs sync operation exists in library but is not exposed
   via CLI/internal API/Nix timer; add typed operation/route/CLI + offline
   tests (real network stays manual M-network).
