@@ -532,7 +532,7 @@ fixtures are used in tests, no real network or legacy state is touched.
 | HUB-03 | Hub jobs/actions engine over TaskRunner + role internal APIs (job/command/http, confirm/status/audit, locks) | Hub completion / HUB-01, HUB-02, CORE-PROC | glue-web::hub_actions + glue-core ops query + tests | I-TASK | done (integrated e55833a; task commit 9072ef3; 18 action tests + ops latest_for; workspace 1933 passed/0 failed/13 ignored; fmt/clippy pass) |
 | HUB-04 | Hub daily orchestrator + `glue daily` CLI (ordered daily jobs, cursor pull, watchlist digest, silence when unchanged, failures notify, daily report) | Hub completion / HUB-03, HUB-02, P0-05 | glue-web::hub_daily, glue-cli | I-DIGEST, I-TASK | done (integrated 371a576; task commit a261ee3; 14 daily + 5 CLI tests; migration v3 hub_meta; workspace 1954 passed/0 failed/13 ignored; fmt/clippy pass) |
 | HUB-05 | Hub health/inventory/manifests backend (peer probes, warnings, counts, freshness, active meeting windows, real Hub status manifest) | Hub completion / HUB-01, HUB-03, HUB-04 | glue-web::hub_health + routes manifest, glue-core meeting windows | I-HUB, I-MANIFEST, P | done (integrated f0d9f63; task commit 26cfc44; 7 health tests + meeting window tests; `/health/data` + aggregate manifest; workspace 1962 passed/0 failed/13 ignored; fmt/clippy pass) |
-| HUB-06 | Hub activity/operations routes: filters, pagination, CSV/JSON export, refresh, Run buttons, status polling, `/actions` compatibility | Hub completion / HUB-03, HUB-05 | glue-web routes/templates/tests | I-EVENTS, I-TASK, I-AUTH | assigned (task/HUB-06 worktree /tmp/opencode/wt-hub-06) |
+| HUB-06 | Hub activity/operations routes: filters, pagination, CSV/JSON export, refresh, Run buttons, status polling, `/actions` compatibility | Hub completion / HUB-03, HUB-05 | glue-web routes/templates/tests | I-EVENTS, I-TASK, I-AUTH | done (integrated; task commit b674dcb; 6 activity tests; workspace 1976 passed/0 failed/13 ignored; fmt/clippy pass) |
 | HUB-07 | Hub landing + health SSR pages (status strip, warnings, daily state, meeting banner, tools grid, inventory, manifests/freshness, auto-refresh island) | Hub completion / HUB-05, HUB-06 | glue-web templates/views, web TS | I-HUB, I-AUTH, I-MANIFEST | pending |
 | HUB-08 | NixOS Hub module wiring: apps/peers/jobs/actions/watchlist/notify (secret refs)/daily timer, flake assertions | Hub completion / HUB-01, HUB-04 | nix/module.nix, flake.nix | M-nix, I-DIGEST | done (integrated 0f0ab38; task commit 4479c94; offline flake/module-eval/nixfmt pass) |
 | HUB-09 | Document/spec/catalog change events for Hub feed/digest (SCAS new-document; Specs archive/catalog diffs with persisted baseline) | Hub completion / HUB-02, HUB-03, HUB-04 | glue-scas::operations, glue-specs store/runtime/events + tests | I-EVENTS, I-DIGEST, G | done (integrated e1b8f05; task commit b1e7807; 3 SCAS + 5 Specs event tests; Specs migration v3 baseline; workspace 1970 passed/0 failed/13 ignored; fmt/clippy pass) |
@@ -1461,3 +1461,18 @@ fixtures are used in tests, no real network or legacy state is touched.
   covers generated sections/snake_case/secret refs/daily oneshot+timer/
   hardening/no placeholder warning and invalid-Hub assertions; offline nixfmt,
   flake check no-build and module-eval build pass.
+- HUB-06 (task commit b674dcb): `glue_web::hub_activity` read models and
+  routes: `EventView` payload-derived title/detail/subject/url, `FeedFilters`
+  kind/source/severity/search/from/to/limit/offset with UTC day bounds,
+  `FeedPage` total/matched/load-more/query helpers, RFC4180 CSV and JSON
+  exports at `/activity/export.*` + `/changes/export.*`, `/changes/data`,
+  `/api/v1/events` additive from/to/offset, operator+CSRF refresh POST
+  `/activity/refresh` + `/changes/refresh`, Run endpoints
+  `/activity/jobs/{name}/run` + `/actions/jobs/{name}/run` aliases with
+  confirm enforcement/no-op rejection notices/Busy/Invalid errors, public
+  `/operations/status` legacy JSON with normalized statuses/elapsed,
+  configured-operation views with wrapped-job dedup and live polling markup,
+  activity template filter form/exports/pagination/notices/escaping/forms;
+  `EventQuery` date bounds + `HubRuntime::count_events`; 6 new tests incl.
+  filters/exports/refresh/run/confirm/busy/status/polling; workspace 1976
+  passed/0 failed/13 ignored; fmt/clippy pass. HUB-07 next.
