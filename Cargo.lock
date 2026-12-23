@@ -844,6 +844,7 @@ dependencies = [
  "http-body-util",
  "pulldown-cmark",
  "rusqlite",
+ "rustls",
  "serde",
  "serde_json",
  "serde_urlencoded",
@@ -853,6 +854,8 @@ dependencies = [
  "tokio-stream",
  "tokio-util",
  "tower",
+ "ureq",
+ "webpki-roots 0.26.11",
  "zip",
 ]
 
