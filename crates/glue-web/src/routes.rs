@@ -1001,6 +1001,13 @@ async fn api_status(State(state): State<AppState>) -> Response {
     if state.role() == Role::Scas {
         return Json(glue_scas::scas_manifest(scas_status_snapshot(&state))).into_response();
     }
+    if state.role() == Role::Hub {
+        return Json(crate::hub_health::hub_status_manifest(
+            state.config(),
+            state.hub().map(|runtime| runtime.as_ref()),
+        ))
+        .into_response();
+    }
     Json(status_manifest(state.role())).into_response()
 }
 
@@ -1016,6 +1023,13 @@ async fn internal_api_status(State(state): State<AppState>) -> Response {
     }
     if state.role() == Role::Session {
         return Json(session_status_manifest(&state)).into_response();
+    }
+    if state.role() == Role::Hub {
+        return Json(crate::hub_health::hub_status_manifest(
+            state.config(),
+            state.hub().map(|runtime| runtime.as_ref()),
+        ))
+        .into_response();
     }
     Json(status_manifest(state.role())).into_response()
 }
@@ -1568,6 +1582,24 @@ async fn hub_health_page(State(state): State<AppState>, headers: HeaderMap) -> R
     render_response(&template, StatusCode::OK)
 }
 
+async fn hub_health_data(State(state): State<AppState>) -> Response {
+    let config = state.config().clone();
+    let runtime = state.hub().cloned();
+    let now = crate::hub::now_utc();
+    match tokio::task::spawn_blocking(move || {
+        crate::hub_health::collect_snapshot(&config, runtime.as_deref(), now)
+    })
+    .await
+    {
+        Ok(snapshot) => Json(snapshot).into_response(),
+        Err(error) => json_error(
+            StatusCode::INTERNAL_SERVER_ERROR,
+            "internal_error",
+            error.to_string(),
+        ),
+    }
+}
+
 async fn hub_activity_page(State(state): State<AppState>, headers: HeaderMap) -> Response {
     let session = auth::session_for_request(&state, &headers);
     let shell = PageShell::new(&state, session.as_ref(), "activity", "/activity");
@@ -1621,6 +1653,7 @@ fn hub_routes() -> Router<AppState> {
     health_routes()
         .route("/", get(role_home))
         .route("/health", get(hub_health_page))
+        .route("/health/data", get(hub_health_data))
         .route("/activity", get(hub_activity_page))
         .route("/analytics", get(crate::analytics::analytics_page))
         .route("/analytics/status", get(crate::analytics::analytics_status))

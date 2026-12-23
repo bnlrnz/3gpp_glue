@@ -17,6 +17,7 @@ pub mod gateway;
 pub mod hub;
 pub mod hub_actions;
 pub mod hub_daily;
+pub mod hub_health;
 pub mod hub_mail;
 pub mod hub_mirko;
 pub mod hub_notify;
@@ -55,6 +56,11 @@ pub use hub_actions::{
 pub use hub_daily::{
     daily_event_cursor, daily_jobs, last_daily_report, run_daily, run_daily_with, DailyError,
     DailyJobResult, DailyReport, DAILY_EVENT_CURSOR_META_KEY, DAILY_REPORT_META_KEY,
+};
+pub use hub_health::{
+    collect_health, collect_inventory, collect_snapshot, hub_status_manifest,
+    parse_manifest_summary, HealthReport, HealthSnapshot, HealthWarning, HubManifestSummary,
+    InventoryCount, InventorySummary, JobHealth, ServiceHealth, PROBE_TIMEOUT, STALE_AFTER_S,
 };
 pub use listener::{
     bind_config_listeners, bind_listener, serve_bound_listeners, serve_public_and_internal,

@@ -11,7 +11,7 @@ use std::net::{IpAddr, Ipv6Addr};
 use std::path::{Component, Path, PathBuf};
 use std::str::FromStr;
 
-use chrono::{DateTime, FixedOffset, NaiveDate, NaiveDateTime, NaiveTime};
+use chrono::{DateTime, FixedOffset, NaiveDate, NaiveDateTime, NaiveTime, Utc};
 use serde::de::Error as DeError;
 use serde::{Deserialize, Deserializer};
 use thiserror::Error;
@@ -619,6 +619,66 @@ impl MeetingWindow {
             return Err("meeting window label must not be empty".to_owned());
         }
         validate_window_range(&self.start, &self.end, self.end_day_inclusive)
+    }
+
+    /// Evaluates whether this window contains `now_utc`, using `local_offset`
+    /// for date-only and local-datetime bounds.
+    ///
+    /// Bounds are inclusive (`start <= now <= end`). A date start resolves to
+    /// `00:00:00` local time; a date end resolves to `23:59:59.999999999`
+    /// local time when [`Self::end_day_inclusive`] is true, otherwise
+    /// `00:00:00`. Local datetimes attach `local_offset`, while offset-aware
+    /// datetimes are compared as exact instants using their own offsets.
+    pub fn is_active_at(&self, now_utc: DateTime<Utc>, local_offset: FixedOffset) -> bool {
+        let Some(start) =
+            resolve_window_time(&self.start, local_offset, false, self.end_day_inclusive)
+        else {
+            return false;
+        };
+        let Some(end) = resolve_window_time(&self.end, local_offset, true, self.end_day_inclusive)
+        else {
+            return false;
+        };
+        start <= now_utc && now_utc <= end
+    }
+
+    /// Evaluates whether this window contains `now_utc` using the host local
+    /// offset when chrono's `clock` feature is available, otherwise UTC.
+    ///
+    /// This workspace builds chrono without the `clock` feature so offline
+    /// dependency resolution stays self-contained; local/date bounds are
+    /// therefore evaluated as UTC by this helper. Call
+    /// [`Self::is_active_at`] with an explicit [`FixedOffset`] when host-local
+    /// timezone semantics are required.
+    pub fn is_active(&self, now_utc: DateTime<Utc>) -> bool {
+        let utc = FixedOffset::east_opt(0).expect("zero fixed offset is valid");
+        self.is_active_at(now_utc, utc)
+    }
+}
+
+fn resolve_window_time(
+    time: &WindowTime,
+    local_offset: FixedOffset,
+    is_end: bool,
+    end_day_inclusive: bool,
+) -> Option<DateTime<Utc>> {
+    match time {
+        WindowTime::Date(date) => {
+            let time_of_day = if is_end && end_day_inclusive {
+                NaiveTime::from_hms_nano_opt(23, 59, 59, 999_999_999)?
+            } else {
+                NaiveTime::from_hms_opt(0, 0, 0)?
+            };
+            date.and_time(time_of_day)
+                .and_local_timezone(local_offset)
+                .single()
+                .map(|datetime| datetime.with_timezone(&Utc))
+        }
+        WindowTime::LocalDateTime(datetime) => datetime
+            .and_local_timezone(local_offset)
+            .single()
+            .map(|datetime| datetime.with_timezone(&Utc)),
+        WindowTime::OffsetDateTime(datetime) => Some(datetime.with_timezone(&Utc)),
     }
 }
 
