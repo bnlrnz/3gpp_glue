@@ -1695,3 +1695,40 @@ fixtures are used in tests, no real network or legacy state is touched.
   exact-alias step was never implemented), documented M/M-network/M-doc/
   M-nix/browser/staging manual gates, and Phase 8 production migration/
   cutover/archival (requires explicit user approval).
+
+## Startup reconciliation (2026-12-23, resume run 3)
+
+- Re-read README.md, SPEC.md, PARITY.md and ROADMAP.md; reconciled this log
+  with `git log` and the working tree. Clean HEAD `0f299c2` contains Phases
+  0–7, Hub parity completion (HUB-01..10), GAP-SPECS-CAT/SYNC/POSTFETCH/FLAGS/
+  DOCS, GAP-HUB-SPECS, GAP-SCAS-DEBUG and HUB-BENCH. No task row is assigned,
+  integrating or blocked; no task worktree exists. The Phase 0 task graph and
+  all later phase graphs already exist and are complete, so no work was
+  repeated or re-scaffolded.
+- Independent verification on clean HEAD `0f299c2` passed:
+  - `cargo fmt --check`
+  - `cargo test --workspace --locked`: 2061 passed, 0 failed, 13 ignored
+  - `cargo clippy --workspace --all-targets --locked -- -D warnings`
+  - `cd web && npm run typecheck && npm test && npm run build`: 43 TS tests
+    passed; app.js 106130 bytes / app.css 21287 bytes unchanged
+  - `nix fmt -- --check nix/module.nix flake.nix`
+  - `nix flake check --offline --no-build --print-build-logs`
+  - `nix build .#checks.x86_64-linux.module-eval --offline --no-link
+    --print-build-logs`
+- No unblocked implementation task remains in Phases 0–7. Remaining items are
+  intentionally out of autonomous scope or blocked on gates that cannot be
+  run offline:
+  - **Phase 8** migration/cutover/retirement: requires explicit user approval;
+    not implemented.
+  - **M / M-network / M-doc / M-nix / M-web / staging gates**: need real state
+    copies, live 3GPP/ETSI/BSI/portal/SMTP endpoints, LibreOffice documents,
+    browsers or NixOS deployment, all disallowed in this run.
+  - **`GAP-STATS-DEVIATIONS`**: env/file-only credentials already satisfy
+    SPEC §7; accepting the narrower wording vs the legacy keyring reference and
+    the never-implemented exact-alias step is a cutover acceptance decision,
+    not a code change.
+  - **SA1/SA2 agenda dialects, word-by-word SCAS diff, match-any-tag mail
+    selection, better document/test matching, optional per-session cgroups and
+    lftp fallback**: explicitly deferred/post-parity in SPEC §12 / PARITY.md,
+    or conditional on the unrun native-transport deployment gate.
+- Stop condition reached: no safe independent implementation work remains.
