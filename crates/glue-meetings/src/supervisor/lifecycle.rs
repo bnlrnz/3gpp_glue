@@ -629,7 +629,10 @@ pub trait HealthProbe: Send + Sync {
 /// Real Unix-socket health probe. It sends
 /// `GET /internal/v1/health` with `Connection: close`, reads a bounded
 /// response and expects HTTP 200 with a JSON object containing `session_id`
-/// and optional `healthy` (defaults to true).
+/// and optional `process_healthy`/`healthy` (defaults to true).
+/// `process_healthy` takes precedence when present so a live session process
+/// with degraded domain health (for example a migrated historical sync
+/// warning) is not killed and restarted indefinitely.
 #[derive(Debug, Clone)]
 pub struct UnixSocketHealthProbe {
     timeout: Duration,
@@ -713,10 +716,14 @@ fn parse_health_response(response: &[u8]) -> Result<HealthStatus, ProbeError> {
         Some(_) => return Err(ProbeError::new("health session_id is not a string")),
         None => None,
     };
-    let healthy = match object.get("healthy") {
+    let healthy = match object.get("process_healthy") {
         Some(Value::Bool(flag)) => *flag,
-        Some(_) => return Err(ProbeError::new("health flag is not a boolean")),
-        None => true,
+        Some(_) => return Err(ProbeError::new("process_healthy flag is not a boolean")),
+        None => match object.get("healthy") {
+            Some(Value::Bool(flag)) => *flag,
+            Some(_) => return Err(ProbeError::new("health flag is not a boolean")),
+            None => true,
+        },
     };
     Ok(HealthStatus {
         session_id,
@@ -2098,4 +2105,25 @@ fn bound_log_file(path: &Path, max_bytes: u64) -> std::io::Result<()> {
     file.set_len(0)?;
     file.write_all(&tail)?;
     Ok(())
+}
+
+#[cfg(test)]
+mod health_probe_tests {
+    use super::*;
+
+    #[test]
+    fn parse_health_response_prefers_process_healthy_for_degraded_sessions() {
+        let degraded_but_alive = b"HTTP/1.1 200 OK\r\nContent-Type: application/json\r\n\r\n{\"status\":\"degraded\",\"role\":\"session\",\"session_id\":\"SA3-130\",\"healthy\":false,\"process_healthy\":true}";
+        let status = parse_health_response(degraded_but_alive).expect("parse degraded health");
+        assert_eq!(status.session_id.as_deref(), Some("SA3-130"));
+        assert!(status.healthy);
+
+        let unhealthy = b"HTTP/1.1 200 OK\r\n\r\n{\"session_id\":\"SA3-130\",\"healthy\":false}";
+        let status = parse_health_response(unhealthy).expect("parse legacy unhealthy");
+        assert!(!status.healthy);
+
+        let dead_process = b"HTTP/1.1 200 OK\r\n\r\n{\"session_id\":\"SA3-130\",\"process_healthy\":false,\"healthy\":true}";
+        let status = parse_health_response(dead_process).expect("parse dead process");
+        assert!(!status.healthy);
+    }
 }

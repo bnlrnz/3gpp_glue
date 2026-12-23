@@ -479,6 +479,7 @@ pub fn snapshot_sqlite(
             .map_err(|error| io_at(&temp, error))?
             .len();
         fs::rename(&temp, target).map_err(|error| io_at(target, error))?;
+        remove_sqlite_sidecars(&temp);
         Ok(bytes)
     })();
     match result {
@@ -488,8 +489,16 @@ pub fn snapshot_sqlite(
         }),
         Err(error) => {
             let _ = fs::remove_file(&temp);
+            remove_sqlite_sidecars(&temp);
             Err(error)
         }
+    }
+}
+
+fn remove_sqlite_sidecars(path: &Path) {
+    let base = path.as_os_str().to_string_lossy();
+    for suffix in ["-wal", "-shm", "-journal"] {
+        let _ = fs::remove_file(format!("{base}{suffix}"));
     }
 }
 
@@ -577,6 +586,18 @@ mod tests {
             snapshot_sqlite(&source, &dir.path().join("planned.db"), false, true).unwrap();
         assert_eq!(planned.status, CopyStatus::WouldCopy);
         assert!(!dir.path().join("planned.db").exists());
+        // Backup WAL/shm sidecars of the temporary sibling must not leak into
+        // the target directory after the snapshot is renamed into place.
+        let leftovers: Vec<_> = fs::read_dir(dir.path().join("out"))
+            .unwrap()
+            .flatten()
+            .map(|entry| entry.file_name().to_string_lossy().into_owned())
+            .filter(|name| name.starts_with(".glue-migrate-"))
+            .collect();
+        assert!(
+            leftovers.is_empty(),
+            "temp files left behind: {leftovers:?}"
+        );
     }
 
     #[test]

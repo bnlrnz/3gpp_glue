@@ -70,10 +70,17 @@ pub struct HealthResponse {
     /// Omitted for all other roles.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub session_id: Option<String>,
-    /// Session health flag for role `session`, used by the supervisor
-    /// `UnixSocketHealthProbe`. Omitted for all other roles.
+    /// Session health flag for role `session` (domain/meeting health).
+    /// Omitted for all other roles.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub healthy: Option<bool>,
+    /// Session process liveness flag for role `session`, used by the
+    /// supervisor `UnixSocketHealthProbe`. A reachable session process with
+    /// degraded domain health (for example a historical sync warning from
+    /// migrated state) stays running instead of entering a restart loop.
+    /// Omitted for all other roles.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub process_healthy: Option<bool>,
 }
 
 /// Health summary embedded in the status manifest.
@@ -233,6 +240,7 @@ pub fn health_manifest(role: Role) -> HealthResponse {
         version: APP_VERSION.to_owned(),
         session_id: None,
         healthy: None,
+        process_healthy: None,
     }
 }
 
@@ -1000,6 +1008,7 @@ fn session_health_response(state: &AppState) -> HealthResponse {
         version: APP_VERSION.to_owned(),
         session_id: Some(session_id),
         healthy: Some(healthy),
+        process_healthy: Some(true),
     }
 }
 

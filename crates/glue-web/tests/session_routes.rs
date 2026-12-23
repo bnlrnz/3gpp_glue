@@ -419,6 +419,7 @@ async fn wiring_auth_fail_closed_and_route_separation() {
     assert_eq!(health["version"], env!("CARGO_PKG_VERSION"));
     assert_eq!(health["session_id"], MEETING_ID);
     assert_eq!(health["healthy"], true);
+    assert_eq!(health["process_healthy"], true);
 
     let (status, _, body) = get(fixture.router(), "/internal/v1/status", None).await;
     assert_eq!(status, StatusCode::OK);
@@ -592,6 +593,7 @@ async fn session_internal_health_reports_configured_id_and_health_flag() {
     assert_eq!(health["version"], env!("CARGO_PKG_VERSION"));
     assert_eq!(health["session_id"], "SA3_999");
     assert_eq!(health["healthy"], false);
+    assert_eq!(health["process_healthy"], true);
     assert_eq!(health["status"], "degraded");
 }
 
