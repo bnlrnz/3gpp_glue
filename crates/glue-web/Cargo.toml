@@ -20,6 +20,7 @@ glue-specs = { workspace = true }
 glue-stats = { workspace = true }
 pulldown-cmark = { workspace = true }
 rusqlite = { workspace = true }
+rustls = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
 serde_urlencoded = { workspace = true }
@@ -27,6 +28,8 @@ thiserror = { workspace = true }
 tokio = { workspace = true }
 tokio-stream = { workspace = true }
 tokio-util = { workspace = true }
+ureq = { workspace = true }
+webpki-roots = { workspace = true }
 
 [dev-dependencies]
 glue-3gpp = { workspace = true }

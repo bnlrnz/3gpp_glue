@@ -17,6 +17,7 @@ pub mod gateway;
 pub mod hub;
 pub mod hub_mail;
 pub mod hub_mirko;
+pub mod hub_notify;
 pub mod internal_http;
 pub mod listener;
 pub mod meetings_api;
