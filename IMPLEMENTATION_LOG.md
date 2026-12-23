@@ -527,7 +527,7 @@ fixtures are used in tests, no real network or legacy state is touched.
 | ID | Title | Phase / deps | Crates / scope | Acceptance | Status |
 | --- | --- | --- | --- | --- | --- |
 | HUB-01 | Hub config schema: apps, watchlist, notify, jobs, actions + validation | Hub completion / S7-GATE | glue-core::config + tests | P, I-HUB, I-DIGEST, I-TASK | done (integrated d3d4fe1; task commit 0ed6f08; full fmt/test/clippy pass; 8 new config tests) |
-| HUB-02 | Hub SMTP/digest/watchlist core (TLS/STARTTLS/SSL, env/file password, error summary, spec normalization) | Hub completion / HUB-01 | glue-web::hub_notify, Cargo.toml | I-DIGEST, P | pending |
+| HUB-02 | Hub SMTP/digest/watchlist core (TLS/STARTTLS/SSL, env/file password, error summary, spec normalization) | Hub completion / HUB-01 | glue-web::hub_notify, Cargo.toml | I-DIGEST, P | assigned (task/HUB-02 worktree /tmp/opencode/wt-hub-02) |
 | CORE-PROC | Bounded fixed-argv process runner: timeout/process-group kill/signal/OOM reporting + tests | Hub completion / S7-GATE | glue-core::process + tests | I-TASK, P | done (integrated cf4a732; task commit 5b2f910; full fmt/test/clippy pass; 12 process tests) |
 | HUB-03 | Hub jobs/actions engine over TaskRunner + role internal APIs (job/command/http, confirm/status/audit, locks) | Hub completion / HUB-01, HUB-02, CORE-PROC | glue-web::hub_actions + tests | I-TASK | pending |
 | HUB-04 | Hub daily orchestrator + `glue daily` CLI (ordered daily jobs, cursor pull, watchlist digest, silence when unchanged, failures notify, daily report) | Hub completion / HUB-03, HUB-02, P0-05 | glue-web::hub_daily, glue-cli | I-DIGEST, I-TASK | pending |
