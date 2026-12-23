@@ -526,9 +526,10 @@ fixtures are used in tests, no real network or legacy state is touched.
 
 | ID | Title | Phase / deps | Crates / scope | Acceptance | Status |
 | --- | --- | --- | --- | --- | --- |
-| HUB-01 | Hub config schema: apps, watchlist, notify, jobs, actions + validation | Hub completion / S7-GATE | glue-core::config + tests | P, I-HUB, I-DIGEST, I-TASK | pending |
+| HUB-01 | Hub config schema: apps, watchlist, notify, jobs, actions + validation | Hub completion / S7-GATE | glue-core::config + tests | P, I-HUB, I-DIGEST, I-TASK | assigned (task/HUB-01 worktree /tmp/opencode/wt-hub-01) |
 | HUB-02 | Hub SMTP/digest/watchlist core (TLS/STARTTLS/SSL, env/file password, error summary, spec normalization) | Hub completion / HUB-01 | glue-web::hub_notify, Cargo.toml | I-DIGEST, P | pending |
-| HUB-03 | Hub jobs/actions engine over TaskRunner + role internal APIs (job/command/http, confirm/status/audit, locks) | Hub completion / HUB-01, HUB-02 | glue-web::hub_actions + tests | I-TASK | pending |
+| CORE-PROC | Bounded fixed-argv process runner: timeout/process-group kill/signal/OOM reporting + tests | Hub completion / S7-GATE | glue-core::process + tests | I-TASK, P | pending |
+| HUB-03 | Hub jobs/actions engine over TaskRunner + role internal APIs (job/command/http, confirm/status/audit, locks) | Hub completion / HUB-01, HUB-02, CORE-PROC | glue-web::hub_actions + tests | I-TASK | pending |
 | HUB-04 | Hub daily orchestrator + `glue daily` CLI (ordered daily jobs, cursor pull, watchlist digest, silence when unchanged, failures notify, daily report) | Hub completion / HUB-03, HUB-02, P0-05 | glue-web::hub_daily, glue-cli | I-DIGEST, I-TASK | pending |
 | HUB-05 | Hub health/inventory/manifests backend (peer probes, warnings, counts, freshness, active meeting windows, real Hub status manifest) | Hub completion / HUB-01 | glue-web::hub_health + routes manifest | I-HUB, I-MANIFEST, P | pending |
 | HUB-06 | Hub activity/operations routes: filters, pagination, CSV/JSON export, refresh, Run buttons, status polling, `/actions` compatibility | Hub completion / HUB-03, HUB-05 | glue-web routes/templates/tests | I-EVENTS, I-TASK, I-AUTH | pending |
@@ -563,7 +564,27 @@ fixtures are used in tests, no real network or legacy state is touched.
   adds legacy-compatible filters/exports without changing role event schemas;
   derived title/detail/subject come from event kind/payload conventions.
 
-## Integration log
+### Other parity gaps discovered by audit (post-Hub backlog)
+
+- `GAP-SPECS-CAT`: Specs title catalog update/check CLI/operation
+  (`--series`, `--all-series`, `--documents`, `--check`) is library-only;
+  expose through `glue` CLI/role operation with injected title-page source
+  and offline tests.
+- `GAP-SPECS-SYNC`: Specs sync operation exists in library but is not exposed
+  via CLI/internal API/Nix timer; add typed operation/route/CLI + offline
+  tests (real network stays manual M-network).
+- `GAP-SPECS-FLAGS`: deployment flags (`purge`, `prefer_pdf`, `force`,
+  `dry_run`) exist in library but not CLI/API/config; expose mapped options
+  and tests.
+- `GAP-SCAS-DEBUG`: SCAS debug table/stub exports are library-only; optional
+  `glue scas` debug subcommands if still useful (SPEC permits).
+- `GAP-STATS-DEVIATIONS`: document acceptance/decision for keyring credential
+  fallback and legacy exact-alias resolution deviation in parity docs before
+  cutover (no guessing; env/file credentials already implemented).
+- `GAP-EVENTS`: Specs/SCAS document/catalog change events for the Hub feed
+  and digest are covered by HUB-09.
+
+
 
 - P4-16a (70a47ae, task commit e490b1e): Stats control DB (core + Stats
   migration v2 runs/run_artifacts), immutable recipe+params-keyed runs with
