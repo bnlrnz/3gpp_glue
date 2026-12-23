@@ -225,6 +225,11 @@ impl RoleProcess {
         }
     }
 
+    /// PID of the spawned child while it is still tracked by this fixture.
+    pub fn pid(&self) -> Option<u32> {
+        self.child.as_ref().map(Child::id)
+    }
+
     /// Spawns the child and waits until health checks succeed on its listeners.
     pub fn start(fixture: &RoleFixture) -> Self {
         let mut process = Self::spawn(fixture);
