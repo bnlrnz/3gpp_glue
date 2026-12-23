@@ -587,8 +587,9 @@ fixtures are used in tests, no real network or legacy state is touched.
     `services.glue.specs.sync` options/generated oneshot+timer/thin
     internal-API script/polling/SPEC_BUTLER_RELEASES env/assertions/offline
     module-eval checks).
-  * `GAP-SPECS-DOCS`: update docs/parity/SPECS.md with new catalog/sync
-    exposure coverage/tests/commits/limitations; pending/assigned.
+  * `GAP-SPECS-DOCS`: done (integrated 4f26c1b; task commit 95dedb5;
+    docs/parity/SPECS.md updated with catalog/sync CLI/API/Nix coverage,
+    tests, limits and manual gates).
 - `GAP-SPECS-SYNC`: Specs sync operation exists in library but is not exposed
   via CLI/internal API/Nix timer; add typed operation/route/CLI + offline
   tests (real network stays manual M-network).
@@ -1552,3 +1553,16 @@ fixtures are used in tests, no real network or legacy state is touched.
   downloader warning, module-eval valid/disabled/default/invalid fixtures
   and script/content assertions; offline nixfmt + flake check no-build +
   module-eval build pass.
+- GAP-SPECS-DOCS (4f26c1b, task commit 95dedb5): docs/parity/SPECS.md
+  updated with catalog/sync exposure contracts, test/commit coverage,
+  limitations (deferred post-fetch automatic title refresh, manual live
+  network/staging gates) and final gate evidence.
+- FINAL-GATE (integrated tree `4f26c1b`, 2026-12-23):
+  `cargo fmt --check`; `cargo test --workspace --locked` (2029 passed,
+  0 failed, 13 ignored); `cargo clippy --workspace --all-targets --locked
+  -- -D warnings`; web `npm run typecheck`, `npm test` (43 passed),
+  `npm run build`; `nix fmt -- --check nix/module.nix flake.nix`;
+  `nix flake check --offline --no-build --print-build-logs`;
+  `nix build .#checks.x86_64-linux.module-eval --offline --no-link
+  --print-build-logs`. All passed. Worktree clean. Manual/unrun gates remain
+  documented (live network/SMTP/real state/browser/NixOS staging/Phase 8).
