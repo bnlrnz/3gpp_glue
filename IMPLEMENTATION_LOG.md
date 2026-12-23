@@ -484,29 +484,84 @@ for their specific Phase 6 prerequisites.
 
 ## Run status / resumable next steps
 
-Phases 0–6 are complete with exit gates recorded above
-(`docs/parity/{SPECS,SCAS,STATS,SA3,MIRKO}.md`). All integrated workspace
-tests, clippy, fmt, web checks and offline Nix checks pass. Phase 6 completed
-tasks S6-01..S6-35 (including S6-35 goldens/benchmark/parity docs at
-65cd8a6); key integrated commits are in the Phase 6 table and integration
-log. Documented Mirko deviations/assumptions: Tkinter/React replaced by SSR
-+ thin TS SVG island (semantic parity); parser/encoding subsets and no tzdb
-dependency (IANA zones require caller clock/offset); portable sidecar
-`operations.db`/`logs/locks` inside folder; Phase 6 session auth reuses
-`[auth]` with cookie Path=/ pending Phase 7 per-session credentials/path-
-scoped cookies; mirror skips dangling links; `agenda_mail` promotion
-unsupported; manual M/M-network/M-web/staging checks not run.
+Phases 0–7 are complete with exit gates recorded above
+(`docs/parity/{SPECS,SCAS,STATS,SA3,MIRKO}.md`). Independent verification of
+main (`9543a91`/`3fb8bf5`, 2026-12-23) passed `cargo fmt --check`,
+`cargo test --workspace --locked` (1861 passed, 0 failed, 13 ignored),
+`cargo clippy --workspace --all-targets --locked -- -D warnings`, web
+`npm run typecheck && npm test && npm run build` (43 TS tests), offline
+`nix flake check --offline --no-build`, `nix build
+.#checks.x86_64-linux.module-eval --offline --no-link` and `nix fmt -- --check
+nix/module.nix flake.nix`.
 
-Phase 7 (Mirko collaboration and shared mail) task graph is recorded above as
-S7-01..S7-30 + S7-GATE. Independent foundation tasks S7-01..S7-07/S7-14 can
-start next, followed by tasks depending on the specific S6 contracts (all
-Phase 6 tasks now complete). S7-01 (config extensions) and S7-03 (supervisor
-registry/models) are in progress in parallel.
+Startup reconciliation found remaining Phase 0–7 parity gaps in the Hub role
+(SPEC §4.4, §9.8; PARITY.md Hub rows): the Hub currently has only the Phase 0
+shell (basic overview/activity/SSE, dummy operation, event aggregation) while:
+- `glue daily` is not implemented, the Nix Hub daily timer is a disabled
+  placeholder, and there is no daily job orchestration/digest mail or SMTP;
+- Hub watchlist filtering, job definitions and allow-listed actions
+  (`job`/`command`/`http`) with confirm/status/audit are missing;
+- the Hub health page is a placeholder with no peer manifest probes,
+  inventory counts or warnings; the Hub status manifest is the role-skeleton
+  placeholder; meeting-window banners are not rendered;
+- the activity feed lacks filters, pagination, CSV/JSON export and refresh;
+- the landing page lacks the service status strip, warnings, last daily
+  state, meeting banner, tools grid and inventory;
+- Hub-only config validation for these features and Nix wiring are missing.
 
-Manual/network gates remain deferred by safety rules: live 3GPP/ETSI/BSI/
-portal/SMTP connectivity checks, NixOS staging deployment, real-document
-`soffice`/PDF checks, real migrated-state cutover rehearsals and all Phase 8
-production migration/cutover/archival work.
+These are tracked as the Hub parity completion task graph below
+(HUB-01..HUB-10 + HUB-GATE) and are the next unblocked work. Phase 8
+production migration/cutover/archival remains out of scope without explicit
+user approval. Manual/network/staging/browser gates remain deferred by safety
+rules: live 3GPP/ETSI/BSI/portal/SMTP connectivity checks, NixOS staging
+deployment, real-document `soffice`/PDF checks, real migrated-state cutover
+rehearsals and all Phase 8 production migration/cutover/archival work.
+
+## Hub parity completion (pre-cutover, follows Phase 7)
+
+Phase goal: complete the Hub operator capabilities required by SPEC §4.4,
+§4.5 and §9.8 and the remaining PARITY.md Hub rows before Phase 8 cutover.
+All work is offline/local-state only; fake loopback SMTP/HTTP/Unix-socket
+fixtures are used in tests, no real network or legacy state is touched.
+
+| ID | Title | Phase / deps | Crates / scope | Acceptance | Status |
+| --- | --- | --- | --- | --- | --- |
+| HUB-01 | Hub config schema: apps, watchlist, notify, jobs, actions + validation | Hub completion / S7-GATE | glue-core::config + tests | P, I-HUB, I-DIGEST, I-TASK | pending |
+| HUB-02 | Hub SMTP/digest/watchlist core (TLS/STARTTLS/SSL, env/file password, error summary, spec normalization) | Hub completion / HUB-01 | glue-web::hub_notify, Cargo.toml | I-DIGEST, P | pending |
+| HUB-03 | Hub jobs/actions engine over TaskRunner + role internal APIs (job/command/http, confirm/status/audit, locks) | Hub completion / HUB-01, HUB-02 | glue-web::hub_actions + tests | I-TASK | pending |
+| HUB-04 | Hub daily orchestrator + `glue daily` CLI (ordered daily jobs, cursor pull, watchlist digest, silence when unchanged, failures notify, daily report) | Hub completion / HUB-03, HUB-02, P0-05 | glue-web::hub_daily, glue-cli | I-DIGEST, I-TASK | pending |
+| HUB-05 | Hub health/inventory/manifests backend (peer probes, warnings, counts, freshness, active meeting windows, real Hub status manifest) | Hub completion / HUB-01 | glue-web::hub_health + routes manifest | I-HUB, I-MANIFEST, P | pending |
+| HUB-06 | Hub activity/operations routes: filters, pagination, CSV/JSON export, refresh, Run buttons, status polling, `/actions` compatibility | Hub completion / HUB-03, HUB-05 | glue-web routes/templates/tests | I-EVENTS, I-TASK, I-AUTH | pending |
+| HUB-07 | Hub landing + health SSR pages (status strip, warnings, daily state, meeting banner, tools grid, inventory, manifests/freshness, auto-refresh island) | Hub completion / HUB-05, HUB-06 | glue-web templates/views, web TS | I-HUB, I-AUTH, I-MANIFEST | pending |
+| HUB-08 | NixOS Hub module wiring: apps/peers/jobs/actions/watchlist/notify (secret refs)/daily timer, flake assertions | Hub completion / HUB-01, HUB-04, HUB-07 | nix/module.nix, flake.nix | M-nix, I-DIGEST | pending |
+| HUB-09 | Document/spec addition events for Hub feed/digest where missing (SCAS/Specs) | Hub completion / HUB-04, HUB-05 | glue-scas/glue-specs event emission + tests | I-EVENTS, I-DIGEST, G | pending |
+| HUB-10 | Hub fixtures/goldens/parity docs/benchmark + exit gate evidence | Hub completion / HUB-01..09 | fixtures/hub, docs/parity/HUB.md, tests | G, I-*, B, gate | pending |
+| HUB-GATE | Hub pre-cutover verification gate | Hub completion / all above | verification only | fmt, clippy, tests, TS, nix, goldens, benchmark | pending |
+
+### Hub completion assumptions / notes
+
+- Config schema is additive within `[hub]` (existing fields unchanged):
+  `apps`, `watchlist`, `notify`, `jobs`, `actions`. No arbitrary shell:
+  command jobs/actions are fixed argv, no shell interpolation; HTTP actions
+  are allow-listed config entries with bounded timeouts/bodies and no
+  credentials in logs/events.
+- SMTP password resolves from configured env var (default
+  `HUB_SMTP_PASSWORD`) or `password_file`; secrets are never stored in
+  Hub state/events/logs/API responses. TLS uses rustls + webpki roots;
+  STARTTLS and implicit TLS are mutually exclusive.
+- Daily jobs execute in config order via the Hub `TaskRunner` with
+  per-resource cross-process locks; `type = "scas"` invokes the SCAS role's
+  internal operations API (no Python/script paths in new config). Daily run
+  stores a report/key-value in Hub state, pulls role cursors, filters mail
+  with watchlist, sends only on watched changes/reports/failures, and stays
+  silent on unchanged successful days.
+- Hub never reads another role's files directly; health/inventory/events use
+  configured internal Unix sockets (`hub.peers`) and optional display/health
+  URLs from `hub.apps`. All probes are bounded and failures degrade to
+  warnings.
+- Hub event feed keeps existing `/api/v1/events` JSON fields compatible and
+  adds legacy-compatible filters/exports without changing role event schemas;
+  derived title/detail/subject come from event kind/payload conventions.
 
 ## Integration log
 
