@@ -1,7 +1,8 @@
 #![forbid(unsafe_code)]
 //! Shared primitives for the Glue workspaces: configuration, paths, errors,
 //! SQLite/migration helpers, atomic file operations, operations/tasks with
-//! cross-process locks, per-role event logs and deterministic sidecars.
+//! cross-process locks, per-role event logs, deterministic sidecars and a
+//! bounded fixed-argv child-process runner.
 //!
 //! Domain-specific logic lives in the role crates; this crate contains no SA3,
 //! SCAS, Stats or Mirko document rules.
@@ -14,6 +15,7 @@ pub mod fs;
 pub mod lock;
 pub mod ops;
 pub mod paths;
+pub mod process;
 pub mod sidecar;
 pub mod task;
 
@@ -32,6 +34,10 @@ pub use lock::{lock_file_name, lock_path, LockError, ResourceLock};
 pub use ops::{
     core_migrations, process_is_alive, Operation, OperationStatus, OperationStore, OpsError,
     CORE_MIGRATIONS, INTERRUPTED_ERROR,
+};
+pub use process::{
+    describe_exit, run_process, signal_name, ProcessError, ProcessOutcome, ProcessSpec,
+    ProcessStatus,
 };
 pub use sidecar::{Sidecar, SidecarError, SEPARATOR as SIDECAR_SEPARATOR};
 pub use task::{SubmitOutcome, TaskError, TaskRunner, DEFAULT_DB_FILENAME, DEFAULT_LOCK_DIRNAME};
