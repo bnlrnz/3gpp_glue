@@ -111,6 +111,100 @@ let
 
   isUnique = xs: lib.length (lib.unique xs) == lib.length xs;
 
+  hasControlCharacter = value: builtins.match ".*[[:cntrl:]].*" value != null;
+
+  hasWhitespaceOrControl = value: builtins.match ".*[[:space:][:cntrl:]].*" value != null;
+
+  isSafeHubIcon =
+    value:
+    value == ""
+    || (
+      lib.isString value
+      && !(hasWhitespaceOrControl value)
+      && !(lib.hasInfix "\\" value)
+      && !(lib.hasPrefix "/" value)
+      && !(lib.elem ".." (lib.splitString "/" value))
+      && builtins.stringLength value <= 128
+    );
+
+  isWatchlistSpecEntry = value: lib.isString value && builtins.match "[A-Za-z0-9.-]+" value != null;
+
+  isWatchlistKindEntry = value: lib.isString value && builtins.match "[A-Za-z0-9_.-]+" value != null;
+
+  isHubIdentifier =
+    value:
+    lib.isString value
+    && builtins.stringLength value <= 64
+    && builtins.match "[A-Za-z0-9_-]+" value != null;
+
+  isEnvVarName = value: lib.isString value && builtins.match "[A-Za-z_][A-Za-z0-9_]*" value != null;
+
+  # Nix strings cannot contain NUL bytes, so env names only need the `=` and
+  # control-character checks; generated TOML cannot carry NUL values either.
+  isValidEnvMap =
+    env:
+    lib.all (key: key != "" && !(lib.hasInfix "=" key) && !(hasControlCharacter key)) (
+      builtins.attrNames env
+    );
+
+  isValidCommand =
+    command:
+    command != [ ]
+    && lib.strings.trim (builtins.head command) != ""
+    && lib.all (arg: lib.isString arg) command;
+
+  isRuntimeSecretPath =
+    value: isSafeAbsolutePath value && value != "/nix/store" && !(lib.hasPrefix "/nix/store/" value);
+
+  isHttpToken =
+    value:
+    lib.isString value
+    && value != ""
+    && builtins.stringLength value <= 128
+    && builtins.match "[A-Za-z0-9!#$%&'*+.^_`|~-]+" value != null;
+
+  isValidHeaderMap =
+    headers:
+    lib.all (name: isHttpToken name && !(hasControlCharacter headers.${name})) (
+      builtins.attrNames headers
+    );
+
+  isAbsoluteHttpUrl =
+    value:
+    let
+      parts = lib.splitString "://" value;
+      scheme = builtins.head parts;
+      rest = lib.concatStringsSep "://" (lib.tail parts);
+      authority = builtins.head (
+        lib.splitString "/" (builtins.head (lib.splitString "?" (builtins.head (lib.splitString "#" rest))))
+      );
+    in
+    lib.isString value
+    && value != ""
+    && !(hasWhitespaceOrControl value)
+    && !(lib.hasInfix "\\" value)
+    && lib.length parts >= 2
+    && (lib.toLower scheme == "http" || lib.toLower scheme == "https")
+    && authority != "";
+
+  isHttpMethod =
+    method:
+    lib.elem (lib.toUpper method) [
+      "GET"
+      "POST"
+      "PUT"
+      "PATCH"
+      "DELETE"
+    ];
+
+  isSafeHubHost =
+    value:
+    lib.isString value
+    && lib.strings.trim value != ""
+    && !(hasWhitespaceOrControl value)
+    && !(lib.hasInfix "/" value)
+    && !(lib.hasInfix "\\" value);
+
   mkAuthOptions = {
     operatorTokenFile = lib.mkOption {
       type = lib.types.nullOr lib.types.str;
@@ -262,14 +356,356 @@ let
             segments). Omitted by default.
           '';
         };
+        scasPublicUrl = lib.mkOption {
+          type = lib.types.nullOr lib.types.str;
+          default = null;
+          description = ''
+            Optional public base URL (or absolute path prefix) of the SCAS
+            Browser, generated as `hub.scas_public_url` for Hub AIS report
+            links. Accepts an absolute `http://`/`https://` URL or an absolute
+            path prefix starting with `/` (no whitespace, control characters,
+            backslashes or `..` segments). Omitted by default.
+          '';
+        };
+        apps = lib.mkOption {
+          type = lib.types.listOf (
+            lib.types.submodule {
+              options = {
+                name = lib.mkOption {
+                  type = lib.types.str;
+                  description = "Non-empty display name for the Hub tool card (unique, case-insensitively).";
+                };
+                url = lib.mkOption {
+                  type = lib.types.str;
+                  description = "Public URL or absolute path prefix for the Hub tool card.";
+                };
+                description = lib.mkOption {
+                  type = lib.types.str;
+                  default = "";
+                  description = "Optional one-line description shown under the tool name.";
+                };
+                category = lib.mkOption {
+                  type = lib.types.str;
+                  default = "";
+                  description = "Optional grouping label for the tools grid.";
+                };
+                icon = lib.mkOption {
+                  type = lib.types.str;
+                  default = "";
+                  description = ''
+                    Optional icon display path relative to the Hub static
+                    assets (for example `logos/spec-butler.svg`). Must not
+                    contain whitespace, control characters, backslashes, a
+                    leading `/` or `..` segments, and must be at most 128
+                    bytes.
+                  '';
+                };
+                healthUrl = lib.mkOption {
+                  type = lib.types.nullOr lib.types.str;
+                  default = null;
+                  description = "Optional health endpoint URL/path probed by the Hub health page.";
+                };
+                statusUrl = lib.mkOption {
+                  type = lib.types.nullOr lib.types.str;
+                  default = null;
+                  description = "Optional status manifest URL/path for the Hub health page.";
+                };
+              };
+            }
+          );
+          default = [ ];
+          description = ''
+            Linked tools shown on the Hub landing page and tools grid,
+            generated as `[[hub.apps]]`. Entries must have non-empty unique
+            names, valid public URLs and safe relative icon paths.
+          '';
+        };
+        watchlist = lib.mkOption {
+          type = lib.types.submodule {
+            options = {
+              specs = lib.mkOption {
+                type = lib.types.listOf lib.types.str;
+                default = [ ];
+                description = "Spec identifiers (for example `33.128`) that trigger digest mail; empty means all.";
+              };
+              scas = lib.mkOption {
+                type = lib.types.listOf lib.types.str;
+                default = [ ];
+                description = "SCAS identifiers (for example `33.511`) that trigger digest mail; empty means all.";
+              };
+              kinds = lib.mkOption {
+                type = lib.types.listOf lib.types.str;
+                default = [ ];
+                description = "Event kinds (for example `spec_added`) that trigger digest mail; empty means all.";
+              };
+            };
+          };
+          default = { };
+          description = ''
+            Digest mail watchlist filters, generated as `[hub.watchlist]`
+            when any list is non-empty. Entries must be non-empty ASCII
+            identifiers without whitespace or control characters.
+          '';
+        };
+        notify = lib.mkOption {
+          type = lib.types.submodule {
+            options = {
+              enabled = lib.mkOption {
+                type = lib.types.bool;
+                default = false;
+                description = "Send SMTP digest mail on watched changes, reports or failures.";
+              };
+              host = lib.mkOption {
+                type = lib.types.str;
+                default = "localhost";
+                description = "SMTP host (non-empty, no whitespace/control characters or path separators).";
+              };
+              port = lib.mkOption {
+                type = lib.types.int;
+                default = 25;
+                description = "SMTP port (1..65535).";
+              };
+              starttls = lib.mkOption {
+                type = lib.types.bool;
+                default = false;
+                description = "Issue STARTTLS before sending; mutually exclusive with `ssl`.";
+              };
+              ssl = lib.mkOption {
+                type = lib.types.bool;
+                default = false;
+                description = "Use implicit TLS; mutually exclusive with `starttls`.";
+              };
+              username = lib.mkOption {
+                type = lib.types.str;
+                default = "";
+                description = "Optional SMTP username. The password is only ever a runtime file/env reference.";
+              };
+              passwordFile = lib.mkOption {
+                type = lib.types.nullOr lib.types.str;
+                default = null;
+                description = ''
+                  Absolute path to a runtime file containing the SMTP
+                  password (for example a sops secret path). The file is read
+                  at runtime and must never be placed in the Nix store.
+                  Generated config references it as `hub.notify.password_file`.
+                '';
+              };
+              passwordEnv = lib.mkOption {
+                type = lib.types.nullOr lib.types.str;
+                default = null;
+                description = ''
+                  Environment variable name holding the SMTP password,
+                  matching `[A-Za-z_][A-Za-z0-9_]*`; supply its value at
+                  runtime via `extraEnvironmentFile`. Generated config
+                  references it as `hub.notify.password_env`. Defaults to
+                  the runtime variable `HUB_SMTP_PASSWORD` when omitted.
+                '';
+              };
+              sender = lib.mkOption {
+                type = lib.types.str;
+                default = "3gpp-hub@localhost";
+                description = "Envelope From address; non-empty, single-line, no control characters.";
+              };
+              recipients = lib.mkOption {
+                type = lib.types.listOf lib.types.str;
+                default = [ ];
+                description = "Mail recipients for new-document, report and failure notifications; entries contain `@` and no control characters.";
+              };
+              subjectPrefix = lib.mkOption {
+                type = lib.types.str;
+                default = "[3GPP Hub]";
+                description = "Mail subject prefix; single-line without control characters.";
+              };
+            };
+          };
+          default = { };
+          description = ''
+            SMTP digest mail settings, generated as `[hub.notify]` when any
+            setting differs from its default. Passwords are referenced only as
+            runtime `passwordFile` or `passwordEnv` references; no literal
+            secret value option exists.
+          '';
+        };
+        jobs = lib.mkOption {
+          type = lib.types.attrsOf (
+            lib.types.submodule {
+              options = {
+                description = lib.mkOption {
+                  type = lib.types.str;
+                  default = "";
+                  description = "Optional job description shown next to the job.";
+                };
+                type = lib.mkOption {
+                  type = lib.types.enum [
+                    "command"
+                    "scas"
+                  ];
+                  default = "command";
+                  description = "Job implementation: fixed-argv `command` or typed SCAS operation.";
+                };
+                schedule = lib.mkOption {
+                  type = lib.types.enum [
+                    "manual"
+                    "daily"
+                  ];
+                  default = "manual";
+                  description = "Whether the Hub daily timer runs this job.";
+                };
+                command = lib.mkOption {
+                  type = lib.types.listOf lib.types.str;
+                  default = [ ];
+                  description = "Fixed argv for a command job (required non-empty); must be empty for scas jobs.";
+                };
+                cwd = lib.mkOption {
+                  type = lib.types.nullOr lib.types.str;
+                  default = null;
+                  description = "Optional absolute working directory for a command or scas job.";
+                };
+                env = lib.mkOption {
+                  type = lib.types.attrsOf lib.types.str;
+                  default = { };
+                  description = "Extra environment for a job; names non-empty without `=` or control characters (values without NUL).";
+                };
+                timeout = lib.mkOption {
+                  type = lib.types.int;
+                  default = 3600;
+                  description = "Seconds before the job is stopped (greater than zero).";
+                };
+                operation = lib.mkOption {
+                  type = lib.types.enum [
+                    "update"
+                    "ais_report_update"
+                  ];
+                  default = "update";
+                  description = "SCAS internal operation triggered by a scas job; only `update` is valid for command jobs.";
+                };
+                runEtsi = lib.mkOption {
+                  type = lib.types.bool;
+                  default = false;
+                  description = "Whether a SCAS update also ingests ETSI PDFs; SCAS-only.";
+                };
+                latestOnly = lib.mkOption {
+                  type = lib.types.nullOr lib.types.bool;
+                  default = null;
+                  description = "Restrict a SCAS update to latest document versions when set; SCAS-only.";
+                };
+                refreshVerzeichnisse = lib.mkOption {
+                  type = lib.types.bool;
+                  default = false;
+                  description = "Whether a SCAS AIS report update refreshes the Verzeichnisse input; SCAS-only.";
+                };
+              };
+            }
+          );
+          default = { };
+          description = ''
+            Configured Hub jobs keyed by job name, generated as
+            `[hub.jobs.<name>]`. Names must match `[A-Za-z0-9_-]+` and be at
+            most 64 bytes. Command jobs run a non-empty fixed argv; scas jobs
+            trigger the SCAS internal operation and must not define a command.
+          '';
+        };
+        actions = lib.mkOption {
+          type = lib.types.attrsOf (
+            lib.types.submodule {
+              options = {
+                label = lib.mkOption {
+                  type = lib.types.str;
+                  default = "";
+                  description = "Optional action button label.";
+                };
+                description = lib.mkOption {
+                  type = lib.types.str;
+                  default = "";
+                  description = "Optional one-line action description.";
+                };
+                type = lib.mkOption {
+                  type = lib.types.enum [
+                    "command"
+                    "job"
+                    "http"
+                  ];
+                  default = "command";
+                  description = "Allow-listed action implementation: fixed `command`, existing Hub `job`, or `http` request.";
+                };
+                confirm = lib.mkOption {
+                  type = lib.types.bool;
+                  default = false;
+                  description = "Ask for confirmation before running the action.";
+                };
+                timeout = lib.mkOption {
+                  type = lib.types.int;
+                  default = 3600;
+                  description = "Seconds before the action is stopped (greater than zero).";
+                };
+                job = lib.mkOption {
+                  type = lib.types.nullOr lib.types.str;
+                  default = null;
+                  description = "Existing Hub job name for a job action; rejected for command/http actions.";
+                };
+                command = lib.mkOption {
+                  type = lib.types.listOf lib.types.str;
+                  default = [ ];
+                  description = "Fixed argv for a command action (required non-empty); must be empty for job/http actions.";
+                };
+                cwd = lib.mkOption {
+                  type = lib.types.nullOr lib.types.str;
+                  default = null;
+                  description = "Optional absolute working directory for a command or job action.";
+                };
+                env = lib.mkOption {
+                  type = lib.types.attrsOf lib.types.str;
+                  default = { };
+                  description = "Extra environment for an action; names non-empty without `=` or control characters (values without NUL).";
+                };
+                url = lib.mkOption {
+                  type = lib.types.str;
+                  default = "";
+                  description = "Absolute http(s) URL for an http action; must be empty for command/job actions.";
+                };
+                method = lib.mkOption {
+                  type = lib.types.str;
+                  default = "POST";
+                  description = "HTTP method for an http action: GET, POST, PUT, PATCH or DELETE (case-insensitive).";
+                };
+                body = lib.mkOption {
+                  type = lib.types.str;
+                  default = "";
+                  description = "Plain request body for an http action; must not be set together with `json`.";
+                };
+                json = lib.mkOption {
+                  type = lib.types.nullOr (lib.types.attrsOf lib.types.anything);
+                  default = null;
+                  description = "JSON object body for an http action, generated as a TOML table; must not be set together with `body`.";
+                };
+                headers = lib.mkOption {
+                  type = lib.types.attrsOf lib.types.str;
+                  default = { };
+                  description = "Extra HTTP headers for an action; names must be HTTP tokens up to 128 bytes and values single-line without control characters.";
+                };
+              };
+            }
+          );
+          default = { };
+          description = ''
+            Allow-listed Hub actions keyed by action name, generated as
+            `[hub.actions.<name>]`. Names must match `[A-Za-z0-9_-]+` and be at
+            most 64 bytes. Job actions must reference an existing Hub job;
+            command actions take a fixed argv; HTTP actions take an absolute
+            http(s) URL, method, optional body or JSON table and safe headers.
+          '';
+        };
         daily = {
           enable = lib.mkOption {
             type = lib.types.bool;
             default = false;
             description = ''
-              Enable the Hub daily systemd timer. Phase 0 placeholder: the
-              `glue daily` subcommand is not implemented yet, so this default
-              stays false until daily operations land.
+              Enable the Hub daily systemd timer (`glue-hub-daily`). When
+              enabled, the oneshot service runs
+              `glue -c /etc/glue/hub.toml daily`, executing configured daily
+              jobs and sending digest mail when watched changes or failures
+              require notification. Defaults to false as an opt-in deployment
+              choice.
             '';
           };
           interval = lib.mkOption {
@@ -732,6 +1168,153 @@ let
       };
     };
 
+  # Generated Hub config fragments. Optional fields are omitted when empty,
+  # null or at their Rust schema default so minimal deployments stay small.
+  hubAppsConfig = map (
+    app:
+    {
+      inherit (app)
+        name
+        url
+        description
+        category
+        icon
+        ;
+    }
+    // lib.optionalAttrs (app.healthUrl != null) {
+      health_url = app.healthUrl;
+    }
+    // lib.optionalAttrs (app.statusUrl != null) {
+      status_url = app.statusUrl;
+    }
+  ) cfg.hub.apps;
+
+  hubWatchlistConfig =
+    lib.optionalAttrs (cfg.hub.watchlist.specs != [ ]) {
+      specs = cfg.hub.watchlist.specs;
+    }
+    // lib.optionalAttrs (cfg.hub.watchlist.scas != [ ]) {
+      scas = cfg.hub.watchlist.scas;
+    }
+    // lib.optionalAttrs (cfg.hub.watchlist.kinds != [ ]) {
+      kinds = cfg.hub.watchlist.kinds;
+    };
+
+  hubNotifyConfigured =
+    cfg.hub.notify.enabled
+    || cfg.hub.notify.host != "localhost"
+    || cfg.hub.notify.port != 25
+    || cfg.hub.notify.starttls
+    || cfg.hub.notify.ssl
+    || cfg.hub.notify.username != ""
+    || cfg.hub.notify.passwordFile != null
+    || cfg.hub.notify.passwordEnv != null
+    || cfg.hub.notify.sender != "3gpp-hub@localhost"
+    || cfg.hub.notify.recipients != [ ]
+    || cfg.hub.notify.subjectPrefix != "[3GPP Hub]";
+
+  hubNotifyConfig = {
+    inherit (cfg.hub.notify)
+      enabled
+      host
+      port
+      starttls
+      ssl
+      username
+      sender
+      recipients
+      ;
+    subject_prefix = cfg.hub.notify.subjectPrefix;
+  }
+  // lib.optionalAttrs (cfg.hub.notify.passwordFile != null) {
+    password_file = cfg.hub.notify.passwordFile;
+  }
+  // lib.optionalAttrs (cfg.hub.notify.passwordEnv != null) {
+    password_env = cfg.hub.notify.passwordEnv;
+  };
+
+  hubJobConfig =
+    job:
+    lib.optionalAttrs (job.description != "") {
+      description = job.description;
+    }
+    // {
+      type = job.type;
+      schedule = job.schedule;
+    }
+    // lib.optionalAttrs (job.command != [ ]) {
+      command = job.command;
+    }
+    // lib.optionalAttrs (job.cwd != null) {
+      cwd = job.cwd;
+    }
+    // lib.optionalAttrs (job.env != { }) {
+      env = job.env;
+    }
+    // {
+      timeout = job.timeout;
+    }
+    // lib.optionalAttrs (job.operation != "update") {
+      operation = job.operation;
+    }
+    // lib.optionalAttrs job.runEtsi {
+      run_etsi = true;
+    }
+    // lib.optionalAttrs (job.latestOnly != null) {
+      latest_only = job.latestOnly;
+    }
+    // lib.optionalAttrs job.refreshVerzeichnisse {
+      refresh_verzeichnisse = true;
+    };
+
+  hubJobsConfig = lib.mapAttrs (_: hubJobConfig) cfg.hub.jobs;
+
+  hubActionConfig =
+    action:
+    {
+      label = action.label;
+      description = action.description;
+      type = action.type;
+      confirm = action.confirm;
+      timeout = action.timeout;
+      url = action.url;
+      method = action.method;
+      body = action.body;
+    }
+    // lib.optionalAttrs (action.job != null) {
+      job = action.job;
+    }
+    // lib.optionalAttrs (action.type == "command") {
+      command = action.command;
+    }
+    // lib.optionalAttrs (action.cwd != null) {
+      cwd = action.cwd;
+    }
+    // lib.optionalAttrs (action.env != { }) {
+      env = action.env;
+    }
+    // lib.optionalAttrs (action.json != null) {
+      json = action.json;
+    }
+    // lib.optionalAttrs (action.headers != { }) {
+      headers = action.headers;
+    };
+
+  hubActionsConfig = lib.mapAttrs (_: hubActionConfig) cfg.hub.actions;
+
+  hubConfigured =
+    cfg.hub.meetingWindows != [ ]
+    || effectiveHubPeers != { }
+    || cfg.hub.scasPublicUrl != null
+    || cfg.hub.mirkoPublicUrl != null
+    || cfg.hub.apps != [ ]
+    || cfg.hub.watchlist.specs != [ ]
+    || cfg.hub.watchlist.scas != [ ]
+    || cfg.hub.watchlist.kinds != [ ]
+    || hubNotifyConfigured
+    || cfg.hub.jobs != { }
+    || cfg.hub.actions != { };
+
   roleConfigData =
     entry:
     let
@@ -748,23 +1331,42 @@ let
     // lib.optionalAttrs entry.hasAuth (authConfig roleCfg.auth)
     // (
       if entry.key == "hub" then
-        lib.optionalAttrs
-          (cfg.hub.meetingWindows != [ ] || effectiveHubPeers != { } || cfg.hub.mirkoPublicUrl != null)
-          {
-            hub =
-              lib.optionalAttrs (cfg.hub.meetingWindows != [ ]) {
-                meeting_windows = map (window: {
-                  inherit (window) label start end;
-                  end_day_inclusive = window.endDayInclusive;
-                }) cfg.hub.meetingWindows;
-              }
-              // lib.optionalAttrs (effectiveHubPeers != { }) {
-                peers = effectiveHubPeers;
-              }
-              // lib.optionalAttrs (cfg.hub.mirkoPublicUrl != null) {
-                mirko_public_url = cfg.hub.mirkoPublicUrl;
-              };
-          }
+        lib.optionalAttrs hubConfigured {
+          hub =
+            lib.optionalAttrs (cfg.hub.meetingWindows != [ ]) {
+              meeting_windows = map (window: {
+                inherit (window) label start end;
+                end_day_inclusive = window.endDayInclusive;
+              }) cfg.hub.meetingWindows;
+            }
+            // lib.optionalAttrs (effectiveHubPeers != { }) {
+              peers = effectiveHubPeers;
+            }
+            // lib.optionalAttrs (cfg.hub.scasPublicUrl != null) {
+              scas_public_url = cfg.hub.scasPublicUrl;
+            }
+            // lib.optionalAttrs (cfg.hub.mirkoPublicUrl != null) {
+              mirko_public_url = cfg.hub.mirkoPublicUrl;
+            }
+            // lib.optionalAttrs (cfg.hub.apps != [ ]) {
+              apps = hubAppsConfig;
+            }
+            //
+              lib.optionalAttrs
+                (cfg.hub.watchlist.specs != [ ] || cfg.hub.watchlist.scas != [ ] || cfg.hub.watchlist.kinds != [ ])
+                {
+                  watchlist = hubWatchlistConfig;
+                }
+            // lib.optionalAttrs hubNotifyConfigured {
+              notify = hubNotifyConfig;
+            }
+            // lib.optionalAttrs (cfg.hub.jobs != { }) {
+              jobs = hubJobsConfig;
+            }
+            // lib.optionalAttrs (cfg.hub.actions != { }) {
+              actions = hubActionsConfig;
+            };
+        }
       else if entry.key == "specs" then
         {
           specs = {
@@ -902,6 +1504,242 @@ let
       }
     ];
 
+  hubJobAssertions = lib.concatMap (
+    name:
+    let
+      job = cfg.hub.jobs.${name};
+      base = "services.glue.hub.jobs.${name}";
+      isCommand = job.type == "command";
+      isScas = job.type == "scas";
+    in
+    [
+      {
+        assertion = job.timeout > 0;
+        message = "${base}.timeout must be greater than zero.";
+      }
+      {
+        assertion = job.cwd == null || isSafeAbsolutePath job.cwd;
+        message = "${base}.cwd must be an absolute path without `..`.";
+      }
+      {
+        assertion = isValidEnvMap job.env;
+        message = "${base}.env: variable names must be non-empty without `=`, control characters or NUL (values must not contain NUL).";
+      }
+    ]
+    ++ lib.optional isCommand {
+      assertion = isValidCommand job.command;
+      message = "${base}.command must be a non-empty fixed argv with a non-empty argv[0] and no NUL bytes.";
+    }
+    ++ lib.optionals isCommand [
+      {
+        assertion = job.operation == "update";
+        message = "${base}.operation: SCAS operations are only valid for scas jobs.";
+      }
+      {
+        assertion = !job.runEtsi;
+        message = "${base}.run_etsi is only valid for scas jobs.";
+      }
+      {
+        assertion = job.latestOnly == null;
+        message = "${base}.latest_only is only valid for scas jobs.";
+      }
+      {
+        assertion = !job.refreshVerzeichnisse;
+        message = "${base}.refresh_verzeichnisse is only valid for scas jobs.";
+      }
+    ]
+    ++ lib.optional isScas {
+      assertion = job.command == [ ];
+      message = "${base}.command must be empty for scas jobs.";
+    }
+  ) (builtins.attrNames cfg.hub.jobs);
+
+  hubActionAssertions = lib.concatMap (
+    name:
+    let
+      action = cfg.hub.actions.${name};
+      base = "services.glue.hub.actions.${name}";
+      isJob = action.type == "job";
+      isCommand = action.type == "command";
+      isHttp = action.type == "http";
+      hasConfiguredJob =
+        action.job != null && lib.strings.trim action.job != "" && builtins.hasAttr action.job cfg.hub.jobs;
+    in
+    [
+      {
+        assertion = action.timeout > 0;
+        message = "${base}.timeout must be greater than zero.";
+      }
+      {
+        assertion = action.cwd == null || isSafeAbsolutePath action.cwd;
+        message = "${base}.cwd must be an absolute path without `..`.";
+      }
+      {
+        assertion = isValidEnvMap action.env;
+        message = "${base}.env: variable names must be non-empty without `=`, control characters or NUL (values must not contain NUL).";
+      }
+      {
+        assertion = isValidHeaderMap action.headers;
+        message = "${base}.headers: header names must be HTTP tokens of at most 128 bytes and values must be single-line without control characters or NUL.";
+      }
+    ]
+    ++ lib.optionals isJob [
+      {
+        assertion = hasConfiguredJob;
+        message = "${base}.job must reference an existing configured Hub job.";
+      }
+      {
+        assertion = action.command == [ ];
+        message = "${base}.command must be empty for job actions.";
+      }
+      {
+        assertion = action.url == "";
+        message = "${base}.url must be empty for job actions.";
+      }
+      {
+        assertion = action.body == "";
+        message = "${base}.body must be empty for job actions.";
+      }
+      {
+        assertion = action.json == null;
+        message = "${base}.json must not be set for job actions.";
+      }
+    ]
+    ++ lib.optionals isCommand [
+      {
+        assertion = isValidCommand action.command;
+        message = "${base}.command must be a non-empty fixed argv with a non-empty argv[0] and no NUL bytes.";
+      }
+      {
+        assertion = action.job == null;
+        message = "${base}.job must be null for command actions.";
+      }
+      {
+        assertion = action.url == "";
+        message = "${base}.url must be empty for command actions.";
+      }
+      {
+        assertion = action.body == "";
+        message = "${base}.body must be empty for command actions.";
+      }
+      {
+        assertion = action.json == null;
+        message = "${base}.json must not be set for command actions.";
+      }
+    ]
+    ++ lib.optionals isHttp [
+      {
+        assertion = isAbsoluteHttpUrl action.url;
+        message = "${base}.url must be an absolute http:// or https:// URL with a host, without whitespace, control characters or backslashes.";
+      }
+      {
+        assertion = isHttpMethod action.method;
+        message = "${base}.method must be GET, POST, PUT, PATCH or DELETE.";
+      }
+      {
+        assertion = action.json == null || builtins.isAttrs action.json;
+        message = "${base}.json must be a TOML/JSON object table when set.";
+      }
+      {
+        assertion = action.json == null || action.body == "";
+        message = "${base}.json must not be set together with a non-empty `body`.";
+      }
+      {
+        assertion = action.command == [ ];
+        message = "${base}.command must be empty for http actions.";
+      }
+    ]
+  ) (builtins.attrNames cfg.hub.actions);
+
+  hubAssertions = [
+    {
+      assertion = lib.all (app: lib.strings.trim app.name != "") cfg.hub.apps;
+      message = "services.glue.hub.apps: each app name must not be empty.";
+    }
+    {
+      assertion = isUnique (map (app: lib.toLower (lib.strings.trim app.name)) cfg.hub.apps);
+      message = "services.glue.hub.apps: app names must be unique (case-insensitive).";
+    }
+    {
+      assertion = lib.all (app: isPublicUrl app.url) cfg.hub.apps;
+      message = "services.glue.hub.apps[].url must be an absolute http(s) URL or an absolute path prefix starting with `/` without whitespace, control characters, backslashes or `..` segments.";
+    }
+    {
+      assertion = lib.all (app: app.healthUrl == null || isPublicUrl app.healthUrl) cfg.hub.apps;
+      message = "services.glue.hub.apps[].healthUrl must be null or a valid public http(s) URL/path.";
+    }
+    {
+      assertion = lib.all (app: app.statusUrl == null || isPublicUrl app.statusUrl) cfg.hub.apps;
+      message = "services.glue.hub.apps[].statusUrl must be null or a valid public http(s) URL/path.";
+    }
+    {
+      assertion = lib.all (app: isSafeHubIcon app.icon) cfg.hub.apps;
+      message = "services.glue.hub.apps[].icon must be empty or a relative display path without whitespace, control characters, backslashes, a leading `/` or `..` segments (at most 128 bytes).";
+    }
+    {
+      assertion = lib.all isWatchlistSpecEntry cfg.hub.watchlist.specs;
+      message = "services.glue.hub.watchlist.specs entries must be non-empty and match [A-Za-z0-9.-]+.";
+    }
+    {
+      assertion = lib.all isWatchlistSpecEntry cfg.hub.watchlist.scas;
+      message = "services.glue.hub.watchlist.scas entries must be non-empty and match [A-Za-z0-9.-]+.";
+    }
+    {
+      assertion = lib.all isWatchlistKindEntry cfg.hub.watchlist.kinds;
+      message = "services.glue.hub.watchlist.kinds entries must be non-empty and match [A-Za-z0-9_.-]+.";
+    }
+    {
+      assertion = cfg.hub.notify.port >= 1 && cfg.hub.notify.port <= 65535;
+      message = "services.glue.hub.notify.port must be between 1 and 65535.";
+    }
+    {
+      assertion = !(cfg.hub.notify.starttls && cfg.hub.notify.ssl);
+      message = "services.glue.hub.notify.starttls and services.glue.hub.notify.ssl must not both be enabled.";
+    }
+    {
+      assertion = isSafeHubHost cfg.hub.notify.host;
+      message = "services.glue.hub.notify.host must be a non-empty host name without whitespace, control characters or path separators.";
+    }
+    {
+      assertion =
+        lib.strings.trim cfg.hub.notify.sender != "" && !(hasControlCharacter cfg.hub.notify.sender);
+      message = "services.glue.hub.notify.sender must be non-empty and single-line without control characters.";
+    }
+    {
+      assertion = lib.all (
+        recipient:
+        lib.strings.trim recipient != "" && !(hasControlCharacter recipient) && lib.hasInfix "@" recipient
+      ) cfg.hub.notify.recipients;
+      message = "services.glue.hub.notify.recipients entries must be non-empty single-line email addresses containing `@`.";
+    }
+    {
+      assertion = !cfg.hub.notify.enabled || cfg.hub.notify.recipients != [ ];
+      message = "services.glue.hub.notify.enabled requires at least one recipient.";
+    }
+    {
+      assertion = !(hasControlCharacter cfg.hub.notify.subjectPrefix);
+      message = "services.glue.hub.notify.subjectPrefix must be single-line without control characters.";
+    }
+    {
+      assertion = cfg.hub.notify.passwordFile == null || isRuntimeSecretPath cfg.hub.notify.passwordFile;
+      message = "services.glue.hub.notify.passwordFile must be an absolute runtime file path outside the Nix store without `..`.";
+    }
+    {
+      assertion = cfg.hub.notify.passwordEnv == null || isEnvVarName cfg.hub.notify.passwordEnv;
+      message = "services.glue.hub.notify.passwordEnv must match [A-Za-z_][A-Za-z0-9_]*.";
+    }
+    {
+      assertion = lib.all isHubIdentifier (builtins.attrNames cfg.hub.jobs);
+      message = "services.glue.hub.jobs: job names must be non-empty and match [A-Za-z0-9_-]+ (at most 64 bytes).";
+    }
+    {
+      assertion = lib.all isHubIdentifier (builtins.attrNames cfg.hub.actions);
+      message = "services.glue.hub.actions: action names must be non-empty and match [A-Za-z0-9_-]+ (at most 64 bytes).";
+    }
+  ]
+  ++ hubJobAssertions
+  ++ hubActionAssertions;
+
   moduleAssertions = [
     {
       assertion = isSafeAbsolutePath cfg.stateDir;
@@ -934,6 +1772,14 @@ let
     {
       assertion = !cfg.hub.daily.enable || cfg.hub.enable;
       message = "services.glue.hub.daily.enable requires services.glue.hub.enable.";
+    }
+    {
+      assertion = isNonEmptySingleLine cfg.hub.daily.interval;
+      message = "services.glue.hub.daily.interval must be a non-empty single-line systemd OnCalendar expression.";
+    }
+    {
+      assertion = isSystemdTimeSpan cfg.hub.daily.randomizedDelaySec;
+      message = "services.glue.hub.daily.randomizedDelaySec must be a systemd time span such as `1h` or `30min`.";
     }
     {
       assertion = !cfg.stats.fetch.enable || cfg.stats.enable;
@@ -984,6 +1830,10 @@ let
     {
       assertion = cfg.hub.mirkoPublicUrl == null || isPublicUrl cfg.hub.mirkoPublicUrl;
       message = "services.glue.hub.mirkoPublicUrl must be an absolute http(s) URL or an absolute path prefix starting with `/` without whitespace, control characters, backslashes or `..` segments.";
+    }
+    {
+      assertion = cfg.hub.scasPublicUrl == null || isPublicUrl cfg.hub.scasPublicUrl;
+      message = "services.glue.hub.scasPublicUrl must be an absolute http(s) URL or an absolute path prefix starting with `/` without whitespace, control characters, backslashes or `..` segments.";
     }
     {
       assertion = !cfg.meetingsSupervisor.enable || cfg.meetingsSupervisor.maxSessions > 0;
@@ -1043,6 +1893,7 @@ let
       message = "services.glue.meetingsSupervisor.mailScan.randomizedDelaySec must be a systemd time span such as `30s` or `1min`.";
     }
   ]
+  ++ hubAssertions
   ++ lib.concatMap pathAssertions enabledEntries;
 
   hardeningFor =
@@ -1107,7 +1958,7 @@ let
 
   dailyService = lib.optionalAttrs (cfg.hub.enable && cfg.hub.daily.enable) {
     glue-hub-daily = {
-      description = "Glue Hub daily operations (Phase 0 placeholder)";
+      description = "Glue Hub daily operations";
       after = [ "network-online.target" ];
       wants = [ "network-online.target" ];
       serviceConfig = hardeningFor hubEntry // {
@@ -1120,7 +1971,7 @@ let
 
   dailyTimer = lib.optionalAttrs (cfg.hub.enable && cfg.hub.daily.enable) {
     glue-hub-daily = {
-      description = "Glue Hub daily operations timer (Phase 0 placeholder)";
+      description = "Glue Hub daily operations timer";
       wantedBy = [ "timers.target" ];
       timerConfig = {
         OnCalendar = cfg.hub.daily.interval;
@@ -1270,19 +2121,16 @@ in
       services.glue._assertions = if cfg.enable then moduleAssertions else [ ];
 
       warnings =
-        lib.optional (cfg.enable && cfg.hub.enable && cfg.hub.daily.enable)
-          "services.glue.hub.daily: Phase 0 placeholder; the `glue daily` subcommand is not implemented yet and the timer will fail until it lands."
-        ++
-          lib.optional
-            (
-              cfg.enable
-              && cfg.stats.enable
-              && cfg.stats.fetch.enable
-              && cfg.stats.extraEnvironmentFile == null
-              && !(cfg.stats.extraEnvironment ? GPPSTATS_USER)
-              && !(cfg.stats.extraEnvironment ? GPPSTATS_PASSWORD)
-            )
-            "services.glue.stats.fetch: enabled without Stats portal credentials in stats.extraEnvironmentFile (`GPPSTATS_USER`/`GPPSTATS_PASSWORD`); fetch operations fail closed until the Stats role environment supplies them."
+        lib.optional
+          (
+            cfg.enable
+            && cfg.stats.enable
+            && cfg.stats.fetch.enable
+            && cfg.stats.extraEnvironmentFile == null
+            && !(cfg.stats.extraEnvironment ? GPPSTATS_USER)
+            && !(cfg.stats.extraEnvironment ? GPPSTATS_PASSWORD)
+          )
+          "services.glue.stats.fetch: enabled without Stats portal credentials in stats.extraEnvironmentFile (`GPPSTATS_USER`/`GPPSTATS_PASSWORD`); fetch operations fail closed until the Stats role environment supplies them."
         ++
           lib.optional (!cfg.enable && lib.any (entry: entry.cfg.enable) roleEntries)
             "services.glue: role options are enabled but services.glue.enable is false; no Glue services will be configured.";
