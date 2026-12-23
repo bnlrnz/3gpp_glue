@@ -533,7 +533,7 @@ fixtures are used in tests, no real network or legacy state is touched.
 | HUB-04 | Hub daily orchestrator + `glue daily` CLI (ordered daily jobs, cursor pull, watchlist digest, silence when unchanged, failures notify, daily report) | Hub completion / HUB-03, HUB-02, P0-05 | glue-web::hub_daily, glue-cli | I-DIGEST, I-TASK | done (integrated 371a576; task commit a261ee3; 14 daily + 5 CLI tests; migration v3 hub_meta; workspace 1954 passed/0 failed/13 ignored; fmt/clippy pass) |
 | HUB-05 | Hub health/inventory/manifests backend (peer probes, warnings, counts, freshness, active meeting windows, real Hub status manifest) | Hub completion / HUB-01, HUB-03, HUB-04 | glue-web::hub_health + routes manifest, glue-core meeting windows | I-HUB, I-MANIFEST, P | done (integrated f0d9f63; task commit 26cfc44; 7 health tests + meeting window tests; `/health/data` + aggregate manifest; workspace 1962 passed/0 failed/13 ignored; fmt/clippy pass) |
 | HUB-06 | Hub activity/operations routes: filters, pagination, CSV/JSON export, refresh, Run buttons, status polling, `/actions` compatibility | Hub completion / HUB-03, HUB-05 | glue-web routes/templates/tests | I-EVENTS, I-TASK, I-AUTH | done (integrated 26d2b40; task commit b674dcb; 6 activity tests; workspace 1976 passed/0 failed/13 ignored; fmt/clippy pass) |
-| HUB-07 | Hub landing + health SSR pages (status strip, warnings, daily state, meeting banner, tools grid, inventory, manifests/freshness, auto-refresh island) | Hub completion / HUB-05, HUB-06 | glue-web templates/views, web TS | I-HUB, I-AUTH, I-MANIFEST | assigned (task/HUB-07 worktree /tmp/opencode/wt-hub-07) |
+| HUB-07 | Hub landing + health SSR pages (status strip, warnings, daily state, meeting banner, tools grid, inventory, manifests/freshness, auto-refresh island) | Hub completion / HUB-05, HUB-06 | glue-web templates/views, web TS | I-HUB, I-AUTH, I-MANIFEST | done (integrated; task commit 016db53; 5 page tests + 7 unit tests; workspace 1988 passed/0 failed/13 ignored; fmt/clippy pass) |
 | HUB-08 | NixOS Hub module wiring: apps/peers/jobs/actions/watchlist/notify (secret refs)/daily timer, flake assertions | Hub completion / HUB-01, HUB-04 | nix/module.nix, flake.nix | M-nix, I-DIGEST | done (integrated 0f0ab38; task commit 4479c94; offline flake/module-eval/nixfmt pass) |
 | HUB-09 | Document/spec/catalog change events for Hub feed/digest (SCAS new-document; Specs archive/catalog diffs with persisted baseline) | Hub completion / HUB-02, HUB-03, HUB-04 | glue-scas::operations, glue-specs store/runtime/events + tests | I-EVENTS, I-DIGEST, G | done (integrated e1b8f05; task commit b1e7807; 3 SCAS + 5 Specs event tests; Specs migration v3 baseline; workspace 1970 passed/0 failed/13 ignored; fmt/clippy pass) |
 | HUB-10 | Hub fixtures/goldens/parity docs/benchmark + exit gate evidence | Hub completion / HUB-01..09 | fixtures/hub, docs/parity/HUB.md, tests | G, I-*, B, gate | pending |
@@ -1476,3 +1476,14 @@ fixtures are used in tests, no real network or legacy state is touched.
   `EventQuery` date bounds + `HubRuntime::count_events`; 6 new tests incl.
   filters/exports/refresh/run/confirm/busy/status/polling; workspace 1976
   passed/0 failed/13 ignored; fmt/clippy pass. HUB-07 next.
+- HUB-07 (task commit 016db53): `glue_web::hub_pages` Hub landing/health
+  view models and SSR templates: service status strip/cards, deduped warnings,
+  active meeting window banner (UTC fallback for naive windows; offset-aware
+  exact), last daily state/results, tools grid (configured apps + built-in
+  Hub links with safe href filtering/external rel), inventory summary,
+  optional bounded Stats latest-run snippet, preserved recent operations/
+  changes; health page summary/services/manifests/job freshness/inventory/
+  per-peer counts/generated time + meta refresh head block/data attrs;
+  escaping/captions/scope/skip/CSP/no inline assets; 5 integration + 7 unit
+  tests; workspace 1988 passed/0 failed/13 ignored; fmt/clippy pass.
+  HUB-10 next.
