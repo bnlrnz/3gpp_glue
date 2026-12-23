@@ -4,6 +4,7 @@
 //! servers on ephemeral ports. Commands are fixed-argv `/bin/sh -c` fixtures
 //! with short sleeps. No real network or external state is touched.
 
+use std::collections::BTreeMap;
 use std::fs;
 use std::io::{Read, Write};
 use std::net::{SocketAddr, TcpListener};
@@ -63,7 +64,8 @@ fn open_actions_with_poll(config: &Config, poll: Duration) -> (Arc<HubRuntime>, 
     let runtime = Arc::new(HubRuntime::open(&config.state_dir, peers).expect("hub runtime"));
     let actions = HubActions::new(config, Arc::clone(&runtime))
         .expect("hub actions")
-        .with_scas_poll_interval(poll);
+        .with_scas_poll_interval(poll)
+        .with_specs_poll_interval(poll);
     (runtime, actions)
 }
 
@@ -1454,6 +1456,682 @@ operation = "update"
     assert!(requests.len() > 2, "expected repeated polls");
     assert_eq!(requests[0].method, "POST");
     assert!(requests[1..].iter().all(|request| request.method == "GET"));
+}
+
+// ---------------------------------------------------------------------------
+// Specs job tests
+// ---------------------------------------------------------------------------
+
+fn specs_accepted(id: i64) -> Value {
+    json!({
+        "operation": {
+            "id": id,
+            "kind": "specs.sync",
+            "resource": "specs.download",
+            "status": "queued",
+            "params_json": null,
+            "result": null,
+            "error": null,
+            "requested_by": null,
+            "owner_pid": null,
+            "created_at": "2026-12-23T12:00:00Z",
+            "started_at": null,
+            "finished_at": null
+        },
+        "status": {
+            "status": "running",
+            "documents": [],
+            "started": null,
+            "finished": null,
+            "output": "",
+            "error": null
+        }
+    })
+}
+
+fn specs_operation(
+    id: i64,
+    status: &str,
+    result: Option<&str>,
+    error: Option<&str>,
+) -> RawResponse {
+    RawResponse::json(
+        200,
+        &json!({
+            "id": id,
+            "kind": "specs.sync",
+            "resource": "specs.download",
+            "status": status,
+            "params_json": null,
+            "result": result,
+            "error": error,
+            "requested_by": null,
+            "owner_pid": null,
+            "created_at": "2026-12-23T12:00:00Z",
+            "started_at": "2026-12-23T12:00:01Z",
+            "finished_at": null
+        }),
+    )
+}
+
+#[test]
+fn specs_sync_job_sends_overrides_polls_operation_and_returns_result() {
+    let dir = tempfile::tempdir().expect("tempdir");
+    let socket = dir.path().join("run/specs.sock");
+    let result = json!({"kind": "sync", "status": "ok", "documents": ["33.128"]}).to_string();
+    let result_handler = result.clone();
+    let polls = Arc::new(Mutex::new(0_usize));
+    let polls_handler = Arc::clone(&polls);
+    let server = FakeScas::start(socket.clone(), move |request| {
+        match (request.method.as_str(), request.target.as_str()) {
+            ("POST", "/internal/v1/specs/sync") => RawResponse::json(202, &specs_accepted(21)),
+            ("GET", "/internal/v1/specs/operations/21") => {
+                let mut count = polls_handler
+                    .lock()
+                    .unwrap_or_else(|poison| poison.into_inner());
+                *count += 1;
+                if *count == 1 {
+                    specs_operation(21, "running", None, None)
+                } else {
+                    specs_operation(21, "succeeded", Some(&result_handler), None)
+                }
+            }
+            _ => RawResponse::text(404, "not found"),
+        }
+    });
+    let extra = format!(
+        r#"
+[hub.peers]
+specs = "{}"
+
+[hub.jobs.specs_sync]
+type = "specs"
+timeout = 5
+purge = false
+dry_run = true
+"#,
+        socket.display()
+    );
+    let config = hub_config(dir.path(), &extra);
+    let (_runtime, actions) = open_actions_with_poll(&config, Duration::from_millis(2));
+
+    let op = actions
+        .submit_job("specs_sync", "operator")
+        .expect("submit specs sync job");
+    let finished = wait_terminal(&actions, op.id);
+    assert_eq!(
+        finished.status,
+        OperationStatus::Succeeded,
+        "{:?}",
+        finished.error
+    );
+    assert_eq!(finished.result.as_deref(), Some(result.as_str()));
+    assert!(*polls.lock().unwrap() >= 2);
+
+    let requests = server.requests();
+    assert!(requests.len() >= 3);
+    assert_eq!(requests[0].method, "POST");
+    assert_eq!(requests[0].target, "/internal/v1/specs/sync");
+    assert_eq!(requests[0].header("content-type"), Some("application/json"));
+    assert_eq!(requests[0].json(), json!({"purge": false, "dry_run": true}));
+    assert!(requests[1..].iter().all(|request| {
+        request.method == "GET" && request.target == "/internal/v1/specs/operations/21"
+    }));
+}
+
+#[test]
+fn specs_fetch_job_sends_documents_and_all_flag_overrides() {
+    let dir = tempfile::tempdir().expect("tempdir");
+    let socket = dir.path().join("run/specs.sock");
+    let result = json!({
+        "kind": "fetch",
+        "status": "ok",
+        "documents": ["33.128", "33.328"]
+    })
+    .to_string();
+    let result_handler = result.clone();
+    let server = FakeScas::start(socket.clone(), move |request| {
+        match (request.method.as_str(), request.target.as_str()) {
+            ("POST", "/internal/v1/specs/fetch") => RawResponse::json(202, &specs_accepted(22)),
+            ("GET", "/internal/v1/specs/operations/22") => {
+                specs_operation(22, "succeeded", Some(&result_handler), None)
+            }
+            _ => RawResponse::text(404, "not found"),
+        }
+    });
+    let extra = format!(
+        r#"
+[hub.peers]
+specs = "{}"
+
+[hub.jobs.specs_fetch]
+type = "specs"
+operation = "fetch"
+documents = ["33.128", "33.328"]
+purge = true
+prefer_pdf = false
+force = true
+dry_run = false
+timeout = 5
+"#,
+        socket.display()
+    );
+    let config = hub_config(dir.path(), &extra);
+    let (_runtime, actions) = open_actions_with_poll(&config, Duration::from_millis(2));
+
+    let op = actions
+        .submit_job("specs_fetch", "operator")
+        .expect("submit specs fetch job");
+    let finished = wait_terminal(&actions, op.id);
+    assert_eq!(
+        finished.status,
+        OperationStatus::Succeeded,
+        "{:?}",
+        finished.error
+    );
+    assert_eq!(finished.result.as_deref(), Some(result.as_str()));
+
+    let requests = server.requests();
+    assert_eq!(requests[0].method, "POST");
+    assert_eq!(requests[0].target, "/internal/v1/specs/fetch");
+    assert_eq!(
+        requests[0].json(),
+        json!({
+            "documents": ["33.128", "33.328"],
+            "purge": true,
+            "prefer_pdf": false,
+            "force": true,
+            "dry_run": false
+        })
+    );
+}
+
+#[test]
+fn specs_failed_operation_surfaces_remote_error() {
+    let dir = tempfile::tempdir().expect("tempdir");
+    let socket = dir.path().join("run/specs.sock");
+    let _server = FakeScas::start(socket.clone(), |request| {
+        match (request.method.as_str(), request.target.as_str()) {
+            ("POST", "/internal/v1/specs/sync") => RawResponse::json(202, &specs_accepted(31)),
+            ("GET", "/internal/v1/specs/operations/31") => {
+                specs_operation(31, "failed", None, Some("remote specs failure detail"))
+            }
+            _ => RawResponse::text(404, "not found"),
+        }
+    });
+    let extra = format!(
+        r#"
+[hub.peers]
+specs = "{}"
+
+[hub.jobs.specs_sync]
+type = "specs"
+timeout = 5
+"#,
+        socket.display()
+    );
+    let config = hub_config(dir.path(), &extra);
+    let (_runtime, actions) = open_actions_with_poll(&config, Duration::from_millis(2));
+
+    let op = actions
+        .submit_job("specs_sync", "operator")
+        .expect("submit");
+    let finished = wait_terminal(&actions, op.id);
+    assert_eq!(finished.status, OperationStatus::Failed);
+    assert_eq!(
+        finished.error.as_deref(),
+        Some("remote specs failure detail")
+    );
+}
+
+#[test]
+fn specs_interrupted_without_error_uses_status_fallback() {
+    let dir = tempfile::tempdir().expect("tempdir");
+    let socket = dir.path().join("run/specs.sock");
+    let _server = FakeScas::start(socket.clone(), |request| {
+        match (request.method.as_str(), request.target.as_str()) {
+            ("POST", "/internal/v1/specs/sync") => RawResponse::json(202, &specs_accepted(32)),
+            ("GET", "/internal/v1/specs/operations/32") => {
+                specs_operation(32, "interrupted", None, None)
+            }
+            _ => RawResponse::text(404, "not found"),
+        }
+    });
+    let extra = format!(
+        r#"
+[hub.peers]
+specs = "{}"
+
+[hub.jobs.specs_sync]
+type = "specs"
+timeout = 5
+"#,
+        socket.display()
+    );
+    let config = hub_config(dir.path(), &extra);
+    let (_runtime, actions) = open_actions_with_poll(&config, Duration::from_millis(2));
+
+    let op = actions
+        .submit_job("specs_sync", "operator")
+        .expect("submit");
+    let finished = wait_terminal(&actions, op.id);
+    assert_eq!(finished.status, OperationStatus::Failed);
+    assert_eq!(
+        finished.error.as_deref(),
+        Some("Specs operation 32 interrupted")
+    );
+}
+
+#[test]
+fn specs_busy_conflict_returns_bounded_error() {
+    let dir = tempfile::tempdir().expect("tempdir");
+    let socket = dir.path().join("run/specs.sock");
+    let _server = FakeScas::start(socket.clone(), |request| {
+        if request.method == "POST" {
+            RawResponse {
+                status: 409,
+                content_type: "application/json".to_owned(),
+                body: format!(r#"{{"error":"busy","detail":"{}"}}"#, "x".repeat(5000)).into_bytes(),
+            }
+        } else {
+            RawResponse::text(404, "not found")
+        }
+    });
+    let extra = format!(
+        r#"
+[hub.peers]
+specs = "{}"
+
+[hub.jobs.specs_sync]
+type = "specs"
+timeout = 5
+"#,
+        socket.display()
+    );
+    let config = hub_config(dir.path(), &extra);
+    let (_runtime, actions) = open_actions_with_poll(&config, Duration::from_millis(2));
+
+    let op = actions
+        .submit_job("specs_sync", "operator")
+        .expect("submit");
+    let finished = wait_terminal(&actions, op.id);
+    assert_eq!(finished.status, OperationStatus::Failed);
+    let error = finished.error.expect("error");
+    assert!(error.contains("busy"), "{error}");
+    assert!(error.contains("409"), "{error}");
+    assert!(error.len() <= 1024, "error length {}", error.len());
+}
+
+#[test]
+fn specs_http_errors_400_503_and_other_are_bounded_and_sanitized() {
+    let cases = [
+        (
+            400,
+            "invalid_request: documents are required",
+            "invalid_request",
+        ),
+        (
+            503,
+            "no_downloader: no transport configured",
+            "no_downloader",
+        ),
+        (500, "internal boom", "internal boom"),
+    ];
+    for (status, body, needle) in cases {
+        let dir = tempfile::tempdir().expect("tempdir");
+        let socket = dir.path().join("run/specs.sock");
+        let response_body = format!("{body}\nsecond line {}", "y".repeat(4000));
+        let _server = FakeScas::start(socket.clone(), move |request| {
+            if request.method == "POST" {
+                RawResponse::text(status, &response_body)
+            } else {
+                RawResponse::text(404, "not found")
+            }
+        });
+        let extra = format!(
+            r#"
+[hub.peers]
+specs = "{}"
+
+[hub.jobs.specs_sync]
+type = "specs"
+timeout = 5
+"#,
+            socket.display()
+        );
+        let config = hub_config(dir.path(), &extra);
+        let (_runtime, actions) = open_actions_with_poll(&config, Duration::from_millis(2));
+
+        let op = actions
+            .submit_job("specs_sync", "operator")
+            .expect("submit");
+        let finished = wait_terminal(&actions, op.id);
+        assert_eq!(finished.status, OperationStatus::Failed);
+        let error = finished.error.expect("error");
+        assert!(
+            error.contains(&format!("HTTP {status}")),
+            "{status}: {error}"
+        );
+        assert!(error.contains(needle), "{status}: {error}");
+        assert!(!error.contains('\n'), "{status}: {error}");
+        assert!(
+            error.len() <= 1024,
+            "{status}: error length {}",
+            error.len()
+        );
+    }
+}
+
+#[test]
+fn specs_job_without_peer_fails_with_configuration_hint() {
+    let dir = tempfile::tempdir().expect("tempdir");
+    let config = hub_config(
+        dir.path(),
+        r#"
+[hub.jobs.specs_sync]
+type = "specs"
+timeout = 5
+"#,
+    );
+    let (_runtime, actions) = open_actions(&config);
+
+    let op = actions
+        .submit_job("specs_sync", "operator")
+        .expect("submit");
+    let finished = wait_terminal(&actions, op.id);
+    assert_eq!(finished.status, OperationStatus::Failed);
+    let error = finished.error.expect("error");
+    assert!(error.contains("hub.peers.specs"), "{error}");
+}
+
+#[test]
+fn specs_job_timeout_uses_bounded_error_and_leaves_remote_running() {
+    let dir = tempfile::tempdir().expect("tempdir");
+    let socket = dir.path().join("run/specs.sock");
+    let server = FakeScas::start(socket.clone(), |request| {
+        match (request.method.as_str(), request.target.as_str()) {
+            ("POST", "/internal/v1/specs/sync") => RawResponse::json(202, &specs_accepted(41)),
+            ("GET", "/internal/v1/specs/operations/41") => {
+                specs_operation(41, "running", None, None)
+            }
+            _ => RawResponse::text(404, "not found"),
+        }
+    });
+    let extra = format!(
+        r#"
+[hub.peers]
+specs = "{}"
+
+[hub.jobs.specs_slow]
+type = "specs"
+timeout = 1
+"#,
+        socket.display()
+    );
+    let config = hub_config(dir.path(), &extra);
+    let (_runtime, actions) = open_actions_with_poll(&config, Duration::from_millis(2));
+
+    let started = Instant::now();
+    let op = actions
+        .submit_job("specs_slow", "operator")
+        .expect("submit");
+    let finished = wait_terminal(&actions, op.id);
+    let elapsed = started.elapsed();
+    assert_eq!(finished.status, OperationStatus::Failed);
+    assert_eq!(
+        finished.error.as_deref(),
+        Some("specs job specs_slow timed out after 1s")
+    );
+    assert!(elapsed >= Duration::from_millis(900), "{elapsed:?}");
+    assert!(elapsed < Duration::from_secs(5), "{elapsed:?}");
+    let requests = server.requests();
+    assert!(requests.len() > 2, "expected repeated polls");
+    assert_eq!(requests[0].method, "POST");
+    assert!(requests[1..].iter().all(|request| request.method == "GET"));
+}
+
+struct SpecsMalformedCase {
+    label: &'static str,
+    post: RawResponse,
+    poll: Option<RawResponse>,
+    expected: &'static str,
+}
+
+#[test]
+fn specs_malformed_responses_are_rejected_defensively() {
+    let cases = vec![
+        SpecsMalformedCase {
+            label: "invalid post json",
+            post: RawResponse::text(202, "not json"),
+            poll: None,
+            expected: "invalid Specs operation response",
+        },
+        SpecsMalformedCase {
+            label: "missing status",
+            post: RawResponse::json(202, &json!({"operation": {"id": 51}})),
+            poll: None,
+            expected: "missing status",
+        },
+        SpecsMalformedCase {
+            label: "missing operation",
+            post: RawResponse::json(202, &json!({"status": {}})),
+            poll: None,
+            expected: "missing an operation",
+        },
+        SpecsMalformedCase {
+            label: "missing operation id",
+            post: RawResponse::json(202, &json!({"operation": {}, "status": {}})),
+            poll: None,
+            expected: "missing an integer id",
+        },
+        SpecsMalformedCase {
+            label: "wrong operation id type",
+            post: RawResponse::json(202, &json!({"operation": {"id": "51"}, "status": {}})),
+            poll: None,
+            expected: "invalid Specs operation response",
+        },
+        SpecsMalformedCase {
+            label: "poll missing status",
+            post: RawResponse::json(202, &specs_accepted(51)),
+            poll: Some(RawResponse::json(200, &json!({"id": 51}))),
+            expected: "response is missing status",
+        },
+        SpecsMalformedCase {
+            label: "poll unknown status",
+            post: RawResponse::json(202, &specs_accepted(51)),
+            poll: Some(specs_operation(51, "mystery", None, None)),
+            expected: "unknown status",
+        },
+        SpecsMalformedCase {
+            label: "poll mismatched id",
+            post: RawResponse::json(202, &specs_accepted(51)),
+            poll: Some(specs_operation(52, "running", None, None)),
+            expected: "mismatched id",
+        },
+        SpecsMalformedCase {
+            label: "poll invalid json",
+            post: RawResponse::json(202, &specs_accepted(51)),
+            poll: Some(RawResponse::text(200, "not json")),
+            expected: "invalid Specs operation response",
+        },
+        SpecsMalformedCase {
+            label: "poll http error",
+            post: RawResponse::json(202, &specs_accepted(51)),
+            poll: Some(RawResponse::text(404, "operation_not_found")),
+            expected: "HTTP 404",
+        },
+    ];
+
+    for case in cases {
+        let dir = tempfile::tempdir().expect("tempdir");
+        let socket = dir.path().join("run/specs.sock");
+        let post = case.post;
+        let poll = case.poll;
+        let _server = FakeScas::start(socket.clone(), move |request| {
+            if request.method == "POST" {
+                post.clone()
+            } else {
+                poll.clone()
+                    .unwrap_or_else(|| RawResponse::text(500, "unexpected poll"))
+            }
+        });
+        let extra = format!(
+            r#"
+[hub.peers]
+specs = "{}"
+
+[hub.jobs.specs_sync]
+type = "specs"
+timeout = 5
+"#,
+            socket.display()
+        );
+        let config = hub_config(dir.path(), &extra);
+        let (_runtime, actions) = open_actions_with_poll(&config, Duration::from_millis(2));
+
+        let op = actions
+            .submit_job("specs_sync", "operator")
+            .expect("submit");
+        let finished = wait_terminal(&actions, op.id);
+        assert_eq!(
+            finished.status,
+            OperationStatus::Failed,
+            "{}: {:?}",
+            case.label,
+            finished.result
+        );
+        let error = finished.error.expect("error");
+        assert!(
+            error.contains(case.expected),
+            "{}: expected {:?} in {error:?}",
+            case.label,
+            case.expected
+        );
+    }
+}
+
+#[test]
+fn specs_job_action_and_direct_job_share_resource_lock() {
+    let dir = tempfile::tempdir().expect("tempdir");
+    let socket = dir.path().join("run/specs.sock");
+    let posts = Arc::new(Mutex::new(0_i64));
+    let polls = Arc::new(Mutex::new(BTreeMap::<i64, usize>::new()));
+    let posts_handler = Arc::clone(&posts);
+    let polls_handler = Arc::clone(&polls);
+    let _server = FakeScas::start(socket.clone(), move |request| {
+        match (request.method.as_str(), request.target.as_str()) {
+            ("POST", "/internal/v1/specs/sync") => {
+                let mut count = posts_handler
+                    .lock()
+                    .unwrap_or_else(|poison| poison.into_inner());
+                *count += 1;
+                RawResponse::json(202, &specs_accepted(60 + *count))
+            }
+            ("GET", target) => {
+                let id = target
+                    .rsplit('/')
+                    .next()
+                    .and_then(|value| value.parse::<i64>().ok())
+                    .unwrap_or(0);
+                let mut counts = polls_handler
+                    .lock()
+                    .unwrap_or_else(|poison| poison.into_inner());
+                let count = counts.entry(id).or_insert(0);
+                *count += 1;
+                if *count <= 4 {
+                    specs_operation(id, "running", None, None)
+                } else {
+                    specs_operation(
+                        id,
+                        "succeeded",
+                        Some(r#"{"kind":"sync","status":"ok","documents":["33.128"]}"#),
+                        None,
+                    )
+                }
+            }
+            _ => RawResponse::text(404, "not found"),
+        }
+    });
+    let extra = format!(
+        r#"
+[hub.peers]
+specs = "{}"
+
+[hub.jobs.specs_sync]
+type = "specs"
+timeout = 5
+documents = ["33.128"]
+
+[hub.actions.wrap_specs]
+type = "job"
+job = "specs_sync"
+"#,
+        socket.display()
+    );
+    let config = hub_config(dir.path(), &extra);
+    let (_runtime, actions) = open_actions_with_poll(&config, Duration::from_millis(10));
+
+    let direct = actions
+        .submit_job("specs_sync", "operator")
+        .expect("submit direct specs job");
+    match actions.submit_action("wrap_specs", "operator", true) {
+        Err(HubActionsError::Busy {
+            resource,
+            operation_id,
+        }) => {
+            assert_eq!(resource, job_resource("specs_sync"));
+            assert_eq!(operation_id, Some(direct.id));
+        }
+        other => panic!("expected Busy, got {other:?}"),
+    }
+    let finished_direct = wait_terminal(&actions, direct.id);
+    assert_eq!(
+        finished_direct.status,
+        OperationStatus::Succeeded,
+        "{:?}",
+        finished_direct.error
+    );
+
+    let action_op = actions
+        .submit_action("wrap_specs", "operator", true)
+        .expect("submit specs job action");
+    match actions.submit_job("specs_sync", "operator") {
+        Err(HubActionsError::Busy {
+            resource,
+            operation_id,
+        }) => {
+            assert_eq!(resource, job_resource("specs_sync"));
+            assert_eq!(operation_id, Some(action_op.id));
+        }
+        other => panic!("expected Busy, got {other:?}"),
+    }
+    let finished_action = wait_terminal(&actions, action_op.id);
+    assert_eq!(
+        finished_action.status,
+        OperationStatus::Succeeded,
+        "{:?}",
+        finished_action.error
+    );
+    assert_eq!(
+        finished_action.result.as_deref(),
+        Some(r#"{"kind":"sync","status":"ok","documents":["33.128"]}"#)
+    );
+    assert_eq!(
+        actions
+            .latest_action("wrap_specs")
+            .expect("latest action")
+            .expect("present")
+            .id,
+        action_op.id
+    );
+    assert_eq!(
+        actions
+            .latest_job("specs_sync")
+            .expect("latest job")
+            .expect("present")
+            .id,
+        direct.id
+    );
 }
 
 #[test]

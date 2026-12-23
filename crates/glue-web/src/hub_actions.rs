@@ -4,7 +4,8 @@
 //! [`HubConfig`] and exposes the small typed surface used by the Hub operator
 //! routes (HUB-06) and the daily orchestrator (HUB-04):
 //!
-//! - [`HubActions::submit_job`] runs a configured `command` or `scas` job.
+//! - [`HubActions::submit_job`] runs a configured `command`, `scas` or
+//!   `specs` job.
 //! - [`HubActions::submit_action`] runs a configured `command`, `job` or
 //!   allow-listed `http` action, enforcing `confirm`.
 //! - [`HubActions::latest_job`], [`HubActions::latest_action`],
@@ -52,6 +53,12 @@
 //!   `GET /internal/v1/scas/operations/{id}` until the operation is terminal
 //!   or the job timeout elapses. A timeout never cancels the remote SCAS
 //!   operation; it only fails the Hub operation with a bounded error.
+//! - `specs` jobs call the Specs role's internal Unix-socket API from
+//!   `[hub.peers] specs`, submit a `sync`/`fetch` operation with optional
+//!   documents and flag overrides, then poll
+//!   `GET /internal/v1/specs/operations/{id}` with the same bounded timeout
+//!   and no-remote-cancel semantics as SCAS jobs. The Hub never writes Specs
+//!   archive/catalog files directly.
 //! - `http` actions use blocking `ureq` with the configured timeout and a
 //!   bounded response read. They never echo configured header values or the
 //!   request body in errors.
@@ -68,7 +75,7 @@ use std::time::{Duration, Instant};
 
 use glue_core::config::{
     Config, HubAction, HubActionType, HubConfig, HubJob, HubJobType, HubScasOperation,
-    MAX_HUB_HEADER_NAME_BYTES,
+    HubSpecsOperation, MAX_HUB_HEADER_NAME_BYTES,
 };
 use glue_core::ops::{Operation, OpsError};
 use glue_core::process::{describe_exit, run_process, ProcessSpec};
@@ -132,6 +139,24 @@ const MAX_SCAS_ERROR_SNIPPET: usize = 300;
 /// Unique key used for the SCAS peer internal socket in `[hub.peers]`.
 pub const SCAS_PEER_NAME: &str = "scas";
 
+/// Unique key used for the Specs peer internal socket in `[hub.peers]`.
+pub const SPECS_PEER_NAME: &str = "specs";
+
+/// Maximum response bytes accepted from the Specs internal API (1 MiB).
+pub const MAX_SPECS_RESPONSE_BYTES: usize = 1024 * 1024;
+
+/// Maximum Specs operation result tail retained on an operation (64 KiB).
+pub const MAX_SPECS_RESULT_BYTES: usize = 64 * 1024;
+
+/// Per-request timeout cap for Specs internal calls.
+const MAX_SPECS_REQUEST_TIMEOUT: Duration = Duration::from_secs(30);
+
+/// Default interval between Specs operation status polls.
+pub const DEFAULT_SPECS_POLL_INTERVAL: Duration = Duration::from_millis(50);
+
+/// Maximum detail characters included from a non-success Specs HTTP response.
+const MAX_SPECS_ERROR_SNIPPET: usize = 300;
+
 /// Errors from constructing or using [`HubActions`].
 #[derive(Debug, Error)]
 pub enum HubActionsError {
@@ -172,6 +197,7 @@ pub struct HubActions {
     runtime: Arc<HubRuntime>,
     hub: HubConfig,
     scas_poll_interval: Duration,
+    specs_poll_interval: Duration,
 }
 
 impl HubActions {
@@ -187,6 +213,7 @@ impl HubActions {
             runtime,
             hub,
             scas_poll_interval: DEFAULT_SCAS_POLL_INTERVAL,
+            specs_poll_interval: DEFAULT_SPECS_POLL_INTERVAL,
         })
     }
 
@@ -200,6 +227,17 @@ impl HubActions {
     /// timeouts). A zero interval is treated as 1 ms.
     pub fn with_scas_poll_interval(mut self, interval: Duration) -> Self {
         self.scas_poll_interval = if interval.is_zero() {
+            Duration::from_millis(1)
+        } else {
+            interval
+        };
+        self
+    }
+
+    /// Overrides the Specs status poll interval (used by tests for fast
+    /// timeouts). A zero interval is treated as 1 ms.
+    pub fn with_specs_poll_interval(mut self, interval: Duration) -> Self {
+        self.specs_poll_interval = if interval.is_zero() {
             Duration::from_millis(1)
         } else {
             interval
@@ -233,10 +271,21 @@ impl HubActions {
             "trigger": trigger,
         })
         .to_string();
-        let socket = self.hub.peers.get(SCAS_PEER_NAME).cloned();
-        let poll_interval = self.scas_poll_interval;
+        let scas_socket = self.hub.peers.get(SCAS_PEER_NAME).cloned();
+        let specs_socket = self.hub.peers.get(SPECS_PEER_NAME).cloned();
+        let scas_poll_interval = self.scas_poll_interval;
+        let specs_poll_interval = self.specs_poll_interval;
         let job_name = name.to_owned();
-        let task = move || run_job(&job_name, &job, socket.as_deref(), poll_interval);
+        let task = move || {
+            run_job(
+                &job_name,
+                &job,
+                scas_socket.as_deref(),
+                specs_socket.as_deref(),
+                scas_poll_interval,
+                specs_poll_interval,
+            )
+        };
         self.submit(
             HUB_JOB_OPERATION_KIND,
             &resource,
@@ -290,7 +339,9 @@ impl HubActions {
                     name: job_name.to_owned(),
                     job,
                     scas_socket: self.hub.peers.get(SCAS_PEER_NAME).cloned(),
-                    poll_interval: self.scas_poll_interval,
+                    specs_socket: self.hub.peers.get(SPECS_PEER_NAME).cloned(),
+                    scas_poll_interval: self.scas_poll_interval,
+                    specs_poll_interval: self.specs_poll_interval,
                 };
                 (params.to_string(), task)
             }
@@ -448,7 +499,9 @@ enum ActionTask {
         name: String,
         job: HubJob,
         scas_socket: Option<PathBuf>,
-        poll_interval: Duration,
+        specs_socket: Option<PathBuf>,
+        scas_poll_interval: Duration,
+        specs_poll_interval: Duration,
     },
     Command(CommandTask),
     Http(HubAction),
@@ -461,8 +514,17 @@ impl ActionTask {
                 name,
                 job,
                 scas_socket,
-                poll_interval,
-            } => run_job(&name, &job, scas_socket.as_deref(), poll_interval),
+                specs_socket,
+                scas_poll_interval,
+                specs_poll_interval,
+            } => run_job(
+                &name,
+                &job,
+                scas_socket.as_deref(),
+                specs_socket.as_deref(),
+                scas_poll_interval,
+                specs_poll_interval,
+            ),
             Self::Command(task) => run_command_task(&task).map(Some),
             Self::Http(action) => run_http_action(&action).map(Some),
         }
@@ -523,13 +585,16 @@ fn run_job(
     name: &str,
     job: &HubJob,
     scas_socket: Option<&std::path::Path>,
+    specs_socket: Option<&std::path::Path>,
     scas_poll_interval: Duration,
+    specs_poll_interval: Duration,
 ) -> Result<Option<String>, String> {
     match job.kind {
         HubJobType::Command => {
             run_command_fields(&job.command, job.cwd.as_deref(), &job.env, job.timeout).map(Some)
         }
         HubJobType::Scas => run_scas_job(name, job, scas_socket, scas_poll_interval).map(Some),
+        HubJobType::Specs => run_specs_job(name, job, specs_socket, specs_poll_interval).map(Some),
     }
 }
 
@@ -646,7 +711,7 @@ fn run_scas_job(
     let timeout = Duration::from_secs(job.timeout);
     let started = Instant::now();
 
-    let (path, request_body) = match job.operation {
+    let (path, request_body) = match job.scas_operation() {
         HubScasOperation::Update => {
             let mut body = Map::new();
             body.insert("run_etsi".to_owned(), json!(job.run_etsi));
@@ -768,6 +833,210 @@ fn run_scas_job(
         }
         thread::sleep(poll_interval.min(remaining));
     }
+}
+
+fn specs_timeout_error(name: &str, timeout_secs: u64) -> String {
+    format!("specs job {name} timed out after {timeout_secs}s")
+}
+
+#[derive(Debug, Default, Deserialize)]
+struct RemoteSpecsDownloadResponse {
+    #[serde(default)]
+    operation: Option<RemoteSpecsOperation>,
+    #[serde(default)]
+    status: Option<Value>,
+}
+
+#[derive(Debug, Default, Deserialize)]
+struct RemoteSpecsOperation {
+    #[serde(default)]
+    id: Option<i64>,
+    #[serde(default)]
+    status: Option<String>,
+    #[serde(default)]
+    result: Option<String>,
+    #[serde(default)]
+    error: Option<String>,
+}
+
+fn specs_http_error(method: &str, path: &str, status: u16, body: &[u8]) -> String {
+    let snippet = bounded_single_line(body, MAX_SPECS_ERROR_SNIPPET);
+    let reason = match status {
+        400 => "invalid request",
+        503 => "service unavailable",
+        _ => "failed",
+    };
+    if snippet.is_empty() {
+        bound_error(format!("Specs {method} {path} {reason} (HTTP {status})"))
+    } else {
+        bound_error(format!(
+            "Specs {method} {path} {reason} (HTTP {status}): {snippet}"
+        ))
+    }
+}
+
+fn run_specs_job(
+    name: &str,
+    job: &HubJob,
+    socket: Option<&std::path::Path>,
+    poll_interval: Duration,
+) -> Result<String, String> {
+    let Some(socket) = socket else {
+        return Err(format!(
+            "Specs peer socket is not configured; set hub.peers.{SPECS_PEER_NAME}"
+        ));
+    };
+    let timeout = Duration::from_secs(job.timeout);
+    let started = Instant::now();
+
+    let (path, request_body) = match job.specs_operation() {
+        HubSpecsOperation::Sync => ("/internal/v1/specs/sync", specs_request_body(job)),
+        HubSpecsOperation::Fetch => {
+            if job.documents.is_empty() {
+                return Err("specs fetch job requires at least one document".to_owned());
+            }
+            ("/internal/v1/specs/fetch", specs_request_body(job))
+        }
+    };
+    let body = serde_json::to_vec(&request_body)
+        .map_err(|error| bound_error(format!("failed to encode Specs request: {error}")))?;
+
+    let remaining = remaining_timeout(timeout, started);
+    if remaining.is_zero() {
+        return Err(specs_timeout_error(name, job.timeout));
+    }
+    let response = internal_http::request_unix(
+        socket,
+        "POST",
+        path,
+        Some(&body),
+        Some("application/json"),
+        remaining.min(MAX_SPECS_REQUEST_TIMEOUT),
+        MAX_SPECS_RESPONSE_BYTES,
+    )
+    .map_err(|error| {
+        if started.elapsed() >= timeout {
+            specs_timeout_error(name, job.timeout)
+        } else {
+            bound_error(format!("Specs POST {path} failed: {error}"))
+        }
+    })?;
+
+    match response.status {
+        202 => {}
+        409 => {
+            let detail = bounded_single_line(&response.body, MAX_SPECS_ERROR_SNIPPET);
+            return Err(bound_error(if detail.is_empty() {
+                "Specs operation is busy (HTTP 409)".to_owned()
+            } else {
+                format!("Specs operation is busy (HTTP 409): {detail}")
+            }));
+        }
+        status => return Err(specs_http_error("POST", path, status, &response.body)),
+    }
+
+    let posted: RemoteSpecsDownloadResponse = serde_json::from_slice(&response.body)
+        .map_err(|error| bound_error(format!("invalid Specs operation response: {error}")))?;
+    if posted.status.is_none() {
+        return Err("Specs download response is missing status".to_owned());
+    }
+    let posted_operation = posted
+        .operation
+        .ok_or_else(|| "Specs download response is missing an operation".to_owned())?;
+    let remote_id = posted_operation
+        .id
+        .ok_or_else(|| "Specs operation response is missing an integer id".to_owned())?;
+    let poll_path = format!("/internal/v1/specs/operations/{remote_id}");
+
+    loop {
+        let remaining = remaining_timeout(timeout, started);
+        if remaining.is_zero() {
+            return Err(specs_timeout_error(name, job.timeout));
+        }
+        let response = internal_http::request_unix(
+            socket,
+            "GET",
+            &poll_path,
+            None,
+            None,
+            remaining.min(MAX_SPECS_REQUEST_TIMEOUT),
+            MAX_SPECS_RESPONSE_BYTES,
+        )
+        .map_err(|error| {
+            if started.elapsed() >= timeout {
+                specs_timeout_error(name, job.timeout)
+            } else {
+                bound_error(format!("Specs GET {poll_path} failed: {error}"))
+            }
+        })?;
+        if response.status != 200 {
+            return Err(specs_http_error(
+                "GET",
+                &poll_path,
+                response.status,
+                &response.body,
+            ));
+        }
+        let remote: RemoteSpecsOperation = serde_json::from_slice(&response.body)
+            .map_err(|error| bound_error(format!("invalid Specs operation response: {error}")))?;
+        if let Some(returned_id) = remote.id {
+            if returned_id != remote_id {
+                return Err(bound_error(format!(
+                    "Specs operation {remote_id} response has mismatched id {returned_id}"
+                )));
+            }
+        }
+        let status = remote
+            .status
+            .as_deref()
+            .ok_or_else(|| format!("Specs operation {remote_id} response is missing status"))?;
+        match status {
+            "succeeded" => {
+                let result = remote.result.unwrap_or_default();
+                return Ok(if result.len() > MAX_SPECS_RESULT_BYTES {
+                    tail_bytes(&result, MAX_SPECS_RESULT_BYTES)
+                } else {
+                    result
+                });
+            }
+            "failed" | "interrupted" | "cancelled" => {
+                let detail = remote
+                    .error
+                    .filter(|error| !error.trim().is_empty())
+                    .unwrap_or_else(|| format!("Specs operation {remote_id} {status}"));
+                return Err(bound_error(detail));
+            }
+            "queued" | "running" => {}
+            other => {
+                return Err(format!(
+                    "Specs operation {remote_id} returned unknown status {other:?}"
+                ));
+            }
+        }
+        let remaining = remaining_timeout(timeout, started);
+        if remaining.is_zero() {
+            return Err(specs_timeout_error(name, job.timeout));
+        }
+        thread::sleep(poll_interval.min(remaining));
+    }
+}
+
+fn specs_request_body(job: &HubJob) -> Value {
+    let mut body = Map::new();
+    if !job.documents.is_empty() {
+        body.insert("documents".to_owned(), json!(job.documents));
+    }
+    for (name, value) in [
+        ("purge", job.purge),
+        ("prefer_pdf", job.prefer_pdf),
+        ("force", job.force),
+        ("dry_run", job.dry_run),
+    ] {
+        if let Some(value) = value {
+            body.insert(name.to_owned(), json!(value));
+        }
+    }
+    Value::Object(body)
 }
 
 /// Parses a SCAS update job result and returns sorted, deduplicated document

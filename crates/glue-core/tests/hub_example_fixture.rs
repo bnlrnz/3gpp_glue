@@ -10,7 +10,8 @@ use std::collections::BTreeSet;
 use std::path::PathBuf;
 
 use glue_core::config::{
-    Config, HubActionType, HubJobType, HubScasOperation, HubSchedule, ListenerSpec, Role, SecretRef,
+    Config, HubActionType, HubJobOperation, HubJobType, HubScasOperation, HubSchedule,
+    HubSpecsOperation, ListenerSpec, Role, SecretRef,
 };
 
 const EXAMPLE_HUB: &str = include_str!("../../../fixtures/hub/example-hub.toml");
@@ -135,7 +136,7 @@ fn example_hub_toml_validates_and_demonstrates_all_hub_sections() {
     assert!(notify_table.contains_key("password_file"));
     assert!(notify_table.contains_key("password_env"));
 
-    assert_eq!(hub.jobs.len(), 3);
+    assert_eq!(hub.jobs.len(), 4);
     let daily_job = hub.jobs.get("example_daily_report").expect("command job");
     assert_eq!(daily_job.kind, HubJobType::Command);
     assert_eq!(daily_job.schedule, HubSchedule::Daily);
@@ -145,7 +146,8 @@ fn example_hub_toml_validates_and_demonstrates_all_hub_sections() {
     let scas_daily = hub.jobs.get("scas_update").expect("daily scas job");
     assert_eq!(scas_daily.kind, HubJobType::Scas);
     assert_eq!(scas_daily.schedule, HubSchedule::Daily);
-    assert_eq!(scas_daily.operation, HubScasOperation::Update);
+    assert_eq!(scas_daily.operation, Some(HubJobOperation::Update));
+    assert_eq!(scas_daily.scas_operation(), HubScasOperation::Update);
     assert!(scas_daily.command.is_empty());
     assert!(scas_daily.run_etsi);
     assert_eq!(scas_daily.latest_only, Some(true));
@@ -153,9 +155,27 @@ fn example_hub_toml_validates_and_demonstrates_all_hub_sections() {
     let scas_manual = hub.jobs.get("scas_ais_report").expect("manual scas job");
     assert_eq!(scas_manual.kind, HubJobType::Scas);
     assert_eq!(scas_manual.schedule, HubSchedule::Manual);
-    assert_eq!(scas_manual.operation, HubScasOperation::AisReportUpdate);
+    assert_eq!(
+        scas_manual.scas_operation(),
+        HubScasOperation::AisReportUpdate
+    );
     assert!(scas_manual.command.is_empty());
     assert!(scas_manual.refresh_verzeichnisse);
+
+    let specs_fetch = hub.jobs.get("specs_fetch").expect("specs fetch job");
+    assert_eq!(specs_fetch.kind, HubJobType::Specs);
+    assert_eq!(specs_fetch.schedule, HubSchedule::Manual);
+    assert_eq!(specs_fetch.operation, Some(HubJobOperation::Fetch));
+    assert_eq!(specs_fetch.specs_operation(), HubSpecsOperation::Fetch);
+    assert_eq!(
+        specs_fetch.documents,
+        vec!["33.128".to_owned(), "33.328".to_owned()]
+    );
+    assert_eq!(specs_fetch.purge, Some(true));
+    assert_eq!(specs_fetch.prefer_pdf, Some(true));
+    assert_eq!(specs_fetch.force, None);
+    assert_eq!(specs_fetch.dry_run, Some(true));
+    assert!(specs_fetch.command.is_empty());
 
     assert_eq!(hub.actions.len(), 3);
     let job_action = hub.actions.get("run_scas_update").expect("job action");

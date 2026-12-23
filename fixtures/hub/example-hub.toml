@@ -134,6 +134,22 @@ operation = "ais_report_update"
 refresh_verzeichnisse = true
 timeout = 900
 
+# Specs jobs trigger typed Specs internal operations through
+# `[hub.peers] specs`; the Hub never writes archive/catalog files directly.
+# `operation` defaults to `sync`; `fetch` requires non-empty `documents`.
+# Downloader flags are optional tri-state overrides (`purge`, `prefer_pdf`,
+# `force`, `dry_run`); omitted flags keep the Specs role's configured default.
+[hub.jobs.specs_fetch]
+description = "Example manual Specs fetch for selected documents (synthetic)."
+type = "specs"
+schedule = "manual"
+operation = "fetch"
+documents = ["33.128", "33.328"]
+purge = true
+prefer_pdf = true
+dry_run = true
+timeout = 900
+
 # Allow-listed actions. `job` wraps a configured job, `command` runs a fixed
 # argv, and `http` sends a bounded request with optional JSON body/headers.
 [hub.actions.run_scas_update]

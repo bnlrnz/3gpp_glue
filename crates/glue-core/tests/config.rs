@@ -6,13 +6,14 @@ use std::sync::atomic::{AtomicU64, Ordering};
 
 use chrono::{DateTime, FixedOffset, Utc};
 use glue_core::config::{
-    Config, ConfigError, HubAction, HubActionType, HubApp, HubConfig, HubJob, HubJobType,
-    HubNotifyConfig, HubScasOperation, HubSchedule, HubWatchlist, ListenerSpec, MeetingWindow,
-    MeetingsConfig, MeetingsPaths, Role, SecretRef, WindowTime, DEFAULT_GATEWAY_MAX_REQUEST_BYTES,
-    DEFAULT_HEALTH_CHECK_INTERVAL_SECS, DEFAULT_HUB_JOB_TIMEOUT_SECS,
-    DEFAULT_MAIL_SCAN_INTERVAL_SECS, DEFAULT_MAX_RESTART_ATTEMPTS, DEFAULT_MAX_SESSIONS,
-    DEFAULT_RESTART_BACKOFF_BASE_SECS, DEFAULT_RESTART_BACKOFF_MAX_SECS, MAX_CREDENTIAL_HASH_BYTES,
-    MAX_HUB_ICON_BYTES, MAX_HUB_NAME_BYTES, MAX_SESSION_ID_BYTES, MAX_SESSION_SLUG_BYTES,
+    Config, ConfigError, HubAction, HubActionType, HubApp, HubConfig, HubJob, HubJobOperation,
+    HubJobType, HubNotifyConfig, HubScasOperation, HubSchedule, HubSpecsOperation, HubWatchlist,
+    ListenerSpec, MeetingWindow, MeetingsConfig, MeetingsPaths, Role, SecretRef, WindowTime,
+    DEFAULT_GATEWAY_MAX_REQUEST_BYTES, DEFAULT_HEALTH_CHECK_INTERVAL_SECS,
+    DEFAULT_HUB_JOB_TIMEOUT_SECS, DEFAULT_MAIL_SCAN_INTERVAL_SECS, DEFAULT_MAX_RESTART_ATTEMPTS,
+    DEFAULT_MAX_SESSIONS, DEFAULT_RESTART_BACKOFF_BASE_SECS, DEFAULT_RESTART_BACKOFF_MAX_SECS,
+    MAX_CREDENTIAL_HASH_BYTES, MAX_HUB_ICON_BYTES, MAX_HUB_NAME_BYTES, MAX_SESSION_ID_BYTES,
+    MAX_SESSION_SLUG_BYTES,
 };
 
 static NEXT_TEMP_ID: AtomicU64 = AtomicU64::new(0);
@@ -1785,10 +1786,15 @@ json = { documents = ["33.128"], limit = 2 }
             cwd: None,
             env: BTreeMap::new(),
             timeout: 1800,
-            operation: HubScasOperation::AisReportUpdate,
+            operation: Some(HubJobOperation::AisReportUpdate),
             run_etsi: true,
             latest_only: Some(true),
             refresh_verzeichnisse: true,
+            documents: Vec::new(),
+            purge: None,
+            prefer_pdf: None,
+            force: None,
+            dry_run: None,
         }
     );
     let command_job = hub.jobs.get("spec_metadata").expect("command job");
@@ -1814,10 +1820,17 @@ json = { documents = ["33.128"], limit = 2 }
         Some("C.UTF-8")
     );
     assert_eq!(command_job.timeout, 900);
-    assert_eq!(command_job.operation, HubScasOperation::Update);
+    assert_eq!(command_job.operation, None);
+    assert_eq!(command_job.scas_operation(), HubScasOperation::Update);
+    assert_eq!(command_job.specs_operation(), HubSpecsOperation::Sync);
     assert!(!command_job.run_etsi);
     assert_eq!(command_job.latest_only, None);
     assert!(!command_job.refresh_verzeichnisse);
+    assert!(command_job.documents.is_empty());
+    assert_eq!(command_job.purge, None);
+    assert_eq!(command_job.prefer_pdf, None);
+    assert_eq!(command_job.force, None);
+    assert_eq!(command_job.dry_run, None);
 
     assert_eq!(hub.actions.len(), 4);
     let job_action = hub.actions.get("rebuild_scas").expect("job action");
@@ -1933,10 +1946,17 @@ fn hub_extended_sections_default_when_empty() {
     assert_eq!(job.kind, HubJobType::Command);
     assert_eq!(job.schedule, HubSchedule::Manual);
     assert_eq!(job.timeout, 3600);
-    assert_eq!(job.operation, HubScasOperation::Update);
+    assert_eq!(job.operation, None);
+    assert_eq!(job.scas_operation(), HubScasOperation::Update);
+    assert_eq!(job.specs_operation(), HubSpecsOperation::Sync);
     assert!(!job.run_etsi);
     assert_eq!(job.latest_only, None);
     assert!(!job.refresh_verzeichnisse);
+    assert!(job.documents.is_empty());
+    assert_eq!(job.purge, None);
+    assert_eq!(job.prefer_pdf, None);
+    assert_eq!(job.force, None);
+    assert_eq!(job.dry_run, None);
 
     let action = HubAction::default();
     assert_eq!(action.kind, HubActionType::Command);
@@ -2293,6 +2313,233 @@ fn hub_jobs_reject_invalid_definitions() {
         Config::from_toml_str(&hub_extra_toml(dir.path(), scas_only)),
         "hub.jobs.x.refresh_verzeichnisse",
         "SCAS",
+    );
+}
+
+#[test]
+fn hub_specs_jobs_parse_operations_documents_and_flag_overrides() {
+    let dir = TempDir::new("hub-specs-jobs-valid");
+    let extra = r#"
+[hub.jobs.sync_default]
+type = "specs"
+schedule = "daily"
+documents = ["33.128", "33.328"]
+purge = true
+prefer_pdf = false
+force = true
+dry_run = false
+
+[hub.jobs.sync_explicit]
+type = "specs"
+operation = "sync"
+timeout = 600
+
+[hub.jobs.fetch_docs]
+type = "specs"
+operation = "fetch"
+documents = ["33.511"]
+timeout = 900
+"#;
+    let config =
+        Config::from_toml_str(&hub_extra_toml(dir.path(), extra)).expect("valid specs jobs config");
+    let hub = config.hub.expect("hub section");
+    assert_eq!(hub.jobs.len(), 3);
+
+    let sync_default = hub.jobs.get("sync_default").expect("sync default job");
+    assert_eq!(sync_default.kind, HubJobType::Specs);
+    assert_eq!(sync_default.schedule, HubSchedule::Daily);
+    assert_eq!(sync_default.operation, None);
+    assert_eq!(sync_default.specs_operation(), HubSpecsOperation::Sync);
+    assert_eq!(
+        sync_default.documents,
+        vec!["33.128".to_owned(), "33.328".to_owned()]
+    );
+    assert_eq!(sync_default.purge, Some(true));
+    assert_eq!(sync_default.prefer_pdf, Some(false));
+    assert_eq!(sync_default.force, Some(true));
+    assert_eq!(sync_default.dry_run, Some(false));
+    assert!(sync_default.command.is_empty());
+    assert_eq!(sync_default.scas_operation(), HubScasOperation::Update);
+
+    let sync_explicit = hub.jobs.get("sync_explicit").expect("sync explicit job");
+    assert_eq!(sync_explicit.operation, Some(HubJobOperation::Sync));
+    assert_eq!(sync_explicit.specs_operation(), HubSpecsOperation::Sync);
+    assert!(sync_explicit.documents.is_empty());
+    assert_eq!(sync_explicit.timeout, 600);
+
+    let fetch_docs = hub.jobs.get("fetch_docs").expect("fetch docs job");
+    assert_eq!(fetch_docs.operation, Some(HubJobOperation::Fetch));
+    assert_eq!(fetch_docs.specs_operation(), HubSpecsOperation::Fetch);
+    assert_eq!(fetch_docs.documents, vec!["33.511".to_owned()]);
+    assert_eq!(fetch_docs.purge, None);
+    assert_eq!(fetch_docs.prefer_pdf, None);
+    assert_eq!(fetch_docs.force, None);
+    assert_eq!(fetch_docs.dry_run, None);
+}
+
+#[test]
+fn hub_specs_job_validation_rejects_misconfigured_fields() {
+    let dir = TempDir::new("hub-specs-jobs-invalid");
+    let cases: Vec<(String, &str, &str)> = vec![
+        (
+            "[hub.jobs.x]\ntype = \"specs\"\ncommand = [\"/bin/true\"]\n".to_owned(),
+            "hub.jobs.x.command",
+            "must not configure a command",
+        ),
+        (
+            "[hub.jobs.x]\ntype = \"specs\"\noperation = \"update\"\n".to_owned(),
+            "hub.jobs.x.operation",
+            "SCAS operations",
+        ),
+        (
+            "[hub.jobs.x]\ntype = \"specs\"\noperation = \"ais_report_update\"\n"
+                .to_owned(),
+            "hub.jobs.x.operation",
+            "SCAS operations",
+        ),
+        (
+            "[hub.jobs.x]\ntype = \"specs\"\nrun_etsi = true\n".to_owned(),
+            "hub.jobs.x.run_etsi",
+            "SCAS-only",
+        ),
+        (
+            "[hub.jobs.x]\ntype = \"specs\"\nlatest_only = false\n".to_owned(),
+            "hub.jobs.x.latest_only",
+            "SCAS-only",
+        ),
+        (
+            "[hub.jobs.x]\ntype = \"specs\"\nrefresh_verzeichnisse = true\n".to_owned(),
+            "hub.jobs.x.refresh_verzeichnisse",
+            "SCAS-only",
+        ),
+        (
+            "[hub.jobs.x]\ntype = \"specs\"\noperation = \"fetch\"\n".to_owned(),
+            "hub.jobs.x.documents",
+            "at least one document",
+        ),
+        (
+            "[hub.jobs.x]\ntype = \"specs\"\ndocuments = [\"\"]\n".to_owned(),
+            "hub.jobs.x.documents[0]",
+            "must not be empty",
+        ),
+        (
+            "[hub.jobs.x]\ntype = \"specs\"\ndocuments = [\"33.128 bad\"]\n".to_owned(),
+            "hub.jobs.x.documents[0]",
+            "whitespace",
+        ),
+        (
+            "[hub.jobs.x]\ntype = \"specs\"\ndocuments = [\"../33.128\"]\n".to_owned(),
+            "hub.jobs.x.documents[0]",
+            "only ASCII",
+        ),
+        (
+            "[hub.jobs.x]\ntype = \"specs\"\ndocuments = [\"33.128\\u0000\"]\n"
+                .to_owned(),
+            "hub.jobs.x.documents[0]",
+            "whitespace or control",
+        ),
+        (
+            "[hub.jobs.x]\ntype = \"command\"\ncommand = [\"/bin/true\"]\noperation = \"sync\"\n"
+                .to_owned(),
+            "hub.jobs.x.operation",
+            "specs operations",
+        ),
+        (
+            "[hub.jobs.x]\ntype = \"command\"\ncommand = [\"/bin/true\"]\noperation = \"fetch\"\n"
+                .to_owned(),
+            "hub.jobs.x.operation",
+            "specs operations",
+        ),
+        (
+            "[hub.jobs.x]\ntype = \"command\"\ncommand = [\"/bin/true\"]\ndocuments = [\"33.128\"]\n"
+                .to_owned(),
+            "hub.jobs.x.documents",
+            "specs-only",
+        ),
+        (
+            "[hub.jobs.x]\ntype = \"command\"\ncommand = [\"/bin/true\"]\npurge = false\n"
+                .to_owned(),
+            "hub.jobs.x.purge",
+            "specs-only",
+        ),
+        (
+            "[hub.jobs.x]\ntype = \"command\"\ncommand = [\"/bin/true\"]\nprefer_pdf = false\n"
+                .to_owned(),
+            "hub.jobs.x.prefer_pdf",
+            "specs-only",
+        ),
+        (
+            "[hub.jobs.x]\ntype = \"command\"\ncommand = [\"/bin/true\"]\nforce = false\n"
+                .to_owned(),
+            "hub.jobs.x.force",
+            "specs-only",
+        ),
+        (
+            "[hub.jobs.x]\ntype = \"command\"\ncommand = [\"/bin/true\"]\ndry_run = false\n"
+                .to_owned(),
+            "hub.jobs.x.dry_run",
+            "specs-only",
+        ),
+        (
+            "[hub.jobs.x]\ntype = \"scas\"\noperation = \"sync\"\n".to_owned(),
+            "hub.jobs.x.operation",
+            "specs operations",
+        ),
+        (
+            "[hub.jobs.x]\ntype = \"scas\"\ndocuments = [\"33.128\"]\n".to_owned(),
+            "hub.jobs.x.documents",
+            "specs-only",
+        ),
+        (
+            "[hub.jobs.x]\ntype = \"scas\"\npurge = true\nprefer_pdf = true\nforce = true\ndry_run = true\n"
+                .to_owned(),
+            "hub.jobs.x.purge",
+            "specs-only",
+        ),
+    ];
+
+    for (extra, field, needle) in cases {
+        assert_validation_issue(
+            Config::from_toml_str(&hub_extra_toml(dir.path(), &extra)),
+            field,
+            needle,
+        );
+    }
+}
+
+#[test]
+fn hub_jobs_backward_compatible_without_specs_fields() {
+    let dir = TempDir::new("hub-jobs-backward-compatible");
+    let extra = r#"
+[hub.jobs.command_job]
+type = "command"
+command = ["/bin/true"]
+timeout = 30
+
+[hub.jobs.scas_job]
+type = "scas"
+operation = "update"
+run_etsi = false
+timeout = 60
+
+[hub.jobs.scas_report]
+type = "scas"
+operation = "ais_report_update"
+refresh_verzeichnisse = true
+"#;
+    let config = Config::from_toml_str(&hub_extra_toml(dir.path(), extra))
+        .expect("old configs remain valid");
+    let hub = config.hub.expect("hub section");
+    let command_job = hub.jobs.get("command_job").expect("command job");
+    assert_eq!(command_job.operation, None);
+    assert_eq!(command_job.scas_operation(), HubScasOperation::Update);
+    let scas_job = hub.jobs.get("scas_job").expect("scas job");
+    assert_eq!(scas_job.operation, Some(HubJobOperation::Update));
+    assert_eq!(scas_job.scas_operation(), HubScasOperation::Update);
+    let scas_report = hub.jobs.get("scas_report").expect("scas report");
+    assert_eq!(
+        scas_report.scas_operation(),
+        HubScasOperation::AisReportUpdate
     );
 }
 
