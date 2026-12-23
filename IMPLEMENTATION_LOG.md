@@ -1833,5 +1833,12 @@ writes configured Glue target state.
   production cutover/retirement remain approval-required; no legacy service
   was stopped/disabled, no legacy repository was modified or archived, and no
   live network source was contacted.
+- Verification (2026-12-23): `cargo fmt --all -- --check`; `cargo test
+  --workspace --locked` (2087 passed, 0 failed, 13 ignored); `cargo clippy
+  --workspace --all-targets --locked -- -D warnings`; web `npm run typecheck &&
+  npm test && npm run build` (43 TS tests); `nix fmt -- --check
+  nix/module.nix flake.nix deploy/parallel-run/nixos-parallel.nix`;
+  `nix flake check --offline --no-build`; parallel-run NixOS module eval with
+  assertions true and separate users/state/runtime/disabled timers.
 
 
