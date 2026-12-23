@@ -29,8 +29,8 @@ use crate::operations::{
     RuntimeContext, SpecsControlStore, SpecsOpsError, SpecsStoreError, SPECS_DOWNLOAD_RESOURCE,
 };
 use crate::settings::{
-    group_documents_by_series, normalize_document_numbers, FetchOptions, SpecsFetchSettings,
-    MAX_OUTPUT_TAIL_CHARS,
+    group_documents_by_series, normalize_document_numbers, FetchFlagOverrides, FetchOptions,
+    SpecsFetchSettings, MAX_OUTPUT_TAIL_CHARS,
 };
 
 /// Error stored on a fetch interrupted by process exit and reconciled at
@@ -404,6 +404,16 @@ impl SpecsOperations {
         self.start_fetch_with_options(input, options)
     }
 
+    /// Starts a background fetch applying per-run downloader flag overrides.
+    pub fn start_fetch_with_flags(
+        &self,
+        input: DocumentsInput,
+        overrides: FetchFlagOverrides,
+    ) -> Result<Operation, SpecsOpsError> {
+        let options = overrides.apply(self.settings.fetch_options());
+        self.start_fetch_with_options(input, options)
+    }
+
     /// Starts a background fetch with explicit downloader flags.
     pub fn start_fetch_with_options(
         &self,
@@ -453,6 +463,12 @@ impl SpecsOperations {
         let running = FetchStatus::running(documents.clone(), started);
         let params = json!({
             "documents": documents,
+            "latest_only": options.latest_only,
+            "extract": options.extract,
+            "pdf": options.pdf,
+            "purge": options.purge,
+            "prefer_pdf": options.prefer_pdf,
+            "force": options.force,
             "dry_run": options.dry_run,
         });
         self.submit_background(
@@ -465,13 +481,32 @@ impl SpecsOperations {
         )
     }
 
+    /// Reads the persisted operation row for `id`.
+    pub fn operation(&self, id: i64) -> Result<Option<Operation>, SpecsOpsError> {
+        Ok(self.runner.operation(id)?)
+    }
+
+    /// Lists newest persisted operations, at most `limit`.
+    pub fn list_operations(&self, limit: usize) -> Result<Vec<Operation>, SpecsOpsError> {
+        Ok(self.runner.ops().list(limit)?)
+    }
+
+    /// Waits up to `timeout` for an operation to reach a terminal status.
+    pub fn wait(
+        &self,
+        operation_id: i64,
+        timeout: Duration,
+    ) -> Result<Option<Operation>, SpecsOpsError> {
+        Ok(self.runner.wait(operation_id, timeout)?)
+    }
+
     /// Waits up to `timeout` for an operation to reach a terminal status.
     pub fn wait_operation(
         &self,
         operation_id: i64,
         timeout: Duration,
     ) -> Result<Option<Operation>, SpecsOpsError> {
-        Ok(self.runner.wait(operation_id, timeout)?)
+        self.wait(operation_id, timeout)
     }
 
     /// Convenience wrapper around [`Self::wait_operation`].

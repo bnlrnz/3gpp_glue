@@ -32,9 +32,9 @@ pub use operations::{
 pub use search::{score_entry, search_entries, search_entries_with, SearchOptions, DEFAULT_CUTOFF};
 pub use settings::{
     filter_series_documents, group_documents_by_series, normalize_document_numbers,
-    remote_archive_document_dir, remote_archive_series_dir, FetchOptions, SpecsFetchSettings,
-    DEFAULT_ARCHIVE_ROOT, DEFAULT_FETCH_TIMEOUT, DEFAULT_JOBS, DEFAULT_PDF_ROOT,
-    MAX_OUTPUT_TAIL_CHARS,
+    parse_release_filter, remote_archive_document_dir, remote_archive_series_dir,
+    FetchFlagOverrides, FetchOptions, SpecsFetchSettings, DEFAULT_ARCHIVE_ROOT,
+    DEFAULT_FETCH_TIMEOUT, DEFAULT_JOBS, DEFAULT_PDF_ROOT, MAX_OUTPUT_TAIL_CHARS,
 };
 pub use store::{
     CatalogStatus, IndexSnapshot, IndexStatus, ScanListener, ScanOutcome, ScanUpdate, SpecIndex,

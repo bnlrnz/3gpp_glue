@@ -17,7 +17,7 @@ use serde_json::json;
 use crate::fetch::{RunKind, SpecsOperations};
 use crate::index::{discover_archive_files, ArchiveError};
 use crate::operations::SpecsOpsError;
-use crate::settings::{normalize_document_numbers, FetchOptions};
+use crate::settings::{normalize_document_numbers, FetchFlagOverrides, FetchOptions};
 
 /// Normalize explicit sync document numbers with the strict legacy validator
 /// (`NN.NNN` / `NN.NNN-N`), sorted and deduplicated.
@@ -66,6 +66,17 @@ impl SpecsOperations {
         self.start_sync_with(documents, options)
     }
 
+    /// Starts a background sync operation applying per-run downloader flag
+    /// overrides on top of the configured defaults.
+    pub fn start_sync_with_flags(
+        &self,
+        documents: Option<Vec<String>>,
+        overrides: FetchFlagOverrides,
+    ) -> Result<Operation, SpecsOpsError> {
+        let options = overrides.apply(self.settings.fetch_options());
+        self.start_sync_with(documents, options)
+    }
+
     /// Starts a background sync operation with explicit downloader flags.
     pub fn start_sync_with(
         &self,
@@ -96,8 +107,13 @@ impl SpecsOperations {
         };
         let params = json!({
             "documents": resolved,
-            "dry_run": options.dry_run,
+            "latest_only": options.latest_only,
+            "extract": options.extract,
+            "pdf": options.pdf,
+            "purge": options.purge,
+            "prefer_pdf": options.prefer_pdf,
             "force": options.force,
+            "dry_run": options.dry_run,
         });
         self.submit_background(RunKind::Sync, resolved, options, None, false, params)
     }

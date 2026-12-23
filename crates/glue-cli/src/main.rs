@@ -49,6 +49,8 @@ const USAGE: &str = "usage: glue -c <config> serve --role <role>
        glue scas ais-report-update [--db <db>] [--ais-dir <dir>] [--out-dir <dir>] [--ais-url <url>] [--verz-url <url>] [--refresh-verzeichnisse] [--download|--no-download] [--check-latest|--no-check-latest] [--extra-old-dir <dir>] [--extra-new-dir <dir>] [--update-log <path>] [-c <config>]
        glue scas update (--config <path> | --db <db> --archive-dir <dir>) [--list <path>] [--etsi] [--specs ...] [--etsi-latest-only] [--etsi-cache-dir <dir>] [--update-log <path>]
        glue specs catalog [--series CSV | --all-series | --documents CSV | --check] [--static <dir>] [--output <path>] [--timeout <secs>] [--user-agent <ua>] [--json] [-c <specs-config>]
+       glue specs fetch --documents CSV [--releases CSV] [--purge|--no-purge] [--prefer-pdf|--no-prefer-pdf] [--force] [--dry-run] [--json] [-c <specs-config>]
+       glue specs sync [--documents CSV] [--releases CSV] [--purge|--no-purge] [--prefer-pdf|--no-prefer-pdf] [--force] [--dry-run] [--json] [-c <specs-config>]
        glue stats status [--json] [-c <config>]
        glue stats ingest [--raw <dir>] [--db <path>] [--json] [-c <config>]
        glue stats resolve export [--out <path>] [--version <N>] [--min-attendance <N>] [--json] [-c <config>]
@@ -1623,7 +1625,9 @@ fn execute_scas_update(args: &ScasUpdateArgs) -> Result<(), CliError> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::specs::{parse_specs_args, SpecsCatalogArgs, SpecsCommand, SpecsCommon};
+    use crate::specs::{
+        parse_specs_args, SpecsCatalogArgs, SpecsCommand, SpecsCommon, SpecsDownloadArgs,
+    };
 
     fn args(items: &[&str]) -> Vec<String> {
         items.iter().map(|item| (*item).to_owned()).collect()
@@ -3017,5 +3021,153 @@ mod tests {
                 "expected usage error for {bad:?}"
             );
         }
+    }
+    #[test]
+    fn parses_specs_fetch_and_sync_args_flags_and_config_positions() {
+        let expected_fetch = SpecsCommand::Fetch(SpecsDownloadArgs {
+            common: SpecsCommon {
+                config: Some(PathBuf::from("specs.toml")),
+            },
+            documents: Some("33.328,33.116".to_owned()),
+            releases: Some(vec!["h".to_owned(), "k".to_owned()]),
+            purge: Some(false),
+            prefer_pdf: Some(true),
+            force: true,
+            dry_run: true,
+            json: true,
+        });
+        for parsed in [
+            parse_specs_args(args(&[
+                "fetch",
+                "--documents",
+                "33.328,33.116",
+                "--releases",
+                " H,k,h ",
+                "--no-purge",
+                "--prefer-pdf",
+                "--force",
+                "--dry-run",
+                "--json",
+                "-c",
+                "specs.toml",
+            ])),
+            parse_specs_args(args(&[
+                "-c",
+                "specs.toml",
+                "fetch",
+                "--documents=33.328,33.116",
+                "--releases=H,k,h",
+                "--no-purge",
+                "--prefer-pdf",
+                "--force",
+                "--dry-run",
+                "--json",
+            ])),
+            parse_specs_args(args(&[
+                "fetch",
+                "--config=specs.toml",
+                "--documents",
+                "33.328,33.116",
+                "--no-purge",
+                "--prefer-pdf",
+                "--force",
+                "--dry-run",
+                "--json",
+                "--releases",
+                "h,k",
+            ])),
+        ] {
+            assert_eq!(parsed.unwrap(), expected_fetch);
+        }
+
+        let expected_sync = SpecsCommand::Sync(SpecsDownloadArgs {
+            common: SpecsCommon {
+                config: Some(PathBuf::from("specs.toml")),
+            },
+            documents: None,
+            releases: Some(vec!["k".to_owned()]),
+            purge: Some(true),
+            prefer_pdf: Some(false),
+            force: false,
+            dry_run: true,
+            json: false,
+        });
+        for parsed in [
+            parse_specs_args(args(&[
+                "sync",
+                "--releases=k",
+                "--purge",
+                "--no-prefer-pdf",
+                "--dry-run",
+                "-c",
+                "specs.toml",
+            ])),
+            parse_specs_args(args(&[
+                "-c",
+                "specs.toml",
+                "sync",
+                "--releases",
+                "k",
+                "--purge",
+                "--no-prefer-pdf",
+                "--dry-run",
+            ])),
+        ] {
+            assert_eq!(parsed.unwrap(), expected_sync);
+        }
+
+        let default_sync = parse_specs_args(args(&["-c=specs.toml", "sync"])).unwrap();
+        assert_eq!(
+            default_sync,
+            SpecsCommand::Sync(SpecsDownloadArgs {
+                common: SpecsCommon {
+                    config: Some(PathBuf::from("specs.toml")),
+                },
+                ..SpecsDownloadArgs::default()
+            })
+        );
+        assert!(matches!(
+            parse_specs_args(args(&["fetch", "--help"])),
+            Err(CliError::Help)
+        ));
+        assert!(matches!(
+            parse_specs_args(args(&["sync", "--help"])),
+            Err(CliError::Help)
+        ));
+    }
+
+    #[test]
+    fn specs_fetch_sync_parser_rejects_missing_duplicates_conflicts_and_bad_releases() {
+        for bad in [
+            vec!["fetch"],
+            vec!["fetch", "--dry-run"],
+            vec!["fetch", "--documents", ""],
+            vec!["fetch", "--documents", ", ,"],
+            vec!["sync", "--unknown"],
+            vec!["sync", "extra"],
+            vec!["sync", "--documents"],
+            vec!["sync", "--documents", "33.117", "--documents", "33.116"],
+            vec!["sync", "--releases", "h", "--releases", "k"],
+            vec!["sync", "--releases", "rel17"],
+            vec!["sync", "--releases", "h,,rel17"],
+            vec!["sync", "--releases", ","],
+            vec!["sync", "--purge", "--purge"],
+            vec!["sync", "--no-purge", "--no-purge"],
+            vec!["sync", "--purge", "--no-purge"],
+            vec!["sync", "--prefer-pdf", "--prefer-pdf"],
+            vec!["sync", "--prefer-pdf", "--no-prefer-pdf"],
+            vec!["sync", "--force", "--force"],
+            vec!["sync", "--dry-run", "--dry-run"],
+            vec!["sync", "--json", "--json"],
+            vec!["-c", "a.toml", "sync", "-c", "b.toml"],
+        ] {
+            let result = parse_specs_args(args(&bad));
+            assert!(
+                matches!(result, Err(CliError::Usage(_))),
+                "expected usage error for {bad:?}, got {result:?}"
+            );
+        }
+        // `--releases h` is accepted when not duplicated (sanity check).
+        assert!(parse_specs_args(args(&["sync", "--releases", "h"])).is_ok());
     }
 }
