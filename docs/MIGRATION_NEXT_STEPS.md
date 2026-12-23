@@ -24,12 +24,73 @@ untouched). Results:
 The rehearsal did not start new role processes; starting them side by side and
 comparing behavior is the next manual step.
 
+### Local parallel-run rehearsal (2026-12-23, MIG-NEXT-01..05 local scope)
+
+The next-step rehearsal was executed locally with
+`deploy/parallel-run/parallel_run.py` (release `glue` binary) against a fresh
+`/tmp/opencode/glue-parallel-run` target and the same read-only legacy sources:
+
+- **Configs/permissions (MIG-NEXT-01):** six role configs, distinct state
+  dirs/internal sockets, loopback public ports `18091..18095`, root mode `0700`,
+  state dirs `0750`, configs `0640`, per-role operator token files `0600`;
+  legacy paths are separate and untouched. The NixOS example
+  `deploy/parallel-run/nixos-parallel.nix` evaluates with assertions passing,
+  state `/var/lib/glue-parallel`, runtime `/run/glue-parallel`, per-role
+  `glue-parallel-*` users, and daily/sync/fetch/mail-scan timers disabled.
+- **Dry-run (MIG-NEXT-02):** reports reviewed for all six roles: Specs catalog
+  3814 / archive 0; SCAS 196 docs / 1061 tests / 2735 links + 3.0 MB log + 68
+  ZIPs (warnings skipped `__pycache__`, `tests`); Stats 1504 meetings / 16839
+  persons / 1695 orgs / 338279 attendance + 1505 snapshots (428.9 MB) + 24
+  workbooks + 52 planned artifacts (warning: no review/overrides CSV); SA3 6
+  workbooks + 6 manifests; Mirko `SA3-130` 476 files (43.9 MB) + 5.1 MB DB
+  snapshot; Hub expected warning (no local legacy `state/` feed/daily). Dry-run
+  wrote zero target state files.
+- **Apply (MIG-NEXT-03):** all six roles reported `Copied`; target reports are
+  under `reports/migrate/`; the Mirko one-time password is stored separately in
+  `secrets/mirko-credentials.json` (mode `0600`) and stripped from reports.
+  Target SCAS/Stats/Mirko/registry SQLite `PRAGMA integrity_check` returned
+  `ok`; target DB counts match legacy.
+- **Side-by-side smoke (MIG-NEXT-04):** all six migrated Glue roles started on
+  their local listeners (legacy local services are not running in this
+  workspace; legacy sources were used read-only as comparison oracles). All
+  smoke checks passed: role health/manifests; Specs catalog count/status/search;
+  SCAS counts/search/updates; Stats counts/imported run (52 artifacts); SA3
+  cached index count/manifests/cached search; Mirko `SA3-130` running +
+  healthy with 1109 tdocs / 622 artifacts / 208 emails / 13 notes, gateway
+  route redirect; Hub landing/health/activity/events/analytics/AIS pages and
+  peer health probes (operator pages `/meetings` and `/mail` redirect to login
+  as expected).
+- **Real-copy parity/RSS/rollback (MIG-NEXT-05 local scope):** the local
+  checks above cover the migrated read/operation paths on the real legacy
+  copies. Release idle/peak RSS (`/proc/<pid>/status`): Specs 20.98 MiB, SCAS
+  20.82/21.91 MiB, Stats 17.48/18.45 MiB, SA3 21.73 MiB, Meetings supervisor
+  18.95 MiB + session child 17.24 MiB (36.19 MiB combined), Hub 17.34 MiB.
+  Local rollback rehearsal stopped all 7 processes, moved target `state/` and
+  `runtime/` to `rolled-back/`, and verified the 2127-file legacy manifest was
+  byte-for-byte unchanged (legacy sources remain the rollback source).
+
+Defects found by this real-data parallel run and fixed in `3ab999e`:
+
+| ID | Role/area | Legacy result/command | Glue result/command | Severity | Status/fix commit |
+| --- | --- | --- | --- | --- | --- |
+| DEF-1 | Mirko session health | Legacy `SA3-130` folder runs despite historical degraded sync state from malformed draft filenames | Migrated session `/internal/v1/health` returned `healthy=false`, so supervisor killed/restarted it as failed (`startup health check timed out: health probe reported unhealthy`) | major | fixed in `3ab999e`: added `process_healthy` liveness flag preferred by supervisor probe; domain `healthy=false` remains visible |
+| DEF-2 | SQLite migration cleanup | — | `snapshot_sqlite` left `.glue-migrate-sqlite-*.tmp-wal/-shm` sidecars next to migrated `SA3-130/mirko.sqlite` | minor | fixed in `3ab999e`: remove temp WAL/SHM/journal sidecars on success/failure + regression assertion |
+| DEF-3 | Runbook route | Legacy Hub nav uses `/meetings` for session admin | Runbook referenced Hub `/mirko` (HTTP 404) | minor | fixed in this doc: route is `/meetings` |
+
+Remaining MIG-NEXT-05/06 work is deployment/staging-specific and was not
+executed here: NixOS staging deployment + systemd rollback rehearsal, live
+legacy-service side-by-side comparison on the deployment host, full PARITY
+matrix on production-sized copies, M-network/M-doc/M-nix/M-web gates,
+`GAP-STATS-DEVIATIONS` acceptance, and the approval-required production
+cutover/retirement.
+
 ## 2. Prepare side-by-side Glue configs and state dirs
 
 - Keep every legacy service and legacy state directory as-is.
 - Create Glue role configs with **new, distinct** `state_dir`s, sockets and
   public ports from the legacy services. Do not point target paths at legacy
-  directories.
+  directories. A ready NixOS example is `deploy/parallel-run/nixos-parallel.nix`
+  and a local rehearsal helper is `deploy/parallel-run/parallel_run.py`.
 - Target state dirs should be owned/writable by the Glue service user (the
   NixOS module creates them per role); use a fresh directory first, or take a
   copy/backup before running with `--overwrite`.
@@ -137,7 +198,7 @@ Suggested smoke and spot checks per role:
   compare lineage/filters/notes/exports with the legacy folder; verify central
   mail source health/backfill and session mail settings.
 - **Hub**: `/`, `/health`, `/activity` (filters, pagination, CSV/JSON export),
-  `/ais-report`, `/analytics`, `/mirko` session admin, `/mail` sources; compare
+  `/ais-report`, `/analytics`, `/meetings` session admin, `/mail` sources; compare
   imported historical feed counts/sources and last daily report with legacy
   Hub state; check warnings/inventory/freshness.
 
