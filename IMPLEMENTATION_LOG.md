@@ -531,11 +531,11 @@ fixtures are used in tests, no real network or legacy state is touched.
 | CORE-PROC | Bounded fixed-argv process runner: timeout/process-group kill/signal/OOM reporting + tests | Hub completion / S7-GATE | glue-core::process + tests | I-TASK, P | done (integrated cf4a732; task commit 5b2f910; full fmt/test/clippy pass; 12 process tests) |
 | HUB-03 | Hub jobs/actions engine over TaskRunner + role internal APIs (job/command/http, confirm/status/audit, locks) | Hub completion / HUB-01, HUB-02, CORE-PROC | glue-web::hub_actions + glue-core ops query + tests | I-TASK | done (integrated e55833a; task commit 9072ef3; 18 action tests + ops latest_for; workspace 1933 passed/0 failed/13 ignored; fmt/clippy pass) |
 | HUB-04 | Hub daily orchestrator + `glue daily` CLI (ordered daily jobs, cursor pull, watchlist digest, silence when unchanged, failures notify, daily report) | Hub completion / HUB-03, HUB-02, P0-05 | glue-web::hub_daily, glue-cli | I-DIGEST, I-TASK | done (integrated 371a576; task commit a261ee3; 14 daily + 5 CLI tests; migration v3 hub_meta; workspace 1954 passed/0 failed/13 ignored; fmt/clippy pass) |
-| HUB-05 | Hub health/inventory/manifests backend (peer probes, warnings, counts, freshness, active meeting windows, real Hub status manifest) | Hub completion / HUB-01, HUB-03, HUB-04 | glue-web::hub_health + routes manifest, glue-core meeting windows | I-HUB, I-MANIFEST, P | assigned (task/HUB-05 worktree /tmp/opencode/wt-hub-05) |
+| HUB-05 | Hub health/inventory/manifests backend (peer probes, warnings, counts, freshness, active meeting windows, real Hub status manifest) | Hub completion / HUB-01, HUB-03, HUB-04 | glue-web::hub_health + routes manifest, glue-core meeting windows | I-HUB, I-MANIFEST, P | done (integrated f0d9f63; task commit 26cfc44; 7 health tests + meeting window tests; `/health/data` + aggregate manifest; workspace 1962 passed/0 failed/13 ignored; fmt/clippy pass) |
 | HUB-06 | Hub activity/operations routes: filters, pagination, CSV/JSON export, refresh, Run buttons, status polling, `/actions` compatibility | Hub completion / HUB-03, HUB-05 | glue-web routes/templates/tests | I-EVENTS, I-TASK, I-AUTH | pending |
 | HUB-07 | Hub landing + health SSR pages (status strip, warnings, daily state, meeting banner, tools grid, inventory, manifests/freshness, auto-refresh island) | Hub completion / HUB-05, HUB-06 | glue-web templates/views, web TS | I-HUB, I-AUTH, I-MANIFEST | pending |
 | HUB-08 | NixOS Hub module wiring: apps/peers/jobs/actions/watchlist/notify (secret refs)/daily timer, flake assertions | Hub completion / HUB-01, HUB-04, HUB-07 | nix/module.nix, flake.nix | M-nix, I-DIGEST | pending |
-| HUB-09 | Document/spec/catalog change events for Hub feed/digest (SCAS new-document; Specs archive/catalog diffs with persisted baseline) | Hub completion / HUB-02, HUB-03, HUB-04 | glue-scas::operations, glue-specs store/runtime/events + tests | I-EVENTS, I-DIGEST, G | assigned (task/HUB-09 worktree /tmp/opencode/wt-hub-09) |
+| HUB-09 | Document/spec/catalog change events for Hub feed/digest (SCAS new-document; Specs archive/catalog diffs with persisted baseline) | Hub completion / HUB-02, HUB-03, HUB-04 | glue-scas::operations, glue-specs store/runtime/events + tests | I-EVENTS, I-DIGEST, G | done (integrated e1b8f05; task commit b1e7807; 3 SCAS + 5 Specs event tests; Specs migration v3 baseline; workspace 1970 passed/0 failed/13 ignored; fmt/clippy pass) |
 | HUB-10 | Hub fixtures/goldens/parity docs/benchmark + exit gate evidence | Hub completion / HUB-01..09 | fixtures/hub, docs/parity/HUB.md, tests | G, I-*, B, gate | pending |
 | HUB-GATE | Hub pre-cutover verification gate | Hub completion / all above | verification only | fmt, clippy, tests, TS, nix, goldens, benchmark | pending |
 
@@ -1431,3 +1431,25 @@ fixtures are used in tests, no real network or legacy state is touched.
   config, role validation, exit 1 on failed job/mail error; 14 glue-web + 5
   CLI tests; workspace 1954 passed/0 failed/13 ignored; fmt/clippy pass.
   HUB-05 next.
+- HUB-05 (f0d9f63, task commit 26cfc44): `glue_core::config`
+  `MeetingWindow::is_active_at(now_utc, local_offset)` inclusive date/local/
+  offset boundary evaluation (chrono clock unavailable offline -> `is_active`
+  falls back to UTC, documented) + tests; `glue_web::hub_health` bounded
+  internal peer manifest probes, app HTTP health/status probes (ureq 2s,
+  bounded reads), service dedup/order, job freshness from Hub operation store
+  with 36h daily stale rule/error warnings, inventory summary labels/counts by
+  peer, Hub aggregate manifest (`Glue Hub`, counts jobs/actions/daily_jobs/
+  peers/operations/events/daily_failed/daily_notified, capabilities,
+  updated_at last daily), public-only `/health/data` JSON endpoint; 7 tests;
+  workspace 1962 passed/0 failed/13 ignored; fmt/clippy pass.
+- HUB-09 (e1b8f05, task commit b1e7807): SCAS runtime emits `scas.new_document`
+  events (source scas, operation_id/key/subject/title/detail/payload) for
+  new update/zip-ingest docs only, atomic-ish before success event, append
+  failure fails operation; Specs scan listener hook (`set_scan_listener`
+  without holding state lock, best-effort errors/panics), Specs migration v3
+  `specs_scan_baseline`, diff/event module (`spec.new_pdf`, `removed_pdf`,
+  `docx_fallback`, `docx_fallback_cleared`, `catalog_updated`) emitting
+  deterministic sorted events and persisting baseline atomically, silent
+  first baseline/corrupt reset, startup/restart no duplicates, failed scan
+  untouched; 3 SCAS + 5 Specs tests; workspace 1970 passed/0 failed/13
+  ignored; fmt/clippy pass. HUB-06 next.
