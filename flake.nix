@@ -101,6 +101,129 @@
                     peers = {
                       specs = "/run/glue/specs/internal.sock";
                     };
+                    scasPublicUrl = "/scas";
+                    apps = [
+                      {
+                        name = "Spec Butler";
+                        url = "https://butler.example.test";
+                        description = "Search the 3GPP specification PDF archive";
+                        category = "Specifications";
+                        icon = "logos/spec-butler.svg";
+                        healthUrl = "https://butler.example.test/healthz";
+                        statusUrl = "/butler/api/status";
+                      }
+                      {
+                        name = "Mirko";
+                        url = "http://127.0.0.1:8000";
+                      }
+                    ];
+                    watchlist = {
+                      specs = [
+                        "33.128"
+                        "33128"
+                      ];
+                      scas = [ "33.511" ];
+                      kinds = [
+                        "spec_added"
+                        "scas-update.v1"
+                      ];
+                    };
+                    notify = {
+                      enabled = true;
+                      host = "mail.example.test";
+                      port = 465;
+                      starttls = false;
+                      ssl = true;
+                      username = "hub@example.test";
+                      passwordFile = "/run/secrets/glue-smtp-password";
+                      passwordEnv = "HUB_SMTP_PASSWORD";
+                      sender = "3GPP Hub <hub@example.test>";
+                      recipients = [
+                        "ops@example.test"
+                        "ben@example.test"
+                      ];
+                      subjectPrefix = "[3GPP Hub]";
+                    };
+                    jobs = {
+                      scas_update = {
+                        description = "Rebuild SCAS";
+                        type = "scas";
+                        schedule = "daily";
+                        operation = "ais_report_update";
+                        runEtsi = true;
+                        latestOnly = false;
+                        refreshVerzeichnisse = true;
+                        timeout = 1800;
+                      };
+                      spec_metadata = {
+                        description = "Refresh catalog";
+                        type = "command";
+                        schedule = "daily";
+                        command = [
+                          "/usr/bin/python3"
+                          "/opt/script.py"
+                          "--all"
+                        ];
+                        cwd = "/opt/butler";
+                        env = {
+                          PYTHONPATH = "/opt/lib";
+                          LANG = "C.UTF-8";
+                        };
+                        timeout = 900;
+                      };
+                    };
+                    actions = {
+                      rebuild_scas = {
+                        label = "Rebuild SCAS";
+                        description = "Run the SCAS update job";
+                        type = "job";
+                        job = "scas_update";
+                        confirm = true;
+                        timeout = 1200;
+                      };
+                      run_script = {
+                        label = "Run script";
+                        description = "Run a fixed argv";
+                        type = "command";
+                        command = [
+                          "/usr/bin/python3"
+                          "/opt/script.py"
+                        ];
+                        cwd = "/opt/butler";
+                        env = {
+                          MODE = "full";
+                        };
+                        timeout = 300;
+                      };
+                      fetch_text = {
+                        label = "Fetch text";
+                        type = "http";
+                        url = "https://butler.example.test/api/fetch";
+                        method = "post";
+                        body = "raw";
+                        timeout = 60;
+                        headers = {
+                          "Content-Type" = "text/plain";
+                        };
+                      };
+                      fetch_json = {
+                        type = "http";
+                        url = "http://127.0.0.1:9000/api";
+                        json = {
+                          documents = [
+                            "33.128"
+                            "33.328"
+                          ];
+                          limit = 2;
+                        };
+                        timeout = 60;
+                      };
+                    };
+                    daily = {
+                      enable = true;
+                      interval = "*-*-* 04:30:00";
+                      randomizedDelaySec = "15min";
+                    };
                   };
                   specs = {
                     enable = true;
@@ -224,6 +347,146 @@
               }
             ];
           };
+          evalInvalidHubSystem = lib.nixosSystem {
+            system = system;
+            modules = [
+              self.nixosModules.default
+              {
+                system.stateVersion = "24.11";
+                services.glue = {
+                  enable = true;
+                  hub = {
+                    enable = true;
+                    auth.operatorTokenFile = "/run/secrets/glue-hub-token";
+                    daily = {
+                      enable = true;
+                      interval = "";
+                      randomizedDelaySec = "not-a-span";
+                    };
+                    apps = [
+                      {
+                        name = " ";
+                        url = "ftp://bad.example";
+                        healthUrl = "/ok/../bad";
+                        statusUrl = "relative/path";
+                        icon = "/logos/a.svg";
+                      }
+                      {
+                        name = "Spec Butler";
+                        url = "https://ok.example";
+                        icon = "logos/a b.svg";
+                      }
+                      {
+                        name = "spec butler";
+                        url = "https://ok.example";
+                        icon = "logos/../a.svg";
+                      }
+                    ];
+                    watchlist = {
+                      specs = [
+                        "33.128"
+                        "33.128 bad"
+                        "bad!"
+                      ];
+                      scas = [ "" ];
+                      kinds = [
+                        "spec_added"
+                        "bad kind"
+                        "bad!"
+                      ];
+                    };
+                    notify = {
+                      enabled = true;
+                      host = "mail/example";
+                      port = 0;
+                      starttls = true;
+                      ssl = true;
+                      passwordFile = "relative/secret";
+                      passwordEnv = "BAD-NAME";
+                      sender = "bad\nsender";
+                      recipients = [
+                        "not-an-email"
+                        "a@example\r\nBcc: x@example"
+                      ];
+                      subjectPrefix = "bad\nsubject";
+                    };
+                    jobs = {
+                      scas_update = {
+                        type = "scas";
+                        command = [ "/bin/true" ];
+                        cwd = "relative/work";
+                        env = {
+                          "A=B" = "value";
+                          "" = "value";
+                        };
+                        timeout = 0;
+                      };
+                      spec_metadata = {
+                        type = "command";
+                        command = [ ];
+                        operation = "ais_report_update";
+                        runEtsi = true;
+                        latestOnly = false;
+                        refreshVerzeichnisse = true;
+                        timeout = 0;
+                      };
+                      "bad job!" = {
+                        type = "command";
+                        command = [ "/bin/true" ];
+                      };
+                    };
+                    actions = {
+                      rebuild_scas = {
+                        type = "job";
+                        job = "missing_job";
+                        command = [ "/bin/true" ];
+                        cwd = "relative/work";
+                        env = {
+                          "A=B" = "value";
+                        };
+                        url = "https://example.test";
+                        body = "raw";
+                        json = {
+                          a = 1;
+                        };
+                        headers = {
+                          "Bad Header" = "value";
+                        };
+                        timeout = 0;
+                      };
+                      run_script = {
+                        type = "command";
+                        command = [ "   " ];
+                        job = "scas_update";
+                        url = "https://example.test";
+                        body = "raw";
+                        json = {
+                          a = 1;
+                        };
+                      };
+                      fetch_text = {
+                        type = "http";
+                        url = "ftp://example.test";
+                        method = "TRACE";
+                        body = "raw";
+                        json = {
+                          a = 1;
+                        };
+                        command = [ "/bin/true" ];
+                        headers = {
+                          "X-Test" = "ok\r\nInjected: x";
+                        };
+                      };
+                      "bad action!" = {
+                        type = "command";
+                        command = [ "/bin/true" ];
+                      };
+                    };
+                  };
+                };
+              }
+            ];
+          };
           evalConfig = evalSystem.config;
           etc = evalConfig.environment.etc;
           glueAssertions = evalConfig.services.glue._assertions;
@@ -251,11 +514,25 @@
           failedInvalidSa3Messages = lib.concatStringsSep "\n" (
             map (assertion: assertion.message) failedInvalidSa3Assertions
           );
+          invalidHubAssertions = evalInvalidHubSystem.config.services.glue._assertions;
+          failedInvalidHubAssertions = builtins.filter (assertion: !assertion.assertion) invalidHubAssertions;
+          failedInvalidHubMessages = lib.concatStringsSep "\n" (
+            map (assertion: assertion.message) failedInvalidHubAssertions
+          );
+          hubDailyService = evalConfig.systemd.services.glue-hub-daily;
+          hubDailyTimer = evalConfig.systemd.timers.glue-hub-daily;
 
           moduleEval =
             assert lib.assertMsg (lib.all (
               assertion: assertion.assertion
             ) glueAssertions) "services.glue assertions failed in the module-eval fixture";
+            assert lib.assertMsg (
+              evalConfig.warnings == [ ]
+            ) "module-eval fixture must not emit warnings (Hub daily placeholder warning must be gone)";
+            assert lib.assertMsg (
+              !(mirkoUrlConfig.systemd.services ? glue-hub-daily)
+              && !(mirkoUrlConfig.systemd.timers ? glue-hub-daily)
+            ) "glue-hub-daily service/timer must remain disabled unless services.glue.hub.daily.enable is true";
             assert lib.assertMsg (lib.all (
               assertion: assertion.assertion
             ) fetchAssertions) "services.glue assertions failed in the stats-fetch module-eval fixture";
@@ -287,6 +564,57 @@
               && lib.hasInfix "services.glue.sa3.myCompany" failedInvalidSa3Messages
               && lib.hasInfix "services.glue.sa3.timeoutSecs" failedInvalidSa3Messages
             ) "invalid SA3 settings must fail the six SA3 module assertions: ${failedInvalidSa3Messages}";
+            assert lib.assertMsg (lib.all (needle: lib.hasInfix needle failedInvalidHubMessages) [
+              "services.glue.hub.apps: each app name must not be empty."
+              "services.glue.hub.apps: app names must be unique"
+              "services.glue.hub.apps[].url"
+              "services.glue.hub.apps[].healthUrl"
+              "services.glue.hub.apps[].statusUrl"
+              "services.glue.hub.apps[].icon"
+              "services.glue.hub.watchlist.specs"
+              "services.glue.hub.watchlist.scas"
+              "services.glue.hub.watchlist.kinds"
+              "services.glue.hub.notify.port"
+              "services.glue.hub.notify.starttls and services.glue.hub.notify.ssl"
+              "services.glue.hub.notify.host"
+              "services.glue.hub.notify.sender"
+              "services.glue.hub.notify.recipients"
+              "services.glue.hub.notify.subjectPrefix"
+              "services.glue.hub.notify.passwordFile"
+              "services.glue.hub.notify.passwordEnv"
+              "services.glue.hub.jobs: job names"
+              "services.glue.hub.jobs.scas_update.command must be empty for scas jobs"
+              "services.glue.hub.jobs.scas_update.timeout"
+              "services.glue.hub.jobs.scas_update.cwd"
+              "services.glue.hub.jobs.scas_update.env"
+              "services.glue.hub.jobs.spec_metadata.command must be a non-empty"
+              "services.glue.hub.jobs.spec_metadata.operation"
+              "services.glue.hub.jobs.spec_metadata.run_etsi"
+              "services.glue.hub.jobs.spec_metadata.latest_only"
+              "services.glue.hub.jobs.spec_metadata.refresh_verzeichnisse"
+              "services.glue.hub.actions: action names"
+              "services.glue.hub.actions.rebuild_scas.job"
+              "services.glue.hub.actions.rebuild_scas.timeout"
+              "services.glue.hub.actions.rebuild_scas.cwd"
+              "services.glue.hub.actions.rebuild_scas.env"
+              "services.glue.hub.actions.rebuild_scas.headers"
+              "services.glue.hub.actions.rebuild_scas.command"
+              "services.glue.hub.actions.rebuild_scas.url"
+              "services.glue.hub.actions.rebuild_scas.body"
+              "services.glue.hub.actions.rebuild_scas.json"
+              "services.glue.hub.actions.run_script.command"
+              "services.glue.hub.actions.run_script.job"
+              "services.glue.hub.actions.run_script.url"
+              "services.glue.hub.actions.run_script.body"
+              "services.glue.hub.actions.run_script.json"
+              "services.glue.hub.actions.fetch_text.url"
+              "services.glue.hub.actions.fetch_text.method"
+              "services.glue.hub.actions.fetch_text.json"
+              "services.glue.hub.actions.fetch_text.command"
+              "services.glue.hub.actions.fetch_text.headers"
+              "services.glue.hub.daily.interval"
+              "services.glue.hub.daily.randomizedDelaySec"
+            ]) "invalid Hub settings must fail the Hub module assertions: ${failedInvalidHubMessages}";
             pkgs.runCommand "glue-module-eval"
               {
                 hubConfig = etc."glue/hub.toml".source;
@@ -304,6 +632,29 @@
                 timerUnits = pkgs.writeText "glue-timer-units" (
                   lib.concatStringsSep "\n" (builtins.attrNames evalConfig.systemd.timers)
                 );
+                hubWarnings = pkgs.writeText "glue-hub-warnings" (lib.concatStringsSep "\n" evalConfig.warnings);
+                invalidHubMessages = pkgs.writeText "glue-invalid-hub-messages" failedInvalidHubMessages;
+                hubDailyServiceType = hubDailyService.serviceConfig.Type;
+                hubDailyServiceRestart = hubDailyService.serviceConfig.Restart;
+                hubDailyServiceUser = hubDailyService.serviceConfig.User;
+                hubDailyServiceGroup = hubDailyService.serviceConfig.Group;
+                hubDailyServiceExecStart = builtins.unsafeDiscardStringContext hubDailyService.serviceConfig.ExecStart;
+                hubDailyServicePrivateTmp = boolText hubDailyService.serviceConfig.PrivateTmp;
+                hubDailyServiceProtectHome = boolText hubDailyService.serviceConfig.ProtectHome;
+                hubDailyServiceProtectSystem = hubDailyService.serviceConfig.ProtectSystem;
+                hubDailyServiceNoNewPrivileges = boolText hubDailyService.serviceConfig.NoNewPrivileges;
+                hubDailyServiceReadWritePaths = lib.concatStringsSep " " (
+                  hubDailyService.serviceConfig.ReadWritePaths
+                );
+                hubDailyServiceEnvironment = lib.concatStringsSep " " (hubDailyService.serviceConfig.Environment);
+                hubDailyServiceWorkingDirectory = hubDailyService.serviceConfig.WorkingDirectory;
+                hubDailySupplementaryGroups = lib.concatStringsSep " " (
+                  hubDailyService.serviceConfig.SupplementaryGroups or [ ]
+                );
+                hubDailyTimerOnCalendar = hubDailyTimer.timerConfig.OnCalendar;
+                hubDailyTimerPersistent = boolText hubDailyTimer.timerConfig.Persistent;
+                hubDailyTimerRandomizedDelaySec = hubDailyTimer.timerConfig.RandomizedDelaySec;
+                hubDailyTimerWantedBy = lib.concatStringsSep " " (hubDailyTimer.wantedBy or [ ]);
                 hubUser = evalConfig.systemd.services.glue-hub.serviceConfig.User;
                 hubGroup = evalConfig.systemd.services.glue-hub.serviceConfig.Group;
                 hubSupplementaryGroups = lib.concatStringsSep " " (
@@ -379,6 +730,8 @@
                 cp "$tmpfilesRules" "$out/tmpfiles.rules"
                 cp "$serviceUnits" "$out/service-units"
                 cp "$timerUnits" "$out/timer-units"
+                cp "$hubWarnings" "$out/hub-warnings"
+                cp "$invalidHubMessages" "$out/invalid-hub-messages"
                 mkdir -p "$out/mail-scan" "$out/mirko-url"
                 cp "$mailScanScript" "$out/mail-scan/script"
                 cp "$mirkoUrlHubConfig" "$out/mirko-url/hub.toml"
@@ -391,10 +744,72 @@
                 grep -Fxq 'glue-meetings-supervisor' "$out/service-units"
                 grep -Fxq 'glue-meetings-mail-scan' "$out/service-units"
                 grep -Fxq 'glue-meetings-mail-scan' "$out/timer-units"
-                if grep -Fxq 'glue-hub-daily' "$out/service-units"; then
-                  echo "daily service must be disabled by default" >&2
+                grep -Fxq 'glue-hub-daily' "$out/service-units"
+                grep -Fxq 'glue-hub-daily' "$out/timer-units"
+                if grep -Eq 'Phase 0 placeholder|not implemented' "$out/hub-warnings"; then
+                  echo "Hub daily timer must not emit the removed Phase 0 placeholder warning" >&2
                   exit 1
                 fi
+                if [ "$(wc -c < "$out/hub-warnings")" -ne 0 ]; then
+                  echo "valid module-eval fixture must not emit warnings: $(cat "$out/hub-warnings")" >&2
+                  exit 1
+                fi
+                for needle in \
+                  'services.glue.hub.apps: each app name must not be empty.' \
+                  'services.glue.hub.apps: app names must be unique' \
+                  'services.glue.hub.apps[].url' \
+                  'services.glue.hub.apps[].healthUrl' \
+                  'services.glue.hub.apps[].statusUrl' \
+                  'services.glue.hub.apps[].icon' \
+                  'services.glue.hub.watchlist.specs' \
+                  'services.glue.hub.watchlist.scas' \
+                  'services.glue.hub.watchlist.kinds' \
+                  'services.glue.hub.notify.port' \
+                  'services.glue.hub.notify.starttls and services.glue.hub.notify.ssl' \
+                  'services.glue.hub.notify.host' \
+                  'services.glue.hub.notify.sender' \
+                  'services.glue.hub.notify.recipients' \
+                  'services.glue.hub.notify.subjectPrefix' \
+                  'services.glue.hub.notify.passwordFile' \
+                  'services.glue.hub.notify.passwordEnv' \
+                  'services.glue.hub.jobs: job names' \
+                  'services.glue.hub.jobs.scas_update.command must be empty for scas jobs' \
+                  'services.glue.hub.jobs.scas_update.timeout' \
+                  'services.glue.hub.jobs.scas_update.cwd' \
+                  'services.glue.hub.jobs.scas_update.env' \
+                  'services.glue.hub.jobs.spec_metadata.command must be a non-empty' \
+                  'services.glue.hub.jobs.spec_metadata.operation' \
+                  'services.glue.hub.jobs.spec_metadata.run_etsi' \
+                  'services.glue.hub.jobs.spec_metadata.latest_only' \
+                  'services.glue.hub.jobs.spec_metadata.refresh_verzeichnisse' \
+                  'services.glue.hub.actions: action names' \
+                  'services.glue.hub.actions.rebuild_scas.job' \
+                  'services.glue.hub.actions.rebuild_scas.timeout' \
+                  'services.glue.hub.actions.rebuild_scas.cwd' \
+                  'services.glue.hub.actions.rebuild_scas.env' \
+                  'services.glue.hub.actions.rebuild_scas.headers' \
+                  'services.glue.hub.actions.rebuild_scas.command' \
+                  'services.glue.hub.actions.rebuild_scas.url' \
+                  'services.glue.hub.actions.rebuild_scas.body' \
+                  'services.glue.hub.actions.rebuild_scas.json' \
+                  'services.glue.hub.actions.run_script.command' \
+                  'services.glue.hub.actions.run_script.job' \
+                  'services.glue.hub.actions.run_script.url' \
+                  'services.glue.hub.actions.run_script.body' \
+                  'services.glue.hub.actions.run_script.json' \
+                  'services.glue.hub.actions.fetch_text.url' \
+                  'services.glue.hub.actions.fetch_text.method' \
+                  'services.glue.hub.actions.fetch_text.json' \
+                  'services.glue.hub.actions.fetch_text.command' \
+                  'services.glue.hub.actions.fetch_text.headers' \
+                  'services.glue.hub.daily.interval' \
+                  'services.glue.hub.daily.randomizedDelaySec'; do
+                  if ! grep -Fq -- "$needle" "$out/invalid-hub-messages"; then
+                    echo "invalid Hub fixture must fail assertion containing: $needle" >&2
+                    cat "$out/invalid-hub-messages" >&2
+                    exit 1
+                  fi
+                done
                 if grep -Fxq 'glue-stats-fetch' "$out/service-units"; then
                   echo "stats fetch service must be disabled by default" >&2
                   exit 1
@@ -428,7 +843,78 @@
                 grep -Eq '^secure_cookie = true$' "$out/hub.toml"
                 grep -Eq '^\[\[hub.meeting_windows\]\]$' "$out/hub.toml"
                 grep -Fq 'label = "SA3#123"' "$out/hub.toml"
-                grep -Eq '^\[hub.peers\]$' "$out/hub.toml"
+                grep -Eq '^\[hub\]$' "$out/hub.toml"
+                grep -Eq '^scas_public_url = "/scas"$' "$out/hub.toml"
+                grep -Eq '^\[\[hub\.apps\]\]$' "$out/hub.toml"
+                test "$(grep -Fc '[[hub.apps]]' "$out/hub.toml")" = "2"
+                grep -Fq 'name = "Spec Butler"' "$out/hub.toml"
+                grep -Fq 'url = "https://butler.example.test"' "$out/hub.toml"
+                grep -Fq 'description = "Search the 3GPP specification PDF archive"' "$out/hub.toml"
+                grep -Fq 'category = "Specifications"' "$out/hub.toml"
+                grep -Fq 'icon = "logos/spec-butler.svg"' "$out/hub.toml"
+                grep -Fq 'health_url = "https://butler.example.test/healthz"' "$out/hub.toml"
+                grep -Fq 'status_url = "/butler/api/status"' "$out/hub.toml"
+                grep -Fq 'name = "Mirko"' "$out/hub.toml"
+                grep -Fq 'url = "http://127.0.0.1:8000"' "$out/hub.toml"
+                grep -Eq '^\[hub\.watchlist\]$' "$out/hub.toml"
+                grep -Fq 'specs = ["33.128", "33128"]' "$out/hub.toml"
+                grep -Fq 'scas = ["33.511"]' "$out/hub.toml"
+                grep -Fq 'kinds = ["spec_added", "scas-update.v1"]' "$out/hub.toml"
+                grep -Eq '^\[hub\.notify\]$' "$out/hub.toml"
+                grep -Eq '^enabled = true$' "$out/hub.toml"
+                grep -Eq '^host = "mail\.example\.test"$' "$out/hub.toml"
+                grep -Eq '^port = 465$' "$out/hub.toml"
+                grep -Eq '^starttls = false$' "$out/hub.toml"
+                grep -Eq '^ssl = true$' "$out/hub.toml"
+                grep -Eq '^username = "hub@example\.test"$' "$out/hub.toml"
+                grep -Eq '^password_file = "/run/secrets/glue-smtp-password"$' "$out/hub.toml"
+                grep -Eq '^password_env = "HUB_SMTP_PASSWORD"$' "$out/hub.toml"
+                if grep -Eq '^password =' "$out/hub.toml"; then
+                  echo "hub notify config must never contain a literal password value" >&2
+                  exit 1
+                fi
+                grep -Fq 'sender = "3GPP Hub <hub@example.test>"' "$out/hub.toml"
+                grep -Fq 'recipients = ["ops@example.test", "ben@example.test"]' "$out/hub.toml"
+                grep -Fq 'subject_prefix = "[3GPP Hub]"' "$out/hub.toml"
+                grep -Eq '^\[hub\.jobs\.scas_update\]$' "$out/hub.toml"
+                grep -Eq '^description = "Rebuild SCAS"$' "$out/hub.toml"
+                grep -Eq '^type = "scas"$' "$out/hub.toml"
+                grep -Eq '^schedule = "daily"$' "$out/hub.toml"
+                grep -Eq '^operation = "ais_report_update"$' "$out/hub.toml"
+                grep -Eq '^run_etsi = true$' "$out/hub.toml"
+                grep -Eq '^latest_only = false$' "$out/hub.toml"
+                grep -Eq '^refresh_verzeichnisse = true$' "$out/hub.toml"
+                grep -Eq '^timeout = 1800$' "$out/hub.toml"
+                grep -Eq '^\[hub\.jobs\.spec_metadata\]$' "$out/hub.toml"
+                grep -Eq '^description = "Refresh catalog"$' "$out/hub.toml"
+                grep -Fq 'command = ["/usr/bin/python3", "/opt/script.py", "--all"]' "$out/hub.toml"
+                grep -Eq '^cwd = "/opt/butler"$' "$out/hub.toml"
+                grep -Eq '^timeout = 900$' "$out/hub.toml"
+                grep -Eq '^\[hub\.jobs\.spec_metadata\.env\]$' "$out/hub.toml"
+                grep -Eq '^PYTHONPATH = "/opt/lib"$' "$out/hub.toml"
+                grep -Eq '^LANG = "C\.UTF-8"$' "$out/hub.toml"
+                grep -Eq '^\[hub\.actions\.rebuild_scas\]$' "$out/hub.toml"
+                grep -Eq '^label = "Rebuild SCAS"$' "$out/hub.toml"
+                grep -Eq '^type = "job"$' "$out/hub.toml"
+                grep -Eq '^job = "scas_update"$' "$out/hub.toml"
+                grep -Eq '^confirm = true$' "$out/hub.toml"
+                grep -Eq '^timeout = 1200$' "$out/hub.toml"
+                grep -Eq '^\[hub\.actions\.run_script\]$' "$out/hub.toml"
+                grep -Fq 'command = ["/usr/bin/python3", "/opt/script.py"]' "$out/hub.toml"
+                grep -Eq '^\[hub\.actions\.run_script\.env\]$' "$out/hub.toml"
+                grep -Eq '^MODE = "full"$' "$out/hub.toml"
+                grep -Eq '^\[hub\.actions\.fetch_text\]$' "$out/hub.toml"
+                grep -Eq '^url = "https://butler\.example\.test/api/fetch"$' "$out/hub.toml"
+                grep -Eq '^method = "post"$' "$out/hub.toml"
+                grep -Eq '^body = "raw"$' "$out/hub.toml"
+                grep -Eq '^\[hub\.actions\.fetch_text\.headers\]$' "$out/hub.toml"
+                grep -Fq 'Content-Type = "text/plain"' "$out/hub.toml"
+                grep -Eq '^\[hub\.actions\.fetch_json\]$' "$out/hub.toml"
+                grep -Eq '^url = "http://127\.0\.0\.1:9000/api"$' "$out/hub.toml"
+                grep -Eq '^\[hub\.actions\.fetch_json\.json\]$' "$out/hub.toml"
+                grep -Fq 'documents = ["33.128", "33.328"]' "$out/hub.toml"
+                grep -Eq '^limit = 2$' "$out/hub.toml"
+                grep -Eq '^\[hub\.peers\]$' "$out/hub.toml"
                 grep -Eq '^specs = "/run/glue/specs/internal.sock"$' "$out/hub.toml"
                 grep -Eq '^supervisor = "/run/glue/meetings-supervisor/internal.sock"$' "$out/hub.toml"
                 if grep -Eq '^mirko_public_url' "$out/hub.toml"; then
@@ -441,6 +927,55 @@
                   echo "explicit hub.peers.supervisor override must be preserved" >&2
                   exit 1
                 fi
+                if grep -Eq '^\[\[hub\.apps\]\]|^\[hub\.(watchlist|notify|jobs|actions)\]' "$out/mirko-url/hub.toml"; then
+                  echo "minimal hub config must omit unconfigured apps/watchlist/notify/jobs/actions sections" >&2
+                  exit 1
+                fi
+                test "$hubDailyServiceType" = "oneshot"
+                test "$hubDailyServiceRestart" = "no"
+                test "$hubDailyServiceUser" = "glue-hub"
+                test "$hubDailyServiceGroup" = "glue-hub"
+                test "$hubDailyServiceWorkingDirectory" = "/var/lib/glue/hub"
+                case "$hubDailyServiceExecStart" in
+                  */bin/glue\ -c\ /etc/glue/hub.toml\ daily) ;;
+                  *)
+                    echo "hub daily ExecStart must invoke the packaged glue binary with hub config" >&2
+                    exit 1
+                    ;;
+                esac
+                test "$hubDailyServicePrivateTmp" = "true"
+                test "$hubDailyServiceProtectHome" = "true"
+                test "$hubDailyServiceProtectSystem" = "strict"
+                test "$hubDailyServiceNoNewPrivileges" = "true"
+                test "$hubDailyServiceEnvironment" = "HOME=/var/lib/glue/hub"
+                for path in /var/lib/glue/hub /run/glue/hub; do
+                  case " $hubDailyServiceReadWritePaths " in
+                    *" $path "*) ;;
+                    *)
+                      echo "hub daily service cannot write $path: $hubDailyServiceReadWritePaths" >&2
+                      exit 1
+                      ;;
+                  esac
+                done
+                for group in glue-specs glue-scas glue-stats glue-sa3 glue-meetings-supervisor; do
+                  case " $hubDailySupplementaryGroups " in
+                    *" $group "*) ;;
+                    *)
+                      echo "hub daily service is missing supplementary group $group" >&2
+                      exit 1
+                      ;;
+                  esac
+                done
+                test "$hubDailyTimerOnCalendar" = "*-*-* 04:30:00"
+                test "$hubDailyTimerPersistent" = "true"
+                test "$hubDailyTimerRandomizedDelaySec" = "15min"
+                case " $hubDailyTimerWantedBy " in
+                  *" timers.target "*) ;;
+                  *)
+                    echo "hub daily timer must be wanted by timers.target" >&2
+                    exit 1
+                    ;;
+                esac
                 grep -Eq 'GLUE_SPECS_OPERATOR_TOKEN' "$out/specs.toml"
                 grep -Eq '^public_listener = "127.0.0.1:18082"$' "$out/scas.toml"
                 grep -Eq 'GLUE_SA3_OPERATOR_TOKEN' "$out/sa3.toml"
