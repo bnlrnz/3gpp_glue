@@ -3,6 +3,7 @@
 //! tolerant workbook reading and generic source splitting.
 
 pub mod catalog;
+pub mod catalog_source;
 pub mod downloader;
 pub mod filename;
 pub mod release;
@@ -15,6 +16,11 @@ pub use catalog::{
     packaged_seed, parse_documents, parse_series, parse_series_page, parse_titles, update_catalog,
     Catalog, CatalogEntry, CatalogError, CatalogLoad, CatalogSelectionError,
     CatalogUpdateSelection, SelectionError, UpdateOutcome, ALL_SERIES,
+};
+pub use catalog_source::{
+    series_url, series_url_with_template, validate_series, NativeTitleSource, TitlePageSource,
+    DEFAULT_TITLE_SOURCE_BASE_URL, DEFAULT_TITLE_SOURCE_TIMEOUT, DEFAULT_TITLE_SOURCE_USER_AGENT,
+    MAX_TITLE_PAGE_BYTES,
 };
 pub use filename::{
     archive_format, duplicate_rank, entry_sort_key, is_duplicate_style_filename,

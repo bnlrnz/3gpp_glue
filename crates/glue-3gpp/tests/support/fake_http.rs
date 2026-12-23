@@ -91,6 +91,18 @@ pub struct RecordedRequest {
     pub target: String,
     /// Percent-decoded path without query.
     pub path: String,
+    /// Lowercased header names with trimmed values, in request order.
+    pub headers: Vec<(String, String)>,
+}
+
+impl RecordedRequest {
+    /// First value for a case-insensitive header name.
+    pub fn header(&self, name: &str) -> Option<&str> {
+        self.headers
+            .iter()
+            .find(|(header, _)| header == &name.to_ascii_lowercase())
+            .map(|(_, value)| value.as_str())
+    }
 }
 
 struct RouteEntry {
@@ -246,6 +258,15 @@ fn handle_connection(stream: TcpStream, inner: Arc<Inner>) {
 
     let request_text = String::from_utf8_lossy(&raw);
     let request_line = request_text.lines().next().unwrap_or("");
+    let headers = request_text
+        .lines()
+        .skip(1)
+        .take_while(|line| !line.is_empty())
+        .filter_map(|line| {
+            let (name, value) = line.split_once(':')?;
+            Some((name.trim().to_ascii_lowercase(), value.trim().to_owned()))
+        })
+        .collect();
     let mut parts = request_line.split_whitespace();
     let method = parts.next().unwrap_or("").to_ascii_uppercase();
     let target = parts.next().unwrap_or("/").to_string();
@@ -255,6 +276,7 @@ fn handle_connection(stream: TcpStream, inner: Arc<Inner>) {
         method: method.clone(),
         target,
         path: path.clone(),
+        headers,
     });
 
     let response = {
