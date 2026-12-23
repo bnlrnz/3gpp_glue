@@ -101,6 +101,21 @@ pub const OPTIONAL_COLUMNS: &[&str] = &[
     "Status",
 ];
 
+/// Excel's maximum worksheet row count, used as the default row limit for SA3
+/// index workbooks. Real TDoc exports carry a trailing styled empty row at
+/// Excel row 1,048,550; the shared reader checks its row limit before
+/// discarding empty rows, so the default 100,000-row reader limit would reject
+/// real SA3 workbooks.
+pub const SA3_MAX_ROWS: usize = 1_048_576;
+
+/// Default workbook limits for SA3 index workbooks.
+pub fn default_index_limits() -> WorkbookLimits {
+    WorkbookLimits {
+        max_rows: SA3_MAX_ROWS,
+        ..WorkbookLimits::default()
+    }
+}
+
 /// Exact legacy regex used to recover a missing/numeric `Spec` from `Title`.
 pub const SPEC_REPAIR_PATTERN: &str = r"((TR)?|(TS)?)( )?\d{2}\.\d{3}";
 
@@ -167,7 +182,7 @@ pub type LoadedWorkbook = Sa3IndexWorkbook;
 impl Sa3IndexWorkbook {
     /// Load the first worksheet of an `.xlsx` path with default limits.
     pub fn load_path(path: impl AsRef<Path>) -> Result<Self, WorkbookIndexError> {
-        Self::load_path_with_limits(path, WorkbookLimits::default())
+        Self::load_path_with_limits(path, default_index_limits())
     }
 
     /// Load the first worksheet of an `.xlsx` path with explicit limits.
@@ -188,7 +203,7 @@ impl Sa3IndexWorkbook {
         bytes: impl AsRef<[u8]>,
         name: impl Into<String>,
     ) -> Result<Self, WorkbookIndexError> {
-        Self::load_bytes_with_limits(bytes, name, WorkbookLimits::default())
+        Self::load_bytes_with_limits(bytes, name, default_index_limits())
     }
 
     /// Load the first worksheet from in-memory `.xlsx` bytes with explicit

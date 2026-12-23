@@ -13,6 +13,8 @@ local-first data.
 - [ROADMAP.md](ROADMAP.md) — phased delivery, spikes, cutover gates and risks
 - [docs/MIGRATION.md](docs/MIGRATION.md) — Phase 8 offline state migration
   (`glue migrate`), parallel-run notes and rollback (cutover pending)
+- [docs/MIGRATION_NEXT_STEPS.md](docs/MIGRATION_NEXT_STEPS.md) — parallel-run
+  execution checklist, rehearsal results and defect-comparison next steps
 
 Status: implementation through Phase 7, Hub parity completion (HUB-01..10),
 Specs catalog/sync exposure and offline Phase 8 state migration tooling;

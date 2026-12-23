@@ -292,6 +292,21 @@ fn full_sheet_rows() -> Vec<Vec<Option<Cell>>> {
 }
 
 #[test]
+fn default_limits_accept_real_excel_trailing_styled_row() {
+    let headers = text_row(&["TDoc", "Title", "Spec"]);
+    let row = text_row(&["S3-1", "Synthetic title", "33.328"]);
+    let mut data = String::new();
+    data.push_str(&row_xml(1, &headers));
+    data.push_str(&row_xml(2, &row));
+    data.push_str(r#"<row r="1048550"><c r="A1048550" s="0"/></row>"#);
+    let bytes = build_xlsx(&[("TDoc_List", data.as_str())]);
+    let workbook = load_index_workbook_bytes(&bytes, "trailing-row.xlsx")
+        .expect("default SA3 limits accept Excel trailing styled row");
+    assert_eq!(workbook.rows.len(), 1);
+    assert_eq!(workbook.rows[0].tdoc, "S3-1");
+}
+
+#[test]
 fn loads_legacy_headers_rows_path_bytes_and_first_sheet_only() {
     let mut headers = vec![text_row(FULL_HEADERS)];
     headers.extend(full_sheet_rows());
