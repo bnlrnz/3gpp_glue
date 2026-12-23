@@ -1566,3 +1566,33 @@ fixtures are used in tests, no real network or legacy state is touched.
   `nix build .#checks.x86_64-linux.module-eval --offline --no-link
   --print-build-logs`. All passed. Worktree clean. Manual/unrun gates remain
   documented (live network/SMTP/real state/browser/NixOS staging/Phase 8).
+
+## Startup reconciliation (2026-12-23, resume run)
+
+- Re-read README/SPEC/PARITY/ROADMAP and reconciled log with `git log`/tree.
+  HEAD `d9cfdc3` (clean tree) contains Phases 0–7, Hub parity HUB-01..10,
+  and GAP-SPECS-CAT/SYNC/DOCS completion; no Phase 8 cutover/migration.
+- Independent verification on clean HEAD passed: `cargo fmt --check`,
+  `cargo test --workspace --locked`, `cargo clippy --workspace --all-targets
+  --locked -- -D warnings`, web `npm run typecheck`/`npm test` (43 passed)/
+  `npm run build`, `nix fmt -- --check nix/module.nix flake.nix`,
+  `nix flake check --offline --no-build --print-build-logs`.
+- Remaining unblocked Phase 0–7 parity work found during reconciliation:
+  PARITY.md Specs row "Fetch invoked by Hub action without direct file writes"
+  and ROADMAP Phase 1 deliverable require Hub fetch/refresh actions to call
+  Specs through its internal API; GAP-SPECS-SYNC-1 exposed the Specs internal
+  fetch/sync/operation routes, but Hub jobs only support `command` and `scas`
+  and cannot trigger them. Tracked as `GAP-HUB-SPECS`.
+- Remaining optional/documented items not scheduled:
+  `GAP-SCAS-DEBUG` (library-only debug exports; SPEC says "where useful" —
+  pending), `GAP-STATS-DEVIATIONS` (keyring absent by design per SPEC §7;
+  documented deviation needs cutover acceptance, not a code change), Specs
+  post-fetch title refresh (documented deferred follow-up), and all
+  M/M-network/M-doc/M-nix/manual gates plus Phase 8 (approval-required).
+
+### Pre-cutover follow-up task graph
+
+| ID | Title | Phase / deps | Crates / scope | Acceptance | Status |
+| --- | --- | --- | --- | --- | --- |
+| GAP-HUB-SPECS | Hub-triggered Specs fetch/sync jobs over Specs internal API (config, HubActions, Nix, tests, docs) | Phase 1/Hub completion / HUB-03, GAP-SPECS-SYNC-1 | glue-core::config, glue-web::hub_actions, nix/module.nix, flake.nix, docs/parity/{HUB,SPECS}.md, fixtures/hub | PARITY Specs "Fetch invoked by Hub action without direct file writes" (I-TASK), I-SPEC | assigned (worktree `/tmp/opencode/worktrees/gap-hub-specs`, branch `task/GAP-HUB-SPECS`; awaiting subagent report) |
+| GAP-SCAS-DEBUG | Optional `glue scas` debug table/stub export CLI subcommands over existing library APIs | Phase 3 / S3-03, S3-05 | glue-cli, glue-scas (scope TBD) | PARITY SCAS debug exports row (optional "where still useful") | pending (independent of GAP-HUB-SPECS) |
