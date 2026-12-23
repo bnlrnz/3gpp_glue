@@ -536,8 +536,8 @@ fixtures are used in tests, no real network or legacy state is touched.
 | HUB-07 | Hub landing + health SSR pages (status strip, warnings, daily state, meeting banner, tools grid, inventory, manifests/freshness, auto-refresh island) | Hub completion / HUB-05, HUB-06 | glue-web templates/views, web TS | I-HUB, I-AUTH, I-MANIFEST | done (integrated ac0598c; task commit 016db53; 5 page tests + 7 unit tests; workspace 1988 passed/0 failed/13 ignored; fmt/clippy pass) |
 | HUB-08 | NixOS Hub module wiring: apps/peers/jobs/actions/watchlist/notify (secret refs)/daily timer, flake assertions | Hub completion / HUB-01, HUB-04 | nix/module.nix, flake.nix | M-nix, I-DIGEST | done (integrated 0f0ab38; task commit 4479c94; offline flake/module-eval/nixfmt pass) |
 | HUB-09 | Document/spec/catalog change events for Hub feed/digest (SCAS new-document; Specs archive/catalog diffs with persisted baseline) | Hub completion / HUB-02, HUB-03, HUB-04 | glue-scas::operations, glue-specs store/runtime/events + tests | I-EVENTS, I-DIGEST, G | done (integrated e1b8f05; task commit b1e7807; 3 SCAS + 5 Specs event tests; Specs migration v3 baseline; workspace 1970 passed/0 failed/13 ignored; fmt/clippy pass) |
-| HUB-10 | Hub fixtures/goldens/parity docs/benchmark + exit gate evidence | Hub completion / HUB-01..09 | fixtures/hub, docs/parity/HUB.md, tests | G, I-*, B, gate | assigned (task/HUB-10 worktree /tmp/opencode/wt-hub-10) |
-| HUB-GATE | Hub pre-cutover verification gate | Hub completion / all above | verification only | fmt, clippy, tests, TS, nix, goldens, benchmark | pending |
+| HUB-10 | Hub fixtures/goldens/parity docs/benchmark + exit gate evidence | Hub completion / HUB-01..09 | fixtures/hub, docs/parity/HUB.md, tests | G, I-*, B, gate | done (integrated; task commit 71fddf3; docs/parity/HUB.md; example config fixture+test; workspace 1989 passed/0 failed/13 ignored; web 43 TS tests; offline nix flake/module-eval/nixfmt pass) |
+| HUB-GATE | Hub pre-cutover verification gate | Hub completion / all above | verification only | fmt, clippy, tests, TS, nix, goldens, benchmark | done (final integrated tree verification recorded in docs/parity/HUB.md; workspace 2006 passed/0 failed/13 ignored incl. later GAP merges; fmt/clippy/web/nix pass; manual gates not run) |
 
 ### Hub completion assumptions / notes
 
@@ -570,10 +570,11 @@ fixtures are used in tests, no real network or legacy state is touched.
   (`--series`, `--all-series`, `--documents`, `--check`) is library-only;
   expose through `glue` CLI/role operation with injected title-page source
   and offline tests.
-  * `GAP-SPECS-CAT-1`: native injectable title-page source in `glue-3gpp` +
-    locked `SpecsRuntime` update/check operation, atomic catalog write,
-    rescan/event; assigned (task/GAP-SPECS-CAT-1 worktree
-    /tmp/opencode/wt-specs-cat-1).
+  * `GAP-SPECS-CAT-1`: done (integrated; task commit 3b573ce; native
+    `TitlePageSource`/`NativeTitleSource` in glue-3gpp + locked
+    `SpecsRuntime::update_catalog/check_catalog`, atomic write, rescan/event,
+    malformed-tolerant load, 8 source + 9 catalog update tests; workspace
+    2006 passed/0 failed/13 ignored; fmt/clippy pass).
   * `GAP-SPECS-CAT-2`: CLI + Specs internal API exposure + post-fetch refresh
     (depends CAT-1).
 - `GAP-SPECS-SYNC`: Specs sync operation exists in library but is not exposed
@@ -1493,3 +1494,19 @@ fixtures are used in tests, no real network or legacy state is touched.
   escaping/captions/scope/skip/CSP/no inline assets; 5 integration + 7 unit
   tests; workspace 1988 passed/0 failed/13 ignored; fmt/clippy pass.
   HUB-10 next.
+- HUB-10 (task commit 71fddf3): `docs/parity/HUB.md` full Hub parity
+  mapping (all PARITY Hub rows -> tests/commits, assumptions/deviations,
+  gate evidence, manual/unrun gates); synthetic `fixtures/hub/example-hub.toml`
+  + README + `glue-core/tests/hub_example_fixture.rs` validation; README
+  stale status line updated; full gate: cargo fmt, workspace 1989 passed/0
+  failed/13 ignored, clippy, web typecheck/43 tests/build, offline nix
+  flake/module-eval/nixfmt pass.
+- GAP-SPECS-CAT-1 (task commit 3b573ce): `glue_3gpp::catalog_source`
+  object-safe `TitlePageSource` + `NativeTitleSource` (ureq, 4 MiB bound,
+  timeout/UA/URL template validation, pure URL helper) + fake HTTP tests;
+  `SpecsRuntime::update_catalog[_with_source]`/`check_catalog` with
+  `specs.catalog` cross-process lock, tolerant load (malformed -> typed Load),
+  merge/check via existing `update_catalog`, atomic catalog write, index
+  rescan emitting `spec.catalog_updated`, typed `SpecsCatalogError`; 8 + 9
+  tests; workspace 2006 passed/0 failed/13 ignored; fmt/clippy pass.
+  GAP-SPECS-CAT-2 next.
