@@ -4,10 +4,11 @@ use std::path::{Path, PathBuf};
 use std::str::FromStr;
 use std::sync::atomic::{AtomicU64, Ordering};
 
+use chrono::{DateTime, FixedOffset, Utc};
 use glue_core::config::{
     Config, ConfigError, HubAction, HubActionType, HubApp, HubConfig, HubJob, HubJobType,
-    HubNotifyConfig, HubScasOperation, HubSchedule, HubWatchlist, ListenerSpec, MeetingsConfig,
-    MeetingsPaths, Role, SecretRef, WindowTime, DEFAULT_GATEWAY_MAX_REQUEST_BYTES,
+    HubNotifyConfig, HubScasOperation, HubSchedule, HubWatchlist, ListenerSpec, MeetingWindow,
+    MeetingsConfig, MeetingsPaths, Role, SecretRef, WindowTime, DEFAULT_GATEWAY_MAX_REQUEST_BYTES,
     DEFAULT_HEALTH_CHECK_INTERVAL_SECS, DEFAULT_HUB_JOB_TIMEOUT_SECS,
     DEFAULT_MAIL_SCAN_INTERVAL_SECS, DEFAULT_MAX_RESTART_ATTEMPTS, DEFAULT_MAX_SESSIONS,
     DEFAULT_RESTART_BACKOFF_BASE_SECS, DEFAULT_RESTART_BACKOFF_MAX_SECS, MAX_CREDENTIAL_HASH_BYTES,
@@ -766,6 +767,112 @@ end = "2026-01-02"
     assert_eq!(parsed.to_string(), "2026-01-01T10:30:00.123+01:00");
     assert!(WindowTime::parse("2026-01-01T10:30").is_ok());
     assert!(WindowTime::parse("not-a-date").is_err());
+}
+
+#[test]
+fn meeting_windows_active_boundaries_offsets_and_inclusive_end_day() {
+    fn at(raw: &str) -> DateTime<Utc> {
+        DateTime::parse_from_rfc3339(raw)
+            .expect("valid test timestamp")
+            .with_timezone(&Utc)
+    }
+
+    fn offset(raw: &str) -> FixedOffset {
+        *DateTime::parse_from_rfc3339(raw)
+            .expect("valid offset")
+            .offset()
+    }
+
+    fn window(label: &str, start: &str, end: &str, inclusive: bool) -> MeetingWindow {
+        MeetingWindow {
+            label: label.to_owned(),
+            start: WindowTime::parse(start).expect("start"),
+            end: WindowTime::parse(end).expect("end"),
+            end_day_inclusive: inclusive,
+        }
+    }
+
+    let utc = offset("2026-01-01T00:00:00Z");
+    let plus2 = offset("2026-01-01T00:00:00+02:00");
+    let minus5 = offset("2026-01-01T00:00:00-05:00");
+    let minus7 = offset("2026-01-01T00:00:00-07:00");
+
+    // Date/date inclusive window covers both entire boundary days.
+    let dates = window("Plenary", "2026-01-01", "2026-01-03", true);
+    assert!(dates.is_active_at(at("2026-01-01T00:00:00Z"), utc));
+    assert!(!dates.is_active_at(at("2025-12-31T23:59:59.999999999Z"), utc));
+    assert!(dates.is_active_at(at("2026-01-03T23:59:59.999999999Z"), utc));
+    assert!(!dates.is_active_at(at("2026-01-04T00:00:00Z"), utc));
+
+    // One-day date window covers the whole day.
+    let one_day = window("Single day", "2026-09-10", "2026-09-10", true);
+    assert!(one_day.is_active_at(at("2026-09-10T00:00:00Z"), utc));
+    assert!(one_day.is_active_at(at("2026-09-10T12:00:00Z"), utc));
+    assert!(one_day.is_active_at(at("2026-09-10T23:59:59.999999999Z"), utc));
+    assert!(!one_day.is_active_at(at("2026-09-11T00:00:00Z"), utc));
+
+    // A local offset shifts UTC bounds for date-only windows.
+    let shifted = window("Local date", "2026-01-01", "2026-01-01", true);
+    assert!(shifted.is_active_at(at("2026-01-01T21:59:59.999999999Z"), plus2));
+    assert!(!shifted.is_active_at(at("2025-12-31T21:59:59.999999999Z"), plus2));
+    assert!(shifted.is_active_at(at("2026-01-01T22:00:00Z"), minus5));
+    assert!(shifted.is_active_at(at("2026-01-02T04:59:59.999999999Z"), minus5));
+    assert!(!shifted.is_active_at(at("2026-01-02T05:00:00Z"), minus5));
+    // The same instant is evaluated with the supplied offset, not UTC.
+    assert!(shifted.is_active_at(at("2026-01-01T22:00:00Z"), utc));
+    assert!(!shifted.is_active_at(at("2026-01-01T22:00:00Z"), plus2));
+
+    // end_day_inclusive=false stops at local 00:00 of the end date.
+    let exclusive = window("Exclusive end", "2026-05-01", "2026-05-02", false);
+    assert!(!exclusive.is_active_at(at("2026-04-30T23:59:59.999999999Z"), utc));
+    assert!(exclusive.is_active_at(at("2026-05-01T00:00:00Z"), utc));
+    assert!(exclusive.is_active_at(at("2026-05-01T23:59:59.999999999Z"), utc));
+    assert!(exclusive.is_active_at(at("2026-05-02T00:00:00Z"), utc));
+    assert!(!exclusive.is_active_at(at("2026-05-02T00:00:00.000000001Z"), utc));
+
+    // Local/local datetimes attach the supplied local offset.
+    let local_local = window(
+        "Afternoon",
+        "2026-06-01T08:00:00",
+        "2026-06-01T10:00:00",
+        true,
+    );
+    assert!(!local_local.is_active_at(at("2026-06-01T05:59:59.999999999Z"), plus2));
+    assert!(local_local.is_active_at(at("2026-06-01T06:00:00Z"), plus2));
+    assert!(local_local.is_active_at(at("2026-06-01T08:00:00Z"), plus2));
+    assert!(!local_local.is_active_at(at("2026-06-01T08:00:00.000000001Z"), plus2));
+
+    // Date/local and local/date mixed windows resolve each bound in local time.
+    let date_local = window("Date to local", "2026-07-01", "2026-07-01T12:00:00", true);
+    let plus1 = offset("2026-01-01T00:00:00+01:00");
+    assert!(!date_local.is_active_at(at("2026-06-30T22:59:59.999999999Z"), plus1));
+    assert!(date_local.is_active_at(at("2026-06-30T23:00:00Z"), plus1));
+    assert!(date_local.is_active_at(at("2026-07-01T11:00:00Z"), plus1));
+    assert!(!date_local.is_active_at(at("2026-07-01T11:00:00.000000001Z"), plus1));
+
+    let local_date = window("Local to date", "2026-08-01T10:00:00", "2026-08-02", true);
+    let minus3 = offset("2026-01-01T00:00:00-03:00");
+    assert!(!local_date.is_active_at(at("2026-08-01T12:59:59.999999999Z"), minus3));
+    assert!(local_date.is_active_at(at("2026-08-01T13:00:00Z"), minus3));
+    assert!(local_date.is_active_at(at("2026-08-03T02:59:59.999999999Z"), minus3));
+    assert!(!local_date.is_active_at(at("2026-08-03T03:00:00Z"), minus3));
+
+    // Offset-aware bounds compare as exact instants using their own offsets.
+    let offset_window = window(
+        "Offset aware",
+        "2026-04-01T09:00:00+02:00",
+        "2026-04-01T01:00:00-07:00",
+        true,
+    );
+    assert!(!offset_window.is_active_at(at("2026-04-01T06:59:59.999999999Z"), utc));
+    assert!(offset_window.is_active_at(at("2026-04-01T07:00:00Z"), utc));
+    assert!(offset_window.is_active_at(at("2026-04-01T08:00:00Z"), minus7));
+    assert!(!offset_window.is_active_at(at("2026-04-01T08:00:00.000000001Z"), plus2));
+
+    // `is_active` uses UTC in this workspace (clock feature unavailable).
+    let wide = window("Wide", "2000-01-01", "2999-12-31", true);
+    assert!(wide.is_active(at("2026-12-23T12:00:00Z")));
+    assert!(!dates.is_active(at("2026-12-23T12:00:00Z")));
 }
 
 #[test]
