@@ -526,9 +526,9 @@ fixtures are used in tests, no real network or legacy state is touched.
 
 | ID | Title | Phase / deps | Crates / scope | Acceptance | Status |
 | --- | --- | --- | --- | --- | --- |
-| HUB-01 | Hub config schema: apps, watchlist, notify, jobs, actions + validation | Hub completion / S7-GATE | glue-core::config + tests | P, I-HUB, I-DIGEST, I-TASK | assigned (task/HUB-01 worktree /tmp/opencode/wt-hub-01) |
+| HUB-01 | Hub config schema: apps, watchlist, notify, jobs, actions + validation | Hub completion / S7-GATE | glue-core::config + tests | P, I-HUB, I-DIGEST, I-TASK | done (integrated d3d4fe1; task commit 0ed6f08; full fmt/test/clippy pass; 8 new config tests) |
 | HUB-02 | Hub SMTP/digest/watchlist core (TLS/STARTTLS/SSL, env/file password, error summary, spec normalization) | Hub completion / HUB-01 | glue-web::hub_notify, Cargo.toml | I-DIGEST, P | pending |
-| CORE-PROC | Bounded fixed-argv process runner: timeout/process-group kill/signal/OOM reporting + tests | Hub completion / S7-GATE | glue-core::process + tests | I-TASK, P | pending |
+| CORE-PROC | Bounded fixed-argv process runner: timeout/process-group kill/signal/OOM reporting + tests | Hub completion / S7-GATE | glue-core::process + tests | I-TASK, P | done (integrated cf4a732; task commit 5b2f910; full fmt/test/clippy pass; 12 process tests) |
 | HUB-03 | Hub jobs/actions engine over TaskRunner + role internal APIs (job/command/http, confirm/status/audit, locks) | Hub completion / HUB-01, HUB-02, CORE-PROC | glue-web::hub_actions + tests | I-TASK | pending |
 | HUB-04 | Hub daily orchestrator + `glue daily` CLI (ordered daily jobs, cursor pull, watchlist digest, silence when unchanged, failures notify, daily report) | Hub completion / HUB-03, HUB-02, P0-05 | glue-web::hub_daily, glue-cli | I-DIGEST, I-TASK | pending |
 | HUB-05 | Hub health/inventory/manifests backend (peer probes, warnings, counts, freshness, active meeting windows, real Hub status manifest) | Hub completion / HUB-01 | glue-web::hub_health + routes manifest | I-HUB, I-MANIFEST, P | pending |
@@ -1380,3 +1380,20 @@ fixtures are used in tests, no real network or legacy state is touched.
   worker start-stop over supervisor internal API with local validation,
   --json/human output, explicit --confirm prune, dispatch preservation; 6
   tests; cli fmt/test/clippy pass. S7-12 and S7-26 assigned in parallel.
+- HUB-01 (d3d4fe1, task commit 0ed6f08): `glue_core::config` Hub extensions:
+  `HubApp` apps (display URLs/icons/health/status), `HubWatchlist`
+  (specs/scas/kinds), `HubNotifyConfig` (SMTP host/port/starttls/ssl/user/
+  password env/file/sender/recipients/subject prefix), `HubJob` (command/scas
+  fixed argv/opts/schedule/timeout/cwd/env), `HubAction` (job/command/http
+  fixed argv/allow-listed http method/body/json/headers/confirm/timeout),
+  collected validation with field paths, duplicate/unknown/env/token/
+  control-char rules; 8 new config tests; workspace 1869 passed/0 failed/13
+  ignored, fmt/clippy pass.
+- CORE-PROC (cf4a732, task commit 5b2f910): `glue_core::process` bounded
+  fixed-argv child runner over `CommandExt::process_group`, rustix process
+  group SIGKILL on timeout, concurrent bounded tail stdout/stderr readers
+  (8 KiB default), lossy UTF-8 tail, exit/signal/OOM-suspicion classification,
+  legacy-compatible `describe_exit`, typed errors + GlueError mapping; 12
+  tests incl. grandchild timeout kill and SIGKILL/137 OOM note; workspace 1881
+  passed/0 failed/13 ignored, fmt/clippy pass. HUB-02 next; HUB-03 depends on
+  HUB-02 and CORE-PROC.
