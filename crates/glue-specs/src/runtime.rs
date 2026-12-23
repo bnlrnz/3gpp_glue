@@ -276,7 +276,14 @@ impl SpecsRuntime {
         };
         let converter: Option<Arc<dyn DocConverter>> =
             SofficeConverter::discover().map(|converter| Arc::new(converter) as _);
-        Self::from_settings(settings, transport, converter)
+        let title_source: Arc<dyn TitlePageSource> = Arc::new(NativeTitleSource::new());
+        Self::from_settings_with_index_and_title_source(
+            settings,
+            transport,
+            converter,
+            None,
+            Some(title_source),
+        )
     }
 
     /// Assemble the runtime from resolved settings with explicit transport and
@@ -284,22 +291,54 @@ impl SpecsRuntime {
     ///
     /// Passing `None` for the transport leaves the fetch capability disabled;
     /// passing a transport (including a test fake) enables it. The provided
-    /// converter overrides `soffice` discovery.
+    /// converter overrides `soffice` discovery. Post-fetch title refresh is
+    /// disabled unless a title source is injected via
+    /// [`Self::from_settings_with_title_source`].
     pub fn from_settings(
         settings: SpecsSettings,
         transport: Option<Arc<dyn RemoteTransport>>,
         converter: Option<Arc<dyn DocConverter>>,
     ) -> Result<Self, SpecsRuntimeError> {
-        Self::from_settings_with_index(settings, transport, converter, None)
+        Self::from_settings_with_index_and_title_source(settings, transport, converter, None, None)
+    }
+
+    /// Like [`Self::from_settings`], with an explicit post-fetch title-source
+    /// override.
+    ///
+    /// `None` disables post-fetch title refresh; production callers inject
+    /// `NativeTitleSource::new()` (construction performs no network I/O).
+    pub fn from_settings_with_title_source(
+        settings: SpecsSettings,
+        transport: Option<Arc<dyn RemoteTransport>>,
+        converter: Option<Arc<dyn DocConverter>>,
+        title_source: Option<Arc<dyn TitlePageSource>>,
+    ) -> Result<Self, SpecsRuntimeError> {
+        Self::from_settings_with_index_and_title_source(
+            settings,
+            transport,
+            converter,
+            None,
+            title_source,
+        )
     }
 
     /// Like [`Self::from_settings`], with an optional pre-built index
     /// (primarily for injection in tests).
     pub fn from_settings_with_index(
+        settings: SpecsSettings,
+        transport: Option<Arc<dyn RemoteTransport>>,
+        converter: Option<Arc<dyn DocConverter>>,
+        index: Option<Arc<SpecIndex>>,
+    ) -> Result<Self, SpecsRuntimeError> {
+        Self::from_settings_with_index_and_title_source(settings, transport, converter, index, None)
+    }
+
+    fn from_settings_with_index_and_title_source(
         mut settings: SpecsSettings,
         transport: Option<Arc<dyn RemoteTransport>>,
         converter: Option<Arc<dyn DocConverter>>,
         index: Option<Arc<SpecIndex>>,
+        title_source: Option<Arc<dyn TitlePageSource>>,
     ) -> Result<Self, SpecsRuntimeError> {
         // Effective capability follows the transport actually supplied.
         settings.fetch_enabled = transport.is_some();
@@ -327,6 +366,7 @@ impl SpecsRuntime {
         fetch_settings.transport = transport;
         fetch_settings.converter = converter;
         fetch_settings.index = Some(Arc::clone(&index));
+        fetch_settings.title_source = title_source;
 
         let operations = SpecsOperations::new(&settings.state_dir, fetch_settings)?;
 
@@ -506,55 +546,83 @@ impl SpecsRuntime {
     where
         F: FnMut(&str) -> Result<String, String>,
     {
-        let lock_dir = self.settings.state_dir.join("locks");
-        let _lock = match ResourceLock::try_acquire(&lock_dir, SPECS_CATALOG_RESOURCE) {
-            Ok(Some(lock)) => lock,
-            Ok(None) => return Err(SpecsCatalogError::Busy),
-            Err(error) => {
-                return Err(SpecsCatalogError::Lock(bounded_catalog_error(
-                    error.to_string(),
-                )));
-            }
-        };
-
-        let catalog_path = &self.settings.catalog_path;
-        let load = Catalog::load_tolerant(catalog_path);
-        if let Some(message) = load.error {
-            return Err(SpecsCatalogError::Load {
-                path: catalog_path.clone(),
-                message: bounded_catalog_error(message),
-            });
-        }
-        let existing = load.catalog;
-
-        if is_check_only(selection) {
-            return Ok(check_only_outcome(existing, selection));
-        }
-
-        let outcome = glue_3gpp::update_catalog(
-            &existing,
+        update_catalog_locked(
+            &self.settings.state_dir,
+            &self.settings.catalog_path,
+            Some(self.index.as_ref()),
             selection,
             fetch,
-            DEFAULT_TITLE_SOURCE_BASE_URL,
-            catalog_timestamp(),
-        );
-
-        if outcome.wrote_catalog {
-            outcome
-                .catalog
-                .write_to(catalog_path)
-                .map_err(|source| SpecsCatalogError::Write {
-                    path: catalog_path.clone(),
-                    source,
-                })?;
-            // A catalog update is a normal scan input; archive/catalog scan
-            // errors are recorded in the index status rather than failing the
-            // update after the catalog has already been written.
-            let _ = self.index().scan();
-        }
-
-        Ok(outcome)
+        )
     }
+}
+
+/// Shared locked catalog update/check implementation used by the Specs
+/// runtime command/API path and the post-fetch title refresh hook.
+///
+/// Acquires the cross-process `specs.catalog` lock under
+/// `<state_dir>/locks`, loads the existing catalog tolerantly (malformed
+/// catalogs return [`SpecsCatalogError::Load`] without overwrite or fetch),
+/// runs [`glue_3gpp::update_catalog`], writes via [`Catalog::write_to`] only
+/// when the outcome reports `wrote_catalog`, and rescans `index` when given.
+pub(crate) fn update_catalog_locked<F>(
+    state_dir: &Path,
+    catalog_path: &Path,
+    index: Option<&SpecIndex>,
+    selection: &CatalogUpdateSelection,
+    fetch: F,
+) -> Result<UpdateOutcome, SpecsCatalogError>
+where
+    F: FnMut(&str) -> Result<String, String>,
+{
+    let lock_dir = state_dir.join("locks");
+    let _lock = match ResourceLock::try_acquire(&lock_dir, SPECS_CATALOG_RESOURCE) {
+        Ok(Some(lock)) => lock,
+        Ok(None) => return Err(SpecsCatalogError::Busy),
+        Err(error) => {
+            return Err(SpecsCatalogError::Lock(bounded_catalog_error(
+                error.to_string(),
+            )));
+        }
+    };
+
+    let load = Catalog::load_tolerant(catalog_path);
+    if let Some(message) = load.error {
+        return Err(SpecsCatalogError::Load {
+            path: catalog_path.to_path_buf(),
+            message: bounded_catalog_error(message),
+        });
+    }
+    let existing = load.catalog;
+
+    if is_check_only(selection) {
+        return Ok(check_only_outcome(existing, selection));
+    }
+
+    let outcome = glue_3gpp::update_catalog(
+        &existing,
+        selection,
+        fetch,
+        DEFAULT_TITLE_SOURCE_BASE_URL,
+        catalog_timestamp(),
+    );
+
+    if outcome.wrote_catalog {
+        outcome
+            .catalog
+            .write_to(catalog_path)
+            .map_err(|source| SpecsCatalogError::Write {
+                path: catalog_path.to_path_buf(),
+                source,
+            })?;
+        // A catalog update is a normal scan input; archive/catalog scan
+        // errors are recorded in the index status rather than failing the
+        // update after the catalog has already been written.
+        if let Some(index) = index {
+            let _ = index.scan();
+        }
+    }
+
+    Ok(outcome)
 }
 
 fn is_check_only(selection: &CatalogUpdateSelection) -> bool {

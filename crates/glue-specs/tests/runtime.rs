@@ -1,20 +1,22 @@
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 use std::fs;
 use std::path::Path;
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 use std::thread;
 use std::time::{Duration, Instant};
 
 use glue_3gpp::{
-    sha256_hex_bytes, Catalog, DownloadOptions, DownloadOutcome, DownloadStatus, RemoteEntry,
-    RemoteMetadata, RemoteTransport, TransportError,
+    sha256_hex_bytes, Catalog, CatalogEntry, DownloadOptions, DownloadOutcome, DownloadStatus,
+    RemoteEntry, RemoteMetadata, RemoteTransport, TitlePageSource, TransportError,
 };
 use glue_core::config::Config;
+use glue_core::events::EventLog;
 use glue_core::ops::OperationStatus;
 use glue_specs::{
-    ensure_seed_catalog, merge_seed_catalog, CatalogSeedError, CatalogSeedOutcome, EnvMap,
-    FetchState, FetchStatus, SpecsControlStore, SpecsOpsError, SpecsRuntime, SpecsSettings,
-    ENV_DOWNLOADER, ENV_FETCH_TIMEOUT, ENV_NO_WATCHER, ENV_RELEASES, ENV_SCAN_INTERVAL, ENV_STATIC,
+    ensure_seed_catalog, merge_seed_catalog, CatalogSeedError, CatalogSeedOutcome, DocumentsInput,
+    EnvMap, FetchOptions, FetchState, FetchStatus, ScanOutcome, SpecsControlStore, SpecsOpsError,
+    SpecsRuntime, SpecsSettings, ENV_DOWNLOADER, ENV_FETCH_TIMEOUT, ENV_NO_WATCHER, ENV_RELEASES,
+    ENV_SCAN_INTERVAL, ENV_STATIC,
 };
 use tempfile::tempdir;
 
@@ -433,6 +435,27 @@ fn runtime_from_config_builds_native_transport_without_connecting() {
     assert_eq!(runtime.settings().archive_root, "/ftp/Specs/archive");
     assert_eq!(runtime.settings().pdf_root, "/ftp/Specs/PDF");
     assert!(!runtime.watcher_running());
+    // Production wiring attaches the native title source; constructing it and
+    // running a dry-run fetch performs no network I/O.
+    assert!(runtime.operations().settings().title_source.is_some());
+    let options = FetchOptions {
+        dry_run: true,
+        ..runtime.operations().settings().fetch_options()
+    };
+    let operation = runtime
+        .operations()
+        .start_fetch_with_options(DocumentsInput::Text("33.858".to_owned()), options)
+        .unwrap();
+    let finished = runtime
+        .operations()
+        .wait_operation(operation.id, Duration::from_secs(5))
+        .unwrap()
+        .expect("dry-run operation completes");
+    assert_eq!(finished.status, OperationStatus::Succeeded);
+    let status = runtime.operations().fetch_status();
+    assert_eq!(status.status, FetchState::Ok);
+    assert!(status.error.is_none());
+    assert!(!status.output.contains("warning: title refresh"));
     runtime.shutdown();
 }
 
@@ -442,6 +465,7 @@ fn runtime_without_downloader_reports_fetch_capability_off() {
     let settings = settings_for(dir.path(), &disabled_watcher_env());
     let runtime = SpecsRuntime::from_settings(settings, None, None).unwrap();
     assert!(!runtime.fetch_configured());
+    assert!(runtime.operations().settings().title_source.is_none());
     let operations = runtime.operations();
     let error = operations.start_fetch_text("33.858").unwrap_err();
     assert!(matches!(error, SpecsOpsError::NoDownloaderConfigured));
@@ -467,6 +491,7 @@ fn runtime_injected_fake_transport_fetches_rescans_index_and_updates_revision() 
 
     let runtime = SpecsRuntime::from_settings(settings, Some(Arc::new(transport)), None).unwrap();
     assert!(runtime.fetch_configured());
+    assert!(runtime.operations().settings().title_source.is_none());
     let index = runtime.index();
     assert_eq!(index.snapshot_revision(), 1);
     assert!(runtime.reconcile_summary().is_some());
@@ -492,6 +517,161 @@ fn runtime_injected_fake_transport_fetches_rescans_index_and_updates_revision() 
     assert_eq!(runtime.status().count, 1);
     assert_eq!(index.status().catalog.count, SEED_COUNT);
     assert!(settings_downloaded_file(index.archive_dir()));
+
+    runtime.shutdown();
+}
+
+#[test]
+fn runtime_fetch_with_injected_title_source_refreshes_catalog_index_and_events() {
+    let dir = tempdir().unwrap();
+    let settings = settings_for(
+        dir.path(),
+        &disabled_watcher_env().with(ENV_DOWNLOADER, "1"),
+    );
+    let mut existing = Catalog {
+        generated_at: Some("2025-01-01T00:00:00+00:00".to_owned()),
+        source: Some("old-source".to_owned()),
+        series: vec!["38".to_owned()],
+        specs: BTreeMap::new(),
+    };
+    existing.specs.insert(
+        "38.133".to_owned(),
+        CatalogEntry::new("TS", "38.133", "Existing 38 title", "38"),
+    );
+    existing.specs.insert(
+        "33.500".to_owned(),
+        CatalogEntry::new("TS", "33.500", "Kept existing 33 title", "33"),
+    );
+    existing.write_to(&settings.catalog_path).unwrap();
+
+    let transport = FakeTransport::default()
+        .with_dir("/ftp/Specs/PDF", &["2026-01"])
+        .with_dir("/ftp/Specs/PDF/2026-01", &["Rel-17"])
+        .with_dir(
+            "/ftp/Specs/PDF/2026-01/Rel-17/33_series",
+            &["33858-i10.pdf"],
+        )
+        .with_dir("/ftp/Specs/archive/33_series", &["33.858"]);
+    let calls = Arc::new(Mutex::new(Vec::new()));
+    let recorder = Arc::clone(&calls);
+    let source = move |series: &str| -> Result<String, String> {
+        recorder.lock().unwrap().push(series.to_owned());
+        match series {
+            "33" => Ok(r#"
+<table>
+  <tr><td>TR <a href="/dynareport/33858.htm">33.858</a></td>
+      <td>Refreshed title for 33.858</td></tr>
+</table>
+"#
+            .to_owned()),
+            other => Err(format!("unexpected series {other}")),
+        }
+    };
+    let source: Arc<dyn TitlePageSource> = Arc::new(source);
+    let runtime = SpecsRuntime::from_settings_with_title_source(
+        settings.clone(),
+        Some(Arc::new(transport)),
+        None,
+        Some(source),
+    )
+    .unwrap();
+    assert!(runtime.operations().settings().title_source.is_some());
+    assert!(calls.lock().unwrap().is_empty());
+    let index = runtime.index();
+    let revision_before = index.snapshot_revision();
+
+    let operations = runtime.operations();
+    let operation = operations.start_fetch_text("33.858").unwrap();
+    let finished = operations
+        .wait_operation(operation.id, Duration::from_secs(5))
+        .unwrap()
+        .expect("fetch operation finishes");
+    assert_eq!(finished.status, OperationStatus::Succeeded);
+    assert_eq!(*calls.lock().unwrap(), vec!["33"]);
+
+    let status = operations.fetch_status();
+    assert_eq!(status.status, FetchState::Ok);
+    assert!(status.error.is_none());
+    assert!(!status.output.contains("warning: title refresh"));
+    let history = operations.fetch_history(10).unwrap();
+    assert_eq!(history.len(), 1);
+    assert_eq!(history[0].status(), "ok");
+    assert!(history[0].error().is_none());
+
+    let refreshed = runtime.catalog();
+    assert_eq!(
+        refreshed.title_for("33.858"),
+        Some("Refreshed title for 33.858")
+    );
+    assert_eq!(refreshed.title_for("38.133"), Some("Existing 38 title"));
+    assert_eq!(
+        refreshed.title_for("33.500"),
+        Some("Kept existing 33 title")
+    );
+    assert_eq!(refreshed.series, vec!["33", "38"]);
+    let on_disk = Catalog::load_tolerant(&settings.catalog_path);
+    assert!(on_disk.is_ok());
+    assert_eq!(
+        on_disk.catalog.title_for("33.858"),
+        Some("Refreshed title for 33.858")
+    );
+    assert_eq!(
+        on_disk.catalog.title_for("38.133"),
+        Some("Existing 38 title")
+    );
+    let results = index.search("33.858", false, None);
+    assert!(
+        results.iter().any(|entry| {
+            entry.doc_key == "33.858" && entry.title == "Refreshed title for 33.858"
+        }),
+        "search must expose refreshed title: {results:?}"
+    );
+    assert_eq!(index.snapshot_revision(), revision_before + 1);
+
+    let events = EventLog::open(operations.db_path())
+        .unwrap()
+        .list_after(0, 1000)
+        .unwrap();
+    let catalog_events: Vec<_> = events
+        .iter()
+        .filter(|event| event.kind == "spec.catalog_updated")
+        .collect();
+    assert_eq!(catalog_events.len(), 1, "events: {events:?}");
+    assert_eq!(catalog_events[0].source, "specs");
+    let generated_at = refreshed.generated_at.as_deref().unwrap();
+    assert_eq!(catalog_events[0].payload["generated_at"], generated_at);
+    assert_eq!(
+        catalog_events[0].key.as_deref(),
+        Some(format!("spec.catalog_updated:{generated_at}").as_str())
+    );
+    assert_eq!(
+        events
+            .iter()
+            .filter(|event| event.kind == "spec.new_pdf")
+            .count(),
+        1
+    );
+    // The final post-fetch scan and another explicit scan emit no duplicate
+    // catalog/new-PDF events.
+    assert!(matches!(index.scan(), ScanOutcome::Unchanged { .. }));
+    let events_after = EventLog::open(operations.db_path())
+        .unwrap()
+        .list_after(0, 1000)
+        .unwrap();
+    assert_eq!(
+        events_after
+            .iter()
+            .filter(|event| event.kind == "spec.catalog_updated")
+            .count(),
+        1
+    );
+    assert_eq!(
+        events_after
+            .iter()
+            .filter(|event| event.kind == "spec.new_pdf")
+            .count(),
+        1
+    );
 
     runtime.shutdown();
 }

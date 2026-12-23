@@ -17,7 +17,10 @@ use glue_3gpp::downloader::{
     is_pdf_snapshot_dir, output_exists, select_downloads, ArchiveProcessor, ConvertError,
     DocConverter, PdfSource, ProcessOptions, ProcessorSummary,
 };
-use glue_3gpp::{parse_release_dir_letter, DownloadOptions, RemoteTransport};
+use glue_3gpp::{
+    parse_release_dir_letter, CatalogUpdateSelection, DownloadOptions, RemoteTransport,
+    UpdateOutcome,
+};
 use glue_core::ops::Operation;
 use glue_core::task::{SubmitOutcome, TaskRunner};
 use serde::{Deserialize, Serialize};
@@ -253,9 +256,11 @@ impl SpecsOperations {
         state_dir: impl AsRef<Path>,
         source: &str,
         concurrency: usize,
-        settings: SpecsFetchSettings,
+        mut settings: SpecsFetchSettings,
     ) -> Result<Self, SpecsOpsError> {
-        let (runner, store) = open_runner(state_dir.as_ref(), source, concurrency)?;
+        let state_dir = state_dir.as_ref();
+        settings.state_dir = state_dir.to_path_buf();
+        let (runner, store) = open_runner(state_dir, source, concurrency)?;
         let source = runner.source().to_owned();
         Ok(Self {
             runner,
@@ -269,8 +274,15 @@ impl SpecsOperations {
     /// Creates a service around an existing runner (sharing its control DB).
     pub fn from_runner(
         runner: Arc<TaskRunner>,
-        settings: SpecsFetchSettings,
+        mut settings: SpecsFetchSettings,
     ) -> Result<Self, SpecsOpsError> {
+        if let Some(parent) = runner
+            .db_path()
+            .parent()
+            .filter(|parent| !parent.as_os_str().is_empty())
+        {
+            settings.state_dir = parent.to_path_buf();
+        }
         let store = SpecsControlStore::open(runner.db_path())?;
         let source = runner.source().to_owned();
         Ok(Self {
@@ -682,13 +694,91 @@ pub(crate) fn execute_operation(
         &documents_snapshot,
     );
     let success = outcome.is_ok();
-    let result = recorder.finish(outcome);
     if success && !options.dry_run {
+        if run_kind == RunKind::Fetch && !recorder.documents.is_empty() {
+            refresh_titles_after_fetch(&mut recorder, &context.settings);
+        }
         if let Some(index) = &context.settings.index {
             index.scan();
         }
     }
-    result
+    recorder.finish(outcome)
+}
+
+/// Maximum characters retained in one post-fetch title-refresh warning line.
+const MAX_TITLE_REFRESH_WARNING_CHARS: usize = 500;
+
+/// Refresh catalog titles for the fetched documents after a successful
+/// non-dry-run fetch (legacy `_after_fetch` hook).
+///
+/// Uses the shared locked catalog update path with the injected series-page
+/// source. Every failure is reported as a single bounded warning line on the
+/// fetch output and never fails the fetch itself.
+fn refresh_titles_after_fetch(recorder: &mut Recorder, settings: &SpecsFetchSettings) {
+    let Some(source) = settings.title_source.as_deref() else {
+        recorder.line("warning: title refresh after fetch skipped: no title source configured");
+        return;
+    };
+    let selection = CatalogUpdateSelection {
+        documents: recorder.documents.clone(),
+        ..CatalogUpdateSelection::default()
+    };
+    let result = crate::runtime::update_catalog_locked(
+        &settings.state_dir,
+        &settings.catalog_path,
+        settings.index.as_deref(),
+        &selection,
+        |series| source.fetch_series(series),
+    );
+    match result {
+        Ok(outcome) => {
+            if let Some(warning) = title_refresh_outcome_warning(&outcome) {
+                recorder.line(bounded_title_refresh_warning(&warning));
+            }
+        }
+        Err(error) => {
+            let warning = format!("warning: title refresh after fetch failed: {error}");
+            recorder.line(bounded_title_refresh_warning(&warning));
+        }
+    }
+}
+
+fn title_refresh_outcome_warning(outcome: &UpdateOutcome) -> Option<String> {
+    if outcome.exit_code == 0 && outcome.warnings.is_empty() && outcome.error.is_none() {
+        return None;
+    }
+    let mut details = Vec::new();
+    if let Some(error) = &outcome.error {
+        details.push(error.clone());
+    }
+    details.extend(outcome.warnings.iter().cloned());
+    if details.is_empty() {
+        details.push(format!("exit code {}", outcome.exit_code));
+    }
+    Some(format!(
+        "warning: title refresh after fetch completed with exit code {}: {}",
+        outcome.exit_code,
+        details.join("; ")
+    ))
+}
+
+fn bounded_title_refresh_warning(message: &str) -> String {
+    let single_line: String = message
+        .chars()
+        .map(|character| match character {
+            '\n' | '\r' => ' ',
+            other => other,
+        })
+        .collect();
+    let mut chars = single_line.chars();
+    let mut bounded: String = chars
+        .by_ref()
+        .take(MAX_TITLE_REFRESH_WARNING_CHARS)
+        .collect();
+    if chars.next().is_some() {
+        bounded.push_str("...");
+    }
+    bounded
 }
 
 struct Recorder {

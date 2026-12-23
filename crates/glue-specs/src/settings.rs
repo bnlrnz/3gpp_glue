@@ -12,7 +12,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use glue_3gpp::downloader::{DocConverter, ZipLimits, ARCHIVE_ROOT, PDF_ROOT};
-use glue_3gpp::{parse_document, RemoteTransport};
+use glue_3gpp::{parse_document, RemoteTransport, TitlePageSource};
 use serde::{Deserialize, Serialize};
 
 use crate::store::SpecIndex;
@@ -117,8 +117,11 @@ impl FetchFlagOverrides {
 pub struct SpecsFetchSettings {
     /// Local archive/output directory (legacy `--static`).
     pub archive_dir: PathBuf,
-    /// Local title catalog path (catalog refresh is deferred to the HTTP/role
-    /// wiring; the field is carried here for that integration).
+    /// Role state directory used to place the `specs.catalog` lock under
+    /// `<state_dir>/locks`. The [`crate::fetch::SpecsOperations`] constructors
+    /// populate this from the state directory the service is opened on.
+    pub state_dir: PathBuf,
+    /// Local title catalog path.
     pub catalog_path: PathBuf,
     /// Remote archive transport; `None` means no downloader is configured.
     pub transport: Option<Arc<dyn RemoteTransport>>,
@@ -155,12 +158,17 @@ pub struct SpecsFetchSettings {
     /// Optional archive index to rescan after a successful non-dry-run
     /// operation.
     pub index: Option<Arc<SpecIndex>>,
+    /// Optional series-page source for the post-fetch title catalog refresh.
+    /// Defaults to `None` (no title refresh) so direct/test constructors stay
+    /// offline; production wiring injects `NativeTitleSource`.
+    pub title_source: Option<Arc<dyn TitlePageSource>>,
 }
 
 impl Default for SpecsFetchSettings {
     fn default() -> Self {
         Self {
             archive_dir: PathBuf::from("static"),
+            state_dir: PathBuf::from("state"),
             catalog_path: PathBuf::from("spec_titles.json"),
             transport: None,
             converter: None,
@@ -178,6 +186,7 @@ impl Default for SpecsFetchSettings {
             zip_limits: ZipLimits::default(),
             dry_run: false,
             index: None,
+            title_source: None,
         }
     }
 }
@@ -187,6 +196,7 @@ impl fmt::Debug for SpecsFetchSettings {
         formatter
             .debug_struct("SpecsFetchSettings")
             .field("archive_dir", &self.archive_dir)
+            .field("state_dir", &self.state_dir)
             .field("catalog_path", &self.catalog_path)
             .field("transport_configured", &self.transport.is_some())
             .field("converter_configured", &self.converter.is_some())
@@ -204,6 +214,7 @@ impl fmt::Debug for SpecsFetchSettings {
             .field("zip_limits", &self.zip_limits)
             .field("dry_run", &self.dry_run)
             .field("index_configured", &self.index.is_some())
+            .field("title_source_configured", &self.title_source.is_some())
             .finish()
     }
 }
