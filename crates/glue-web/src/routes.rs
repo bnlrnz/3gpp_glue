@@ -48,6 +48,7 @@ use crate::hub_activity::{
     normalize_notice_kind, operations_status_response, sanitize_notice_text, EventView,
     FeedFilters, FeedPage, FeedQueryParams, OperationStatusView, DATA_LIMIT_MAX,
 };
+use crate::hub_pages::{build_health_view, build_home_view};
 use crate::security::security_headers;
 use crate::state::AppState;
 use crate::templates::{
@@ -1525,7 +1526,9 @@ pub fn internal_router(state: &AppState) -> Router {
 
 fn home_summary(role: Role) -> &'static str {
     match role {
-        Role::Hub => "Overview of Glue roles, operations and recent changes.",
+        Role::Hub => {
+            "Glue overview of roles, services, daily state, operations and recent changes."
+        }
         Role::Specs => "Archive index, title catalog, search and fetching.",
         Role::Scas => "SCAS viewer, ingestion, updates and reports.",
         Role::Stats => "Analytics datasets, recipes and chart generation.",
@@ -1555,28 +1558,44 @@ pub(crate) async fn role_home(State(state): State<AppState>, headers: HeaderMap)
     let role = state.role();
     let session = auth::session_for_request(&state, &headers);
     let shell = PageShell::new(&state, session.as_ref(), "home", "/");
-    let hub = if role == Role::Hub {
-        match state.hub().cloned() {
-            Some(runtime) => match hub_snapshot(runtime, 5, 5).await {
-                Ok((operations, events)) => Some(HubOverview {
-                    operations,
-                    events,
-                    pull_errors: Vec::new(),
-                }),
-                Err(message) => Some(HubOverview {
+    let (hub, hub_home) = if role == Role::Hub {
+        let config = state.config().clone();
+        let runtime = state.hub().cloned();
+        let now = crate::hub::now_utc();
+        let home_config = config.clone();
+        let home_runtime = runtime.clone();
+        let home_task = async move {
+            tokio::task::spawn_blocking(move || {
+                build_home_view(&home_config, home_runtime.as_deref(), now)
+            })
+            .await
+            .ok()
+        };
+        let snapshot_task = async move {
+            match runtime {
+                Some(runtime) => match hub_snapshot(runtime, 5, 5).await {
+                    Ok((operations, events)) => HubOverview {
+                        operations,
+                        events,
+                        pull_errors: Vec::new(),
+                    },
+                    Err(message) => HubOverview {
+                        operations: Vec::new(),
+                        events: Vec::new(),
+                        pull_errors: vec![message],
+                    },
+                },
+                None => HubOverview {
                     operations: Vec::new(),
                     events: Vec::new(),
-                    pull_errors: vec![message],
-                }),
-            },
-            None => Some(HubOverview {
-                operations: Vec::new(),
-                events: Vec::new(),
-                pull_errors: vec!["Hub runtime is not available".to_owned()],
-            }),
-        }
+                    pull_errors: vec!["Hub runtime is not available".to_owned()],
+                },
+            }
+        };
+        let (overview, home_view) = tokio::join!(snapshot_task, home_task);
+        (Some(overview), home_view)
     } else {
-        None
+        (None, None)
     };
     let template = HomeTemplate {
         shell,
@@ -1585,6 +1604,7 @@ pub(crate) async fn role_home(State(state): State<AppState>, headers: HeaderMap)
         status_label: "operational".to_owned(),
         message: home_message(role).to_owned(),
         hub,
+        hub_home,
     };
     render_response(&template, StatusCode::OK)
 }
@@ -1592,10 +1612,17 @@ pub(crate) async fn role_home(State(state): State<AppState>, headers: HeaderMap)
 async fn hub_health_page(State(state): State<AppState>, headers: HeaderMap) -> Response {
     let session = auth::session_for_request(&state, &headers);
     let shell = PageShell::new(&state, session.as_ref(), "health", "/health");
+    let config = state.config().clone();
+    let runtime = state.hub().cloned();
+    let now = crate::hub::now_utc();
+    let health_view =
+        tokio::task::spawn_blocking(move || build_health_view(&config, runtime.as_deref(), now))
+            .await
+            .ok();
     let template = HealthTemplate {
         shell,
-        message: "Module health manifests, operation freshness and inventory will appear here."
-            .to_owned(),
+        message: "Role health, module manifests and operation freshness.".to_owned(),
+        health_view,
     };
     render_response(&template, StatusCode::OK)
 }

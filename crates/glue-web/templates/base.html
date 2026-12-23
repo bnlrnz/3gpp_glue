@@ -6,6 +6,7 @@
   <title>{% block title %}{{ shell.role_name }} · Glue{% endblock %}</title>
   <link rel="stylesheet" href="{{ shell.prefix }}/static/app.css">
   <script src="{{ shell.prefix }}/static/app.js" defer></script>
+  {% block head %}{% endblock %}
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>

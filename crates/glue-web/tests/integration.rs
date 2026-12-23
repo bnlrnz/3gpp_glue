@@ -963,6 +963,7 @@ fn shell_renders_operator_access_off_without_auth() {
         status_label: "operational".to_owned(),
         message: "Internal role".to_owned(),
         hub: None,
+        hub_home: None,
     };
     let html = template.render().expect("render home");
     assert!(html.contains("operator access off"));
