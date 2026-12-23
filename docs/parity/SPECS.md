@@ -337,7 +337,7 @@ Provenance (integrated on the current tree):
 
 | Gap | Task commit | Scope |
 | --- | --- | --- |
-| GAP-HUB-SPECS | this task commit (`GAP-HUB-SPECS: ...`) | Hub `specs` job config schema/validation, internal Unix API client with bounded polling, NixOS options/assertions, fixture/docs, offline tests |
+| GAP-HUB-SPECS | `14c3c2e` (integrated `b102567`) | Hub `specs` job config schema/validation, internal Unix API client with bounded polling, NixOS options/assertions, fixture/docs, offline tests |
 
 - **Config schema (additive, backward compatible)**:
   `[hub.jobs.<name>] type = "specs"` accepts `operation = "sync"` (default)

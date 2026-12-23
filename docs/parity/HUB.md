@@ -31,7 +31,7 @@ legacy-repository writes are used.
 | HUB-08 | NixOS Hub module config generation/assertions, secret refs, real `glue daily` timer, flake module-eval fixture | `4479c94` | `0f0ab38` |
 | HUB-07 | Hub landing + health SSR pages (status strip, warnings, daily state, meeting banner, tools grid, inventory, auto-refresh island) | `016db53` | `ac0598c` |
 | HUB-10 | Synthetic Hub example config/TLS fixture docs, parity coverage doc, validation test, verification gate evidence (docs/test only, no behavior change) | this task commit (`HUB-10: ...`) | see branch `task/HUB-10` |
-| GAP-HUB-SPECS | Hub `type = "specs"` jobs: typed fetch/sync through `[hub.peers] specs`, optional documents/flag overrides, polling/errors, config+Nix validation, offline tests, parity docs | this task commit (`GAP-HUB-SPECS: ...`) | see branch `task/GAP-HUB-SPECS` |
+| GAP-HUB-SPECS | Hub `type = "specs"` jobs: typed fetch/sync through `[hub.peers] specs`, optional documents/flag overrides, polling/errors, config+Nix validation, offline tests, parity docs | `14c3c2e` | merged `b102567` |
 | HUB-GATE | Offline pre-cutover verification gate | verification only (this document) | — |
 
 Related pre-existing Hub/role task commits used by rows below: P0-04 auth/shell

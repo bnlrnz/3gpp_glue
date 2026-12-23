@@ -1594,5 +1594,20 @@ fixtures are used in tests, no real network or legacy state is touched.
 
 | ID | Title | Phase / deps | Crates / scope | Acceptance | Status |
 | --- | --- | --- | --- | --- | --- |
-| GAP-HUB-SPECS | Hub-triggered Specs fetch/sync jobs over Specs internal API (config, HubActions, Nix, tests, docs) | Phase 1/Hub completion / HUB-03, GAP-SPECS-SYNC-1 | glue-core::config, glue-web::hub_actions, nix/module.nix, flake.nix, docs/parity/{HUB,SPECS}.md, fixtures/hub | PARITY Specs "Fetch invoked by Hub action without direct file writes" (I-TASK), I-SPEC | assigned (worktree `/tmp/opencode/worktrees/gap-hub-specs`, branch `task/GAP-HUB-SPECS`; awaiting subagent report) |
-| GAP-SCAS-DEBUG | Optional `glue scas` debug table/stub export CLI subcommands over existing library APIs | Phase 3 / S3-03, S3-05 | glue-cli, glue-scas (scope TBD) | PARITY SCAS debug exports row (optional "where still useful") | assigned (worktree `/tmp/opencode/worktrees/gap-scas-debug`, branch `task/GAP-SCAS-DEBUG`; awaiting subagent report) |
+| GAP-HUB-SPECS | Hub-triggered Specs fetch/sync jobs over Specs internal API (config, HubActions, Nix, tests, docs) | Phase 1/Hub completion / HUB-03, GAP-SPECS-SYNC-1 | glue-core::config, glue-web::hub_actions, nix/module.nix, flake.nix, docs/parity/{HUB,SPECS}.md, fixtures/hub | PARITY Specs "Fetch invoked by Hub action without direct file writes" (I-TASK), I-SPEC | done (integrated b102567; task commit 14c3c2e; full fmt/test/clippy/web/nix gate pass; workspace 2043 passed/0 failed/13 ignored at task gate, 2055 after both merges; config `type = "specs"` with `operation` sync/fetch, `documents`, tri-state `purge`/`prefer_pdf`/`force`/`dry_run`, internal API polling, Nix options/assertions; releases still from Specs role config; live network M-network not run) |
+| GAP-SCAS-DEBUG | Optional `glue scas` debug table/stub export CLI subcommands over existing library APIs | Phase 3 / S3-03, S3-05 | glue-cli, glue-scas | PARITY SCAS debug exports row (optional "where still useful") | done (integrated e24f1fb; task commits d73d7f7/c077964; `glue scas tables`/`zip2tables` with `-ot`/`-dt`/`-aist` and `glue scas pytest-stub`/`zip2pyteststub` `-p`, ZIP/dir/document inputs, path-contained outputs, typed errors, offline process tests; docs/parity/SCAS.md updated; full gate pass; `.doc` real soffice and live inputs manual/not run) |
+
+### Integrated verification gate (GAP-HUB-SPECS + GAP-SCAS-DEBUG, 2026-12-23)
+
+- `cargo fmt --check`: passed.
+- `cargo test --workspace --locked`: 2055 passed, 0 failed, 13 ignored.
+- `cargo clippy --workspace --all-targets --locked -- -D warnings`: passed.
+- `cd web && npm run typecheck && npm test && npm run build`: passed (43 TS tests, build emitted app.js/app.css).
+- `nix fmt -- --check nix/module.nix flake.nix`: passed.
+- `nix flake check --offline --no-build --print-build-logs` and
+  `nix build .#checks.x86_64-linux.module-eval --offline --no-link`: passed.
+- No remaining unblocked implementation tasks in Phases 0–7 / pre-cutover
+  Hub parity identified. Remaining items are optional/documented
+  (`GAP-STATS-DEVIATIONS` cutover acceptance; Specs post-fetch title refresh
+  deferred) or require explicit approval/manual/live state (M/M-network/
+  M-doc/M-nix/browser/staging and Phase 8 migration/cutover/archival).

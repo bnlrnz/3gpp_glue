@@ -229,8 +229,8 @@ Debug-export CLI tests run offline against committed `fixtures/scas/ir/` and
 `fixtures/scas/operations/33129-1-020.zip` (markdown fixtures are generated
 in-test). No network, LibreOffice or live database was used; the `.doc`
 error path clears `PATH` so `soffice` discovery is guaranteed to fail.
-Commit `d73d7f7` adds the CLI/export wrappers and tests; this documentation
-update is the follow-up `GAP-SCAS-DEBUG` commit.
+Commit `d73d7f7` adds the CLI/export wrappers and tests; documentation update
+is follow-up commit `c077964` (integrated `e24f1fb`).
 
 Commands run from the worktree with `source /tmp/opencode/rust-env.sh`:
 
