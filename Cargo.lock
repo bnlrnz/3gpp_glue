@@ -700,10 +700,12 @@ version = "0.1.0"
 dependencies = [
  "axum",
  "chrono",
+ "glue-3gpp",
  "glue-core",
  "glue-meetings",
  "glue-sa3",
  "glue-scas",
+ "glue-specs",
  "glue-stats",
  "glue-web",
  "serde",

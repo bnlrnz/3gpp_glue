@@ -10,6 +10,7 @@ mod mail_cli;
 mod mcp;
 mod meeting_cli;
 mod session_entry;
+mod specs;
 mod stats;
 
 use std::collections::BTreeMap;
@@ -47,6 +48,7 @@ const USAGE: &str = "usage: glue -c <config> serve --role <role>
        glue scas report [--db <db>] --verz-old <path> [--verz-new <path>] [--new-source latest|verzeichnisse] [--ais-pdf <path>] [--ais-version <v>] [--extra-old-dir <dir>] [--extra-new-dir <dir>] [--check-latest|--no-check-latest] --out <path> [--json <path>] [--update-log <path>] [-c <config>]
        glue scas ais-report-update [--db <db>] [--ais-dir <dir>] [--out-dir <dir>] [--ais-url <url>] [--verz-url <url>] [--refresh-verzeichnisse] [--download|--no-download] [--check-latest|--no-check-latest] [--extra-old-dir <dir>] [--extra-new-dir <dir>] [--update-log <path>] [-c <config>]
        glue scas update (--config <path> | --db <db> --archive-dir <dir>) [--list <path>] [--etsi] [--specs ...] [--etsi-latest-only] [--etsi-cache-dir <dir>] [--update-log <path>]
+       glue specs catalog [--series CSV | --all-series | --documents CSV | --check] [--static <dir>] [--output <path>] [--timeout <secs>] [--user-agent <ua>] [--json] [-c <specs-config>]
        glue stats status [--json] [-c <config>]
        glue stats ingest [--raw <dir>] [--db <path>] [--json] [-c <config>]
        glue stats resolve export [--out <path>] [--version <N>] [--min-attendance <N>] [--json] [-c <config>]
@@ -93,6 +95,7 @@ fn main() -> ExitCode {
             eprintln!("error: {message}");
             ExitCode::from(1)
         }
+        Err(CliError::Exit(code)) => ExitCode::from(code),
     }
 }
 
@@ -101,6 +104,7 @@ enum CliError {
     Help,
     Usage(String),
     Runtime(String),
+    Exit(u8),
 }
 
 impl From<GlueError> for CliError {
@@ -131,6 +135,9 @@ fn run(args: impl IntoIterator<Item = String>) -> Result<(), CliError> {
     }
     if let Some(scas_args) = split_scas_args(&args) {
         return run_scas(&scas_args);
+    }
+    if let Some(specs_args) = split_specs_args(&args) {
+        return specs::run_specs(&specs_args);
     }
     if let Some(meeting_args) = split_meeting_args(&args) {
         return run_meeting(&meeting_args);
@@ -211,6 +218,28 @@ fn split_scas_args(args: &[String]) -> Option<Vec<String>> {
     if args.len() >= 2 {
         let first = &args[0];
         if (first.starts_with("-c=") || first.starts_with("--config=")) && args[1] == "scas" {
+            let mut out = vec![args[0].clone()];
+            out.extend_from_slice(&args[2..]);
+            return Some(out);
+        }
+    }
+    None
+}
+
+/// Extracts Specs command arguments, also accepting a leading global config
+/// flag before `specs` (`glue -c <config> specs ...`).
+fn split_specs_args(args: &[String]) -> Option<Vec<String>> {
+    if args.first().map(String::as_str) == Some("specs") {
+        return Some(args[1..].to_vec());
+    }
+    if args.len() >= 3 && matches!(args[0].as_str(), "-c" | "--config") && args[2] == "specs" {
+        let mut out = vec![args[0].clone(), args[1].clone()];
+        out.extend_from_slice(&args[3..]);
+        return Some(out);
+    }
+    if args.len() >= 2 {
+        let first = &args[0];
+        if (first.starts_with("-c=") || first.starts_with("--config=")) && args[1] == "specs" {
             let mut out = vec![args[0].clone()];
             out.extend_from_slice(&args[2..]);
             return Some(out);
@@ -1594,6 +1623,7 @@ fn execute_scas_update(args: &ScasUpdateArgs) -> Result<(), CliError> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::specs::{parse_specs_args, SpecsCatalogArgs, SpecsCommand, SpecsCommon};
 
     fn args(items: &[&str]) -> Vec<String> {
         items.iter().map(|item| (*item).to_owned()).collect()
@@ -2806,6 +2836,186 @@ mod tests {
                 assert!(message.contains("--top"), "{message}");
             }
             other => panic!("expected unsupported option error, got {other:?}"),
+        }
+    }
+    #[test]
+    fn split_specs_args_accepts_leading_config() {
+        assert_eq!(
+            split_specs_args(&args(&["specs", "catalog", "--check"])),
+            Some(args(&["catalog", "--check"]))
+        );
+        assert_eq!(
+            split_specs_args(&args(&["-c", "specs.toml", "specs", "catalog", "--check"])),
+            Some(args(&["-c", "specs.toml", "catalog", "--check"]))
+        );
+        assert_eq!(
+            split_specs_args(&args(&["--config", "specs.toml", "specs", "catalog"])),
+            Some(args(&["--config", "specs.toml", "catalog"]))
+        );
+        assert_eq!(
+            split_specs_args(&args(&["--config=specs.toml", "specs", "catalog"])),
+            Some(args(&["--config=specs.toml", "catalog"]))
+        );
+        assert_eq!(
+            split_specs_args(&args(&["-c=specs.toml", "specs", "catalog", "--json"])),
+            Some(args(&["-c=specs.toml", "catalog", "--json"]))
+        );
+        for other in [
+            vec!["serve", "--role", "specs", "-c", "specs.toml"],
+            vec!["-c", "specs.toml", "scas", "ingest"],
+            vec!["catalog"],
+        ] {
+            assert_eq!(split_specs_args(&args(&other)), None, "{other:?}");
+        }
+    }
+
+    #[test]
+    fn parses_specs_catalog_args_and_config_positions() {
+        let expected = SpecsCommand::Catalog(SpecsCatalogArgs {
+            common: SpecsCommon {
+                config: Some(PathBuf::from("specs.toml")),
+            },
+            series: Some("24,33".to_owned()),
+            documents: Some("33.858".to_owned()),
+            all_series: false,
+            check: true,
+            static_dir: Some(PathBuf::from("/srv/specs/archive")),
+            output: Some(PathBuf::from("/srv/specs/catalog.json")),
+            timeout: Some(Duration::from_millis(1500)),
+            user_agent: Some("GlueTest/1.0".to_owned()),
+            json: true,
+        });
+        for parsed in [
+            parse_specs_args(args(&[
+                "catalog",
+                "--series",
+                "24,33",
+                "--documents",
+                "33.858",
+                "--check",
+                "--static",
+                "/srv/specs/archive",
+                "--output",
+                "/srv/specs/catalog.json",
+                "--timeout",
+                "1.5",
+                "--user-agent",
+                "GlueTest/1.0",
+                "--json",
+                "-c",
+                "specs.toml",
+            ])),
+            parse_specs_args(args(&[
+                "-c",
+                "specs.toml",
+                "catalog",
+                "--series=24,33",
+                "--documents=33.858",
+                "--check",
+                "--static=/srv/specs/archive",
+                "--output=/srv/specs/catalog.json",
+                "--timeout=1.5",
+                "--user-agent=GlueTest/1.0",
+                "--json",
+            ])),
+            parse_specs_args(args(&[
+                "catalog",
+                "--config=specs.toml",
+                "--series=24,33",
+                "--documents=33.858",
+                "--check",
+                "--static=/srv/specs/archive",
+                "--output=/srv/specs/catalog.json",
+                "--timeout=1.5",
+                "--user-agent=GlueTest/1.0",
+                "--json",
+            ])),
+            parse_specs_args(args(&[
+                "--config=specs.toml",
+                "catalog",
+                "--series",
+                "24,33",
+                "--documents",
+                "33.858",
+                "--check",
+                "--static",
+                "/srv/specs/archive",
+                "--output",
+                "/srv/specs/catalog.json",
+                "--timeout",
+                "1.5",
+                "--user-agent",
+                "GlueTest/1.0",
+                "--json",
+            ])),
+        ] {
+            assert_eq!(parsed.unwrap(), expected);
+        }
+
+        let all = parse_specs_args(args(&[
+            "-c=specs.toml",
+            "catalog",
+            "--all-series",
+            "--check",
+        ]))
+        .unwrap();
+        assert_eq!(
+            all,
+            SpecsCommand::Catalog(SpecsCatalogArgs {
+                common: SpecsCommon {
+                    config: Some(PathBuf::from("specs.toml")),
+                },
+                all_series: true,
+                check: true,
+                ..SpecsCatalogArgs::default()
+            })
+        );
+        assert!(matches!(
+            parse_specs_args(args(&["catalog", "--help"])),
+            Err(CliError::Help)
+        ));
+        assert!(matches!(
+            parse_specs_args(args(&["--help"])),
+            Err(CliError::Help)
+        ));
+    }
+
+    #[test]
+    fn specs_parser_rejects_duplicates_conflicts_unknown_and_bad_timeouts() {
+        for bad in [
+            vec![],
+            vec!["bogus"],
+            vec!["catalog", "--unknown"],
+            vec!["catalog", "extra"],
+            vec!["catalog", "--series"],
+            vec!["catalog", "--series="],
+            vec!["catalog", "--series", ""],
+            vec!["catalog", "--series", "24", "--series", "33"],
+            vec!["catalog", "--documents", "33.858", "--documents", "38.133"],
+            vec!["catalog", "--static", "/a", "--static", "/b"],
+            vec!["catalog", "--output", "/a", "--output", "/b"],
+            vec!["catalog", "--user-agent", "a", "--user-agent", "b"],
+            vec!["catalog", "--check", "--check"],
+            vec!["catalog", "--all-series", "--all-series"],
+            vec!["catalog", "--json", "--json"],
+            vec!["catalog", "--all-series", "--series", "33"],
+            vec!["catalog", "--all-series", "--documents", "33.858"],
+            vec!["-c", "a.toml", "catalog", "-c", "b.toml"],
+            vec!["catalog", "-c", "a.toml", "--config", "b.toml"],
+            vec!["catalog", "--timeout", "0"],
+            vec!["catalog", "--timeout", "-1"],
+            vec!["catalog", "--timeout", "nan"],
+            vec!["catalog", "--timeout", "inf"],
+            vec!["catalog", "--timeout", "abc"],
+            vec!["catalog", "--user-agent", ""],
+            vec!["catalog", "--user-agent", "   "],
+            vec!["catalog", "--static", ""],
+            vec!["catalog", "--output", ""],
+        ] {
+            assert!(
+                matches!(parse_specs_args(args(&bad)), Err(CliError::Usage(_))),
+                "expected usage error for {bad:?}"
+            );
         }
     }
 }

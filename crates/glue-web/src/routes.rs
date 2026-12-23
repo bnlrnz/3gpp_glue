@@ -1505,6 +1505,9 @@ pub fn internal_router(state: &AppState) -> Router {
     if state.role() == Role::Scas {
         router = router.merge(crate::scas_api::scas_internal_routes());
     }
+    if state.role() == Role::Specs {
+        router = router.merge(crate::specs_api::specs_internal_routes());
+    }
     if state.role() == Role::Stats {
         router = router.merge(crate::stats_api::stats_internal_routes());
     }

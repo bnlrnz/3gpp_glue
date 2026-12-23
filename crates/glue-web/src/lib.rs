@@ -37,6 +37,7 @@ pub mod security;
 pub mod session;
 pub mod session_api;
 pub mod session_ui;
+pub mod specs_api;
 pub mod state;
 pub mod stats_api;
 pub mod supervisor;
