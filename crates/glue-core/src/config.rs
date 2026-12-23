@@ -5,7 +5,7 @@
 //! rejected during validation, and unknown TOML fields are rejected at parse
 //! time so typos cannot silently fall back to defaults.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
 use std::net::{IpAddr, Ipv6Addr};
 use std::path::{Component, Path, PathBuf};
@@ -506,27 +506,28 @@ fn default_cookie_name() -> String {
 }
 
 fn is_valid_cookie_name(name: &str) -> bool {
-    !name.is_empty()
-        && name.bytes().all(|byte| {
-            byte.is_ascii_alphanumeric()
-                || matches!(
-                    byte,
-                    b'!' | b'#'
-                        | b'$'
-                        | b'%'
-                        | b'&'
-                        | b'\''
-                        | b'*'
-                        | b'+'
-                        | b'-'
-                        | b'.'
-                        | b'^'
-                        | b'_'
-                        | b'`'
-                        | b'|'
-                        | b'~'
-                )
-        })
+    !name.is_empty() && name.bytes().all(is_http_token_byte)
+}
+
+fn is_http_token_byte(byte: u8) -> bool {
+    byte.is_ascii_alphanumeric()
+        || matches!(
+            byte,
+            b'!' | b'#'
+                | b'$'
+                | b'%'
+                | b'&'
+                | b'\''
+                | b'*'
+                | b'+'
+                | b'-'
+                | b'.'
+                | b'^'
+                | b'_'
+                | b'`'
+                | b'|'
+                | b'~'
+        )
 }
 
 /// ISO date/datetime bound for a Hub meeting window.
@@ -684,6 +685,277 @@ fn validate_window_range(
     Ok(())
 }
 
+/// Default Hub SMTP host.
+pub const DEFAULT_HUB_NOTIFY_HOST: &str = "localhost";
+/// Default Hub SMTP port.
+pub const DEFAULT_HUB_NOTIFY_PORT: u16 = 25;
+/// Default Hub notification sender address.
+pub const DEFAULT_HUB_NOTIFY_SENDER: &str = "3gpp-hub@localhost";
+/// Default Hub notification subject prefix.
+pub const DEFAULT_HUB_NOTIFY_SUBJECT_PREFIX: &str = "[3GPP Hub]";
+/// Default timeout in seconds for Hub jobs and actions.
+pub const DEFAULT_HUB_JOB_TIMEOUT_SECS: u64 = 3600;
+/// Default HTTP method for Hub HTTP actions.
+pub const DEFAULT_HUB_ACTION_METHOD: &str = "POST";
+/// Maximum length in bytes of a Hub job or action name.
+pub const MAX_HUB_NAME_BYTES: usize = 64;
+/// Maximum length in bytes of a Hub app icon display path.
+pub const MAX_HUB_ICON_BYTES: usize = 128;
+/// Maximum length in bytes of an HTTP action header name.
+pub const MAX_HUB_HEADER_NAME_BYTES: usize = 128;
+
+/// Display card for a Hub tool in the tools grid and health page.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct HubApp {
+    #[serde(default)]
+    pub name: String,
+    #[serde(default)]
+    pub url: String,
+    #[serde(default)]
+    pub description: String,
+    #[serde(default)]
+    pub category: String,
+    /// Relative display path under the Hub static assets, e.g. `logos/spec.svg`.
+    #[serde(default)]
+    pub icon: String,
+    #[serde(default)]
+    pub health_url: Option<String>,
+    #[serde(default)]
+    pub status_url: Option<String>,
+}
+
+/// Hub watchlist filters for digest mail. Empty lists mean "everything".
+#[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct HubWatchlist {
+    #[serde(default)]
+    pub specs: Vec<String>,
+    #[serde(default)]
+    pub scas: Vec<String>,
+    #[serde(default)]
+    pub kinds: Vec<String>,
+}
+
+/// Hub SMTP digest notification configuration.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct HubNotifyConfig {
+    #[serde(default)]
+    pub enabled: bool,
+    #[serde(default = "default_hub_notify_host")]
+    pub host: String,
+    #[serde(default = "default_hub_notify_port")]
+    pub port: u16,
+    #[serde(default)]
+    pub starttls: bool,
+    #[serde(default)]
+    pub ssl: bool,
+    #[serde(default)]
+    pub username: String,
+    #[serde(default)]
+    pub password_file: Option<PathBuf>,
+    /// Environment variable holding the SMTP password. Runtime defaults to
+    /// `HUB_SMTP_PASSWORD` when unset.
+    #[serde(default)]
+    pub password_env: Option<String>,
+    #[serde(default = "default_hub_notify_sender")]
+    pub sender: String,
+    #[serde(default)]
+    pub recipients: Vec<String>,
+    #[serde(default = "default_hub_notify_subject_prefix")]
+    pub subject_prefix: String,
+}
+
+impl Default for HubNotifyConfig {
+    fn default() -> Self {
+        Self {
+            enabled: false,
+            host: DEFAULT_HUB_NOTIFY_HOST.to_owned(),
+            port: DEFAULT_HUB_NOTIFY_PORT,
+            starttls: false,
+            ssl: false,
+            username: String::new(),
+            password_file: None,
+            password_env: None,
+            sender: DEFAULT_HUB_NOTIFY_SENDER.to_owned(),
+            recipients: Vec::new(),
+            subject_prefix: DEFAULT_HUB_NOTIFY_SUBJECT_PREFIX.to_owned(),
+        }
+    }
+}
+
+/// How a Hub job runs.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum HubJobType {
+    #[default]
+    Command,
+    Scas,
+}
+
+/// When a Hub job runs.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum HubSchedule {
+    #[default]
+    Manual,
+    Daily,
+}
+
+/// SCAS internal operation triggered by a Hub scas job.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum HubScasOperation {
+    #[default]
+    Update,
+    AisReportUpdate,
+}
+
+/// A configured Hub job, keyed by job name in [`HubConfig::jobs`].
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct HubJob {
+    #[serde(default)]
+    pub description: String,
+    #[serde(rename = "type", default)]
+    pub kind: HubJobType,
+    #[serde(default)]
+    pub schedule: HubSchedule,
+    #[serde(default)]
+    pub command: Vec<String>,
+    #[serde(default)]
+    pub cwd: Option<PathBuf>,
+    #[serde(default)]
+    pub env: BTreeMap<String, String>,
+    #[serde(default = "default_hub_job_timeout")]
+    pub timeout: u64,
+    /// SCAS operation for `type = "scas"` jobs.
+    #[serde(default)]
+    pub operation: HubScasOperation,
+    /// Whether a SCAS update also ingests ETSI PDFs.
+    #[serde(default)]
+    pub run_etsi: bool,
+    /// Restrict a SCAS update to the latest document versions when set.
+    #[serde(default)]
+    pub latest_only: Option<bool>,
+    /// Whether a SCAS AIS report update refreshes the Verzeichnisse input.
+    #[serde(default)]
+    pub refresh_verzeichnisse: bool,
+}
+
+impl Default for HubJob {
+    fn default() -> Self {
+        Self {
+            description: String::new(),
+            kind: HubJobType::default(),
+            schedule: HubSchedule::default(),
+            command: Vec::new(),
+            cwd: None,
+            env: BTreeMap::new(),
+            timeout: DEFAULT_HUB_JOB_TIMEOUT_SECS,
+            operation: HubScasOperation::default(),
+            run_etsi: false,
+            latest_only: None,
+            refresh_verzeichnisse: false,
+        }
+    }
+}
+
+/// How a Hub action runs.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum HubActionType {
+    #[default]
+    Command,
+    Job,
+    Http,
+}
+
+/// A configured allow-listed Hub action, keyed by action name in
+/// [`HubConfig::actions`].
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct HubAction {
+    #[serde(default)]
+    pub label: String,
+    #[serde(default)]
+    pub description: String,
+    #[serde(rename = "type", default)]
+    pub kind: HubActionType,
+    #[serde(default)]
+    pub confirm: bool,
+    #[serde(default = "default_hub_job_timeout")]
+    pub timeout: u64,
+    #[serde(default)]
+    pub job: Option<String>,
+    #[serde(default)]
+    pub command: Vec<String>,
+    #[serde(default)]
+    pub cwd: Option<PathBuf>,
+    #[serde(default)]
+    pub env: BTreeMap<String, String>,
+    #[serde(default)]
+    pub url: String,
+    #[serde(default = "default_hub_action_method")]
+    pub method: String,
+    #[serde(default)]
+    pub body: String,
+    #[serde(rename = "json", default)]
+    pub json: Option<serde_json::Value>,
+    #[serde(default)]
+    pub headers: BTreeMap<String, String>,
+}
+
+// `serde_json::Value` only implements `PartialEq`; parsed JSON/TOML values
+// never contain NaN, so equality remains reflexive for config values.
+impl Eq for HubAction {}
+
+impl Default for HubAction {
+    fn default() -> Self {
+        Self {
+            label: String::new(),
+            description: String::new(),
+            kind: HubActionType::default(),
+            confirm: false,
+            timeout: DEFAULT_HUB_JOB_TIMEOUT_SECS,
+            job: None,
+            command: Vec::new(),
+            cwd: None,
+            env: BTreeMap::new(),
+            url: String::new(),
+            method: DEFAULT_HUB_ACTION_METHOD.to_owned(),
+            body: String::new(),
+            json: None,
+            headers: BTreeMap::new(),
+        }
+    }
+}
+
+fn default_hub_notify_host() -> String {
+    DEFAULT_HUB_NOTIFY_HOST.to_owned()
+}
+
+fn default_hub_notify_port() -> u16 {
+    DEFAULT_HUB_NOTIFY_PORT
+}
+
+fn default_hub_notify_sender() -> String {
+    DEFAULT_HUB_NOTIFY_SENDER.to_owned()
+}
+
+fn default_hub_notify_subject_prefix() -> String {
+    DEFAULT_HUB_NOTIFY_SUBJECT_PREFIX.to_owned()
+}
+
+fn default_hub_job_timeout() -> u64 {
+    DEFAULT_HUB_JOB_TIMEOUT_SECS
+}
+
+fn default_hub_action_method() -> String {
+    DEFAULT_HUB_ACTION_METHOD.to_owned()
+}
+
 /// Hub-specific configuration.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -716,6 +988,21 @@ pub struct HubConfig {
     /// session-local links or paths.
     #[serde(default)]
     pub mirko_public_url: Option<String>,
+    /// Display cards for the Hub tools grid and health page. Empty by default.
+    #[serde(default)]
+    pub apps: Vec<HubApp>,
+    /// Watchlist filters for digest mail. Empty lists mean "everything".
+    #[serde(default)]
+    pub watchlist: HubWatchlist,
+    /// SMTP digest mail settings.
+    #[serde(default)]
+    pub notify: HubNotifyConfig,
+    /// Configured Hub jobs keyed by job name.
+    #[serde(default)]
+    pub jobs: BTreeMap<String, HubJob>,
+    /// Configured allow-listed Hub actions keyed by action name.
+    #[serde(default)]
+    pub actions: BTreeMap<String, HubAction>,
 }
 
 impl HubConfig {
@@ -1117,28 +1404,7 @@ impl Config {
         }
 
         if let Some(hub) = &self.hub {
-            for (index, window) in hub.meeting_windows.iter().enumerate() {
-                if let Err(message) = window.validate() {
-                    issues.push(format!("hub.meeting_windows[{index}]"), message);
-                }
-            }
-            for (name, path) in &hub.peers {
-                let field = format!("hub.peers.{name}");
-                if let Err(message) = validate_peer_name(name) {
-                    issues.push(field.clone(), message);
-                }
-                validate_absolute_path(&field, path, issues);
-            }
-            if let Some(url) = &hub.scas_public_url {
-                if let Err(message) = validate_public_url(url) {
-                    issues.push("hub.scas_public_url", message);
-                }
-            }
-            if let Some(url) = &hub.mirko_public_url {
-                if let Err(message) = validate_public_url(url) {
-                    issues.push("hub.mirko_public_url", message);
-                }
-            }
+            validate_hub(hub, issues);
         }
         if let Some(specs) = &self.specs {
             validate_optional_path("specs.archive_dir", &specs.archive_dir, issues);
@@ -1186,6 +1452,536 @@ impl Config {
             validate_meetings(meetings, issues);
         }
     }
+}
+
+fn validate_hub(hub: &HubConfig, issues: &mut ValidationErrors) {
+    for (index, window) in hub.meeting_windows.iter().enumerate() {
+        if let Err(message) = window.validate() {
+            issues.push(format!("hub.meeting_windows[{index}]"), message);
+        }
+    }
+    for (name, path) in &hub.peers {
+        let field = format!("hub.peers.{name}");
+        if let Err(message) = validate_peer_name(name) {
+            issues.push(field.clone(), message);
+        }
+        validate_absolute_path(&field, path, issues);
+    }
+    if let Some(url) = &hub.scas_public_url {
+        if let Err(message) = validate_public_url(url) {
+            issues.push("hub.scas_public_url", message);
+        }
+    }
+    if let Some(url) = &hub.mirko_public_url {
+        if let Err(message) = validate_public_url(url) {
+            issues.push("hub.mirko_public_url", message);
+        }
+    }
+
+    validate_hub_apps(&hub.apps, issues);
+    validate_hub_watchlist(&hub.watchlist, issues);
+    validate_hub_notify(&hub.notify, issues);
+    validate_hub_jobs(hub, issues);
+    validate_hub_actions(hub, issues);
+}
+
+fn validate_hub_apps(apps: &[HubApp], issues: &mut ValidationErrors) {
+    let mut seen_names = BTreeSet::new();
+    for (index, app) in apps.iter().enumerate() {
+        let base = format!("hub.apps[{index}]");
+        let name = app.name.trim();
+        if name.is_empty() {
+            issues.push(format!("{base}.name"), "must not be empty");
+        } else if !seen_names.insert(name.to_lowercase()) {
+            issues.push(
+                format!("{base}.name"),
+                format!("duplicate app name {name:?}; app names must be unique"),
+            );
+        }
+        if let Err(message) = validate_public_url(&app.url) {
+            issues.push(format!("{base}.url"), message);
+        }
+        if let Some(url) = &app.health_url {
+            if let Err(message) = validate_public_url(url) {
+                issues.push(format!("{base}.health_url"), message);
+            }
+        }
+        if let Some(url) = &app.status_url {
+            if let Err(message) = validate_public_url(url) {
+                issues.push(format!("{base}.status_url"), message);
+            }
+        }
+        validate_app_icon(&format!("{base}.icon"), &app.icon, issues);
+    }
+}
+
+fn validate_app_icon(field: &str, icon: &str, issues: &mut ValidationErrors) {
+    if icon.is_empty() {
+        return;
+    }
+    if icon
+        .chars()
+        .any(|character| character.is_control() || character.is_whitespace() || character == '\\')
+    {
+        issues.push(
+            field,
+            "must not contain whitespace, control characters or backslashes",
+        );
+    }
+    if icon.starts_with('/') {
+        issues.push(field, "must be a relative display path");
+    }
+    if icon.split('/').any(|segment| segment == "..") {
+        issues.push(field, "must not contain `..` segments");
+    }
+    if icon.len() > MAX_HUB_ICON_BYTES {
+        issues.push(field, format!("must be at most {MAX_HUB_ICON_BYTES} bytes"));
+    }
+}
+
+fn validate_hub_watchlist(watchlist: &HubWatchlist, issues: &mut ValidationErrors) {
+    validate_watchlist_entries("hub.watchlist.specs", &watchlist.specs, false, issues);
+    validate_watchlist_entries("hub.watchlist.scas", &watchlist.scas, false, issues);
+    validate_watchlist_entries("hub.watchlist.kinds", &watchlist.kinds, true, issues);
+}
+
+fn validate_watchlist_entries(
+    field: &str,
+    entries: &[String],
+    allow_underscore: bool,
+    issues: &mut ValidationErrors,
+) {
+    for (index, entry) in entries.iter().enumerate() {
+        let item_field = format!("{field}[{index}]");
+        if entry.trim().is_empty() {
+            issues.push(item_field, "must not be empty");
+            continue;
+        }
+        if entry
+            .chars()
+            .any(|character| character.is_whitespace() || character.is_control())
+        {
+            issues.push(
+                item_field,
+                "must not contain whitespace or control characters",
+            );
+            continue;
+        }
+        let allowed = entry.bytes().all(|byte| {
+            byte.is_ascii_alphanumeric()
+                || byte == b'.'
+                || byte == b'-'
+                || (allow_underscore && byte == b'_')
+        });
+        if !allowed {
+            let message = if allow_underscore {
+                "must contain only ASCII letters, digits, `.`, `_` or `-`"
+            } else {
+                "must contain only ASCII letters, digits, `.` or `-`"
+            };
+            issues.push(item_field, message);
+        }
+    }
+}
+
+fn validate_hub_notify(notify: &HubNotifyConfig, issues: &mut ValidationErrors) {
+    if notify.port == 0 {
+        issues.push("hub.notify.port", "must not be zero");
+    }
+    if notify.starttls && notify.ssl {
+        issues.push(
+            "hub.notify.ssl",
+            "must not be enabled together with `starttls`",
+        );
+    }
+    if notify.host.trim().is_empty() {
+        issues.push("hub.notify.host", "must not be empty");
+    } else if notify
+        .host
+        .chars()
+        .any(|character| character.is_whitespace() || character.is_control())
+    {
+        issues.push(
+            "hub.notify.host",
+            "must not contain whitespace or control characters",
+        );
+    } else if notify.host.contains('/') || notify.host.contains('\\') {
+        issues.push(
+            "hub.notify.host",
+            "must be a host name without path separators",
+        );
+    }
+    if notify.sender.trim().is_empty() {
+        issues.push("hub.notify.sender", "must not be empty");
+    } else if notify.sender.chars().any(char::is_control) {
+        issues.push(
+            "hub.notify.sender",
+            "must not contain control characters or line breaks",
+        );
+    }
+    for (index, recipient) in notify.recipients.iter().enumerate() {
+        let field = format!("hub.notify.recipients[{index}]");
+        if recipient.trim().is_empty() {
+            issues.push(field, "must not be empty");
+            continue;
+        }
+        if recipient.chars().any(char::is_control) {
+            issues.push(
+                field.clone(),
+                "must not contain control characters or line breaks",
+            );
+        }
+        if !recipient.contains('@') {
+            issues.push(field, "must be an email address containing `@`");
+        }
+    }
+    if notify.enabled && notify.recipients.is_empty() {
+        issues.push(
+            "hub.notify.recipients",
+            "enabled notifications require at least one recipient",
+        );
+    }
+    if notify.subject_prefix.chars().any(char::is_control) {
+        issues.push(
+            "hub.notify.subject_prefix",
+            "must not contain control characters or line breaks",
+        );
+    }
+    if let Some(path) = &notify.password_file {
+        validate_absolute_path("hub.notify.password_file", path, issues);
+    }
+    if let Some(env) = &notify.password_env {
+        if !is_valid_env_var_name(env) {
+            issues.push(
+                "hub.notify.password_env",
+                "must match [A-Za-z_][A-Za-z0-9_]*",
+            );
+        }
+    }
+}
+
+fn is_valid_env_var_name(name: &str) -> bool {
+    let mut bytes = name.bytes();
+    let Some(first) = bytes.next() else {
+        return false;
+    };
+    (first.is_ascii_alphabetic() || first == b'_')
+        && bytes.all(|byte| byte.is_ascii_alphanumeric() || byte == b'_')
+}
+
+fn validate_hub_jobs(hub: &HubConfig, issues: &mut ValidationErrors) {
+    for (name, job) in &hub.jobs {
+        let base = format!("hub.jobs.{name}");
+        validate_hub_identifier(&base, name, "job", issues);
+        if job.timeout == 0 {
+            issues.push(format!("{base}.timeout"), "must be greater than zero");
+        }
+        validate_optional_path(&format!("{base}.cwd"), &job.cwd, issues);
+        validate_env_map(&base, &job.env, issues);
+
+        match job.kind {
+            HubJobType::Command => {
+                validate_command_argv(
+                    &format!("{base}.command"),
+                    &job.command,
+                    "command job",
+                    issues,
+                );
+                if job.operation != HubScasOperation::Update {
+                    issues.push(
+                        format!("{base}.operation"),
+                        "SCAS operations are only valid for scas jobs",
+                    );
+                }
+                if job.run_etsi {
+                    issues.push(
+                        format!("{base}.run_etsi"),
+                        "SCAS-only setting is not valid for a command job",
+                    );
+                }
+                if job.latest_only.is_some() {
+                    issues.push(
+                        format!("{base}.latest_only"),
+                        "SCAS-only setting is not valid for a command job",
+                    );
+                }
+                if job.refresh_verzeichnisse {
+                    issues.push(
+                        format!("{base}.refresh_verzeichnisse"),
+                        "SCAS-only setting is not valid for a command job",
+                    );
+                }
+            }
+            HubJobType::Scas => {
+                if !job.command.is_empty() {
+                    issues.push(
+                        format!("{base}.command"),
+                        "scas job must not configure a command",
+                    );
+                }
+            }
+        }
+    }
+}
+
+fn validate_hub_actions(hub: &HubConfig, issues: &mut ValidationErrors) {
+    for (name, action) in &hub.actions {
+        let base = format!("hub.actions.{name}");
+        validate_hub_identifier(&base, name, "action", issues);
+        if action.timeout == 0 {
+            issues.push(format!("{base}.timeout"), "must be greater than zero");
+        }
+        validate_optional_path(&format!("{base}.cwd"), &action.cwd, issues);
+        validate_env_map(&base, &action.env, issues);
+        validate_http_headers(&format!("{base}.headers"), &action.headers, issues);
+
+        match action.kind {
+            HubActionType::Job => {
+                match &action.job {
+                    None => issues.push(
+                        format!("{base}.job"),
+                        "job action requires a configured `job`",
+                    ),
+                    Some(job_name) if job_name.trim().is_empty() => issues.push(
+                        format!("{base}.job"),
+                        "job action requires a non-empty `job`",
+                    ),
+                    Some(job_name) if !hub.jobs.contains_key(job_name) => issues.push(
+                        format!("{base}.job"),
+                        format!("references unknown job {job_name:?}"),
+                    ),
+                    Some(_) => {}
+                }
+                if !action.command.is_empty() {
+                    issues.push(
+                        format!("{base}.command"),
+                        "job action must not configure a command",
+                    );
+                }
+                if !action.url.is_empty() {
+                    issues.push(format!("{base}.url"), "job action must not configure a URL");
+                }
+                if !action.body.is_empty() {
+                    issues.push(
+                        format!("{base}.body"),
+                        "job action must not configure a body",
+                    );
+                }
+                if action.json.is_some() {
+                    issues.push(
+                        format!("{base}.json"),
+                        "job action must not configure a JSON body",
+                    );
+                }
+            }
+            HubActionType::Command => {
+                validate_command_argv(
+                    &format!("{base}.command"),
+                    &action.command,
+                    "command action",
+                    issues,
+                );
+                if action.job.is_some() {
+                    issues.push(
+                        format!("{base}.job"),
+                        "command action must not configure a job",
+                    );
+                }
+                if !action.url.is_empty() {
+                    issues.push(
+                        format!("{base}.url"),
+                        "command action must not configure a URL",
+                    );
+                }
+                if !action.body.is_empty() {
+                    issues.push(
+                        format!("{base}.body"),
+                        "command action must not configure a body",
+                    );
+                }
+                if action.json.is_some() {
+                    issues.push(
+                        format!("{base}.json"),
+                        "command action must not configure a JSON body",
+                    );
+                }
+            }
+            HubActionType::Http => {
+                validate_http_action_url(&format!("{base}.url"), &action.url, issues);
+                if !is_supported_http_method(&action.method) {
+                    issues.push(
+                        format!("{base}.method"),
+                        format!(
+                            "unsupported HTTP method {:?}; expected GET, POST, PUT, PATCH or DELETE",
+                            action.method
+                        ),
+                    );
+                }
+                if let Some(json) = &action.json {
+                    if !json.is_object() {
+                        issues.push(format!("{base}.json"), "must be a JSON object");
+                    }
+                }
+                if !action.body.is_empty() && action.json.is_some() {
+                    issues.push(
+                        format!("{base}.json"),
+                        "must not be set together with `body`",
+                    );
+                }
+                if !action.command.is_empty() {
+                    issues.push(
+                        format!("{base}.command"),
+                        "http action must not configure a command",
+                    );
+                }
+            }
+        }
+    }
+}
+
+fn validate_hub_identifier(field: &str, name: &str, kind: &str, issues: &mut ValidationErrors) {
+    if name.is_empty() {
+        issues.push(field, format!("{kind} name must not be empty"));
+        return;
+    }
+    if name.len() > MAX_HUB_NAME_BYTES {
+        issues.push(
+            field,
+            format!("{kind} name must be at most {MAX_HUB_NAME_BYTES} bytes"),
+        );
+    }
+    if !name
+        .bytes()
+        .all(|byte| byte.is_ascii_alphanumeric() || byte == b'-' || byte == b'_')
+    {
+        issues.push(
+            field,
+            format!("{kind} name must contain only ASCII letters, digits, `-` or `_`"),
+        );
+    }
+}
+
+fn validate_env_map(base: &str, env: &BTreeMap<String, String>, issues: &mut ValidationErrors) {
+    for (key, value) in env {
+        let field = if key.is_empty() {
+            format!("{base}.env")
+        } else {
+            format!("{base}.env.{key}")
+        };
+        if key.is_empty() {
+            issues.push(field.clone(), "environment variable name must not be empty");
+        } else {
+            if key.contains('=') {
+                issues.push(
+                    field.clone(),
+                    "environment variable name must not contain `=`",
+                );
+            }
+            if key.chars().any(char::is_control) {
+                issues.push(
+                    field.clone(),
+                    "environment variable name must not contain NUL or control characters",
+                );
+            }
+        }
+        if value.contains('\0') {
+            issues.push(field, "environment variable value must not contain NUL");
+        }
+    }
+}
+
+fn validate_command_argv(
+    field: &str,
+    command: &[String],
+    kind: &str,
+    issues: &mut ValidationErrors,
+) {
+    if command.is_empty() {
+        issues.push(field, format!("{kind} requires a non-empty command"));
+        return;
+    }
+    if command[0].trim().is_empty() {
+        issues.push(field, "command argv[0] must not be empty");
+    }
+    for (index, argument) in command.iter().enumerate() {
+        if argument.contains('\0') {
+            issues.push(
+                field,
+                format!("command argument {index} must not contain NUL"),
+            );
+        }
+    }
+}
+
+fn validate_http_headers(
+    headers_base: &str,
+    headers: &BTreeMap<String, String>,
+    issues: &mut ValidationErrors,
+) {
+    for (name, value) in headers {
+        let field = if name.is_empty() {
+            headers_base.to_owned()
+        } else {
+            format!("{headers_base}.{name}")
+        };
+        if name.is_empty()
+            || name.len() > MAX_HUB_HEADER_NAME_BYTES
+            || !name.bytes().all(is_http_token_byte)
+        {
+            issues.push(
+                field.clone(),
+                format!(
+                    "header name must be an HTTP token of at most {MAX_HUB_HEADER_NAME_BYTES} bytes"
+                ),
+            );
+        }
+        if value.chars().any(|character| {
+            character == '\r' || character == '\n' || character == '\0' || character.is_control()
+        }) {
+            issues.push(
+                field,
+                "header value must not contain CR/LF, NUL or control characters",
+            );
+        }
+    }
+}
+
+fn validate_http_action_url(field: &str, url: &str, issues: &mut ValidationErrors) {
+    if url.is_empty() {
+        issues.push(field, "must not be empty");
+        return;
+    }
+    if url
+        .chars()
+        .any(|character| character.is_control() || character.is_whitespace() || character == '\\')
+    {
+        issues.push(
+            field,
+            "must not contain whitespace, control characters or backslashes",
+        );
+        return;
+    }
+    let Some((scheme, rest)) = url.split_once("://") else {
+        issues.push(field, "must be an absolute http:// or https:// URL");
+        return;
+    };
+    if !(scheme.eq_ignore_ascii_case("http") || scheme.eq_ignore_ascii_case("https")) {
+        issues.push(
+            field,
+            format!("unsupported URL scheme {scheme:?}; expected http or https"),
+        );
+        return;
+    }
+    let authority = rest.split(['/', '?', '#']).next().unwrap_or_default();
+    if authority.is_empty() {
+        issues.push(field, "absolute URL must include a host");
+    }
+}
+
+fn is_supported_http_method(method: &str) -> bool {
+    ["GET", "POST", "PUT", "PATCH", "DELETE"]
+        .into_iter()
+        .any(|supported| method.eq_ignore_ascii_case(supported))
 }
 
 fn validate_meetings(meetings: &MeetingsConfig, issues: &mut ValidationErrors) {
