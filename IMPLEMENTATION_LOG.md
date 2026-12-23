@@ -533,10 +533,10 @@ fixtures are used in tests, no real network or legacy state is touched.
 | HUB-04 | Hub daily orchestrator + `glue daily` CLI (ordered daily jobs, cursor pull, watchlist digest, silence when unchanged, failures notify, daily report) | Hub completion / HUB-03, HUB-02, P0-05 | glue-web::hub_daily, glue-cli | I-DIGEST, I-TASK | done (integrated 371a576; task commit a261ee3; 14 daily + 5 CLI tests; migration v3 hub_meta; workspace 1954 passed/0 failed/13 ignored; fmt/clippy pass) |
 | HUB-05 | Hub health/inventory/manifests backend (peer probes, warnings, counts, freshness, active meeting windows, real Hub status manifest) | Hub completion / HUB-01, HUB-03, HUB-04 | glue-web::hub_health + routes manifest, glue-core meeting windows | I-HUB, I-MANIFEST, P | done (integrated f0d9f63; task commit 26cfc44; 7 health tests + meeting window tests; `/health/data` + aggregate manifest; workspace 1962 passed/0 failed/13 ignored; fmt/clippy pass) |
 | HUB-06 | Hub activity/operations routes: filters, pagination, CSV/JSON export, refresh, Run buttons, status polling, `/actions` compatibility | Hub completion / HUB-03, HUB-05 | glue-web routes/templates/tests | I-EVENTS, I-TASK, I-AUTH | done (integrated 26d2b40; task commit b674dcb; 6 activity tests; workspace 1976 passed/0 failed/13 ignored; fmt/clippy pass) |
-| HUB-07 | Hub landing + health SSR pages (status strip, warnings, daily state, meeting banner, tools grid, inventory, manifests/freshness, auto-refresh island) | Hub completion / HUB-05, HUB-06 | glue-web templates/views, web TS | I-HUB, I-AUTH, I-MANIFEST | done (integrated; task commit 016db53; 5 page tests + 7 unit tests; workspace 1988 passed/0 failed/13 ignored; fmt/clippy pass) |
+| HUB-07 | Hub landing + health SSR pages (status strip, warnings, daily state, meeting banner, tools grid, inventory, manifests/freshness, auto-refresh island) | Hub completion / HUB-05, HUB-06 | glue-web templates/views, web TS | I-HUB, I-AUTH, I-MANIFEST | done (integrated ac0598c; task commit 016db53; 5 page tests + 7 unit tests; workspace 1988 passed/0 failed/13 ignored; fmt/clippy pass) |
 | HUB-08 | NixOS Hub module wiring: apps/peers/jobs/actions/watchlist/notify (secret refs)/daily timer, flake assertions | Hub completion / HUB-01, HUB-04 | nix/module.nix, flake.nix | M-nix, I-DIGEST | done (integrated 0f0ab38; task commit 4479c94; offline flake/module-eval/nixfmt pass) |
 | HUB-09 | Document/spec/catalog change events for Hub feed/digest (SCAS new-document; Specs archive/catalog diffs with persisted baseline) | Hub completion / HUB-02, HUB-03, HUB-04 | glue-scas::operations, glue-specs store/runtime/events + tests | I-EVENTS, I-DIGEST, G | done (integrated e1b8f05; task commit b1e7807; 3 SCAS + 5 Specs event tests; Specs migration v3 baseline; workspace 1970 passed/0 failed/13 ignored; fmt/clippy pass) |
-| HUB-10 | Hub fixtures/goldens/parity docs/benchmark + exit gate evidence | Hub completion / HUB-01..09 | fixtures/hub, docs/parity/HUB.md, tests | G, I-*, B, gate | pending |
+| HUB-10 | Hub fixtures/goldens/parity docs/benchmark + exit gate evidence | Hub completion / HUB-01..09 | fixtures/hub, docs/parity/HUB.md, tests | G, I-*, B, gate | assigned (task/HUB-10 worktree /tmp/opencode/wt-hub-10) |
 | HUB-GATE | Hub pre-cutover verification gate | Hub completion / all above | verification only | fmt, clippy, tests, TS, nix, goldens, benchmark | pending |
 
 ### Hub completion assumptions / notes
@@ -570,6 +570,12 @@ fixtures are used in tests, no real network or legacy state is touched.
   (`--series`, `--all-series`, `--documents`, `--check`) is library-only;
   expose through `glue` CLI/role operation with injected title-page source
   and offline tests.
+  * `GAP-SPECS-CAT-1`: native injectable title-page source in `glue-3gpp` +
+    locked `SpecsRuntime` update/check operation, atomic catalog write,
+    rescan/event; assigned (task/GAP-SPECS-CAT-1 worktree
+    /tmp/opencode/wt-specs-cat-1).
+  * `GAP-SPECS-CAT-2`: CLI + Specs internal API exposure + post-fetch refresh
+    (depends CAT-1).
 - `GAP-SPECS-SYNC`: Specs sync operation exists in library but is not exposed
   via CLI/internal API/Nix timer; add typed operation/route/CLI + offline
   tests (real network stays manual M-network).
