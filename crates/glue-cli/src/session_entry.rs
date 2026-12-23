@@ -265,6 +265,7 @@ mod tests {
         match error {
             CliError::Runtime(message) | CliError::Usage(message) => message.clone(),
             CliError::Help => "help".to_owned(),
+            CliError::Exit(code) => code.to_string(),
         }
     }
 
