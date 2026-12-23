@@ -16,6 +16,7 @@ pub mod error;
 pub mod gateway;
 pub mod hub;
 pub mod hub_actions;
+pub mod hub_daily;
 pub mod hub_mail;
 pub mod hub_mirko;
 pub mod hub_notify;
@@ -50,6 +51,10 @@ pub use hub::{
 pub use hub_actions::{
     action_resource, job_resource, sanitize_trigger, scas_new_documents, HubActions,
     HubActionsError, HUB_ACTION_OPERATION_KIND, HUB_JOB_OPERATION_KIND,
+};
+pub use hub_daily::{
+    daily_event_cursor, daily_jobs, last_daily_report, run_daily, run_daily_with, DailyError,
+    DailyJobResult, DailyReport, DAILY_EVENT_CURSOR_META_KEY, DAILY_REPORT_META_KEY,
 };
 pub use listener::{
     bind_config_listeners, bind_listener, serve_bound_listeners, serve_public_and_internal,

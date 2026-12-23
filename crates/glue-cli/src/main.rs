@@ -37,6 +37,7 @@ use glue_web::WebError;
 
 const USAGE: &str = "usage: glue -c <config> serve --role <role>
        glue serve --role <role> -c <config>
+       glue daily [-c <config>] [--json]
        glue meeting --session <id> --config <session-config>
        glue meeting <command> [args] [-c <supervisor-config> | --socket <path>] [--json]
          commands: list [--include-trashed] | show|status|logs|edit|reset-credential|start|stop|restart|retry|delete|sync|finalize|fetch|export|share <id_or_slug> | create <id> ... | purge <id_or_slug> --confirm <slug> | help
@@ -133,6 +134,9 @@ fn run(args: impl IntoIterator<Item = String>) -> Result<(), CliError> {
     }
     if let Some(meeting_args) = split_meeting_args(&args) {
         return run_meeting(&meeting_args);
+    }
+    if let Some(daily_args) = split_daily_args(&args) {
+        return run_daily_command(&daily_args);
     }
     let parsed = parse_serve_args(args)?;
     let config = Config::load(&parsed.config).map_err(GlueError::from)?;
@@ -235,6 +239,142 @@ fn split_meeting_args(args: &[String]) -> Option<Vec<String>> {
         }
     }
     None
+}
+
+/// Extracts `daily` command arguments, also accepting a leading global config
+/// flag before `daily` (`glue -c <config> daily ...`).
+fn split_daily_args(args: &[String]) -> Option<Vec<String>> {
+    if args.first().map(String::as_str) == Some("daily") {
+        return Some(args[1..].to_vec());
+    }
+    if args.len() >= 3 && matches!(args[0].as_str(), "-c" | "--config") && args[2] == "daily" {
+        let mut out = vec![args[0].clone(), args[1].clone()];
+        out.extend_from_slice(&args[3..]);
+        return Some(out);
+    }
+    if args.len() >= 2 {
+        let first = &args[0];
+        if (first.starts_with("-c=") || first.starts_with("--config=")) && args[1] == "daily" {
+            let mut out = vec![args[0].clone()];
+            out.extend_from_slice(&args[2..]);
+            return Some(out);
+        }
+    }
+    None
+}
+
+#[derive(Debug, PartialEq, Eq)]
+struct DailyArgs {
+    config: Option<PathBuf>,
+    json: bool,
+}
+
+fn parse_daily_args(args: impl IntoIterator<Item = String>) -> Result<DailyArgs, CliError> {
+    let mut args = args.into_iter();
+    let mut config: Option<PathBuf> = None;
+    let mut json = false;
+    while let Some(arg) = args.next() {
+        match arg.as_str() {
+            "-h" | "--help" => return Err(CliError::Help),
+            "-c" | "--config" => {
+                let value = args
+                    .next()
+                    .ok_or_else(|| CliError::Usage(format!("missing value for `{arg}`")))?;
+                if value.is_empty() || value.starts_with('-') {
+                    return Err(CliError::Usage(format!("missing value for `{arg}`")));
+                }
+                set_config(&mut config, PathBuf::from(value))?;
+            }
+            "--json" => json = true,
+            other if other.starts_with("-c=") => {
+                let value = &other[3..];
+                if value.is_empty() {
+                    return Err(CliError::Usage("missing value for `-c`".to_owned()));
+                }
+                set_config(&mut config, PathBuf::from(value))?;
+            }
+            other if other.starts_with("--config=") => {
+                let value = &other[9..];
+                if value.is_empty() {
+                    return Err(CliError::Usage("missing value for `--config`".to_owned()));
+                }
+                set_config(&mut config, PathBuf::from(value))?;
+            }
+            other if other.starts_with('-') => {
+                return Err(CliError::Usage(format!("unknown option `{other}`")));
+            }
+            other => {
+                return Err(CliError::Usage(format!("unexpected argument `{other}`")));
+            }
+        }
+    }
+    Ok(DailyArgs { config, json })
+}
+
+fn run_daily_command(args: &[String]) -> Result<(), CliError> {
+    let parsed = parse_daily_args(args.iter().cloned())?;
+    let config_path = parsed
+        .config
+        .as_deref()
+        .ok_or_else(|| CliError::Usage("missing `-c <config>` for `glue daily`".to_owned()))?;
+    let config = Config::load(config_path).map_err(GlueError::from)?;
+    if config.role != Role::Hub {
+        return Err(CliError::Runtime(format!(
+            "config `{}` is for role `{}`, expected `hub`",
+            config_path.display(),
+            config.role
+        )));
+    }
+    let runtime = Arc::new(glue_web::HubRuntime::from_config(&config).map_err(|error| {
+        CliError::Runtime(format!(
+            "failed to open Hub runtime: {}",
+            bounded_error_text(&error.to_string())
+        ))
+    })?);
+    let report = glue_web::hub_daily::run_daily(&config, runtime)
+        .map_err(|error| CliError::Runtime(bounded_error_text(&error.to_string())))?;
+
+    if parsed.json {
+        let text = serde_json::to_string_pretty(&report).map_err(|error| {
+            CliError::Runtime(format!("failed to serialize daily report: {error}"))
+        })?;
+        println!("{text}");
+    } else {
+        println!("ran_at: {}", report.ran_at);
+        for result in &report.results {
+            println!("{}: {}", result.name, result.status);
+        }
+        println!("notified: {}", if report.notified { "yes" } else { "no" });
+        if let Some(subject) = &report.subject {
+            println!("subject: {subject}");
+        }
+        if let Some(error) = &report.mail_error {
+            println!("mail_error: {error}");
+        }
+        for error in &report.pull_errors {
+            eprintln!("warning: pull error: {error}");
+        }
+    }
+
+    if !report.report_ok() {
+        let failed_jobs: Vec<&str> = report
+            .results
+            .iter()
+            .filter(|result| result.status == "failed")
+            .map(|result| result.name.as_str())
+            .collect();
+        let mut reason = String::from("daily run failed");
+        if !failed_jobs.is_empty() {
+            reason.push_str(": jobs ");
+            reason.push_str(&failed_jobs.join(", "));
+        }
+        if let Some(error) = &report.mail_error {
+            reason.push_str(": digest mail error: ");
+            reason.push_str(error);
+        }
+        return Err(CliError::Runtime(bounded_error_text(&reason)));
+    }
+    Ok(())
 }
 
 fn run_meeting(args: &[String]) -> Result<(), CliError> {
@@ -1898,6 +2038,94 @@ mod tests {
             vec!["-c", "s.toml", "stats", "status"],
         ] {
             assert_eq!(split_meeting_args(&args(&other)), None, "{other:?}");
+        }
+    }
+
+    #[test]
+    fn split_daily_args_accepts_leading_config() {
+        assert_eq!(
+            split_daily_args(&args(&["daily", "--json"])),
+            Some(args(&["--json"]))
+        );
+        assert_eq!(
+            split_daily_args(&args(&["-c", "hub.toml", "daily", "--json"])),
+            Some(args(&["-c", "hub.toml", "--json"]))
+        );
+        assert_eq!(
+            split_daily_args(&args(&["--config", "hub.toml", "daily"])),
+            Some(args(&["--config", "hub.toml"]))
+        );
+        assert_eq!(
+            split_daily_args(&args(&["--config=hub.toml", "daily"])),
+            Some(args(&["--config=hub.toml"]))
+        );
+        assert_eq!(
+            split_daily_args(&args(&["-c=hub.toml", "daily", "--json"])),
+            Some(args(&["-c=hub.toml", "--json"]))
+        );
+        assert_eq!(
+            split_daily_args(&args(&["serve", "--role", "hub", "-c", "x.toml"])),
+            None
+        );
+    }
+
+    #[test]
+    fn parses_daily_args_and_rejects_bad_flags() {
+        assert_eq!(
+            parse_daily_args(args(&["-c", "hub.toml", "--json"])).unwrap(),
+            DailyArgs {
+                config: Some(PathBuf::from("hub.toml")),
+                json: true,
+            }
+        );
+        assert_eq!(
+            parse_daily_args(args(&["--config=hub.toml"])).unwrap(),
+            DailyArgs {
+                config: Some(PathBuf::from("hub.toml")),
+                json: false,
+            }
+        );
+        assert_eq!(
+            parse_daily_args(args(&["--config", "hub.toml", "--json", "--json"])).unwrap(),
+            DailyArgs {
+                config: Some(PathBuf::from("hub.toml")),
+                json: true,
+            }
+        );
+        assert_eq!(
+            parse_daily_args(args(&["-c=hub.toml"])).unwrap(),
+            DailyArgs {
+                config: Some(PathBuf::from("hub.toml")),
+                json: false,
+            }
+        );
+        assert_eq!(
+            parse_daily_args(args(&["--json"])).unwrap(),
+            DailyArgs {
+                config: None,
+                json: true,
+            }
+        );
+        assert!(matches!(
+            parse_daily_args(args(&["--help"])),
+            Err(CliError::Help)
+        ));
+        for bad in [
+            vec!["-c"],
+            vec!["--config"],
+            vec!["-c", "--json"],
+            vec!["--config", "--json"],
+            vec!["-c", ""],
+            vec!["-c="],
+            vec!["--config="],
+            vec!["-c", "a.toml", "-c", "b.toml"],
+            vec!["--unknown"],
+            vec!["extra"],
+        ] {
+            assert!(
+                matches!(parse_daily_args(args(&bad)), Err(CliError::Usage(_))),
+                "{bad:?}"
+            );
         }
     }
 

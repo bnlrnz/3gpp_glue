@@ -4,7 +4,9 @@
 //! `<state_dir>/operations.db`. Migration version 1 (`CORE_MIGRATIONS`) holds
 //! Hub operations and Hub's own append-only event log; migration version 2
 //! (`HUB_MIGRATIONS`) adds the rebuildable aggregate (`hub_events`) and the
-//! durable per-source cursors (`peer_cursors`).
+//! durable per-source cursors (`peer_cursors`); migration version 3 adds the
+//! small key/value `hub_meta` table used for durable Hub state such as the
+//! latest daily report and daily event cursor.
 //!
 //! Each role exposes its own event log through
 //! `GET /internal/v1/events` on its internal Unix socket. The Hub pulls events
@@ -73,11 +75,13 @@ const HUB_TASK_CONCURRENCY: usize = 2;
 /// Maximum peer HTTP response size accepted by the puller (8 MiB).
 const MAX_PEER_RESPONSE_BYTES: usize = 8 * 1024 * 1024;
 
-/// Hub-only schema migration (version 2), applied over `CORE_MIGRATIONS`.
-pub const HUB_MIGRATIONS: &[Migration] = &[Migration {
-    version: 2,
-    name: "hub_event_aggregate",
-    sql: "
+/// Hub-only schema migrations (versions 2 and 3), applied over
+/// `CORE_MIGRATIONS`.
+pub const HUB_MIGRATIONS: &[Migration] = &[
+    Migration {
+        version: 2,
+        name: "hub_event_aggregate",
+        sql: "
         CREATE TABLE IF NOT EXISTS hub_events (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             source TEXT NOT NULL,
@@ -107,7 +111,19 @@ pub const HUB_MIGRATIONS: &[Migration] = &[Migration {
             last_error TEXT
         );
     ",
-}];
+    },
+    Migration {
+        version: 3,
+        name: "hub_meta",
+        sql: "
+        CREATE TABLE IF NOT EXISTS hub_meta (
+            key TEXT PRIMARY KEY,
+            value TEXT NOT NULL,
+            updated_at TEXT NOT NULL
+        );
+    ",
+    },
+];
 
 /// Errors from Hub runtime initialization, aggregation and queries.
 #[derive(Debug, Error)]
