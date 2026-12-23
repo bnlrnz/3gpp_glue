@@ -30,6 +30,10 @@ use crate::fetch::FetchStatus;
 /// this process or another process sharing the state directory.
 pub const SPECS_DOWNLOAD_RESOURCE: &str = "specs.download";
 
+/// Resource shared by title-catalog update/check operations so they never
+/// overlap, in this process or another process sharing the state directory.
+pub const SPECS_CATALOG_RESOURCE: &str = "specs.catalog";
+
 /// Specs role migrations, starting at version 2 (version 1 is core).
 pub const SPECS_MIGRATIONS: &[Migration] = &[
     Migration {

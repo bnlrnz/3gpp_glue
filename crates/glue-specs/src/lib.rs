@@ -26,7 +26,8 @@ pub use index::{
 };
 pub use operations::{
     specs_migrations, FetchHistoryEntry, FetchHistoryRecord, OperationStore, SpecsControlStore,
-    SpecsOpsError, SpecsStoreError, SPECS_DOWNLOAD_RESOURCE, SPECS_MIGRATIONS,
+    SpecsOpsError, SpecsStoreError, SPECS_CATALOG_RESOURCE, SPECS_DOWNLOAD_RESOURCE,
+    SPECS_MIGRATIONS,
 };
 pub use search::{score_entry, search_entries, search_entries_with, SearchOptions, DEFAULT_CUTOFF};
 pub use settings::{
@@ -49,6 +50,6 @@ pub use config::{
     ENV_FETCH_TIMEOUT, ENV_NO_WATCHER, ENV_RELEASES, ENV_SCAN_INTERVAL, ENV_STATIC,
 };
 pub use runtime::{
-    ensure_seed_catalog, merge_seed_catalog, CatalogSeedError, CatalogSeedOutcome, SpecsRuntime,
-    SpecsRuntimeError,
+    ensure_seed_catalog, merge_seed_catalog, CatalogSeedError, CatalogSeedOutcome,
+    SpecsCatalogError, SpecsRuntime, SpecsRuntimeError,
 };
