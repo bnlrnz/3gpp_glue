@@ -1611,3 +1611,39 @@ fixtures are used in tests, no real network or legacy state is touched.
   (`GAP-STATS-DEVIATIONS` cutover acceptance; Specs post-fetch title refresh
   deferred) or require explicit approval/manual/live state (M/M-network/
   M-doc/M-nix/browser/staging and Phase 8 migration/cutover/archival).
+
+## Startup reconciliation (2026-12-23, resume run 2)
+
+- Re-read README.md, SPEC.md, PARITY.md, ROADMAP.md and reconciled the log
+  with `git log` and the working tree. Clean HEAD `95de48c` contains Phases
+  0–7, Hub parity completion (HUB-01..10), GAP-SPECS-CAT/SYNC/FLAGS/DOCS,
+  GAP-HUB-SPECS and GAP-SCAS-DEBUG. No prior task is left assigned, integrating
+  or blocked; no worktree remains.
+- Independent verification on clean HEAD `95de48c` passed:
+  `cargo fmt --check`; `cargo test --workspace --locked` (2055 passed, 0
+  failed, 13 ignored); `cargo clippy --workspace --all-targets --locked
+  -- -D warnings`; `cd web && npm run typecheck && npm test && npm run build`
+  (43 TS tests); `nix fmt -- --check nix/module.nix flake.nix`;
+  `nix flake check --offline --no-build --print-build-logs`.
+- Two previously documented, unblocked offline follow-ups remain and are
+  scheduled below:
+  - `GAP-SPECS-POSTFETCH`: legacy Spec Butler `_after_fetch` refreshed title
+    catalog entries for fetched documents before rescanning
+    (`3gpp_spec_butler/spec_butler.py`); Glue fetch currently rescans without
+    refreshing titles, documented as "not implemented" in
+    `docs/parity/SPECS.md`. This is legacy user-visible parity.
+  - `HUB-BENCH`: `docs/parity/HUB.md` explicitly notes no repeatable Hub
+    process benchmark exists yet for SPEC §10 startup-to-first-response,
+    idle RSS and SSR/status read latency on migrated-data-sized state.
+- Still deferred/approval-required (not scheduled): `GAP-STATS-DEVIATIONS`
+  (OS keyring wording and legacy never-implemented exact-alias step need
+  cutover acceptance; env/file credentials already implemented, SPEC §7 limits
+  secrets to env/config files), all M/M-network/M-doc/M-nix/browser/staging
+  manual gates, and Phase 8 production migration/cutover/archival.
+
+### Post-cutover-readiness follow-up task graph (resume run 2)
+
+| ID | Title | Phase / deps | Crates / scope | Acceptance | Status |
+| --- | --- | --- | --- | --- | --- |
+| GAP-SPECS-POSTFETCH | Post-fetch title catalog refresh for successful Specs fetch (legacy `_after_fetch` parity) with injectable title source and non-fatal warnings | Phase 1 parity / P1-GATE, GAP-SPECS-CAT-1/2 | glue-specs::{fetch,runtime,settings,lib} + tests, glue-cli/src/specs.rs wiring, docs/parity/SPECS.md | P/I-SPEC, G-SPEC (legacy fetch refresh behavior; offline fake transport/source) | assigned |
+| HUB-BENCH | Repeatable offline Hub process benchmark: startup-to-first-response, idle RSS, SSR/status read p95 on synthetic migrated-data-sized state; record measured values | Hub completion / HUB-10 | crates/glue-cli/tests/hub_bench.rs (+ small support helpers), docs/parity/HUB.md | B (SPEC §10 Hub targets), I-HUB | assigned |
