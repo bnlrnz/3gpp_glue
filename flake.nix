@@ -229,6 +229,19 @@
                     enable = true;
                     auth.operatorTokenEnv = "GLUE_SPECS_OPERATOR_TOKEN";
                     extraEnvironmentFile = "/run/secrets/glue-specs.env";
+                    sync = {
+                      enable = true;
+                      interval = "Sun *-*-* 04:00:00";
+                      randomizedDelaySec = "30min";
+                      persistent = false;
+                      releases = "g,h";
+                      purge = false;
+                      preferPdf = true;
+                      force = true;
+                      dryRun = true;
+                      timeoutSecs = 120;
+                      pollIntervalSecs = 2;
+                    };
                   };
                   scas = {
                     enable = true;
@@ -266,6 +279,65 @@
                     enable = true;
                     extraEnvironmentFile = "/run/secrets/glue-stats.env";
                     fetch.enable = true;
+                  };
+                };
+              }
+            ];
+          };
+          evalSpecsSyncOffSystem = lib.nixosSystem {
+            system = system;
+            modules = [
+              self.nixosModules.default
+              {
+                system.stateVersion = "24.11";
+                services.glue = {
+                  enable = true;
+                  specs = {
+                    enable = true;
+                    auth.operatorTokenEnv = "GLUE_SPECS_OPERATOR_TOKEN";
+                    extraEnvironmentFile = "/run/secrets/glue-specs.env";
+                  };
+                };
+              }
+            ];
+          };
+          evalSpecsSyncMinimalSystem = lib.nixosSystem {
+            system = system;
+            modules = [
+              self.nixosModules.default
+              {
+                system.stateVersion = "24.11";
+                services.glue = {
+                  enable = true;
+                  specs = {
+                    enable = true;
+                    auth.operatorTokenEnv = "GLUE_SPECS_OPERATOR_TOKEN";
+                    extraEnvironmentFile = "/run/secrets/glue-specs.env";
+                    extraEnvironment.SPEC_BUTLER_RELEASES = "f";
+                    sync = {
+                      enable = true;
+                      releases = "a,b";
+                    };
+                  };
+                };
+              }
+            ];
+          };
+          evalInvalidSpecsSyncSystem = lib.nixosSystem {
+            system = system;
+            modules = [
+              self.nixosModules.default
+              {
+                system.stateVersion = "24.11";
+                services.glue = {
+                  enable = true;
+                  specs.sync = {
+                    enable = true;
+                    interval = "";
+                    randomizedDelaySec = "not-a-span";
+                    releases = "g, h!";
+                    timeoutSecs = 0;
+                    pollIntervalSecs = 0;
                   };
                 };
               }
@@ -502,6 +574,18 @@
           fetchStatsService = fetchConfig.systemd.services.glue-stats;
           fetchService = fetchConfig.systemd.services.glue-stats-fetch;
           fetchTimer = fetchConfig.systemd.timers.glue-stats-fetch;
+          specsSyncService = evalConfig.systemd.services.glue-specs-sync;
+          specsSyncTimer = evalConfig.systemd.timers.glue-specs-sync;
+          specsRoleService = evalConfig.systemd.services.glue-specs;
+          specsSyncOffConfig = evalSpecsSyncOffSystem.config;
+          specsSyncMinimalConfig = evalSpecsSyncMinimalSystem.config;
+          invalidSpecsSyncAssertions = evalInvalidSpecsSyncSystem.config.services.glue._assertions;
+          failedInvalidSpecsSyncAssertions = builtins.filter (
+            assertion: !assertion.assertion
+          ) invalidSpecsSyncAssertions;
+          failedInvalidSpecsSyncMessages = lib.concatStringsSep "\n" (
+            map (assertion: assertion.message) failedInvalidSpecsSyncAssertions
+          );
           invalidMeetingsAssertions = evalInvalidMeetingsSystem.config.services.glue._assertions;
           failedInvalidMeetingsAssertions = builtins.filter (
             assertion: !assertion.assertion
@@ -529,6 +613,38 @@
             assert lib.assertMsg (
               evalConfig.warnings == [ ]
             ) "module-eval fixture must not emit warnings (Hub daily placeholder warning must be gone)";
+            assert lib.assertMsg (
+              !(lib.any (warning: lib.hasInfix "SPEC_DOWNLOADER" warning) evalConfig.warnings)
+            ) "valid Specs sync fixture with extraEnvironmentFile must not emit the SPEC_DOWNLOADER warning";
+            assert lib.assertMsg (
+              lib.all (assertion: assertion.assertion) specsSyncOffConfig.services.glue._assertions
+              && !(specsSyncOffConfig.systemd.services ? glue-specs-sync)
+              && !(specsSyncOffConfig.systemd.timers ? glue-specs-sync)
+              && specsSyncOffConfig.warnings == [ ]
+            ) "glue-specs-sync service/timer must be disabled unless services.glue.specs.sync.enable is true";
+            assert lib.assertMsg (
+              lib.all (assertion: assertion.assertion) specsSyncMinimalConfig.services.glue._assertions
+              && specsSyncMinimalConfig.warnings == [ ]
+              && specsSyncMinimalConfig.systemd.services ? glue-specs-sync
+              && specsSyncMinimalConfig.systemd.timers ? glue-specs-sync
+            ) "minimal Specs sync fixture must be valid without warnings";
+            assert lib.assertMsg (
+              builtins.length failedInvalidSpecsSyncAssertions == 6
+              && lib.hasInfix "services.glue.specs.sync.enable requires services.glue.specs.enable" failedInvalidSpecsSyncMessages
+              && lib.hasInfix "services.glue.specs.sync.interval" failedInvalidSpecsSyncMessages
+              && lib.hasInfix "services.glue.specs.sync.randomizedDelaySec" failedInvalidSpecsSyncMessages
+              && lib.hasInfix "services.glue.specs.sync.timeoutSecs" failedInvalidSpecsSyncMessages
+              && lib.hasInfix "services.glue.specs.sync.pollIntervalSecs" failedInvalidSpecsSyncMessages
+              && lib.hasInfix "services.glue.specs.sync.releases" failedInvalidSpecsSyncMessages
+            ) "invalid Specs sync settings must fail six module assertions: ${failedInvalidSpecsSyncMessages}";
+            assert lib.assertMsg (lib.any
+              (
+                warning:
+                lib.hasInfix "enabled without SPEC_DOWNLOADER" warning
+                && lib.hasInfix "sync endpoint returns no_downloader until configured" warning
+              )
+              evalInvalidSpecsSyncSystem.config.warnings
+            ) "Specs sync enabled without SPEC_DOWNLOADER must emit a warning";
             assert lib.assertMsg (
               !(mirkoUrlConfig.systemd.services ? glue-hub-daily)
               && !(mirkoUrlConfig.systemd.timers ? glue-hub-daily)
@@ -717,6 +833,46 @@
                 fetchTimerPersistent = boolText fetchTimer.timerConfig.Persistent;
                 fetchTimerRandomizedDelaySec = fetchTimer.timerConfig.RandomizedDelaySec;
                 fetchTimerWantedBy = lib.concatStringsSep " " (fetchTimer.wantedBy or [ ]);
+
+                specsSyncScript = specsSyncService.serviceConfig.ExecStart;
+                specsSyncServiceUser = specsSyncService.serviceConfig.User;
+                specsSyncServiceGroup = specsSyncService.serviceConfig.Group;
+                specsSyncServiceType = specsSyncService.serviceConfig.Type;
+                specsSyncServiceRestart = specsSyncService.serviceConfig.Restart;
+                specsSyncServiceTimeoutStartSec = specsSyncService.serviceConfig.TimeoutStartSec;
+                specsSyncServiceEnvironment = lib.concatStringsSep " " (specsSyncService.serviceConfig.Environment);
+                specsSyncServiceEnvironmentFile = specsSyncService.serviceConfig.EnvironmentFile or "";
+                specsSyncServiceReadWritePaths = lib.concatStringsSep " " (
+                  specsSyncService.serviceConfig.ReadWritePaths
+                );
+                specsSyncServiceAfter = lib.concatStringsSep " " (specsSyncService.after or [ ]);
+                specsSyncServiceWants = lib.concatStringsSep " " (specsSyncService.wants or [ ]);
+                specsRoleEnvironment = lib.concatStringsSep " " (specsRoleService.serviceConfig.Environment);
+                specsRoleEnvironmentFile = specsRoleService.serviceConfig.EnvironmentFile or "";
+                specsSyncTimerOnCalendar = specsSyncTimer.timerConfig.OnCalendar;
+                specsSyncTimerPersistent = boolText specsSyncTimer.timerConfig.Persistent;
+                specsSyncTimerRandomizedDelaySec = specsSyncTimer.timerConfig.RandomizedDelaySec;
+                specsSyncTimerWantedBy = lib.concatStringsSep " " (specsSyncTimer.wantedBy or [ ]);
+                specsSyncOffHasService = if specsSyncOffConfig.systemd.services ? glue-specs-sync then "1" else "0";
+                specsSyncOffHasTimer = if specsSyncOffConfig.systemd.timers ? glue-specs-sync then "1" else "0";
+                specsSyncMinimalScript =
+                  specsSyncMinimalConfig.systemd.services.glue-specs-sync.serviceConfig.ExecStart;
+                specsSyncMinimalTimeoutStartSec =
+                  specsSyncMinimalConfig.systemd.services.glue-specs-sync.serviceConfig.TimeoutStartSec;
+                specsSyncMinimalEnvironment = lib.concatStringsSep " " (
+                  specsSyncMinimalConfig.systemd.services.glue-specs-sync.serviceConfig.Environment
+                );
+                specsSyncMinimalTimerOnCalendar =
+                  specsSyncMinimalConfig.systemd.timers.glue-specs-sync.timerConfig.OnCalendar;
+                specsSyncMinimalTimerPersistent = boolText (
+                  specsSyncMinimalConfig.systemd.timers.glue-specs-sync.timerConfig.Persistent
+                );
+                specsSyncMinimalTimerRandomizedDelaySec =
+                  specsSyncMinimalConfig.systemd.timers.glue-specs-sync.timerConfig.RandomizedDelaySec;
+                invalidSpecsSyncMessages = pkgs.writeText "glue-invalid-specs-sync-messages" failedInvalidSpecsSyncMessages;
+                invalidSpecsSyncWarnings = pkgs.writeText "glue-invalid-specs-sync-warnings" (
+                  lib.concatStringsSep "\n" evalInvalidSpecsSyncSystem.config.warnings
+                );
               }
               ''
                 set -euo pipefail
@@ -1182,6 +1338,144 @@
                 for forbidden in GPPSTATS_USER GPPSTATS_PASSWORD /run/secrets systemctl sudo; do
                   if grep -Fq -- "$forbidden" "$out/stats-fetch/script"; then
                     echo "stats fetch script must not reference $forbidden" >&2
+                    exit 1
+                  fi
+                done
+
+                mkdir -p "$out/specs-sync"
+                cp "$specsSyncScript" "$out/specs-sync/script"
+                cp "$invalidSpecsSyncMessages" "$out/specs-sync/invalid-messages"
+                cp "$invalidSpecsSyncWarnings" "$out/specs-sync/invalid-warnings"
+                mkdir -p "$out/specs-sync-minimal"
+                cp "$specsSyncMinimalScript" "$out/specs-sync-minimal/script"
+
+                grep -Fxq 'glue-specs-sync' "$out/service-units"
+                grep -Fxq 'glue-specs-sync' "$out/timer-units"
+                test "$specsSyncOffHasService" = "0"
+                test "$specsSyncOffHasTimer" = "0"
+                test "$specsSyncServiceUser" = "glue-specs"
+                test "$specsSyncServiceGroup" = "glue-specs"
+                test "$specsSyncServiceType" = "oneshot"
+                test "$specsSyncServiceRestart" = "no"
+                test "$specsSyncServiceTimeoutStartSec" = "180s"
+                test "$specsSyncServiceEnvironmentFile" = "/run/secrets/glue-specs.env"
+                case " $specsSyncServiceEnvironment " in
+                  *" HOME=/var/lib/glue/specs "*) ;;
+                  *)
+                    echo "Specs sync service missing HOME: $specsSyncServiceEnvironment" >&2
+                    exit 1
+                    ;;
+                esac
+                case " $specsSyncServiceEnvironment " in
+                  *" SPEC_BUTLER_RELEASES=g,h "*) ;;
+                  *)
+                    echo "Specs sync service missing SPEC_BUTLER_RELEASES=g,h: $specsSyncServiceEnvironment" >&2
+                    exit 1
+                    ;;
+                esac
+                case " $specsRoleEnvironment " in
+                  *" HOME=/var/lib/glue/specs "*) ;;
+                  *)
+                    echo "Specs role service missing HOME: $specsRoleEnvironment" >&2
+                    exit 1
+                    ;;
+                esac
+                case " $specsRoleEnvironment " in
+                  *" SPEC_BUTLER_RELEASES=g,h "*) ;;
+                  *)
+                    echo "Specs role service missing SPEC_BUTLER_RELEASES=g,h: $specsRoleEnvironment" >&2
+                    exit 1
+                    ;;
+                esac
+                test "$specsRoleEnvironmentFile" = "/run/secrets/glue-specs.env"
+                for path in /var/lib/glue/specs /var/lib/glue/specs/archive /run/glue/specs; do
+                  case " $specsSyncServiceReadWritePaths " in
+                    *" $path "*) ;;
+                    *)
+                      echo "Specs sync service cannot access $path: $specsSyncServiceReadWritePaths" >&2
+                      exit 1
+                      ;;
+                  esac
+                done
+                for dep in network-online.target glue-specs.service; do
+                  case " $specsSyncServiceAfter " in
+                    *" $dep "*) ;;
+                    *)
+                      echo "Specs sync service must be after $dep: $specsSyncServiceAfter" >&2
+                      exit 1
+                      ;;
+                  esac
+                  case " $specsSyncServiceWants " in
+                    *" $dep "*) ;;
+                    *)
+                      echo "Specs sync service must want $dep: $specsSyncServiceWants" >&2
+                      exit 1
+                      ;;
+                  esac
+                done
+                test "$specsSyncTimerOnCalendar" = "Sun *-*-* 04:00:00"
+                test "$specsSyncTimerPersistent" = "false"
+                test "$specsSyncTimerRandomizedDelaySec" = "30min"
+                case " $specsSyncTimerWantedBy " in
+                  *" timers.target "*) ;;
+                  *)
+                    echo "Specs sync timer must be wanted by timers.target" >&2
+                    exit 1
+                    ;;
+                esac
+
+                grep -Fq 'set -euo pipefail' "$out/specs-sync/script"
+                grep -Fq -- '--fail --silent --show-error' "$out/specs-sync/script"
+                grep -Fq -- '--unix-socket' "$out/specs-sync/script"
+                grep -Fq -- "/run/glue/specs/internal.sock" "$out/specs-sync/script"
+                grep -Fq -- "-X POST -H 'Content-Type: application/json'" "$out/specs-sync/script"
+                grep -Fq -- '{"dry_run":true,"force":true,"prefer_pdf":true,"purge":false}' "$out/specs-sync/script"
+                grep -Fq -- 'http://localhost/internal/v1/specs/sync' "$out/specs-sync/script"
+                grep -Fq -- 'http://localhost/internal/v1/specs/operations/$operation_id' "$out/specs-sync/script"
+                grep -Fq -- '.operation.id' "$out/specs-sync/script"
+                grep -Fq -- 'while [ "$attempt" -lt 60 ]' "$out/specs-sync/script"
+                grep -Fq -- '/bin/sleep 2' "$out/specs-sync/script"
+                grep -Fq -- 'failed|interrupted|cancelled' "$out/specs-sync/script"
+                grep -Fq -- 'timed out after' "$out/specs-sync/script"
+                grep -Fq -- '/bin/jq' "$out/specs-sync/script"
+                test "$(grep -Fc '/bin/curl' "$out/specs-sync/script")" = "2"
+                for forbidden in /run/secrets /etc/glue systemctl sudo https:// public.sock GLUE_SPECS_OPERATOR_TOKEN SPEC_DOWNLOADER; do
+                  if grep -Fq -- "$forbidden" "$out/specs-sync/script"; then
+                    echo "Specs sync script must not reference $forbidden" >&2
+                    exit 1
+                  fi
+                done
+                for needle in                   'services.glue.specs.sync.enable requires services.glue.specs.enable.'                   'services.glue.specs.sync.interval'                   'services.glue.specs.sync.randomizedDelaySec'                   'services.glue.specs.sync.timeoutSecs'                   'services.glue.specs.sync.pollIntervalSecs'                   'services.glue.specs.sync.releases'; do
+                  if ! grep -Fq -- "$needle" "$out/specs-sync/invalid-messages"; then
+                    echo "invalid Specs sync fixture must fail assertion containing: $needle" >&2
+                    cat "$out/specs-sync/invalid-messages" >&2
+                    exit 1
+                  fi
+                done
+                grep -Fq -- 'enabled without SPEC_DOWNLOADER' "$out/specs-sync/invalid-warnings"
+                grep -Fq -- 'sync endpoint returns no_downloader until configured' "$out/specs-sync/invalid-warnings"
+
+                test "$specsSyncMinimalTimeoutStartSec" = "3660s"
+                test "$specsSyncMinimalTimerOnCalendar" = "Sun *-*-* 03:00:00"
+                test "$specsSyncMinimalTimerPersistent" = "true"
+                test "$specsSyncMinimalTimerRandomizedDelaySec" = "1h"
+                case " $specsSyncMinimalEnvironment " in
+                  *" SPEC_BUTLER_RELEASES=a,b "*) ;;
+                  *)
+                    echo "Specs sync releases must take precedence over extraEnvironment: $specsSyncMinimalEnvironment" >&2
+                    exit 1
+                    ;;
+                esac
+                if printf '%s' "$specsSyncMinimalEnvironment" | grep -Fq -- 'SPEC_BUTLER_RELEASES=f'; then
+                  echo "Specs sync releases must override extraEnvironment.SPEC_BUTLER_RELEASES: $specsSyncMinimalEnvironment" >&2
+                  exit 1
+                fi
+                grep -Fq -- "-d '{}'" "$out/specs-sync-minimal/script"
+                grep -Fq -- 'while [ "$attempt" -lt 720 ]' "$out/specs-sync-minimal/script"
+                grep -Fq -- '/bin/sleep 5' "$out/specs-sync-minimal/script"
+                for omitted in '"purge"' '"prefer_pdf"' '"force"' '"dry_run"'; do
+                  if grep -Fq -- "$omitted" "$out/specs-sync-minimal/script"; then
+                    echo "default Specs sync payload must omit unset flag $omitted" >&2
                     exit 1
                   fi
                 done
