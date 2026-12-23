@@ -1,14 +1,17 @@
+use std::collections::BTreeMap;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::str::FromStr;
 use std::sync::atomic::{AtomicU64, Ordering};
 
 use glue_core::config::{
-    Config, ConfigError, HubConfig, ListenerSpec, MeetingsConfig, MeetingsPaths, Role, SecretRef,
-    WindowTime, DEFAULT_GATEWAY_MAX_REQUEST_BYTES, DEFAULT_HEALTH_CHECK_INTERVAL_SECS,
+    Config, ConfigError, HubAction, HubActionType, HubApp, HubConfig, HubJob, HubJobType,
+    HubNotifyConfig, HubScasOperation, HubSchedule, HubWatchlist, ListenerSpec, MeetingsConfig,
+    MeetingsPaths, Role, SecretRef, WindowTime, DEFAULT_GATEWAY_MAX_REQUEST_BYTES,
+    DEFAULT_HEALTH_CHECK_INTERVAL_SECS, DEFAULT_HUB_JOB_TIMEOUT_SECS,
     DEFAULT_MAIL_SCAN_INTERVAL_SECS, DEFAULT_MAX_RESTART_ATTEMPTS, DEFAULT_MAX_SESSIONS,
     DEFAULT_RESTART_BACKOFF_BASE_SECS, DEFAULT_RESTART_BACKOFF_MAX_SECS, MAX_CREDENTIAL_HASH_BYTES,
-    MAX_SESSION_ID_BYTES, MAX_SESSION_SLUG_BYTES,
+    MAX_HUB_ICON_BYTES, MAX_HUB_NAME_BYTES, MAX_SESSION_ID_BYTES, MAX_SESSION_SLUG_BYTES,
 };
 
 static NEXT_TEMP_ID: AtomicU64 = AtomicU64::new(0);
@@ -1512,4 +1515,969 @@ fn hub_mirko_public_url_and_supervisor_peer_are_optional_and_validated() {
     );
     let config = Config::from_toml_str(&with_other_peer).expect("valid hub other peer");
     assert_eq!(config.hub.expect("hub section").supervisor_socket(), None);
+}
+
+fn hub_extra_toml(root: &Path, extra: &str) -> String {
+    format!("{}\n{extra}", minimal_hub_toml(root))
+}
+
+#[test]
+fn hub_extended_sections_parse_full_config() {
+    let dir = TempDir::new("hub-extended-full");
+    let contents = hub_extra_toml(
+        dir.path(),
+        r#"
+[[hub.apps]]
+name = "Spec Butler"
+url = "https://butler.example"
+description = "Search the 3GPP specification PDF archive"
+category = "Specifications"
+icon = "logos/spec-butler.svg"
+health_url = "https://butler.example/healthz"
+status_url = "/butler/api/status"
+
+[[hub.apps]]
+name = "Mirko"
+url = "http://127.0.0.1:8000"
+
+[hub.watchlist]
+specs = ["33.128", "33128"]
+scas = ["33.511"]
+kinds = ["spec_added", "scas-update.v1"]
+
+[hub.notify]
+enabled = true
+host = "mail.example"
+port = 465
+starttls = false
+ssl = true
+username = "hub@example"
+password_file = "/run/secrets/hub_mail_password"
+password_env = "HUB_SMTP_PASSWORD"
+sender = "3GPP Hub <hub@example>"
+recipients = ["ops@example", "ben@example"]
+subject_prefix = "[3GPP Hub]"
+
+[hub.jobs.scas_update]
+description = "Rebuild SCAS"
+type = "scas"
+schedule = "daily"
+operation = "ais_report_update"
+run_etsi = true
+latest_only = true
+refresh_verzeichnisse = true
+timeout = 1800
+
+[hub.jobs.spec_metadata]
+description = "Refresh catalog"
+type = "command"
+schedule = "daily"
+command = ["/usr/bin/python3", "/opt/script.py", "--all"]
+cwd = "/opt/butler"
+timeout = 900
+
+[hub.jobs.spec_metadata.env]
+PYTHONPATH = "/opt/lib"
+LANG = "C.UTF-8"
+
+[hub.actions.rebuild_scas]
+label = "Rebuild SCAS"
+description = "Run the SCAS update job"
+type = "job"
+job = "scas_update"
+confirm = true
+timeout = 1200
+
+[hub.actions.run_script]
+label = "Run script"
+description = "Run a fixed argv"
+type = "command"
+command = ["/usr/bin/python3", "/opt/script.py"]
+cwd = "/opt/butler"
+timeout = 300
+
+[hub.actions.run_script.env]
+MODE = "full"
+
+[hub.actions.fetch_text]
+label = "Fetch text"
+type = "http"
+url = "https://butler.example/api/fetch"
+method = "post"
+body = "raw"
+timeout = 60
+headers = { "Content-Type" = "text/plain" }
+
+[hub.actions.fetch_json]
+type = "http"
+url = "http://127.0.0.1:9000/api"
+json = { documents = ["33.128"], limit = 2 }
+"#,
+    );
+
+    let config = Config::from_toml_str(&contents).expect("valid full extended hub config");
+    let hub = config.hub.expect("hub section");
+
+    assert_eq!(
+        hub.apps,
+        vec![
+            HubApp {
+                name: "Spec Butler".to_owned(),
+                url: "https://butler.example".to_owned(),
+                description: "Search the 3GPP specification PDF archive".to_owned(),
+                category: "Specifications".to_owned(),
+                icon: "logos/spec-butler.svg".to_owned(),
+                health_url: Some("https://butler.example/healthz".to_owned()),
+                status_url: Some("/butler/api/status".to_owned()),
+            },
+            HubApp {
+                name: "Mirko".to_owned(),
+                url: "http://127.0.0.1:8000".to_owned(),
+                description: String::new(),
+                category: String::new(),
+                icon: String::new(),
+                health_url: None,
+                status_url: None,
+            },
+        ]
+    );
+    assert_eq!(
+        hub.watchlist,
+        HubWatchlist {
+            specs: vec!["33.128".to_owned(), "33128".to_owned()],
+            scas: vec!["33.511".to_owned()],
+            kinds: vec!["spec_added".to_owned(), "scas-update.v1".to_owned()],
+        }
+    );
+    assert_eq!(
+        hub.notify,
+        HubNotifyConfig {
+            enabled: true,
+            host: "mail.example".to_owned(),
+            port: 465,
+            starttls: false,
+            ssl: true,
+            username: "hub@example".to_owned(),
+            password_file: Some(PathBuf::from("/run/secrets/hub_mail_password")),
+            password_env: Some("HUB_SMTP_PASSWORD".to_owned()),
+            sender: "3GPP Hub <hub@example>".to_owned(),
+            recipients: vec!["ops@example".to_owned(), "ben@example".to_owned()],
+            subject_prefix: "[3GPP Hub]".to_owned(),
+        }
+    );
+
+    assert_eq!(hub.jobs.len(), 2);
+    let scas = hub.jobs.get("scas_update").expect("scas job");
+    assert_eq!(
+        scas,
+        &HubJob {
+            description: "Rebuild SCAS".to_owned(),
+            kind: HubJobType::Scas,
+            schedule: HubSchedule::Daily,
+            command: Vec::new(),
+            cwd: None,
+            env: BTreeMap::new(),
+            timeout: 1800,
+            operation: HubScasOperation::AisReportUpdate,
+            run_etsi: true,
+            latest_only: Some(true),
+            refresh_verzeichnisse: true,
+        }
+    );
+    let command_job = hub.jobs.get("spec_metadata").expect("command job");
+    assert_eq!(command_job.description, "Refresh catalog");
+    assert_eq!(command_job.kind, HubJobType::Command);
+    assert_eq!(command_job.schedule, HubSchedule::Daily);
+    assert_eq!(
+        command_job.command,
+        vec![
+            "/usr/bin/python3".to_owned(),
+            "/opt/script.py".to_owned(),
+            "--all".to_owned()
+        ]
+    );
+    assert_eq!(command_job.cwd, Some(PathBuf::from("/opt/butler")));
+    assert_eq!(command_job.env.len(), 2);
+    assert_eq!(
+        command_job.env.get("PYTHONPATH").map(String::as_str),
+        Some("/opt/lib")
+    );
+    assert_eq!(
+        command_job.env.get("LANG").map(String::as_str),
+        Some("C.UTF-8")
+    );
+    assert_eq!(command_job.timeout, 900);
+    assert_eq!(command_job.operation, HubScasOperation::Update);
+    assert!(!command_job.run_etsi);
+    assert_eq!(command_job.latest_only, None);
+    assert!(!command_job.refresh_verzeichnisse);
+
+    assert_eq!(hub.actions.len(), 4);
+    let job_action = hub.actions.get("rebuild_scas").expect("job action");
+    assert_eq!(job_action.label, "Rebuild SCAS");
+    assert_eq!(job_action.description, "Run the SCAS update job");
+    assert_eq!(job_action.kind, HubActionType::Job);
+    assert!(job_action.confirm);
+    assert_eq!(job_action.timeout, 1200);
+    assert_eq!(job_action.job.as_deref(), Some("scas_update"));
+    assert!(job_action.command.is_empty());
+    assert_eq!(job_action.cwd, None);
+    assert!(job_action.env.is_empty());
+    assert_eq!(job_action.url, "");
+    assert_eq!(job_action.method, "POST");
+    assert_eq!(job_action.body, "");
+    assert_eq!(job_action.json, None);
+    assert!(job_action.headers.is_empty());
+
+    let command_action = hub.actions.get("run_script").expect("command action");
+    assert_eq!(command_action.label, "Run script");
+    assert_eq!(command_action.description, "Run a fixed argv");
+    assert_eq!(command_action.kind, HubActionType::Command);
+    assert!(!command_action.confirm);
+    assert_eq!(command_action.timeout, 300);
+    assert_eq!(command_action.job, None);
+    assert_eq!(
+        command_action.command,
+        vec!["/usr/bin/python3".to_owned(), "/opt/script.py".to_owned()]
+    );
+    assert_eq!(command_action.cwd, Some(PathBuf::from("/opt/butler")));
+    assert_eq!(
+        command_action.env.get("MODE").map(String::as_str),
+        Some("full")
+    );
+    assert_eq!(command_action.url, "");
+    assert_eq!(command_action.method, "POST");
+    assert_eq!(command_action.body, "");
+    assert_eq!(command_action.json, None);
+    assert!(command_action.headers.is_empty());
+
+    let text_action = hub.actions.get("fetch_text").expect("http text action");
+    assert_eq!(text_action.label, "Fetch text");
+    assert_eq!(text_action.description, "");
+    assert_eq!(text_action.kind, HubActionType::Http);
+    assert!(!text_action.confirm);
+    assert_eq!(text_action.timeout, 60);
+    assert_eq!(text_action.job, None);
+    assert!(text_action.command.is_empty());
+    assert_eq!(text_action.cwd, None);
+    assert!(text_action.env.is_empty());
+    assert_eq!(text_action.url, "https://butler.example/api/fetch");
+    assert_eq!(text_action.method, "post");
+    assert_eq!(text_action.body, "raw");
+    assert_eq!(text_action.json, None);
+    assert_eq!(
+        text_action.headers.get("Content-Type").map(String::as_str),
+        Some("text/plain")
+    );
+    assert_eq!(text_action.headers.len(), 1);
+
+    let json_action = hub.actions.get("fetch_json").expect("http json action");
+    assert_eq!(json_action.label, "");
+    assert_eq!(json_action.description, "");
+    assert_eq!(json_action.kind, HubActionType::Http);
+    assert!(!json_action.confirm);
+    assert_eq!(json_action.timeout, DEFAULT_HUB_JOB_TIMEOUT_SECS);
+    assert_eq!(json_action.job, None);
+    assert!(json_action.command.is_empty());
+    assert_eq!(json_action.cwd, None);
+    assert!(json_action.env.is_empty());
+    assert_eq!(json_action.url, "http://127.0.0.1:9000/api");
+    assert_eq!(json_action.method, "POST");
+    assert_eq!(json_action.body, "");
+    assert_eq!(
+        json_action.json,
+        Some(serde_json::json!({ "documents": ["33.128"], "limit": 2 }))
+    );
+    assert!(json_action.headers.is_empty());
+}
+
+#[test]
+fn hub_extended_sections_default_when_empty() {
+    let dir = TempDir::new("hub-extended-defaults");
+    let contents = hub_extra_toml(dir.path(), "[hub]\n");
+    let config = Config::from_toml_str(&contents).expect("valid empty hub section");
+    let hub = config.hub.expect("hub section");
+
+    assert!(hub.meeting_windows.is_empty());
+    assert!(hub.peers.is_empty());
+    assert_eq!(hub.scas_public_url, None);
+    assert_eq!(hub.mirko_public_url, None);
+    assert!(hub.apps.is_empty());
+    assert_eq!(hub.watchlist, HubWatchlist::default());
+    assert_eq!(hub.notify, HubNotifyConfig::default());
+    assert!(hub.jobs.is_empty());
+    assert!(hub.actions.is_empty());
+    assert_eq!(hub, HubConfig::default());
+
+    let notify = &hub.notify;
+    assert!(!notify.enabled);
+    assert_eq!(notify.host, "localhost");
+    assert_eq!(notify.port, 25);
+    assert!(!notify.starttls);
+    assert!(!notify.ssl);
+    assert_eq!(notify.username, "");
+    assert_eq!(notify.password_file, None);
+    assert_eq!(notify.password_env, None);
+    assert_eq!(notify.sender, "3gpp-hub@localhost");
+    assert!(notify.recipients.is_empty());
+    assert_eq!(notify.subject_prefix, "[3GPP Hub]");
+
+    let job = HubJob::default();
+    assert_eq!(job.kind, HubJobType::Command);
+    assert_eq!(job.schedule, HubSchedule::Manual);
+    assert_eq!(job.timeout, 3600);
+    assert_eq!(job.operation, HubScasOperation::Update);
+    assert!(!job.run_etsi);
+    assert_eq!(job.latest_only, None);
+    assert!(!job.refresh_verzeichnisse);
+
+    let action = HubAction::default();
+    assert_eq!(action.kind, HubActionType::Command);
+    assert_eq!(action.timeout, 3600);
+    assert_eq!(action.method, "POST");
+    assert!(!action.confirm);
+}
+
+#[test]
+fn hub_apps_reject_invalid_fields_and_duplicates() {
+    let dir = TempDir::new("hub-apps-invalid");
+    let cases: Vec<(String, &str, &str)> = vec![
+        (
+            "[[hub.apps]]\nname = \"   \"\nurl = \"https://ok.example\"\n".to_owned(),
+            "hub.apps[0].name",
+            "empty",
+        ),
+        (
+            "[[hub.apps]]\nname = \"A\"\nurl = \"relative/path\"\n".to_owned(),
+            "hub.apps[0].url",
+            "absolute",
+        ),
+        (
+            "[[hub.apps]]\nname = \"A\"\nurl = \"https://ok.example\"\nhealth_url = \"ftp://bad.example\"\n"
+                .to_owned(),
+            "hub.apps[0].health_url",
+            "scheme",
+        ),
+        (
+            "[[hub.apps]]\nname = \"A\"\nurl = \"https://ok.example\"\nstatus_url = \"/ok/../bad\"\n"
+                .to_owned(),
+            "hub.apps[0].status_url",
+            "`..`",
+        ),
+        (
+            "[[hub.apps]]\nname = \"A\"\nurl = \"https://ok.example\"\nicon = \"/logos/a.svg\"\n"
+                .to_owned(),
+            "hub.apps[0].icon",
+            "relative",
+        ),
+        (
+            "[[hub.apps]]\nname = \"A\"\nurl = \"https://ok.example\"\nicon = \"logos/../a.svg\"\n"
+                .to_owned(),
+            "hub.apps[0].icon",
+            "`..`",
+        ),
+        (
+            "[[hub.apps]]\nname = \"A\"\nurl = \"https://ok.example\"\nicon = \"logos/a b.svg\"\n"
+                .to_owned(),
+            "hub.apps[0].icon",
+            "whitespace",
+        ),
+        (
+            format!(
+                "[[hub.apps]]\nname = \"A\"\nurl = \"https://ok.example\"\nicon = \"{}\"\n",
+                "a".repeat(MAX_HUB_ICON_BYTES + 1)
+            ),
+            "hub.apps[0].icon",
+            "at most",
+        ),
+    ];
+
+    for (extra, field, needle) in cases {
+        assert_validation_issue(
+            Config::from_toml_str(&hub_extra_toml(dir.path(), &extra)),
+            field,
+            needle,
+        );
+    }
+
+    let duplicate = r#"[[hub.apps]]
+name = "Spec Butler"
+url = "https://a.example"
+
+[[hub.apps]]
+name = " spec butler "
+url = "https://b.example"
+"#;
+    assert_validation_issue(
+        Config::from_toml_str(&hub_extra_toml(dir.path(), duplicate)),
+        "hub.apps[1].name",
+        "duplicate",
+    );
+}
+
+#[test]
+fn hub_watchlist_rejects_invalid_entries() {
+    let dir = TempDir::new("hub-watchlist-invalid");
+    let cases = [
+        (
+            "[hub.watchlist]\nspecs = [\"\"]\n",
+            "hub.watchlist.specs[0]",
+            "empty",
+        ),
+        (
+            "[hub.watchlist]\nspecs = [\"33.128 \"]\n",
+            "hub.watchlist.specs[0]",
+            "whitespace",
+        ),
+        (
+            "[hub.watchlist]\nspecs = [\"33_128\"]\n",
+            "hub.watchlist.specs[0]",
+            "only ASCII",
+        ),
+        (
+            "[hub.watchlist]\nspecs = [\"33.128\\u0007\"]\n",
+            "hub.watchlist.specs[0]",
+            "control",
+        ),
+        (
+            "[hub.watchlist]\nscas = [\"33/511\"]\n",
+            "hub.watchlist.scas[0]",
+            "only ASCII",
+        ),
+        (
+            "[hub.watchlist]\nkinds = [\"spec added\"]\n",
+            "hub.watchlist.kinds[0]",
+            "whitespace",
+        ),
+        (
+            "[hub.watchlist]\nkinds = [\"bad!\"]\n",
+            "hub.watchlist.kinds[0]",
+            "only ASCII",
+        ),
+    ];
+
+    for (extra, field, needle) in cases {
+        assert_validation_issue(
+            Config::from_toml_str(&hub_extra_toml(dir.path(), extra)),
+            field,
+            needle,
+        );
+    }
+}
+
+#[test]
+fn hub_notify_rejects_invalid_settings() {
+    let dir = TempDir::new("hub-notify-invalid");
+    let cases = [
+        ("[hub.notify]\nport = 0\n", "hub.notify.port", "zero"),
+        (
+            "[hub.notify]\nstarttls = true\nssl = true\n",
+            "hub.notify.ssl",
+            "starttls",
+        ),
+        (
+            "[hub.notify]\npassword_file = \"relative/secret\"\n",
+            "hub.notify.password_file",
+            "absolute",
+        ),
+        (
+            "[hub.notify]\npassword_file = \"/run/../secret\"\n",
+            "hub.notify.password_file",
+            "`..`",
+        ),
+        (
+            "[hub.notify]\npassword_env = \"1BAD\"\n",
+            "hub.notify.password_env",
+            "[A-Za-z_]",
+        ),
+        (
+            "[hub.notify]\npassword_env = \"BAD-NAME\"\n",
+            "hub.notify.password_env",
+            "[A-Za-z_]",
+        ),
+        (
+            "[hub.notify]\npassword_env = \"\"\n",
+            "hub.notify.password_env",
+            "[A-Za-z_]",
+        ),
+        (
+            "[hub.notify]\nhost = \"mail example\"\n",
+            "hub.notify.host",
+            "whitespace",
+        ),
+        (
+            "[hub.notify]\nhost = \"mail/example\"\n",
+            "hub.notify.host",
+            "path separators",
+        ),
+        ("[hub.notify]\nhost = \"\"\n", "hub.notify.host", "empty"),
+        (
+            "[hub.notify]\nsender = \"   \"\n",
+            "hub.notify.sender",
+            "empty",
+        ),
+        (
+            "[hub.notify]\nsender = \"a\\nb@example\"\n",
+            "hub.notify.sender",
+            "control",
+        ),
+        (
+            "[hub.notify]\nrecipients = [\"\"]\n",
+            "hub.notify.recipients[0]",
+            "empty",
+        ),
+        (
+            "[hub.notify]\nrecipients = [\"not-an-email\"]\n",
+            "hub.notify.recipients[0]",
+            "`@`",
+        ),
+        (
+            "[hub.notify]\nrecipients = [\"a@example\\r\\nBcc: x@example\"]\n",
+            "hub.notify.recipients[0]",
+            "control",
+        ),
+        (
+            "[hub.notify]\nsubject_prefix = \"bad\\nsubject\"\n",
+            "hub.notify.subject_prefix",
+            "control",
+        ),
+        (
+            "[hub.notify]\nenabled = true\n",
+            "hub.notify.recipients",
+            "at least one",
+        ),
+        (
+            "[hub.notify]\nenabled = false\nhost = \"bad host\"\n",
+            "hub.notify.host",
+            "whitespace",
+        ),
+    ];
+
+    for (extra, field, needle) in cases {
+        assert_validation_issue(
+            Config::from_toml_str(&hub_extra_toml(dir.path(), extra)),
+            field,
+            needle,
+        );
+    }
+}
+
+#[test]
+fn hub_jobs_reject_invalid_definitions() {
+    let dir = TempDir::new("hub-jobs-invalid");
+    let cases: Vec<(String, &str, &str)> = vec![
+        (
+            "[hub.jobs.x]\ntype = \"command\"\ntimeout = 0\ncommand = [\"/bin/true\"]\n"
+                .to_owned(),
+            "hub.jobs.x.timeout",
+            "greater than zero",
+        ),
+        (
+            "[hub.jobs.x]\ntype = \"command\"\n".to_owned(),
+            "hub.jobs.x.command",
+            "non-empty",
+        ),
+        (
+            "[hub.jobs.x]\ntype = \"command\"\ncommand = [\"   \"]\n".to_owned(),
+            "hub.jobs.x.command",
+            "argv[0]",
+        ),
+        (
+            "[hub.jobs.x]\ntype = \"command\"\ncommand = [\"/bin/echo\", \"a\\u0000b\"]\n"
+                .to_owned(),
+            "hub.jobs.x.command",
+            "NUL",
+        ),
+        (
+            "[hub.jobs.x]\ntype = \"scas\"\ncommand = [\"/bin/true\"]\n".to_owned(),
+            "hub.jobs.x.command",
+            "must not configure a command",
+        ),
+        (
+            "[hub.jobs.x]\ntype = \"command\"\ncommand = [\"/bin/true\"]\noperation = \"ais_report_update\"\n"
+                .to_owned(),
+            "hub.jobs.x.operation",
+            "SCAS",
+        ),
+        (
+            "[hub.jobs.x]\ntype = \"command\"\ncommand = [\"/bin/true\"]\nrun_etsi = true\nlatest_only = false\nrefresh_verzeichnisse = true\n"
+                .to_owned(),
+            "hub.jobs.x.run_etsi",
+            "SCAS",
+        ),
+        (
+            "[hub.jobs.x]\ntype = \"command\"\ncommand = [\"/bin/true\"]\ncwd = \"relative/work\"\n"
+                .to_owned(),
+            "hub.jobs.x.cwd",
+            "absolute",
+        ),
+        (
+            "[hub.jobs.x]\ntype = \"command\"\ncommand = [\"/bin/true\"]\ncwd = \"/tmp/../work\"\n"
+                .to_owned(),
+            "hub.jobs.x.cwd",
+            "`..`",
+        ),
+        (
+            "[hub.jobs.x]\ntype = \"command\"\ncommand = [\"/bin/true\"]\n[hub.jobs.x.env]\n\"A=B\" = \"value\"\n"
+                .to_owned(),
+            "hub.jobs.x.env.A=B",
+            "`=`",
+        ),
+        (
+            "[hub.jobs.x]\ntype = \"command\"\ncommand = [\"/bin/true\"]\n[hub.jobs.x.env]\n\"\" = \"value\"\n"
+                .to_owned(),
+            "hub.jobs.x.env",
+            "empty",
+        ),
+        (
+            "[hub.jobs.x]\ntype = \"command\"\ncommand = [\"/bin/true\"]\n[hub.jobs.x.env]\nOK = \"bad\\u0000value\"\n"
+                .to_owned(),
+            "hub.jobs.x.env.OK",
+            "NUL",
+        ),
+    ];
+
+    for (extra, field, needle) in cases {
+        assert_validation_issue(
+            Config::from_toml_str(&hub_extra_toml(dir.path(), &extra)),
+            field,
+            needle,
+        );
+    }
+
+    for (extra, needle) in [
+        (
+            "[hub.jobs.\"bad job\"]\ntype = \"command\"\ncommand = [\"/bin/true\"]\n",
+            "only ASCII",
+        ),
+        (
+            "[hub.jobs.\"bad!name\"]\ntype = \"command\"\ncommand = [\"/bin/true\"]\n",
+            "only ASCII",
+        ),
+    ] {
+        let result = Config::from_toml_str(&hub_extra_toml(dir.path(), extra));
+        let error = result.expect_err("expected invalid job name");
+        let issues = error.issues().expect("validation issues");
+        assert!(
+            issues
+                .iter()
+                .any(|issue| issue.field.starts_with("hub.jobs.") && issue.message.contains(needle)),
+            "expected job name issue containing {needle:?}, got {issues:?}"
+        );
+    }
+
+    let long_name = "a".repeat(MAX_HUB_NAME_BYTES + 1);
+    let extra = format!("[hub.jobs.{long_name}]\ntype = \"command\"\ncommand = [\"/bin/true\"]\n");
+    assert_validation_issue(
+        Config::from_toml_str(&hub_extra_toml(dir.path(), &extra)),
+        &format!("hub.jobs.{long_name}"),
+        "at most",
+    );
+
+    let scas_only =
+        "[hub.jobs.x]\ntype = \"command\"\ncommand = [\"/bin/true\"]\nlatest_only = false\n";
+    assert_validation_issue(
+        Config::from_toml_str(&hub_extra_toml(dir.path(), scas_only)),
+        "hub.jobs.x.latest_only",
+        "SCAS",
+    );
+    let scas_only = "[hub.jobs.x]\ntype = \"command\"\ncommand = [\"/bin/true\"]\nrefresh_verzeichnisse = true\n";
+    assert_validation_issue(
+        Config::from_toml_str(&hub_extra_toml(dir.path(), scas_only)),
+        "hub.jobs.x.refresh_verzeichnisse",
+        "SCAS",
+    );
+}
+
+#[test]
+fn hub_actions_reject_invalid_definitions() {
+    let dir = TempDir::new("hub-actions-invalid");
+    let cases = [
+        (
+            r#"[hub.actions.a]
+type = "job"
+"#,
+            "hub.actions.a.job",
+            "requires",
+        ),
+        (
+            r#"[hub.actions.a]
+type = "job"
+job = "missing"
+"#,
+            "hub.actions.a.job",
+            "unknown job",
+        ),
+        (
+            r#"[hub.actions.a]
+type = "command"
+"#,
+            "hub.actions.a.command",
+            "non-empty",
+        ),
+        (
+            r#"[hub.actions.a]
+type = "command"
+command = ["   "]
+"#,
+            "hub.actions.a.command",
+            "argv[0]",
+        ),
+        (
+            r#"[hub.actions.a]
+type = "command"
+command = ["/bin/echo", "a\u0000b"]
+"#,
+            "hub.actions.a.command",
+            "NUL",
+        ),
+        (
+            r#"[hub.actions.a]
+type = "command"
+command = ["/bin/true"]
+job = "some_job"
+"#,
+            "hub.actions.a.job",
+            "must not configure a job",
+        ),
+        (
+            r#"[hub.actions.a]
+type = "command"
+command = ["/bin/true"]
+url = "https://example.com"
+"#,
+            "hub.actions.a.url",
+            "must not configure a URL",
+        ),
+        (
+            r#"[hub.actions.a]
+type = "command"
+command = ["/bin/true"]
+body = "text"
+"#,
+            "hub.actions.a.body",
+            "must not configure a body",
+        ),
+        (
+            r#"[hub.actions.a]
+type = "command"
+command = ["/bin/true"]
+json = { a = 1 }
+"#,
+            "hub.actions.a.json",
+            "must not configure a JSON body",
+        ),
+        (
+            r#"[hub.actions.a]
+type = "command"
+command = ["/bin/true"]
+cwd = "relative/work"
+"#,
+            "hub.actions.a.cwd",
+            "absolute",
+        ),
+        (
+            r#"[hub.actions.a]
+type = "http"
+"#,
+            "hub.actions.a.url",
+            "empty",
+        ),
+        (
+            r#"[hub.actions.a]
+type = "http"
+url = "/api/fetch"
+"#,
+            "hub.actions.a.url",
+            "absolute http://",
+        ),
+        (
+            r#"[hub.actions.a]
+type = "http"
+url = "ftp://example.com"
+"#,
+            "hub.actions.a.url",
+            "unsupported URL scheme",
+        ),
+        (
+            r#"[hub.actions.a]
+type = "http"
+url = "https://"
+"#,
+            "hub.actions.a.url",
+            "include a host",
+        ),
+        (
+            r#"[hub.actions.a]
+type = "http"
+url = "https://exa mple.com"
+"#,
+            "hub.actions.a.url",
+            "whitespace",
+        ),
+        (
+            r#"[hub.actions.a]
+type = "http"
+url = "https://example.com\\path"
+"#,
+            "hub.actions.a.url",
+            "backslash",
+        ),
+        (
+            r#"[hub.actions.a]
+type = "http"
+url = "https://example.com/api"
+method = "TRACE"
+"#,
+            "hub.actions.a.method",
+            "unsupported HTTP method",
+        ),
+        (
+            r#"[hub.actions.a]
+type = "http"
+url = "https://example.com/api"
+json = [1, 2]
+"#,
+            "hub.actions.a.json",
+            "JSON object",
+        ),
+        (
+            r#"[hub.actions.a]
+type = "http"
+url = "https://example.com/api"
+body = "raw"
+json = { a = 1 }
+"#,
+            "hub.actions.a.json",
+            "`body`",
+        ),
+        (
+            r#"[hub.actions.a]
+type = "http"
+url = "https://example.com/api"
+command = ["/bin/true"]
+"#,
+            "hub.actions.a.command",
+            "must not configure a command",
+        ),
+        (
+            r#"[hub.actions.a]
+type = "http"
+url = "https://example.com/api"
+headers = { "X-Test" = "ok\r\nInjected: x" }
+"#,
+            "hub.actions.a.headers.X-Test",
+            "CR/LF",
+        ),
+        (
+            r#"[hub.actions.a]
+type = "http"
+url = "https://example.com/api"
+headers = { "Bad Header" = "value" }
+"#,
+            "hub.actions.a.headers.Bad Header",
+            "token",
+        ),
+        (
+            r#"[hub.actions.a]
+type = "command"
+command = ["/bin/true"]
+timeout = 0
+"#,
+            "hub.actions.a.timeout",
+            "greater than zero",
+        ),
+        (
+            r#"[hub.actions."bad action"]
+type = "command"
+command = ["/bin/true"]
+"#,
+            "hub.actions.bad action",
+            "only ASCII",
+        ),
+    ];
+
+    for (extra, field, needle) in cases {
+        assert_validation_issue(
+            Config::from_toml_str(&hub_extra_toml(dir.path(), extra)),
+            field,
+            needle,
+        );
+    }
+
+    let configured_job = r#"[hub.jobs.real]
+type = "command"
+command = ["/bin/true"]
+
+[hub.actions.a]
+type = "job"
+job = "real"
+command = ["/bin/true"]
+url = "https://example.com"
+body = "raw"
+json = { a = 1 }
+"#;
+    let error = Config::from_toml_str(&hub_extra_toml(dir.path(), configured_job))
+        .expect_err("job action with extra fields is invalid");
+    let issues = error.issues().expect("validation issues");
+    for (field, needle) in [
+        ("hub.actions.a.command", "must not configure a command"),
+        ("hub.actions.a.url", "must not configure a URL"),
+        ("hub.actions.a.body", "must not configure a body"),
+        ("hub.actions.a.json", "must not configure a JSON body"),
+    ] {
+        assert!(
+            issues
+                .iter()
+                .any(|issue| issue.field == field && issue.message.contains(needle)),
+            "expected issue on {field:?} containing {needle:?}, got {issues:?}"
+        );
+    }
+
+    let long_name = "a".repeat(MAX_HUB_NAME_BYTES + 1);
+    let extra =
+        format!("[hub.actions.{long_name}]\ntype = \"command\"\ncommand = [\"/bin/true\"]\n");
+    assert_validation_issue(
+        Config::from_toml_str(&hub_extra_toml(dir.path(), &extra)),
+        &format!("hub.actions.{long_name}"),
+        "at most",
+    );
+
+    let long_header = "x".repeat(129);
+    let extra = format!(
+        "[hub.actions.a]\ntype = \"http\"\nurl = \"https://example.com/api\"\nheaders = {{ \"{long_header}\" = \"value\" }}\n"
+    );
+    assert_validation_issue(
+        Config::from_toml_str(&hub_extra_toml(dir.path(), &extra)),
+        &format!("hub.actions.a.headers.{long_header}"),
+        "at most",
+    );
+}
+
+#[test]
+fn hub_extended_sections_reject_unknown_fields() {
+    let dir = TempDir::new("hub-extended-unknown");
+    let cases = [
+        (
+            "[[hub.apps]]\nname = \"A\"\nurl = \"https://a.example\"\nbogus = 1\n",
+            "bogus",
+        ),
+        ("[hub.watchlist]\nbogus = []\n", "bogus"),
+        ("[hub.notify]\nbogus = true\n", "bogus"),
+        (
+            "[hub.jobs.x]\ntype = \"command\"\ncommand = [\"/bin/true\"]\nbogus = 1\n",
+            "bogus",
+        ),
+        (
+            "[hub.actions.x]\ntype = \"command\"\ncommand = [\"/bin/true\"]\nbogus = 1\n",
+            "bogus",
+        ),
+    ];
+
+    for (extra, needle) in cases {
+        assert_parse_error(
+            Config::from_toml_str(&hub_extra_toml(dir.path(), extra)),
+            &["unknown field", needle],
+        );
+    }
 }
