@@ -1645,5 +1645,53 @@ fixtures are used in tests, no real network or legacy state is touched.
 
 | ID | Title | Phase / deps | Crates / scope | Acceptance | Status |
 | --- | --- | --- | --- | --- | --- |
-| GAP-SPECS-POSTFETCH | Post-fetch title catalog refresh for successful Specs fetch (legacy `_after_fetch` parity) with injectable title source and non-fatal warnings | Phase 1 parity / P1-GATE, GAP-SPECS-CAT-1/2 | glue-specs::{fetch,runtime,settings,lib} + tests, glue-cli/src/specs.rs wiring, docs/parity/SPECS.md | P/I-SPEC, G-SPEC (legacy fetch refresh behavior; offline fake transport/source) | assigned |
+| GAP-SPECS-POSTFETCH | Post-fetch title catalog refresh for successful Specs fetch (legacy `_after_fetch` parity) with injectable title source and non-fatal warnings | Phase 1 parity / P1-GATE, GAP-SPECS-CAT-1/2 | glue-specs::{fetch,runtime,settings,lib} + tests, glue-cli/src/specs.rs wiring, docs/parity/SPECS.md | P/I-SPEC, G-SPEC (legacy fetch refresh behavior; offline fake transport/source) | done (integrated 30df9dc; task commit 09299bd; shared locked `update_catalog_locked` reused; fetch success/non-dry-run/non-empty docs refresh titles via injected source, non-fatal bounded warnings, malformed catalog never overwritten; production from_config + CLI attach NativeTitleSource, default test constructors stay offline; 5 new tests; docs/parity/SPECS.md updated; workspace 2061 passed/0 failed/13 ignored; fmt/clippy/web/nix checks pass; live M-network not run) |
 | HUB-BENCH | Repeatable offline Hub process benchmark: startup-to-first-response, idle RSS, SSR/status read p95 on synthetic migrated-data-sized state; record measured values | Hub completion / HUB-10 | crates/glue-cli/tests/hub_bench.rs (+ small support helpers), docs/parity/HUB.md | B (SPEC §10 Hub targets), I-HUB | done (integrated 12b6707; task commit a514b17; workspace 2056 passed/0 failed/13 ignored; fmt/test/clippy/web 43 tests/build/offline nix flake/module-eval checks pass; release measured startup 4.74 ms, idle RSS 13.04 MiB, aggregate p95 14.84 ms on 3000 events/240 operations synthetic state; targets met on local machine; single-machine synthetic caveat documented) |
+
+### Post-cutover-readiness follow-up integrated verification (2026-12-23, resume run 2)
+
+- `GAP-SPECS-POSTFETCH` integrated at `30df9dc` (task commit `09299bd`):
+  - Shared locked catalog update refactored as `runtime::update_catalog_locked`
+    and reused by `SpecsRuntime::update_catalog_with_fetch` and the post-fetch
+    hook; `specs.catalog` lock, tolerant load (malformed never overwritten),
+    merge, atomic write only when `wrote_catalog`, rescan.
+  - Trigger scope: successful non-dry-run `RunKind::Fetch` with non-empty
+    documents only (sync/dry-run/failed/interrupted/empty do not call title
+    source). All refresh errors become bounded non-fatal warning lines in fetch
+    output; fetch status/history remain ok; downloaded files still indexed.
+  - Production `SpecsRuntime::from_config` and `glue-cli` one-shot fetch/sync
+    attach `NativeTitleSource::new()` (no I/O at construction); existing test
+    constructors keep `title_source: None`; new explicit seam
+    `from_settings_with_title_source` / `SpecsFetchSettings.title_source`.
+  - Tests: `glue-specs/tests/runtime.rs` (injected source refresh + index
+    events, production native-source config assertion without network, default
+    disabled assertions) and `fetch_sync.rs` (non-fatal bounded warning +
+    archive indexed, malformed catalog not overwritten, trigger-scope
+    exclusions, busy lock warning); 5 new tests. `docs/parity/SPECS.md` updated
+    (orchestrator fixed an "above/below" cross-reference).
+- `HUB-BENCH` integrated at `12b6707` (task commit `a514b17`):
+  `crates/glue-cli/tests/hub_bench.rs::hub_process_benchmark_offline` spawns the
+  real Hub binary on synthetic 3,000-event/240-operation migrated-sized state
+  via public APIs, measures startup-to-first `/healthz`, idle RSS/VmHWM and 60
+  sequential reads each on `/`, `/health`, `/api/status`, `/activity` with
+  correctness assertions. Measured release values: startup 4.74 ms (≤200 ms),
+  idle RSS 13.04 MiB (≤50 MiB), aggregate read p95 14.84 ms (≤50 ms); debug
+  sanity runs passed. `docs/parity/HUB.md` records commands, dataset,
+  environment, exact measured output and caveats (local single machine,
+  synthetic state, Unix socket). Added additive `RoleProcess::pid()` helper.
+- Final integrated verification on main (clean tree after log/docs commit):
+  - `cargo fmt --check`: passed.
+  - `cargo test --workspace --locked`: 2061 passed, 0 failed, 13 ignored.
+  - `cargo clippy --workspace --all-targets --locked -- -D warnings`: passed.
+  - `cd web && npm run typecheck && npm test && npm run build`: passed
+    (43 TS tests; app.js 106130 bytes / app.css 21287 bytes unchanged).
+  - `nix fmt -- --check nix/module.nix flake.nix`: passed.
+  - `nix flake check --offline --no-build --print-build-logs` and
+    `nix build .#checks.x86_64-linux.module-eval --offline --no-link`: passed.
+  - No glue test servers/processes or worktrees remain; merged task worktrees
+    removed.
+- Remaining non-scheduled work is unchanged: `GAP-STATS-DEVIATIONS` cutover
+  acceptance (env/file-only credentials already match SPEC §7; legacy
+  exact-alias step was never implemented), documented M/M-network/M-doc/
+  M-nix/browser/staging manual gates, and Phase 8 production migration/
+  cutover/archival (requires explicit user approval).

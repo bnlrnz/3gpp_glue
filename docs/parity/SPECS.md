@@ -380,7 +380,7 @@ Provenance (integrated on the current tree):
 
 - Post-fetch automatic title refresh from the legacy `_after_fetch` hook is
   **implemented** for successful non-dry-run `RunKind::Fetch` operations with a
-  non-empty document list (see "Post-fetch title refresh completion" below).
+  non-empty document list (see "Post-fetch title refresh completion" above).
   Sync, dry-run, failed/interrupted fetches and empty document lists do not
   refresh titles, matching legacy (the legacy hook only ran when the fetch
   status was `ok`). Any refresh failure is a bounded non-fatal warning on the
