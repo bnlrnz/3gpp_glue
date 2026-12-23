@@ -187,6 +187,10 @@ pub struct EventQuery {
     pub kind: Option<String>,
     pub severity: Option<String>,
     pub search: Option<String>,
+    /// Inclusive lower bound on `created_at` (RFC 3339 UTC).
+    pub date_from: Option<String>,
+    /// Exclusive upper bound on `created_at` (RFC 3339 UTC).
+    pub date_to: Option<String>,
     pub limit: usize,
     pub offset: usize,
 }
@@ -421,39 +425,7 @@ impl HubRuntime {
                     operation_id, created_at, ingested_at
              FROM hub_events",
         );
-        let mut clauses: Vec<&str> = Vec::new();
-        let mut params_vec: Vec<SqlValue> = Vec::new();
-        if let Some(after_id) = query.after_id {
-            clauses.push("id > ?");
-            params_vec.push(SqlValue::Integer(after_id));
-        }
-        if let Some(before_id) = query.before_id {
-            clauses.push("id < ?");
-            params_vec.push(SqlValue::Integer(before_id));
-        }
-        if let Some(source) = query.source.as_deref().filter(|v| !v.trim().is_empty()) {
-            clauses.push("source = ?");
-            params_vec.push(SqlValue::Text(source.to_owned()));
-        }
-        if let Some(kind) = query.kind.as_deref().filter(|v| !v.trim().is_empty()) {
-            clauses.push("kind = ?");
-            params_vec.push(SqlValue::Text(kind.to_owned()));
-        }
-        if let Some(severity) = query.severity.as_deref().filter(|v| !v.trim().is_empty()) {
-            clauses.push("severity = ?");
-            params_vec.push(SqlValue::Text(severity.to_owned()));
-        }
-        if let Some(search) = query.search.as_deref().filter(|v| !v.trim().is_empty()) {
-            clauses.push(
-                "(instr(lower(kind), lower(?)) > 0
-                  OR instr(lower(COALESCE(key, '')), lower(?)) > 0
-                  OR instr(lower(payload), lower(?)) > 0
-                  OR instr(lower(source), lower(?)) > 0)",
-            );
-            for _ in 0..4 {
-                params_vec.push(SqlValue::Text(search.to_owned()));
-            }
-        }
+        let (clauses, mut params_vec) = event_filter_clauses(query);
         if !clauses.is_empty() {
             sql.push_str(" WHERE ");
             sql.push_str(&clauses.join(" AND "));
@@ -474,6 +446,23 @@ impl HubRuntime {
         let mut stmt = conn.prepare(&sql)?;
         let rows = stmt.query_map(params_from_iter(params_vec), row_to_aggregated)?;
         rows.collect::<Result<Vec<_>, _>>().map_err(Into::into)
+    }
+
+    /// Counts aggregated events matching `query`'s filters.
+    ///
+    /// Cursor bounds (`after_id`/`before_id`) and all filters are applied;
+    /// `limit` and `offset` are ignored.
+    pub fn count_events(&self, query: &EventQuery) -> Result<usize, HubError> {
+        let conn = db::open_read_only(&self.db_path)?;
+        let mut sql = String::from("SELECT COUNT(*) FROM hub_events");
+        let (clauses, params_vec) = event_filter_clauses(query);
+        if !clauses.is_empty() {
+            sql.push_str(" WHERE ");
+            sql.push_str(&clauses.join(" AND "));
+        }
+        let mut stmt = conn.prepare(&sql)?;
+        let count: i64 = stmt.query_row(params_from_iter(params_vec), |row| row.get(0))?;
+        Ok(usize::try_from(count).unwrap_or_default())
     }
 
     /// Pulls events from the local Hub log and every configured peer.
@@ -647,6 +636,61 @@ impl HubRuntime {
     ) -> Result<Vec<Event>, String> {
         fetch_peer_events(socket, after, limit, self.pull_timeout)
     }
+}
+
+fn event_filter_clauses(query: &EventQuery) -> (Vec<&'static str>, Vec<SqlValue>) {
+    let mut clauses: Vec<&'static str> = Vec::new();
+    let mut params_vec: Vec<SqlValue> = Vec::new();
+    if let Some(after_id) = query.after_id {
+        clauses.push("id > ?");
+        params_vec.push(SqlValue::Integer(after_id));
+    }
+    if let Some(before_id) = query.before_id {
+        clauses.push("id < ?");
+        params_vec.push(SqlValue::Integer(before_id));
+    }
+    if let Some(source) = query.source.as_deref().filter(|v| !v.trim().is_empty()) {
+        clauses.push("source = ?");
+        params_vec.push(SqlValue::Text(source.to_owned()));
+    }
+    if let Some(kind) = query.kind.as_deref().filter(|v| !v.trim().is_empty()) {
+        clauses.push("kind = ?");
+        params_vec.push(SqlValue::Text(kind.to_owned()));
+    }
+    if let Some(severity) = query.severity.as_deref().filter(|v| !v.trim().is_empty()) {
+        clauses.push("severity = ?");
+        params_vec.push(SqlValue::Text(severity.to_owned()));
+    }
+    if let Some(search) = query.search.as_deref().filter(|v| !v.trim().is_empty()) {
+        clauses.push(
+            "(instr(lower(kind), lower(?)) > 0
+              OR instr(lower(COALESCE(key, '')), lower(?)) > 0
+              OR instr(lower(payload), lower(?)) > 0
+              OR instr(lower(source), lower(?)) > 0)",
+        );
+        for _ in 0..4 {
+            params_vec.push(SqlValue::Text(search.to_owned()));
+        }
+    }
+    if let Some(date_from) = query
+        .date_from
+        .as_deref()
+        .map(str::trim)
+        .filter(|v| !v.is_empty())
+    {
+        clauses.push("created_at >= ?");
+        params_vec.push(SqlValue::Text(date_from.to_owned()));
+    }
+    if let Some(date_to) = query
+        .date_to
+        .as_deref()
+        .map(str::trim)
+        .filter(|v| !v.is_empty())
+    {
+        clauses.push("created_at < ?");
+        params_vec.push(SqlValue::Text(date_to.to_owned()));
+    }
+    (clauses, params_vec)
 }
 
 fn apply_hub_migrations(db_path: &Path) -> Result<(), HubError> {

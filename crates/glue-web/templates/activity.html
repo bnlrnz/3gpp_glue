@@ -17,75 +17,289 @@
     </ul>
   </section>
   {% endif %}
-  <section class="card stack" aria-labelledby="operations-heading">
+  {% match notice %}
+    {% when Some with (notice_text) %}
+      <p class="notice{% if notice_kind == "error" %} notice-danger{% endif %}{% if notice_kind == "warn" %} notice-warn{% endif %}" role="status" data-notice data-notice-kind="{{ notice_kind }}">{{ notice_text }}</p>
+    {% when None %}
+  {% endmatch %}
+
+  <section class="card stack" aria-labelledby="operations-heading"
+           data-live-poll="/operations/status" data-live-url="/operations/status"
+           data-live-interval-ms="2000" data-live-operations>
     <h2 id="operations-heading">Operations</h2>
+    <p class="muted">Configured allow-listed jobs and actions. Status and elapsed time poll automatically.</p>
+    {% if configured_operations.is_empty() %}
+      <p class="muted">No operations configured. Add Hub jobs or actions to enable Run buttons.</p>
+    {% else %}
+      <div class="table-wrap">
+        <table class="data-table">
+          <caption>Configured Hub operations</caption>
+          <thead>
+            <tr>
+              <th scope="col">Operation</th>
+              <th scope="col">Type</th>
+              <th scope="col">Schedule</th>
+              <th scope="col">Status</th>
+              <th scope="col">Elapsed</th>
+              <th scope="col">Result / error</th>
+              <th scope="col"><span class="sr-only">Run</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for op in configured_operations %}
+            <tr id="operation-{{ op.name }}" data-operation="{{ op.name }}" data-op-status="{{ op.status }}" data-op-started="{{ op.started_attr() }}">
+              <td>
+                <strong>{{ op.label }}</strong>
+                <div class="muted"><code>{{ op.name }}</code> · {{ op.run_kind }}</div>
+                {% if !op.description.is_empty() %}<div class="muted">{{ op.description }}</div>{% endif %}
+              </td>
+              <td><span class="pill">{{ op.kind }}</span></td>
+              <td class="muted">{% if op.schedule.is_empty() %}—{% else %}{{ op.schedule }}{% endif %}</td>
+              <td>
+                <span class="pill{% if op.status == "ok" %} pill-ok{% endif %}{% if op.status == "failed" %} pill-danger{% endif %}{% if op.status == "running" %} pill-warn{% endif %}"
+                      data-live-target data-live-key="operations.{{ op.name }}.status">{{ op.status }}</span>
+              </td>
+              <td data-live-target data-live-key="operations.{{ op.name }}.elapsed">{{ op.elapsed }}</td>
+              <td>
+                {% if !op.output.is_empty() %}
+                <details>
+                  <summary>output</summary>
+                  <pre>{{ op.output }}</pre>
+                </details>
+                {% endif %}
+                {% match op.error %}
+                  {% when Some with (error) %}<div class="muted">error: {{ error }}</div>
+                  {% when None %}
+                {% endmatch %}
+              </td>
+              <td>
+                {% if shell.operator %}
+                <form method="post" action="{{ op.run_path }}" class="inline-form"{% if op.confirm %} data-confirm="Run {{ op.label }}?"{% endif %}>
+                  <input type="hidden" name="_csrf" value="{{ shell.csrf_token }}">
+                  <input type="hidden" name="next" value="{{ feed.refresh_next }}">
+                  {% if op.confirm %}
+                  <label><input type="checkbox" name="confirmed" value="yes" required> Confirm</label>
+                  {% endif %}
+                  <button type="submit" class="btn btn-sm" data-op-run{% if op.status == "running" %} disabled{% endif %}>Run</button>
+                </form>
+                {% else %}
+                  {% if shell.auth_enabled %}
+                  <a href="{{ shell.login_href }}">Log in to run</a>
+                  {% else %}
+                  <span class="muted">locked</span>
+                  {% endif %}
+                {% endif %}
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% endif %}
+
+    <h3>Recent Hub operations</h3>
     {% if operations.is_empty() %}
       <p class="muted">No operations yet. Trigger an operation through the internal API to see it here.</p>
     {% else %}
-      <table class="data-table">
-        <caption>Recent Hub operations, newest first</caption>
-        <thead>
-          <tr>
-            <th scope="col">ID</th>
-            <th scope="col">Status</th>
-            <th scope="col">Kind</th>
-            <th scope="col">Resource</th>
-            <th scope="col">Started</th>
-            <th scope="col">Finished</th>
-            <th scope="col">Elapsed</th>
-            <th scope="col">Result / error</th>
-          </tr>
-        </thead>
-        <tbody>
-          {% for op in operations %}
-          <tr>
-            <td>{{ op.id }}</td>
-            <td>{{ op.status }}</td>
-            <td><code>{{ op.kind }}</code></td>
-            <td>{{ op.resource }}</td>
-            <td><time datetime="{{ op.created_at }}" data-timestamp="{{ op.created_at }}">{{ op.created_at }}</time></td>
-            <td>{% if op.finished_at.is_empty() %}<span class="muted">-</span>{% else %}<time datetime="{{ op.finished_at }}" data-timestamp="{{ op.finished_at }}">{{ op.finished_at }}</time>{% endif %}</td>
-            <td>{{ op.elapsed }}</td>
-            <td>{{ op.detail }}</td>
-          </tr>
-          {% endfor %}
-        </tbody>
-      </table>
+      <div class="table-wrap">
+        <table class="data-table">
+          <caption>Recent Hub operations, newest first</caption>
+          <thead>
+            <tr>
+              <th scope="col">ID</th>
+              <th scope="col">Status</th>
+              <th scope="col">Kind</th>
+              <th scope="col">Resource</th>
+              <th scope="col">Started</th>
+              <th scope="col">Finished</th>
+              <th scope="col">Elapsed</th>
+              <th scope="col">Result / error</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for op in operations %}
+            <tr>
+              <td>{{ op.id }}</td>
+              <td>{{ op.status }}</td>
+              <td><code>{{ op.kind }}</code></td>
+              <td>{{ op.resource }}</td>
+              <td><time datetime="{{ op.created_at }}" data-timestamp="{{ op.created_at }}">{{ op.created_at }}</time></td>
+              <td>{% if op.finished_at.is_empty() %}<span class="muted">-</span>{% else %}<time datetime="{{ op.finished_at }}" data-timestamp="{{ op.finished_at }}">{{ op.finished_at }}</time>{% endif %}</td>
+              <td>{{ op.elapsed }}</td>
+              <td>{{ op.detail }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
     {% endif %}
   </section>
+
   <section class="card stack" aria-labelledby="changes-heading">
     <h2 id="changes-heading">Changes</h2>
-    {% if events.is_empty() %}
-      <p class="muted">No events yet. Run an operation or refresh events to populate the feed.</p>
-    {% else %}
-      <table class="data-table">
-        <caption>Aggregated events across roles, newest first</caption>
-        <thead>
-          <tr>
-            <th scope="col">ID</th>
-            <th scope="col">Time</th>
-            <th scope="col">Source</th>
-            <th scope="col">Severity</th>
-            <th scope="col">Kind</th>
-            <th scope="col">Key</th>
-            <th scope="col">Operation</th>
-          </tr>
-        </thead>
-        <tbody>
-          {% for event in events %}
-          <tr>
-            <td>{{ event.id }}</td>
-            <td><time datetime="{{ event.created_at }}" data-timestamp="{{ event.created_at }}">{{ event.created_at }}</time></td>
-            <td>{{ event.source }}</td>
-            <td>{{ event.severity }}</td>
-            <td><code>{{ event.kind }}</code></td>
-            <td>{{ event.key }}</td>
-            <td>{{ event.operation_id }}</td>
-          </tr>
+
+    <h3>Watchlist</h3>
+    <div class="card">
+      <p>
+        Specs:
+        {% if feed.watchlist_specs.is_empty() %}<span class="muted">all</span>{% else %}{% for spec in feed.watchlist_specs %}<span class="pill">{{ spec }}</span> {% endfor %}{% endif %}
+        &nbsp;·&nbsp;
+        SCAS:
+        {% if feed.watchlist_scas.is_empty() %}<span class="muted">all</span>{% else %}{% for spec in feed.watchlist_scas %}<span class="pill">{{ spec }}</span> {% endfor %}{% endif %}
+      </p>
+      <p>
+        Kinds:
+        {% if feed.watchlist_kinds.is_empty() %}<span class="muted">all</span>{% else %}{% for kind in feed.watchlist_kinds %}<span class="pill">{{ kind }}</span> {% endfor %}{% endif %}
+      </p>
+      <p class="muted">{{ feed.watchlist_summary }}</p>
+    </div>
+
+    <h3>Filter</h3>
+    <form method="get" action="/activity" class="filter-form" role="search" aria-label="Filter events">
+      <div class="field">
+        <label for="filter-kind">Kind</label>
+        <select id="filter-kind" name="kind">
+          <option value="">All kinds</option>
+          {% for kind in feed.kinds %}
+          <option value="{{ kind }}"{% if feed.filters.kind == kind.as_str() %} selected{% endif %}>{{ kind }}</option>
           {% endfor %}
-        </tbody>
-      </table>
-      <p class="muted">Machine-readable feed: <a href="/api/v1/events">/api/v1/events</a> (SSE: <a href="/api/v1/events/stream">/api/v1/events/stream</a>).</p>
+        </select>
+      </div>
+      <div class="field">
+        <label for="filter-source">Source</label>
+        <select id="filter-source" name="source">
+          <option value="">All sources</option>
+          {% for source in feed.sources %}
+          <option value="{{ source }}"{% if feed.filters.source == source.as_str() %} selected{% endif %}>{{ source }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="field">
+        <label for="filter-severity">Severity</label>
+        <select id="filter-severity" name="severity">
+          <option value="">All severities</option>
+          {% for severity in feed.severities %}
+          <option value="{{ severity }}"{% if feed.filters.severity == severity.as_str() %} selected{% endif %}>{{ severity }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="field">
+        <label for="filter-from">From</label>
+        <input id="filter-from" type="date" name="from" value="{{ feed.filters.date_from }}">
+      </div>
+      <div class="field">
+        <label for="filter-to">To</label>
+        <input id="filter-to" type="date" name="to" value="{{ feed.filters.date_to }}">
+      </div>
+      <div class="field">
+        <label for="filter-q">Search</label>
+        <input id="filter-q" type="search" name="q" value="{{ feed.filters.q }}" maxlength="200" placeholder="title, detail, subject">
+      </div>
+      <button type="submit">Apply</button>
+      <a class="button-link" href="{{ feed.clear_url }}">Clear filters</a>
+    </form>
+    <div class="toolbar export-links" aria-label="Export filtered feed">
+      <span class="muted">Export filtered feed:</span>
+      <a href="{{ feed.export_csv_url }}">CSV</a>
+      <a href="{{ feed.export_json_url }}">JSON</a>
+      <span class="muted">Compatibility:</span>
+      <a href="{{ feed.changes_export_csv_url }}">/changes CSV</a>
+      <a href="{{ feed.changes_export_json_url }}">/changes JSON</a>
+    </div>
+    {% if shell.operator %}
+    <form method="post" action="/activity/refresh" class="inline-form">
+      <input type="hidden" name="_csrf" value="{{ shell.csrf_token }}">
+      <input type="hidden" name="next" value="{{ feed.refresh_next }}">
+      <button type="submit">Refresh</button>
+    </form>
+    {% else %}
+      {% if shell.auth_enabled %}
+      <p class="muted"><a href="{{ shell.login_href }}">Log in to refresh</a> or run operations.</p>
+      {% endif %}
     {% endif %}
+
+    <h3>Latest events</h3>
+    {% if feed.has_filters %}
+      <p class="muted" data-active-filters>Filters active · showing {{ feed.events.len() }} of {{ feed.matched_count }} matching events{% if feed.offset != 0 %} (offset {{ feed.offset }}){% endif %}.</p>
+    {% endif %}
+    {% if feed.events.is_empty() %}
+      {% if feed.has_filters %}
+        <p class="notice">No events match these filters.</p>
+      {% else %}
+        <p class="muted">No events yet. Run an operation or refresh events to populate the feed.</p>
+      {% endif %}
+    {% else %}
+      <div class="table-wrap">
+        <table class="data-table" data-event-list>
+          <caption>Aggregated events across roles, newest first</caption>
+          <thead>
+            <tr>
+              <th scope="col">Time</th>
+              <th scope="col">Source</th>
+              <th scope="col">Severity</th>
+              <th scope="col">Kind</th>
+              <th scope="col">Subject</th>
+              <th scope="col">Title</th>
+              <th scope="col">Detail</th>
+              <th scope="col">Operation</th>
+              <th scope="col">Key</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for event in feed.events %}
+            <tr data-event-id="{{ event.id }}">
+              <td><time datetime="{{ event.created_at }}" data-timestamp="{{ event.created_at }}">{{ event.created_at }}</time></td>
+              <td>{{ event.source }}</td>
+              <td><span class="pill">{{ event.severity }}</span></td>
+              <td><code>{{ event.kind }}</code></td>
+              <td>{{ event.subject }}</td>
+              <td>
+                {% if !event.safe_link_href().is_empty() %}
+                <a href="{{ event.safe_link_href() }}" target="_blank" rel="noreferrer">{{ event.title }}</a>
+                {% else %}
+                {{ event.title }}
+                {% endif %}
+              </td>
+              <td>{{ event.detail }}</td>
+              <td>
+                {% match event.operation_id %}
+                  {% when Some with (operation_id) %}{{ operation_id }}
+                  {% when None %}<span class="muted">-</span>
+                {% endmatch %}
+              </td>
+              <td>
+                {% match event.key %}
+                  {% when Some with (key) %}<code>{{ key }}</code>
+                  {% when None %}<span class="muted">-</span>
+                {% endmatch %}
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% endif %}
+    <p class="muted" data-event-summary>Showing {{ feed.events.len() }} of {{ feed.matched_count }} matching events{% if feed.offset != 0 %} (offset {{ feed.offset }}){% endif %}.</p>
+
+    {% match feed.previous_url %}
+      {% when Some with (previous_url) %}
+        <p><a class="button-link" href="{{ previous_url }}" rel="prev">Previous</a></p>
+      {% when None %}
+    {% endmatch %}
+    {% match feed.load_more_url %}
+      {% when Some with (load_more_url) %}
+        <p>
+          <a class="button-link" href="{{ load_more_url }}"
+             data-load-more
+             data-data-url="{{ feed.load_more_data_url }}"
+             {% match feed.next_offset %}{% when Some with (next_offset) %}data-next-offset="{{ next_offset }}"{% when None %}{% endmatch %}
+             data-limit="{{ feed.limit }}">Load more</a>
+        </p>
+      {% when None %}
+    {% endmatch %}
+    <p class="muted">
+      Machine-readable feed: <a href="/api/v1/events">/api/v1/events</a> (SSE: <a href="/api/v1/events/stream">/api/v1/events/stream</a>).
+      Compatibility: <a href="/changes">/changes</a> · <a href="/actions">/actions</a>.
+    </p>
   </section>
 {% endblock %}

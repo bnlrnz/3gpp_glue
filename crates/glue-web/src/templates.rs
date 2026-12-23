@@ -10,6 +10,7 @@ use axum::response::{Html, IntoResponse, Response};
 use glue_core::config::Role;
 use glue_specs::SpecEntry;
 
+use crate::hub_activity::{FeedPage, OperationStatusView};
 use crate::state::{AppState, Session};
 
 /// Package version reported by health and status manifests and in the shell.
@@ -176,8 +177,14 @@ pub struct HealthTemplate {
 pub struct ActivityTemplate {
     pub shell: PageShell,
     pub pull_errors: Vec<String>,
+    pub notice: Option<String>,
+    pub notice_kind: String,
+    /// Configured jobs/actions with latest operation status.
+    pub configured_operations: Vec<OperationStatusView>,
+    /// Recent Hub operation rows (existing chronological log).
     pub operations: Vec<OperationRow>,
-    pub events: Vec<EventRow>,
+    /// Filtered/paginated aggregated change feed.
+    pub feed: FeedPage,
 }
 
 /// One release option in the Specs SSR search form.

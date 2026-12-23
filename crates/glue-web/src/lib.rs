@@ -16,6 +16,7 @@ pub mod error;
 pub mod gateway;
 pub mod hub;
 pub mod hub_actions;
+pub mod hub_activity;
 pub mod hub_daily;
 pub mod hub_health;
 pub mod hub_mail;
@@ -52,6 +53,10 @@ pub use hub::{
 pub use hub_actions::{
     action_resource, job_resource, sanitize_trigger, scas_new_documents, HubActions,
     HubActionsError, HUB_ACTION_OPERATION_KIND, HUB_JOB_OPERATION_KIND,
+};
+pub use hub_activity::{
+    ActivityData, EventView, FeedFilters, FeedPage, FeedQueryParams, OperationStatusView,
+    OperationsStatusResponse,
 };
 pub use hub_daily::{
     daily_event_cursor, daily_jobs, last_daily_report, run_daily, run_daily_with, DailyError,
