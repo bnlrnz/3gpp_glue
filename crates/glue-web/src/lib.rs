@@ -22,6 +22,7 @@ pub mod hub_health;
 pub mod hub_mail;
 pub mod hub_mirko;
 pub mod hub_notify;
+pub mod hub_pages;
 pub mod internal_http;
 pub mod listener;
 pub mod meetings_api;
@@ -66,6 +67,11 @@ pub use hub_health::{
     collect_health, collect_inventory, collect_snapshot, hub_status_manifest,
     parse_manifest_summary, HealthReport, HealthSnapshot, HealthWarning, HubManifestSummary,
     InventoryCount, InventorySummary, JobHealth, ServiceHealth, PROBE_TIMEOUT, STALE_AFTER_S,
+};
+pub use hub_pages::{
+    build_daily_summary, build_health_view, build_home_view, safe_href, AnalyticsSnippet,
+    DailyJobSummary, DailySummaryView, HealthJobRow, HealthServiceRow, HubHealthView, HubHomeView,
+    HubToolCard, PeerCountRow, HEALTH_AUTO_REFRESH_SECONDS,
 };
 pub use listener::{
     bind_config_listeners, bind_listener, serve_bound_listeners, serve_public_and_internal,

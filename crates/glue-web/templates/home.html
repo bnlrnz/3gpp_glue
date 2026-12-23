@@ -7,18 +7,257 @@
       <p>{{ summary }}</p>
     </div>
   </div>
-  <section class="card stack">
-    <div class="row">
-      <span class="pill pill-ok">{{ status_label }}</span>
-      <span class="muted">Role <code>{{ shell.role_id }}</code></span>
-      <span class="muted">Version <code>{{ shell.version }}</code></span>
-    </div>
-    <p>{{ message }}</p>
-    <p class="muted">
-      Status manifests are available at <a href="/healthz">/healthz</a> and
-      <a href="/api/status">/api/status</a>.
-    </p>
-  </section>
+  {% match hub_home %}
+    {% when Some with (home_overview) %}
+      {% if !home_overview.active_meetings.is_empty() %}
+      <section class="notice notice-warn meeting-banner" role="status" aria-label="Active meeting windows">
+        <h2>Active meeting windows</h2>
+        <ul>
+          {% for meeting in home_overview.active_meetings %}
+            <li>{{ meeting }}</li>
+          {% endfor %}
+        </ul>
+      </section>
+      {% endif %}
+
+      {% if !home_overview.warnings.is_empty() %}
+      <section class="notice notice-warn" role="status" aria-labelledby="warnings-heading">
+        <h2 id="warnings-heading">Warnings</h2>
+        <ul>
+          {% for warning in home_overview.warnings %}
+            <li><span class="muted">{{ warning.source }}</span> — {{ warning.message }}</li>
+          {% endfor %}
+        </ul>
+      </section>
+      {% endif %}
+
+      <section class="card stack" aria-labelledby="overview-heading">
+        <h2 id="overview-heading">Overview</h2>
+        <div class="row status-strip" aria-label="Status summary">
+          <div class="status-item">
+            <span class="muted">Services</span>
+            <span class="pill pill-ok">{{ home_overview.services_ok }} ok</span>
+            <span class="pill pill-danger">{{ home_overview.services_failed }} failed</span>
+            <span class="pill pill-muted">{{ home_overview.services_no_url }} no URL</span>
+          </div>
+          <div class="status-item">
+            <span class="muted">Warnings</span>
+            {% if home_overview.warnings_count > 0 %}
+              <a href="/health">{{ home_overview.warnings_count }} active</a>
+            {% else %}
+              <span class="pill pill-ok">none</span>
+            {% endif %}
+          </div>
+          <div class="status-item">
+            <span class="muted">Daily job</span>
+            {% if home_overview.daily.has_report %}
+              <span>{{ home_overview.daily.status_summary }}</span>
+              <span class="muted">{{ home_overview.daily.ran_at_display }}</span>
+            {% else %}
+              <span class="muted">not run</span>
+            {% endif %}
+          </div>
+          <div class="status-item">
+            <span class="muted">Inventory</span>
+            {% for item in home_overview.inventory_summary %}
+              <span class="muted">{{ item.label }} {{ item.value }}</span>
+            {% endfor %}
+          </div>
+        </div>
+      </section>
+
+      <section class="card stack" aria-labelledby="services-heading">
+        <h2 id="services-heading">Services</h2>
+        {% if home_overview.services.is_empty() %}
+          <p class="muted">No services configured.</p>
+        {% else %}
+          <div class="table-wrap">
+            <table class="data-table">
+              <caption>Service status</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Service</th>
+                  <th scope="col">Category</th>
+                  <th scope="col">Status</th>
+                  <th scope="col">Latency</th>
+                  <th scope="col">Detail</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for service in home_overview.services %}
+                <tr data-service-row="{{ service.name }}">
+                  <td>
+                    {% if !service.icon.is_empty() %}<span class="tool-icon" aria-hidden="true">{{ service.icon }}</span> {% endif %}
+                    {% if !service.url.is_empty() %}
+                      <a href="{{ service.url }}">{{ service.name }}</a>
+                    {% else %}
+                      {{ service.name }}
+                    {% endif %}
+                  </td>
+                  <td>{% if service.category.is_empty() %}<span class="muted">Uncategorised</span>{% else %}{{ service.category }}{% endif %}</td>
+                  <td><span class="pill {{ service.status_class }}">{{ service.status_text }}</span></td>
+                  <td>{{ service.latency_text }}</td>
+                  <td>
+                    {% if !service.error.is_empty() %}
+                      {{ service.error }}
+                    {% else %}
+                      {% if !service.manifest_health_text.is_empty() %}{{ service.manifest_health_text }}{% else %}<span class="muted">-</span>{% endif %}
+                    {% endif %}
+                  </td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        {% endif %}
+      </section>
+
+      <section class="card stack" aria-labelledby="daily-heading">
+        <h2 id="daily-heading">Last daily run</h2>
+        {% if home_overview.daily.has_report %}
+          <p>
+            Ran at
+            <time datetime="{{ home_overview.daily.ran_at }}" data-timestamp="{{ home_overview.daily.ran_at }}">{{ home_overview.daily.ran_at_display }}</time>
+            — {{ home_overview.daily.status_summary }}
+          </p>
+          <p>Notified: {% if home_overview.daily.notified %}yes{% else %}no{% endif %}</p>
+          {% if home_overview.daily.failed %}
+            <p class="notice notice-danger" role="status">Daily run reported failures.</p>
+          {% endif %}
+          {% if !home_overview.daily.mail_error.is_empty() %}
+            <p class="notice notice-danger" role="status">Digest mail error: {{ home_overview.daily.mail_error }}</p>
+          {% endif %}
+          {% if !home_overview.daily.results.is_empty() %}
+            <div class="table-wrap">
+              <table class="data-table">
+                <caption>Daily job results</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Job</th>
+                    <th scope="col">Status</th>
+                    <th scope="col">Error</th>
+                    <th scope="col">New documents</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {% for result in home_overview.daily.results %}
+                  <tr>
+                    <td>{{ result.name }}</td>
+                    <td>{{ result.status }}</td>
+                    <td>{% if result.error.is_empty() %}<span class="muted">-</span>{% else %}{{ result.error }}{% endif %}</td>
+                    <td>
+                      {% if result.new_documents.is_empty() %}
+                        <span class="muted">-</span>
+                      {% else %}
+                        {% for document in result.new_documents %}<span class="pill">{{ document }}</span> {% endfor %}
+                      {% endif %}
+                    </td>
+                  </tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            </div>
+          {% endif %}
+        {% else %}
+          <p class="muted">Daily has not run yet.</p>
+        {% endif %}
+        <p class="muted">Daily jobs configured: {{ home_overview.daily.daily_job_count }}</p>
+        <p><a href="/activity">View activity</a></p>
+      </section>
+
+      <section class="card stack" aria-labelledby="tools-heading">
+        <h2 id="tools-heading">Tools</h2>
+        <div class="apps tool-grid">
+          {% for card in home_overview.tools %}
+            {% if !card.url.is_empty() %}
+              <a class="app" href="{{ card.url }}"{% if card.external %} target="_blank" rel="noopener noreferrer"{% endif %}>
+            {% else %}
+              <div class="app">
+            {% endif %}
+              <span class="app-head">
+                {% if !card.icon.is_empty() %}<span class="tool-icon" aria-hidden="true">{{ card.icon }}</span>{% endif %}
+                <strong>{{ card.name }}</strong>
+                {% match card.status_label %}
+                  {% when Some with (label) %}<span class="pill {{ card.status_class }}">{{ label }}</span>
+                  {% when None %}
+                {% endmatch %}
+                {% if !card.category.is_empty() %}<span class="muted">{{ card.category }}</span>{% endif %}
+              </span>
+              {% if !card.description.is_empty() %}<span>{{ card.description }}</span>{% endif %}
+            {% if !card.url.is_empty() %}
+              </a>
+            {% else %}
+              </div>
+            {% endif %}
+          {% endfor %}
+        </div>
+      </section>
+
+      <section class="card stack" aria-labelledby="inventory-heading">
+        <h2 id="inventory-heading">Inventory</h2>
+        {% if home_overview.inventory_summary.is_empty() %}
+          <p class="muted">No inventory data.</p>
+        {% else %}
+          <div class="table-wrap">
+            <table class="data-table">
+              <caption>Inventory summary</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Item</th>
+                  <th scope="col">Count</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for item in home_overview.inventory_summary %}
+                <tr>
+                  <td>{{ item.label }}</td>
+                  <td>{{ item.value }}</td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        {% endif %}
+        {% if !home_overview.inventory_warnings.is_empty() %}
+          <div class="notice notice-warn" role="status" aria-label="Inventory warnings">
+            <p>Inventory warnings</p>
+            <ul>
+              {% for warning in home_overview.inventory_warnings %}
+                <li><span class="muted">{{ warning.source }}</span> — {{ warning.message }}</li>
+              {% endfor %}
+            </ul>
+          </div>
+        {% endif %}
+      </section>
+
+      <section class="card stack" aria-labelledby="analytics-heading">
+        <h2 id="analytics-heading">Latest analytics</h2>
+        {% match home_overview.latest_analytics %}
+          {% when Some with (snippet) %}
+            <p>
+              <a href="{{ snippet.href }}"><code>{{ snippet.run_id }}</code></a>
+              — {{ snippet.recipe }} · <span class="pill">{{ snippet.status }}</span> ·
+              <time datetime="{{ snippet.created_at }}" data-timestamp="{{ snippet.created_at }}">{{ snippet.created_at }}</time>
+            </p>
+          {% when None %}
+            <p class="muted">No analytics runs recorded yet.</p>
+        {% endmatch %}
+        <p><a href="/analytics">Open analytics</a></p>
+      </section>
+    {% when None %}
+      <section class="card stack">
+        <div class="row">
+          <span class="pill pill-ok">{{ status_label }}</span>
+          <span class="muted">Role <code>{{ shell.role_id }}</code></span>
+          <span class="muted">Version <code>{{ shell.version }}</code></span>
+        </div>
+        <p>{{ message }}</p>
+        <p class="muted">
+          Status manifests are available at <a href="/healthz">/healthz</a> and
+          <a href="/api/status">/api/status</a>.
+        </p>
+      </section>
+  {% endmatch %}
   {% match hub %}
     {% when Some with (overview) %}
       {% if !overview.pull_errors.is_empty() %}

@@ -1,19 +1,237 @@
 {% extends "base.html" %}
 {% block title %}Health · {{ shell.role_name }} · Glue{% endblock %}
+{% block head %}{% match health_view %}{% when Some with (view) %}<meta http-equiv="refresh" content="{{ view.auto_refresh_seconds }}">{% when None %}{% endmatch %}{% endblock %}
 {% block content %}
-  <div class="page-header">
-    <div>
-      <h1>Health</h1>
-      <p>Role health, module manifests and operation freshness.</p>
-    </div>
-  </div>
-  <section class="card stack">
-    <div class="row">
-      <span class="pill pill-ok">operational</span>
-      <span class="muted">Role <code>{{ shell.role_id }}</code></span>
-      <span class="muted">Version <code>{{ shell.version }}</code></span>
-    </div>
-    <p>{{ message }}</p>
-    <p class="muted">Machine-readable status: <a href="/api/status">/api/status</a> and <a href="/healthz">/healthz</a>.</p>
-  </section>
+  {% match health_view %}
+    {% when Some with (view) %}
+      <div data-health-page>
+        <div class="page-header">
+          <div>
+            <h1>Health</h1>
+            <p>
+              Service status, module manifests, job freshness and inventory.
+              Last checked
+              <span data-health-generated><time datetime="{{ view.generated_at }}" data-timestamp="{{ view.generated_at }}">{{ view.generated_at_display }}</time></span>.
+            </p>
+          </div>
+        </div>
+        <p class="muted">
+          Auto-refreshes every {{ view.auto_refresh_seconds }} seconds.
+          <a href="/health">Refresh now</a>.
+        </p>
+
+        <section class="notice notice-danger"{% if view.warnings.is_empty() %} hidden{% endif %} aria-labelledby="health-warnings-heading" data-health-warnings>
+          <h2 id="health-warnings-heading">Warnings</h2>
+          {% if view.warnings.is_empty() %}
+            <p class="muted">No warnings.</p>
+          {% else %}
+            <ul>
+              {% for warning in view.warnings %}
+                <li><span class="muted">{{ warning.source }}</span> — {{ warning.message }}</li>
+              {% endfor %}
+            </ul>
+          {% endif %}
+        </section>
+
+        <section class="card stack" aria-labelledby="health-overview-heading">
+          <h2 id="health-overview-heading">Overview</h2>
+          <div class="row stat-grid" data-health-summary>
+            <div class="stat">
+              <span class="value">{{ view.services_ok }}</span>
+              <span class="label">Services ok</span>
+            </div>
+            <div class="stat">
+              <span class="value">{{ view.services_failed }}</span>
+              <span class="label">Services failed</span>
+            </div>
+            <div class="stat">
+              <span class="value">{{ view.services_no_url }}</span>
+              <span class="label">Services no URL</span>
+            </div>
+            <div class="stat">
+              <span class="value">{{ view.jobs_failed }}</span>
+              <span class="label">Jobs failed</span>
+            </div>
+            <div class="stat">
+              <span class="value">{{ view.jobs_stale }}</span>
+              <span class="label">Jobs stale</span>
+            </div>
+            <div class="stat">
+              <span class="value">{{ view.warnings_count }}</span>
+              <span class="label">Warnings</span>
+            </div>
+          </div>
+        </section>
+
+        <section class="card stack" aria-labelledby="health-services-heading">
+          <h2 id="health-services-heading">Services</h2>
+          {% if view.services.is_empty() %}
+            <p class="notice">No services configured</p>
+          {% else %}
+            <div class="grid cols-auto">
+              {% for service in view.services %}
+                <article class="card stack" data-service-card="{{ service.name }}">
+                  <div class="row">
+                    {% if !service.icon.is_empty() %}<span class="tool-icon" aria-hidden="true">{{ service.icon }}</span>{% endif %}
+                    <strong>
+                      {% if !service.url.is_empty() %}
+                        <a href="{{ service.url }}">{{ service.name }}</a>
+                      {% else %}
+                        {{ service.name }}
+                      {% endif %}
+                    </strong>
+                    <span class="pill {{ service.status_class }}" data-service-status>{{ service.status_text }}</span>
+                    <span class="muted" data-service-latency>{{ service.latency_text }}</span>
+                  </div>
+                  <div class="muted">
+                    {% if service.category.is_empty() %}Uncategorised{% else %}{{ service.category }}{% endif %}
+                  </div>
+                  <p class="muted" data-service-error{% if service.error.is_empty() %} hidden{% endif %}>{{ service.error }}</p>
+                  <div data-service-manifest>
+                    <dl>
+                      <dt>Status code</dt>
+                      <dd>{{ service.status_code_text }}</dd>
+                      <dt>Manifest version</dt>
+                      <dd>{% if service.manifest_version.is_empty() %}<span class="muted">-</span>{% else %}{{ service.manifest_version }}{% endif %}</dd>
+                      <dt>Manifest health</dt>
+                      <dd>{% if service.manifest_health_text.is_empty() %}<span class="muted">-</span>{% else %}{{ service.manifest_health_text }}{% endif %}</dd>
+                      <dt>Manifest updated</dt>
+                      <dd>
+                        {% if service.manifest_updated_at.is_empty() %}
+                          <span class="muted">-</span>
+                        {% else %}
+                          <time datetime="{{ service.manifest_updated_at }}" data-timestamp="{{ service.manifest_updated_at }}">{{ service.manifest_updated_at }}</time>
+                        {% endif %}
+                      </dd>
+                      <dt>Counts</dt>
+                      <dd>{% if service.counts_summary.is_empty() %}<span class="muted">-</span>{% else %}{{ service.counts_summary }}{% endif %}</dd>
+                      <dt>Capabilities</dt>
+                      <dd>{% if service.capabilities_summary.is_empty() %}<span class="muted">-</span>{% else %}{{ service.capabilities_summary }}{% endif %}</dd>
+                    </dl>
+                  </div>
+                  <p class="muted" data-service-manifest-error{% if service.manifest_error.is_empty() %} hidden{% endif %}>{% if !service.manifest_error.is_empty() %}manifest: {{ service.manifest_error }}{% endif %}</p>
+                </article>
+              {% endfor %}
+            </div>
+          {% endif %}
+        </section>
+
+        <section class="card stack" aria-labelledby="health-jobs-heading" data-health-jobs>
+          <h2 id="health-jobs-heading">Jobs</h2>
+          {% if view.jobs.is_empty() %}
+            <p class="notice">No jobs configured</p>
+          {% else %}
+            <div class="table-wrap">
+              <table class="data-table">
+                <caption>Job freshness</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Job</th>
+                    <th scope="col">Schedule</th>
+                    <th scope="col">Status</th>
+                    <th scope="col">Finished</th>
+                    <th scope="col">Age</th>
+                    <th scope="col">Stale</th>
+                    <th scope="col">Error</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {% for job in view.jobs %}
+                    <tr data-job="{{ job.name }}">
+                      <td><strong>{{ job.name }}</strong></td>
+                      <td>{{ job.schedule }}</td>
+                      <td>
+                        <span class="pill{% if job.status == "ok" %} pill-ok{% endif %}{% if job.status == "failed" %} pill-danger{% endif %}{% if job.status == "running" %} pill-warn{% endif %}">{{ job.status }}</span>
+                      </td>
+                      <td>
+                        {% if job.finished.is_empty() %}
+                          <span class="muted">Never</span>
+                        {% else %}
+                          <time datetime="{{ job.finished }}" data-timestamp="{{ job.finished }}">{{ job.finished }}</time>
+                        {% endif %}
+                      </td>
+                      <td>{{ job.age_text }}</td>
+                      <td>
+                        {% if job.stale %}
+                          <span class="pill pill-warn">{{ job.stale_label }}</span>
+                        {% else %}
+                          <span class="muted">fresh</span>
+                        {% endif %}
+                      </td>
+                      <td>{% if job.error.is_empty() %}<span class="muted">-</span>{% else %}{{ job.error }}{% endif %}</td>
+                    </tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            </div>
+          {% endif %}
+        </section>
+
+        <section class="card stack" aria-labelledby="health-inventory-heading">
+          <h2 id="health-inventory-heading">Inventory</h2>
+          {% if view.inventory_summary.is_empty() && view.peers_counts.is_empty() %}
+            <p class="notice">No inventory data</p>
+          {% else %}
+            {% if !view.inventory_summary.is_empty() %}
+              <div class="table-wrap">
+                <table class="data-table">
+                  <caption>Inventory summary</caption>
+                  <thead>
+                    <tr>
+                      <th scope="col">Item</th>
+                      <th scope="col">Count</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {% for item in view.inventory_summary %}
+                      <tr>
+                        <td>{{ item.label }}</td>
+                        <td>{{ item.value }}</td>
+                      </tr>
+                    {% endfor %}
+                  </tbody>
+                </table>
+              </div>
+            {% endif %}
+            {% if !view.peers_counts.is_empty() %}
+              <div class="table-wrap">
+                <table class="data-table">
+                  <caption>Counts by peer</caption>
+                  <thead>
+                    <tr>
+                      <th scope="col">Peer</th>
+                      <th scope="col">Counts</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {% for row in view.peers_counts %}
+                      <tr>
+                        <td>{{ row.peer }}</td>
+                        <td>{{ row.counts_summary }}</td>
+                      </tr>
+                    {% endfor %}
+                  </tbody>
+                </table>
+              </div>
+            {% endif %}
+          {% endif %}
+        </section>
+      </div>
+    {% when None %}
+      <div class="page-header">
+        <div>
+          <h1>Health</h1>
+          <p>Role health, module manifests and operation freshness.</p>
+        </div>
+      </div>
+      <section class="card stack">
+        <div class="row">
+          <span class="pill pill-ok">operational</span>
+          <span class="muted">Role <code>{{ shell.role_id }}</code></span>
+          <span class="muted">Version <code>{{ shell.version }}</code></span>
+        </div>
+        <p>{{ message }}</p>
+        <p class="muted">Machine-readable status: <a href="/api/status">/api/status</a> and <a href="/healthz">/healthz</a>.</p>
+      </section>
+  {% endmatch %}
 {% endblock %}

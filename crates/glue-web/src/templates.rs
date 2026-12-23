@@ -11,6 +11,7 @@ use glue_core::config::Role;
 use glue_specs::SpecEntry;
 
 use crate::hub_activity::{FeedPage, OperationStatusView};
+use crate::hub_pages::{HubHealthView, HubHomeView};
 use crate::state::{AppState, Session};
 
 /// Package version reported by health and status manifests and in the shell.
@@ -163,6 +164,7 @@ pub struct HomeTemplate {
     pub status_label: String,
     pub message: String,
     pub hub: Option<HubOverview>,
+    pub hub_home: Option<HubHomeView>,
 }
 
 #[derive(Template)]
@@ -170,6 +172,7 @@ pub struct HomeTemplate {
 pub struct HealthTemplate {
     pub shell: PageShell,
     pub message: String,
+    pub health_view: Option<HubHealthView>,
 }
 
 #[derive(Template)]
