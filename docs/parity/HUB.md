@@ -61,7 +61,7 @@ AIS page `f8d780e` (merge `e6a379f`), P4-19 Hub Analytics gallery `7f85218`
 | AIS report page: refinement table, links to SCAS test/compare, verdict filter/sort, CSV, rendered Markdown with TOC, Markdown download, Run button | G-SCAS, I-ARTIFACT | `crates/glue-web/tests/ais_report.rs`: `hub_ais_report_page_renders_meta_refinements_markdown_and_links`, `hub_ais_report_path_prefix_builds_local_links`, `hub_ais_report_keep_as_is_plain_doc_ids_and_missing_markdown`, `hub_ais_report_markdown_toc_slugs_and_chapter2_links`, `hub_ais_report_filter_sort_links_and_empty_states`, `hub_ais_report_unavailable_for_missing_unreachable_or_invalid_peer`, `hub_ais_report_downloads_proxy_scas_and_ignore_local_decoy_files`, `hub_ais_report_run_button_auth_csrf_proxy_and_audit_events`, `hub_ais_report_run_peer_errors_and_missing_peer`; SCAS internal API `scas_internal_api.rs`: `internal_report_endpoints_serve_json_markdown_and_csv`, `internal_report_endpoints_404_on_missing_or_invalid_files`, `internal_scas_routes_are_not_mounted_publicly`, `internal_operation_endpoints_validate_submit_persist_and_report_status`; SCAS goldens in `docs/parity/SCAS.md` | S3-11 `f8d780e`/`e6a379f`, HUB-03 `9072ef3`/`e55833a`, HUB-09 `b1e7807`/`e1b8f05` | Hub fetches report JSON/Markdown/CSV and streams downloads only via SCAS internal Unix socket (local decoy files ignored); `scas_public_url` is optional (plain doc IDs when unset, links when set, path prefixes supported); Run for AIS report update uses Hub actions/auth/CSRF/proxy/audit; offline synthetic report fixtures only. |
 | Route/accessibility basics: local 24h time, skip link, `aria-current`, scoped table headers | I-AUTH, M | `crates/glue-web/tests/integration.rs::hub_public_routes_and_shell` (skip link, `aria-current="page"`, embedded static assets, no external assets); `crates/glue-web/tests/hub_pages.rs` (`home_page_empty_fixture_has_no_external_links_or_inline_assets`, `health_page_empty_fixture_shows_empty_states_and_auto_refresh` CSP/no inline assets); `hub_pages.rs` unit `helpers_format_timestamps_ages_and_dedupe_warnings` (24-hour `YYYY-MM-DD HH:MM` output); template `scope="col"` headers throughout Hub templates; `web` TS tests `formatLocalTimestamp` / `formatRelativeAge` (43 TS tests) | P0-04 `7daeb31`/`fc55a74`, P0-06 `ff459a2`/`fc8b257`, HUB-07 `016db53`/`ac0598c` | Deterministic 24-hour timestamps, skip link, `aria-current`, scoped table headers, labels, escaping and no external CDN verified via SSR/unit tests. Real browser accessibility/keyboard workflow is **M not run**. |
 | Status manifest (`/healthz`, `/api/status`) with version/health/counts/capabilities/links | I-MANIFEST | `crates/glue-web/tests/hub_health.rs`: `hub_status_manifest_reports_config_and_db_counts`, `hub_health_data_and_status_routes_use_live_read_models`; `crates/glue-web/tests/integration.rs`: `public_and_internal_manifests_and_separation`; `crates/glue-cli/tests/processes.rs`: `all_roles_start_and_report_health_and_manifests`, `hub_auth_and_feed_and_dummy_operation_over_sockets`; `hub_aggregation.rs::internal_routes_separation_and_events_on_non_hub_role` | HUB-05 `26cfc44`/`f0d9f63`, HUB-07 `016db53`/`ac0598c` | Manifest name `Glue Hub`, role `hub`, crate version, runtime health, config counts (`jobs`, `actions`, `daily_jobs`, `peers`) plus DB counts (`operations`, `events`, `daily_failed`, `daily_notified`), last daily `ran_at` as `updated_at` when available, capabilities (`overview`, `activity`, `health`, `daily_digest`, `actions`, `events`, `analytics`, `ais_report`, `meetings_admin`, `mail_admin`), links `/`, `/healthz`, `/api/status`. Missing/failed DB reads degrade counts to 0; no runtime reports unhealthy. |
-| NixOS module/package, state dir, daily timer, config generation, secrets outside store | M-nix, B | `nix/module.nix` `services.glue.hub` options for `meetingWindows`, `peers`, `scasPublicUrl`, `mirkoPublicUrl`, `apps` (name/url/description/category/icon/healthUrl/statusUrl → `hub.apps` snake_case `health_url`/`status_url`), `watchlist` (`specs`/`scas`/`kinds`), `notify` (`enabled`/`host`/`port`/`starttls`/`ssl`/`username`/`passwordFile`→`password_file`/`passwordEnv`→`password_env`/`sender`/`recipients`/`subjectPrefix`→`subject_prefix`; secret refs only, no literal secret option), `jobs` (`description`/`type`/`schedule`/`command`/`cwd`/`env`/`timeout`/`operation`/`runEtsi`→`run_etsi`/`latestOnly`→`latest_only`/`refreshVerzeichnisse`→`refresh_verzeichnisse`), `actions` (`label`/`description`/`type`/`confirm`/`timeout`/`job`/`command`/`cwd`/`env`/`url`/`method`/`body`/`json`/`headers`), `daily` (`enable`/`interval`/`randomizedDelaySec`); generated `glue-hub-daily` oneshot/timer runs real `glue -c /etc/glue/hub.toml daily`; assertions mirror Rust config rules; `flake.nix` `module-eval` fixture validates generated TOML/sections/snake_case/secret refs/timer/hardening/no obsolete placeholder warning/invalid-Hub assertions | HUB-08 `4479c94`/`0f0ab38`, S7-26 `7a8c20e`/`a525851`, P0-08 `bed7454`/`183b181` | Offline `nix flake check --offline --no-build`, `nix build .#checks.x86_64-linux.module-eval --offline --no-link` and `nix fmt -- --check nix/module.nix flake.nix` passed (gate below). No NixOS staging deployment, systemd timer execution or Caddy/TLS vhost run (**M-nix not run**). No dedicated Hub RSS benchmark example exists (see benchmark note). |
+| NixOS module/package, state dir, daily timer, config generation, secrets outside store | M-nix, B | `nix/module.nix` `services.glue.hub` options for `meetingWindows`, `peers`, `scasPublicUrl`, `mirkoPublicUrl`, `apps` (name/url/description/category/icon/healthUrl/statusUrl → `hub.apps` snake_case `health_url`/`status_url`), `watchlist` (`specs`/`scas`/`kinds`), `notify` (`enabled`/`host`/`port`/`starttls`/`ssl`/`username`/`passwordFile`→`password_file`/`passwordEnv`→`password_env`/`sender`/`recipients`/`subjectPrefix`→`subject_prefix`; secret refs only, no literal secret option), `jobs` (`description`/`type`/`schedule`/`command`/`cwd`/`env`/`timeout`/`operation`/`runEtsi`→`run_etsi`/`latestOnly`→`latest_only`/`refreshVerzeichnisse`→`refresh_verzeichnisse`), `actions` (`label`/`description`/`type`/`confirm`/`timeout`/`job`/`command`/`cwd`/`env`/`url`/`method`/`body`/`json`/`headers`), `daily` (`enable`/`interval`/`randomizedDelaySec`); generated `glue-hub-daily` oneshot/timer runs real `glue -c /etc/glue/hub.toml daily`; assertions mirror Rust config rules; `flake.nix` `module-eval` fixture validates generated TOML/sections/snake_case/secret refs/timer/hardening/no obsolete placeholder warning/invalid-Hub assertions | HUB-08 `4479c94`/`0f0ab38`, S7-26 `7a8c20e`/`a525851`, P0-08 `bed7454`/`183b181` | Offline `nix flake check --offline --no-build`, `nix build .#checks.x86_64-linux.module-eval --offline --no-link` and `nix fmt -- --check nix/module.nix flake.nix` passed (gate below). No NixOS staging deployment, systemd timer execution or Caddy/TLS vhost run (**M-nix not run**). Hub process RSS/startup/read latency on synthetic migrated-data-sized state is measured by `crates/glue-cli/tests/hub_bench.rs` (HUB-BENCH; values below). |
 | Old direct Hub writes into Spec Butler/SCAS/stats/data paths | Architecture check | `hub_health.rs::snapshot_probes_peers_and_builds_inventory`, `hub_health.rs::snapshot_probes_apps_and_skips_relative_unconfigured_and_duplicate_rows`; `hub_aggregation.rs::hub_config_peers_parse_and_validate`, `internal_routes_separation_and_events_on_non_hub_role`; `hub_daily.rs::daily_jobs_run_in_map_order_skip_manual_and_persist_report_and_operations` / SCAS peer tests; `analytics.rs::analytics_manifest_and_artifact_proxy_stream_stats_bytes_safely`; `ais_report.rs::hub_ais_report_downloads_proxy_scas_and_ignore_local_decoy_files`; `glue-web/tests/scas_internal_api.rs::internal_scas_routes_are_not_mounted_publicly`; `glue-core/tests/config.rs` role-section validation; `fixtures/hub/example-hub.toml` uses only `[hub.peers]` sockets; `nix/module.nix` state directories per role | HUB-03 `9072ef3`/`e55833a`, HUB-04 `a261ee3`/`371a576`, HUB-05 `26cfc44`/`f0d9f63`, HUB-06 `b674dcb`/`26d2b40`, HUB-08 `4479c94`/`0f0ab38`, P4-19 `7f85218`/`4618180`, S3-11 `f8d780e`/`e6a379f` | Hub owns only its own state dir/control DB and reaches domain operations/inventory/events/artifacts exclusively through configured internal Unix sockets. No Hub route reads/writes Specs/SCAS/Stats/SA3 filesystem paths; role configs reject foreign sections. Verified by code structure, proxy tests that ignore decoy local files and config/Nix validation. |
 
 ## Hub fixtures, goldens and benchmark evidence
@@ -91,18 +91,116 @@ AIS page `f8d780e` (merge `e6a379f`), P4-19 Hub Analytics gallery `7f85218`
   itself (config validation, SMTP/digest, jobs/actions, health, activity
   exports, pages, manifests) is pinned by deterministic offline integration
   tests listed above; no HTTP golden HTML files are committed.
-- **Benchmark** — SPEC §10 sets a Hub idle target of ≤ 50 MiB RSS and startup
-  ≤ 200 ms, but **no dedicated Hub RSS/latency benchmark example was added in
-  HUB-10** and the Hub idle target is not separately measured. Existing offline
-  process tests start Hub processes with real public/internal Unix sockets and
-  exercise auth/feed/dummy operations and peer pulls
+- **Benchmark** — SPEC §10 sets measured Hub goals of ≤ 50 MiB idle RSS,
+  startup-to-first-response ≤ 200 ms and typical SSR/API read p95 ≤ 50 ms
+  (alerts/goals, not brittle release blockers). HUB-10 added no dedicated Hub
+  benchmark; the HUB-BENCH follow-up now adds
+  `crates/glue-cli/tests/hub_bench.rs::hub_process_benchmark_offline`, which
+  spawns the real `glue serve --role hub` binary on a synthetic
+  migrated-data-sized state directory and records startup, idle/peak RSS and
+  representative SSR/API read latency. Exact commands, dataset counts and
+  measured values are in [Hub process benchmark (HUB-BENCH)](#hub-process-benchmark-hub-bench)
+  below. Existing offline process tests still cover auth/feed/dummy operations
+  and peer pulls across processes
   (`crates/glue-cli/tests/processes.rs::all_roles_start_and_report_health_and_manifests`,
   `hub_auth_and_feed_and_dummy_operation_over_sockets`,
-  `hub_pulls_peer_events_across_processes_and_survives_restart`), and the
-  Hub SSR/health tests run with temporary state, but they do not record peak
-  RSS. Follow-up before cutover: add a repeatable Hub process benchmark
-  (startup-to-first-response, idle RSS, typical SSR/status read p95) on a
-  migrated-data-sized state directory and record measured values.
+  `hub_pulls_peer_events_across_processes_and_survives_restart`).
+
+## Hub process benchmark (HUB-BENCH)
+
+- **Test**: `crates/glue-cli/tests/hub_bench.rs::hub_process_benchmark_offline`
+  spawns the real `glue serve --role hub -c <temp config>` binary through the
+  shared `RoleFixture`/`RoleProcess` harness with a temporary state directory,
+  public and internal Unix sockets and a temporary operator token file. No
+  network, TCP listener, real migrated state, private data or new dependency
+  is used. The child is terminated with SIGTERM, reaped, asserted to remove
+  both sockets, and the temp directory is dropped; the process is killed on
+  failure/drop so no Hub process or state is left behind.
+- **Synthetic migrated-data-sized dataset**: 3,000 aggregated events across 12
+  deterministic kinds (operation queued/started/succeeded/failed/interrupted,
+  job.failed, scas.new_document, spec.new_pdf, stats.run.completed,
+  daily.run.completed, digest.sent, hub.action.completed) with info/warning/
+  error severities, realistic title/subject/detail/url/key payloads and one
+  active local `hub` source; 240 terminal operations (210 succeeded, 30 failed)
+  across 5 kinds (`dummy`, `hub.action`, `hub.job`, `scas.update`,
+  `specs.sync`) and 32 resources. Rows are seeded through public APIs
+  (`HubRuntime::open`, `EventLog::append_in` inside one transaction,
+  `insert_operation`/`start_operation`/`finish_operation`, then
+  `HubRuntime::pull_all` populates `hub_events`) before the server starts; no
+  raw SQL is used. Payloads/params embed the fixed timestamp
+  `2026-10-16T12:00:00Z`; row `created_at`/`ingested_at` values are assigned
+  by the public APIs at seed time and are not compared as goldens. No peers or
+  apps are configured, so health/landing probes do no external I/O.
+- **Methodology**: startup-to-first-response is wall time from spawning the
+  binary to the first HTTP 200 `/healthz` response on the public Unix socket
+  (1 ms readiness poll, includes process startup and readiness). After a
+  150 ms settle with no measured traffic, idle RSS and `VmHWM` are read from
+  `/proc/<pid>/status`. Each endpoint gets 3 warm-up requests; latency is then
+  measured for 60 sequential requests per endpoint over the public Unix socket
+  (240 measured reads total), timing connect+request+full body read. Every
+  measured response asserts HTTP 200 and an expected body marker, and a
+  correctness pass asserts `/api/status` counts (events 3000, operations 240),
+  `/` and `/health` SSR markers, `/activity` newest event and
+  100-of-3000 page summary, filtered `/activity?kind=scas.new_document`
+  rendering, and `/api/v1/events` filtered count. SPEC §10 targets are printed
+  as informational booleans; only generous runaway guards fail the test
+  (startup ≤ 10 s, idle/post RSS < 300 MiB, endpoint/aggregate read p95 ≤ 1 s
+  plus the harness 5 s HTTP timeout).
+- **Commands** (from `/tmp/opencode/wt-hub-bench`, `source
+  /tmp/opencode/rust-env.sh`):
+
+  ```sh
+  cargo test --locked -p glue-cli --test hub_bench -- --nocapture
+  cargo test --release --locked -p glue-cli --test hub_bench -- --nocapture
+  ```
+
+- **Environment (2026-12-23)**: Linux 7.3.8 x86_64, 12 logical CPUs,
+  `rustc 1.99.1` (58cf8f9c3 2026-10-13), `cargo 1.99.0`, release and debug
+  test profiles on the same machine. Test harness wall time was ~1.7 s
+  release and ~2.1 s debug (including seeding, process startup, settle,
+  warm-ups, 240 measured reads and shutdown).
+
+- **Measured release values** (exact `hub_bench` output lines):
+
+  ```text
+  hub_bench dataset=synthetic_migrated_hub build_profile=release events=3000 operations=240 operations_succeeded=210 operations_failed=30 operation_kinds=5 event_kinds=12 active_sources=1 fixed_timestamp=2026-10-16T12:00:00Z
+  hub_bench startup_to_first_response_ms=4.74 endpoint=/healthz target_ms=200 target_met=true runaway_guard_ms=10000 runaway_guard_met=true
+  hub_bench idle_rss_mib=13.04 idle_peak_rss_mib=13.04 target_mib=50 target_met=true runaway_guard_mib=300 runaway_guard_met=true
+  hub_bench endpoint=landing path=/ requests=60 warmup=3 min_ms=0.62 p50_ms=0.73 p95_ms=1.46 max_ms=1.78 target_p95_ms=50 target_met=true
+  hub_bench endpoint=health path=/health requests=60 warmup=3 min_ms=0.08 p50_ms=0.09 p95_ms=0.11 max_ms=0.12 target_p95_ms=50 target_met=true
+  hub_bench endpoint=status path=/api/status requests=60 warmup=3 min_ms=0.61 p50_ms=0.62 p95_ms=0.69 max_ms=0.78 target_p95_ms=50 target_met=true
+  hub_bench endpoint=activity path=/activity requests=60 warmup=3 min_ms=11.61 p50_ms=12.52 p95_ms=16.12 max_ms=16.43 target_p95_ms=50 target_met=true
+  hub_bench aggregate requests=240 min_ms=0.08 p50_ms=0.64 p95_ms=14.84 max_ms=16.43 target_p95_ms=50 target_met=true runaway_guard_ms=1000 runaway_guard_met=true
+  hub_bench post_bench_rss_mib=18.28 post_bench_peak_rss_mib=18.28
+  hub_bench result=passed shutdown=clean endpoints=4 measured_requests=240 target_booleans=informational
+  test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.66s
+  ```
+
+  Against SPEC §10 goals on this run: startup 4.74 ms ≤ 200 ms (**met**);
+  idle RSS 13.04 MiB ≤ 50 MiB (**met**); aggregate SSR/API read p95 14.84 ms
+  ≤ 50 ms (**met**), with every endpoint p95 ≤ 50 ms (landing 1.46 ms,
+  health 0.11 ms, status 0.69 ms, activity 16.12 ms). `/activity` dominates
+  because each request performs the local pull/cursor write and renders 100
+  events in the feed.
+
+- **Debug sanity run** (`cargo test --locked -p glue-cli --test hub_bench --
+  --nocapture`, same day/environment, two consecutive runs passed): second run
+  printed `startup_to_first_response_ms=8.21`, `idle_rss_mib=31.50`
+  (`idle_peak_rss_mib=31.50`), endpoint p95s landing 1.95 ms, health 0.42 ms,
+  status 1.14 ms, activity 17.72 ms, aggregate p95 16.92 ms, post-bench RSS
+  41.51 MiB, all SPEC targets still marked `target_met=true`. Unoptimized
+  debug binaries allocate/execute more slowly, so record release numbers for
+  parity comparisons.
+
+- **Caveats**: measured on one local machine with `/proc` RSS and a Unix
+  socket public listener (no TLS/Caddy/TCP, no configured peers/apps,
+  synthetic state only, warm OS page cache, one process run for startup/RSS).
+  These are measured goals/informational booleans, not hard CI gates, and do
+  not measure production-sized state, real migrated legacy Hub data, live
+  network/mail, concurrent load, heavy-operation peak RSS, or the other
+  roles' benchmarks. Re-run on target hardware/state before cutover as a
+  measured baseline, and investigate regressions with justification rather
+  than turning the reported target booleans into tight timing assertions.
 
 ## Behavior, assumptions, deviations and limitations
 
@@ -286,10 +384,12 @@ network/systemctl/sudo/secrets were used and no background servers were left.
   execution (`glue-hub-daily`, `glue-hub`), role user/permission/hardening
   exercise or generated `/etc/glue/hub.toml` runtime startup was performed;
   only offline Nix evaluation/build checks passed.
-- **Production load/RSS/latency**: no production-sized Hub load, startup to
-  first response, SSR/API p95, idle ≤ 50 MiB RSS or heavy-operation RSS
-  measurement was run; no dedicated Hub benchmark exists yet (follow-up noted
-  above).
+- **Production load/RSS/latency**: no production-sized Hub load or
+  heavy-operation RSS measurement was run, and production migration state was
+  not loaded. The offline HUB-BENCH benchmark now records startup, idle/peak
+  RSS and representative SSR/API read latency on synthetic
+  migrated-data-sized state (see above); those local single-machine numbers
+  are a baseline, not a production load test.
 - **Phase 8 migration/cutover/rollback**: production migration, cutover
   rehearsal, rollback and archival remain **pending Phase 8** and require
   explicit approval. The Hub cuts over last, only after every role and its
