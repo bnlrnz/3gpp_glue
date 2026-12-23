@@ -1673,3 +1673,323 @@ fn constants_match_legacy_urls_and_defaults() {
     let report = ReportRunOptions::default();
     assert!(report.check_latest);
 }
+
+// --------------------------------------------------------------------------
+// New document events for the Hub feed/digest (HUB-09)
+// --------------------------------------------------------------------------
+
+fn accept_operation(submitted: SubmitOutcome) -> glue_core::Operation {
+    match submitted {
+        SubmitOutcome::Accepted(operation) => operation,
+        SubmitOutcome::Busy { resource, .. } => panic!("unexpected busy on {resource}"),
+    }
+}
+
+/// Minimal mirror of the Hub's `normalize_spec` rules used to verify that the
+/// emitted `subject` normalizes to the legacy dotted spec number.
+fn hub_normalize_spec(value: &str) -> String {
+    let text = value.trim();
+    if text.is_empty() {
+        return String::new();
+    }
+    let mut name = text.rsplit(['/', '\\']).next().unwrap_or(text);
+    for suffix in [".pdf", ".docx", ".doc"] {
+        if name.len() >= suffix.len()
+            && name[name.len() - suffix.len()..].eq_ignore_ascii_case(suffix)
+        {
+            name = &name[..name.len() - suffix.len()];
+            break;
+        }
+    }
+    if name.contains('.') {
+        let mut parts = Vec::new();
+        let mut start = None;
+        for (index, ch) in name.char_indices() {
+            if ch.is_ascii_digit() {
+                if start.is_none() {
+                    start = Some(index);
+                }
+            } else if let Some(begin) = start.take() {
+                parts.push(&name[begin..index]);
+            }
+        }
+        if let Some(begin) = start {
+            parts.push(&name[begin..]);
+        }
+        if parts.len() >= 2 {
+            return format!("{}.{}", parts[0], parts[1]);
+        }
+        return name.to_owned();
+    }
+    let bytes = name.as_bytes();
+    if bytes.len() >= 5
+        && bytes[..5].iter().all(u8::is_ascii_digit)
+        && (bytes.len() == 5 || matches!(bytes[5], b'-' | b'_'))
+    {
+        return format!("{}.{}", &name[..2], &name[2..5]);
+    }
+    name.to_owned()
+}
+
+#[test]
+fn runtime_update_emits_new_document_event_once_and_skips_existing_docs() {
+    let dir = tempdir().expect("tempdir");
+    let state = dir.path().join("state");
+    fs::create_dir_all(state.join("archive")).unwrap();
+    write_synthetic_zip(&state.join("archive").join("33511-k00.zip"));
+    let paths = runtime_paths(&state);
+    let runtime = ScasRuntime::new(paths.clone(), state.join("ais"), 1).expect("runtime");
+
+    let submit_update = || {
+        runtime
+            .submit_update(
+                ScasUpdateOptions {
+                    archive_dir: paths.archive_dir.clone(),
+                    discover_soffice: false,
+                    ..ScasUpdateOptions::default()
+                },
+                Some("tester"),
+            )
+            .expect("submit update")
+    };
+
+    let operation = accept_operation(submit_update());
+    let finished = runtime
+        .wait(operation.id, Duration::from_secs(10))
+        .expect("wait")
+        .expect("terminal");
+    assert_eq!(finished.status, glue_core::OperationStatus::Succeeded);
+    let events = runtime
+        .events_for_operation(operation.id, 100)
+        .expect("events");
+    let new_events: Vec<_> = events
+        .iter()
+        .filter(|event| event.kind == "scas.new_document")
+        .collect();
+    assert_eq!(new_events.len(), 1, "events: {events:?}");
+    let event = new_events[0];
+    assert_eq!(event.source, "scas");
+    assert_eq!(event.severity, glue_core::Severity::Info);
+    assert_eq!(event.operation_id, Some(operation.id));
+    assert_eq!(event.key.as_deref(), Some("scas.new_document:33511-k00"));
+    assert_eq!(event.payload["document"], "33511-k00");
+    assert_eq!(event.payload["subject"], "33511");
+    assert_eq!(
+        hub_normalize_spec(event.payload["subject"].as_str().unwrap()),
+        "33.511"
+    );
+    assert_eq!(hub_normalize_spec("33511-k00"), "33.511");
+    assert_eq!(event.payload["title"], "New SCAS document 33511-k00");
+    assert_eq!(event.payload["doc_number"], "33511");
+    assert_eq!(event.payload["version"], "k00");
+    assert!(event.payload["archive"]
+        .as_str()
+        .is_some_and(|archive| archive.ends_with("33511-k00.zip")));
+    assert!(event.payload["detail"]
+        .as_str()
+        .is_some_and(|detail| !detail.is_empty()));
+    assert_eq!(event.payload["operation_id"], operation.id);
+
+    // New document events precede the operation success event.
+    let new_position = events
+        .iter()
+        .position(|candidate| candidate.kind == "scas.new_document")
+        .unwrap();
+    let success_position = events
+        .iter()
+        .position(|candidate| candidate.kind == "scas.update.succeeded")
+        .unwrap();
+    assert!(new_position < success_position);
+
+    // Rebuilding with the same archive sees the document as existing and
+    // emits no new-document event.
+    let second = accept_operation(submit_update());
+    let finished = runtime
+        .wait(second.id, Duration::from_secs(10))
+        .expect("wait")
+        .expect("terminal");
+    assert_eq!(finished.status, glue_core::OperationStatus::Succeeded);
+    let second_events = runtime
+        .events_for_operation(second.id, 100)
+        .expect("events");
+    assert!(second_events
+        .iter()
+        .any(|event| event.kind == "scas.update.succeeded"));
+    assert!(!second_events
+        .iter()
+        .any(|event| event.kind == "scas.new_document"));
+    let all_events = runtime
+        .control_store()
+        .list_events_after(0, 1000)
+        .expect("all events");
+    assert_eq!(
+        all_events
+            .iter()
+            .filter(|event| event.kind == "scas.new_document")
+            .count(),
+        1
+    );
+    runtime.shutdown();
+}
+
+#[test]
+fn runtime_zip_ingest_emits_new_document_events_for_archive_and_directory() {
+    let dir = tempdir().expect("tempdir");
+    let state = dir.path().join("state");
+    fs::create_dir_all(&state).unwrap();
+    let paths = runtime_paths(&state);
+    let runtime = ScasRuntime::new(paths.clone(), state.join("ais"), 1).expect("runtime");
+
+    let archive = dir.path().join("33512-k01.zip");
+    write_synthetic_zip(&archive);
+    let options = || ZipRunOptions {
+        discover_soffice: false,
+        ..ZipRunOptions::default()
+    };
+    let operation = accept_operation(
+        runtime
+            .submit_zip_ingest(
+                ZipIngestTarget::Archive(archive.clone()),
+                options(),
+                Some("tester"),
+            )
+            .expect("submit zip"),
+    );
+    let finished = runtime
+        .wait(operation.id, Duration::from_secs(10))
+        .expect("wait")
+        .expect("terminal");
+    assert_eq!(finished.status, glue_core::OperationStatus::Succeeded);
+    let events = runtime
+        .events_for_operation(operation.id, 100)
+        .expect("events");
+    let new_events: Vec<_> = events
+        .iter()
+        .filter(|event| event.kind == "scas.new_document")
+        .collect();
+    assert_eq!(new_events.len(), 1, "events: {events:?}");
+    assert_eq!(
+        new_events[0].key.as_deref(),
+        Some("scas.new_document:33512-k01")
+    );
+    assert_eq!(new_events[0].payload["document"], "33512-k01");
+    assert_eq!(new_events[0].payload["subject"], "33512");
+    assert_eq!(new_events[0].payload["operation_id"], operation.id);
+
+    // Same archive again: existing document -> no event.
+    let again = accept_operation(
+        runtime
+            .submit_zip_ingest(ZipIngestTarget::Archive(archive), options(), Some("tester"))
+            .expect("submit zip again"),
+    );
+    let finished = runtime
+        .wait(again.id, Duration::from_secs(10))
+        .expect("wait")
+        .expect("terminal");
+    assert_eq!(finished.status, glue_core::OperationStatus::Succeeded);
+    assert!(!runtime
+        .events_for_operation(again.id, 100)
+        .expect("events")
+        .iter()
+        .any(|event| event.kind == "scas.new_document"));
+
+    // Directory ingest with two new archives and one failing archive: sorted
+    // new-document events only for the successful new archives.
+    let dir_archive = dir.path().join("dir-archives");
+    fs::create_dir_all(&dir_archive).unwrap();
+    write_synthetic_zip(&dir_archive.join("33514-k00.zip"));
+    write_synthetic_zip(&dir_archive.join("33513-k00.zip"));
+    fs::write(dir_archive.join("33515-k00.zip"), b"not a zip archive").unwrap();
+    let op = accept_operation(
+        runtime
+            .submit_zip_ingest(
+                ZipIngestTarget::Directory(dir_archive),
+                options(),
+                Some("tester"),
+            )
+            .expect("submit zip dir"),
+    );
+    let finished = runtime
+        .wait(op.id, Duration::from_secs(10))
+        .expect("wait")
+        .expect("terminal");
+    assert_eq!(finished.status, glue_core::OperationStatus::Succeeded);
+    let events = runtime.events_for_operation(op.id, 100).expect("events");
+    let keys: Vec<_> = events
+        .iter()
+        .filter(|event| event.kind == "scas.new_document")
+        .filter_map(|event| event.key.as_deref())
+        .collect();
+    assert_eq!(
+        keys,
+        vec!["scas.new_document:33513-k00", "scas.new_document:33514-k00",]
+    );
+    assert!(events.iter().all(|event| event.source == "scas"));
+    runtime.shutdown();
+}
+
+#[test]
+fn runtime_failed_operations_emit_no_new_document_events() {
+    let dir = tempdir().expect("tempdir");
+    let state = dir.path().join("state");
+    fs::create_dir_all(state.join("archive")).unwrap();
+    fs::write(
+        state.join("archive").join("33511-k00.zip"),
+        b"not a zip archive",
+    )
+    .unwrap();
+    let paths = runtime_paths(&state);
+    let runtime = ScasRuntime::new(paths.clone(), state.join("ais"), 1).expect("runtime");
+
+    let operation = accept_operation(
+        runtime
+            .submit_update(
+                ScasUpdateOptions {
+                    archive_dir: paths.archive_dir.clone(),
+                    discover_soffice: false,
+                    ..ScasUpdateOptions::default()
+                },
+                Some("tester"),
+            )
+            .expect("submit update"),
+    );
+    let finished = runtime
+        .wait(operation.id, Duration::from_secs(10))
+        .expect("wait")
+        .expect("terminal");
+    assert_eq!(finished.status, glue_core::OperationStatus::Failed);
+    let events = runtime
+        .events_for_operation(operation.id, 100)
+        .expect("events");
+    assert!(events
+        .iter()
+        .any(|event| event.kind == "scas.update.failed"));
+    assert!(!events.iter().any(|event| event.kind == "scas.new_document"));
+
+    let missing = dir.path().join("missing.zip");
+    let operation = accept_operation(
+        runtime
+            .submit_zip_ingest(
+                ZipIngestTarget::Archive(missing),
+                ZipRunOptions {
+                    discover_soffice: false,
+                    ..ZipRunOptions::default()
+                },
+                Some("tester"),
+            )
+            .expect("submit zip"),
+    );
+    let finished = runtime
+        .wait(operation.id, Duration::from_secs(10))
+        .expect("wait")
+        .expect("terminal");
+    assert_eq!(finished.status, glue_core::OperationStatus::Failed);
+    let events = runtime
+        .events_for_operation(operation.id, 100)
+        .expect("events");
+    assert!(events
+        .iter()
+        .any(|event| event.kind == "scas.ingest.failed"));
+    assert!(!events.iter().any(|event| event.kind == "scas.new_document"));
+    runtime.shutdown();
+}

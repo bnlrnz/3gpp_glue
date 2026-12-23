@@ -2326,6 +2326,27 @@ impl ScasRuntime {
                         });
                     }
                 }
+                for record in &completed.new_documents {
+                    let document_event = new_document_event(record, operation_id);
+                    if let Err(error) = control.append_event(&document_event) {
+                        let message = format!("failed to record SCAS new document event: {error}");
+                        let failed = NewEvent::new(
+                            format!("{event_prefix}.failed"),
+                            SCAS_SOURCE,
+                            Severity::Error,
+                            serde_json::json!({
+                                "operation_id": operation_id,
+                                "kind": kind,
+                                "status": "failed",
+                                "error": message,
+                            }),
+                        )
+                        .with_key(resource)
+                        .with_operation_id(operation_id);
+                        let _ = control.append_event(&failed);
+                        return Err(message);
+                    }
+                }
                 let event = NewEvent::new(
                     format!("{event_prefix}.succeeded"),
                     SCAS_SOURCE,
@@ -2394,6 +2415,7 @@ impl ScasRuntime {
                     event_payload,
                     severity,
                     logs: outcome.logs,
+                    new_documents: Vec::new(),
                 })
             },
         )
@@ -2439,6 +2461,7 @@ impl ScasRuntime {
                     event_payload,
                     severity,
                     logs: outcome.logs,
+                    new_documents: Vec::new(),
                 })
             },
         )
@@ -2484,12 +2507,14 @@ impl ScasRuntime {
                     "succeeded": outcome.succeeded,
                     "failed": outcome.failed,
                 });
+                let new_documents = collect_new_documents(&outcome.results);
                 let severity = severity_for_logs(&outcome.logs);
                 Ok(CompletedOperation {
                     result_json,
                     event_payload,
                     severity,
                     logs: outcome.logs,
+                    new_documents,
                 })
             },
         )
@@ -2534,6 +2559,7 @@ impl ScasRuntime {
                     event_payload,
                     severity,
                     logs: outcome.logs,
+                    new_documents: Vec::new(),
                 })
             },
         )
@@ -2593,12 +2619,14 @@ impl ScasRuntime {
                     "etsi_new_tests": etsi_new_tests,
                     "warning_count": outcome.warnings.len(),
                 });
+                let new_documents = collect_new_documents(&outcome.zips);
                 let severity = severity_for_logs(&outcome.logs);
                 Ok(CompletedOperation {
                     result_json,
                     event_payload,
                     severity,
                     logs: outcome.logs,
+                    new_documents,
                 })
             },
         )
@@ -2610,6 +2638,137 @@ struct CompletedOperation {
     event_payload: serde_json::Value,
     severity: Severity,
     logs: Vec<OperationLog>,
+    new_documents: Vec<NewDocumentRecord>,
+}
+
+/// Newly ingested SCAS document summary used to emit `scas.new_document`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct NewDocumentRecord {
+    doc_id: String,
+    doc_number: Option<String>,
+    version: Option<String>,
+    archive: Option<String>,
+    archive_stem: Option<String>,
+}
+
+impl NewDocumentRecord {
+    fn subject(&self) -> String {
+        self.doc_number
+            .clone()
+            .filter(|value| !value.trim().is_empty())
+            .unwrap_or_else(|| self.doc_id.clone())
+    }
+
+    fn detail(&self) -> String {
+        let mut parts = Vec::new();
+        if let Some(stem) = self
+            .archive_stem
+            .as_deref()
+            .filter(|value| !value.is_empty())
+        {
+            parts.push(format!("archive {stem}"));
+        } else if let Some(archive) = self.archive.as_deref() {
+            if let Some(name) = Path::new(archive)
+                .file_name()
+                .and_then(|name| name.to_str())
+            {
+                if !name.is_empty() {
+                    parts.push(format!("archive {name}"));
+                }
+            }
+        }
+        if let Some(version) = self.version.as_deref().filter(|value| !value.is_empty()) {
+            parts.push(format!("version {version}"));
+        }
+        if parts.is_empty() {
+            format!("Ingested SCAS document {}", self.doc_id)
+        } else {
+            format!(
+                "Ingested SCAS document {} ({})",
+                self.doc_id,
+                parts.join(", ")
+            )
+        }
+    }
+}
+
+fn non_empty_trimmed(value: Option<&str>) -> Option<String> {
+    value
+        .map(str::trim)
+        .filter(|value| !value.is_empty())
+        .map(str::to_owned)
+}
+
+fn collect_new_documents(zips: &[ZipIngestSummary]) -> Vec<NewDocumentRecord> {
+    let mut records: BTreeMap<String, NewDocumentRecord> = BTreeMap::new();
+    for zip in zips {
+        if !zip.ok || zip.existing_doc {
+            continue;
+        }
+        let Some(doc_id) = non_empty_trimmed(zip.doc_id.as_deref()) else {
+            continue;
+        };
+        let archive = zip.archive.to_string_lossy().into_owned();
+        let archive = (!archive.is_empty()).then_some(archive);
+        records
+            .entry(doc_id.clone())
+            .or_insert_with(|| NewDocumentRecord {
+                doc_id,
+                doc_number: non_empty_trimmed(zip.doc_number.as_deref()),
+                version: non_empty_trimmed(zip.version.as_deref()),
+                archive,
+                archive_stem: non_empty_trimmed(zip.archive_stem.as_deref()),
+            });
+    }
+    records.into_values().collect()
+}
+
+fn new_document_event(record: &NewDocumentRecord, operation_id: i64) -> NewEvent {
+    let subject = record.subject();
+    let mut payload = serde_json::Map::new();
+    payload.insert(
+        "document".to_owned(),
+        serde_json::Value::String(record.doc_id.clone()),
+    );
+    payload.insert("subject".to_owned(), serde_json::Value::String(subject));
+    payload.insert(
+        "title".to_owned(),
+        serde_json::Value::String(format!("New SCAS document {}", record.doc_id)),
+    );
+    payload.insert(
+        "detail".to_owned(),
+        serde_json::Value::String(record.detail()),
+    );
+    if let Some(doc_number) = &record.doc_number {
+        payload.insert(
+            "doc_number".to_owned(),
+            serde_json::Value::String(doc_number.clone()),
+        );
+    }
+    if let Some(version) = &record.version {
+        payload.insert(
+            "version".to_owned(),
+            serde_json::Value::String(version.clone()),
+        );
+    }
+    if let Some(archive) = &record.archive {
+        payload.insert(
+            "archive".to_owned(),
+            serde_json::Value::String(archive.clone()),
+        );
+    }
+    payload.insert(
+        "operation_id".to_owned(),
+        serde_json::Value::from(operation_id),
+    );
+    NewEvent::new(
+        "scas.new_document",
+        SCAS_SOURCE,
+        Severity::Info,
+        serde_json::Value::Object(payload),
+    )
+    .with_key(format!("scas.new_document:{}", record.doc_id))
+    .with_operation_id(operation_id)
 }
 
 fn severity_for_logs(logs: &[OperationLog]) -> Severity {

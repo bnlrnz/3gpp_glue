@@ -25,9 +25,10 @@ use glue_core::FsError;
 use thiserror::Error;
 
 use crate::config::{EnvMap, SpecsSettings, SpecsSettingsError};
+use crate::events::{diff_events, ScanBaseline};
 use crate::fetch::{ReconcileSummary, SpecsOperations};
 use crate::operations::SpecsOpsError;
-use crate::store::{IndexStatus, SpecIndex};
+use crate::store::{IndexStatus, ScanListener, ScanUpdate, SpecIndex};
 use crate::watcher::{start_watcher, WatcherHandle};
 
 /// Outcome of catalog seed handling at startup or merge.
@@ -281,6 +282,28 @@ impl SpecsRuntime {
         fetch_settings.index = Some(Arc::clone(&index));
 
         let operations = SpecsOperations::new(&settings.state_dir, fetch_settings)?;
+
+        // Establish the scan baseline from the initial successful scan and
+        // wire subsequent scan-change events into the Specs control DB. A
+        // missing baseline records the first observation silently (legacy
+        // first-scan behavior); a failed initial scan leaves any persisted
+        // baseline untouched.
+        let scan_store = operations.store.clone();
+        if index.status().last_error.is_none() {
+            let baseline = ScanBaseline::from_snapshot(&index.snapshot());
+            scan_store
+                .apply_scan_update(&baseline, |previous| diff_events(previous, &baseline))
+                .map_err(SpecsOpsError::from)?;
+        }
+        let listener_store = scan_store;
+        let listener: ScanListener = Arc::new(move |update: ScanUpdate| {
+            let baseline = ScanBaseline::from_snapshot(&update.current);
+            listener_store
+                .apply_scan_update(&baseline, |previous| diff_events(previous, &baseline))
+                .map(|_| ())
+                .map_err(|error| error.to_string())
+        });
+        index.set_scan_listener(listener);
 
         let (reconcile_summary, reconcile_error) = match operations.reconcile_startup() {
             Ok(summary) => (Some(summary), None),

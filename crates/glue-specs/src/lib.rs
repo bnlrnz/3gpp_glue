@@ -3,6 +3,7 @@
 //! operations with persisted status/history and single-run locking.
 
 pub mod config;
+pub mod events;
 pub mod fetch;
 pub mod index;
 pub mod operations;
@@ -13,6 +14,7 @@ pub mod store;
 pub mod sync;
 pub mod watcher;
 
+pub use events::{diff_events, normalize_spec_subject, ScanBaseline, SPECS_EVENT_SOURCE};
 pub use fetch::{
     parse_fetch_documents, parse_fetch_documents_value, DocumentsInput, FetchInputError,
     FetchService, FetchState, FetchStatus, ReconcileSummary, SpecsOperations,
@@ -34,8 +36,8 @@ pub use settings::{
     MAX_OUTPUT_TAIL_CHARS,
 };
 pub use store::{
-    CatalogStatus, IndexSnapshot, IndexStatus, ScanOutcome, SpecIndex, DEFAULT_SCAN_INTERVAL,
-    MIN_SCAN_INTERVAL,
+    CatalogStatus, IndexSnapshot, IndexStatus, ScanListener, ScanOutcome, ScanUpdate, SpecIndex,
+    DEFAULT_SCAN_INTERVAL, MIN_SCAN_INTERVAL,
 };
 pub use sync::{discover_sync_documents, normalize_sync_documents};
 pub use watcher::{scan_once, start_watcher, WatcherHandle};
