@@ -218,6 +218,42 @@ pub fn doc_nice_name(doc_number: &str) -> Option<&'static str> {
     }
 }
 
+/// One generated SCAS table export file relative to an output root.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct GeneratedTableExport {
+    /// Path relative to the output root, e.g. `33129-1-020_overview.md`.
+    pub relative_path: PathBuf,
+    /// Complete file contents.
+    pub contents: String,
+}
+
+/// Legacy output file name for a single-document table export under `stem`.
+///
+/// The legacy `zip2tables.py` wrapper wrote `<stem>_overview.md` for `-ot`
+/// and `<stem>_detail.md` for `-dt`. The AIS export had no wrapper filename
+/// in the legacy scripts and uses `<stem>_ais.md` here.
+///
+/// `stem` must be a single safe path component (no separators, NUL, `.` or
+/// `..`) so generated output cannot escape an output directory.
+pub fn table_export_file_name(stem: &str, kind: ExportKind) -> Result<String, TableError> {
+    if stem.is_empty() {
+        return Err(TableError::InvalidOutputPath {
+            path: PathBuf::from(stem),
+            reason: "output stem is empty".to_owned(),
+        });
+    }
+    validate_component(stem).map_err(|reason| TableError::InvalidOutputPath {
+        path: PathBuf::from(stem),
+        reason,
+    })?;
+    let suffix = match kind {
+        ExportKind::OverviewTable => "overview",
+        ExportKind::DetailsTable => "detail",
+        ExportKind::AisTable => "ais",
+    };
+    Ok(format!("{stem}_{suffix}.md"))
+}
+
 /// One of the legacy `text_extr.py` table exports.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ExportKind {
@@ -510,10 +546,35 @@ pub fn write_pytest_stubs(
     root: &Path,
     stubs: &[GeneratedStub],
 ) -> Result<Vec<PathBuf>, TableError> {
-    let mut targets = Vec::with_capacity(stubs.len());
-    for stub in stubs {
-        let target = glue_core::paths::contained_join(root, &stub.relative_path)?;
-        validate_relative_path(&stub.relative_path)?;
+    let files: Vec<(&Path, &str)> = stubs
+        .iter()
+        .map(|stub| (stub.relative_path.as_path(), stub.contents.as_str()))
+        .collect();
+    write_generated_files(root, &files)
+}
+
+/// Write generated table export files under `root` in order.
+///
+/// Relative paths and existing path components receive the same containment
+/// and symlink checks as [`write_pytest_stubs`]; all paths are validated
+/// before any file is written. Existing target files are overwritten
+/// deterministically.
+pub fn write_table_exports(
+    root: &Path,
+    exports: &[GeneratedTableExport],
+) -> Result<Vec<PathBuf>, TableError> {
+    let files: Vec<(&Path, &str)> = exports
+        .iter()
+        .map(|export| (export.relative_path.as_path(), export.contents.as_str()))
+        .collect();
+    write_generated_files(root, &files)
+}
+
+fn write_generated_files(root: &Path, files: &[(&Path, &str)]) -> Result<Vec<PathBuf>, TableError> {
+    let mut targets = Vec::with_capacity(files.len());
+    for (relative_path, _) in files {
+        let target = glue_core::paths::contained_join(root, relative_path)?;
+        validate_relative_path(relative_path)?;
         targets.push(target);
     }
 
@@ -526,10 +587,10 @@ pub fn write_pytest_stubs(
         source,
     })?;
 
-    let mut written = Vec::with_capacity(stubs.len());
-    for (stub, target) in stubs.iter().zip(targets) {
+    let mut written = Vec::with_capacity(files.len());
+    for ((relative_path, contents), target) in files.iter().copied().zip(targets) {
         let mut current = root.to_path_buf();
-        let mut components = stub.relative_path.components().peekable();
+        let mut components = relative_path.components().peekable();
         while let Some(component) = components.next() {
             match component {
                 Component::CurDir => continue,
@@ -541,7 +602,7 @@ pub fn write_pytest_stubs(
                 }
                 Component::ParentDir | Component::RootDir | Component::Prefix(_) => {
                     return Err(TableError::InvalidOutputPath {
-                        path: stub.relative_path.clone(),
+                        path: relative_path.to_path_buf(),
                         reason: "path contains an unsafe component".to_owned(),
                     });
                 }
@@ -555,7 +616,7 @@ pub fn write_pytest_stubs(
         })?;
         if !canonical_parent.starts_with(&canonical_root) {
             return Err(TableError::InvalidOutputPath {
-                path: stub.relative_path.clone(),
+                path: relative_path.to_path_buf(),
                 reason: "path escapes the output root".to_owned(),
             });
         }
@@ -563,13 +624,13 @@ pub fn write_pytest_stubs(
         match fs::symlink_metadata(&target) {
             Ok(metadata) if metadata.file_type().is_symlink() => {
                 return Err(TableError::InvalidOutputPath {
-                    path: stub.relative_path.clone(),
+                    path: relative_path.to_path_buf(),
                     reason: "target is a symlink".to_owned(),
                 });
             }
             Ok(metadata) if metadata.is_dir() => {
                 return Err(TableError::InvalidOutputPath {
-                    path: stub.relative_path.clone(),
+                    path: relative_path.to_path_buf(),
                     reason: "target is a directory".to_owned(),
                 });
             }
@@ -583,7 +644,7 @@ pub fn write_pytest_stubs(
             }
         }
 
-        fs::write(&target, &stub.contents).map_err(|source| TableError::Io {
+        fs::write(&target, contents).map_err(|source| TableError::Io {
             path: target.clone(),
             source,
         })?;
@@ -1041,5 +1102,89 @@ mod tests {
             wrap_text(&"foo-bar-baz ".repeat(12)),
             "foo-bar-baz foo-bar-baz foo-bar-baz foo-bar-baz foo-bar-baz foo-bar-baz foo-bar-baz foo-bar-baz\n#\tfoo-bar-baz foo-bar-baz foo-bar-baz foo-bar-baz"
         );
+    }
+
+    #[test]
+    fn table_export_file_names_match_legacy_wrappers_and_reject_unsafe_stems() {
+        assert_eq!(
+            table_export_file_name("33129-1-020", ExportKind::OverviewTable).unwrap(),
+            "33129-1-020_overview.md"
+        );
+        assert_eq!(
+            table_export_file_name("33129-1-020", ExportKind::DetailsTable).unwrap(),
+            "33129-1-020_detail.md"
+        );
+        assert_eq!(
+            table_export_file_name("33129-1-020", ExportKind::AisTable).unwrap(),
+            "33129-1-020_ais.md"
+        );
+        for unsafe_stem in ["", ".", "..", "../escape", "/tmp/abs", "a/b", "a\\b"] {
+            assert!(
+                matches!(
+                    table_export_file_name(unsafe_stem, ExportKind::OverviewTable),
+                    Err(TableError::InvalidOutputPath { .. })
+                ),
+                "stem {unsafe_stem:?} must be rejected"
+            );
+        }
+    }
+
+    #[test]
+    fn write_table_exports_overwrites_and_rejects_escapes() {
+        let dir = tempfile::tempdir().expect("create temp dir");
+        let export = |relative_path: &str, contents: &str| GeneratedTableExport {
+            relative_path: PathBuf::from(relative_path),
+            contents: contents.to_owned(),
+        };
+        let target = dir.path().join("33511-h00_overview.md");
+        fs::write(&target, "stale\n").expect("write stale file");
+        let written =
+            write_table_exports(dir.path(), &[export("33511-h00_overview.md", "fresh\n")])
+                .expect("write table export");
+        assert_eq!(written, vec![target.clone()]);
+        assert_eq!(fs::read_to_string(&target).unwrap(), "fresh\n");
+
+        assert!(matches!(
+            write_table_exports(dir.path(), &[export("../escape.md", "no\n")]),
+            Err(TableError::Path(_))
+        ));
+        assert!(matches!(
+            write_table_exports(dir.path(), &[export("/tmp/escape.md", "no\n")]),
+            Err(TableError::Path(_))
+        ));
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn write_table_exports_rejects_symlink_targets_and_parents() {
+        use std::os::unix::fs::symlink;
+
+        let root_dir = tempfile::tempdir().expect("create root temp dir");
+        let outside_dir = tempfile::tempdir().expect("create outside temp dir");
+        let outside_file = outside_dir.path().join("target.md");
+        fs::write(&outside_file, "untouched\n").expect("write outside file");
+        symlink(&outside_file, root_dir.path().join("33511-h00_overview.md"))
+            .expect("create target symlink");
+        let target_export = GeneratedTableExport {
+            relative_path: PathBuf::from("33511-h00_overview.md"),
+            contents: "overwritten\n".to_owned(),
+        };
+        assert!(matches!(
+            write_table_exports(root_dir.path(), &[target_export]),
+            Err(TableError::InvalidOutputPath { .. })
+        ));
+        assert_eq!(fs::read_to_string(&outside_file).unwrap(), "untouched\n");
+
+        let parent_root = tempfile::tempdir().expect("create parent root temp dir");
+        symlink(outside_dir.path(), parent_root.path().join("sub")).expect("create parent symlink");
+        let parent_export = GeneratedTableExport {
+            relative_path: PathBuf::from("sub/escape.md"),
+            contents: "no\n".to_owned(),
+        };
+        assert!(matches!(
+            write_table_exports(parent_root.path(), &[parent_export]),
+            Err(TableError::InvalidOutputPath { .. })
+        ));
+        assert!(!outside_dir.path().join("escape.md").exists());
     }
 }
