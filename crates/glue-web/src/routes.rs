@@ -12,7 +12,7 @@ use std::path::Path;
 use std::time::Duration;
 
 use axum::body::{Body, Bytes};
-use axum::extract::{OriginalUri, Query, State};
+use axum::extract::{OriginalUri, Path as AxumPath, Query, State};
 use axum::http::{header, HeaderMap, HeaderValue, Method, StatusCode};
 use axum::middleware;
 use axum::response::{IntoResponse, Response};
@@ -41,6 +41,12 @@ use crate::hub::{
     validate_dummy_resource, AggregatedEvent, DummyOperationRequest, EventQuery, HubError,
     HubRuntime, DEFAULT_EVENT_LIMIT, DEFAULT_INTERNAL_EVENT_LIMIT, DEFAULT_OPERATION_LIMIT,
     MAX_EVENT_LIMIT, MAX_INTERNAL_EVENT_LIMIT, MAX_OPERATION_LIMIT, PULL_BATCH_LIMIT,
+};
+use crate::hub_actions::{HubActions, HubActionsError};
+use crate::hub_activity::{
+    build_activity_data, collect_operation_views, date_bounds, encode_query_pairs, events_to_csv,
+    normalize_notice_kind, operations_status_response, sanitize_notice_text, EventView,
+    FeedFilters, FeedPage, FeedQueryParams, OperationStatusView, DATA_LIMIT_MAX,
 };
 use crate::security::security_headers;
 use crate::state::AppState;
@@ -172,6 +178,12 @@ pub struct EventFeedQuery {
     pub kind: Option<String>,
     pub severity: Option<String>,
     pub search: Option<String>,
+    #[serde(default, rename = "from")]
+    pub from: Option<String>,
+    #[serde(default, rename = "to")]
+    pub to: Option<String>,
+    #[serde(default)]
+    pub offset: Option<usize>,
 }
 
 /// JSON body returned by `GET /api/v1/events`.
@@ -1220,6 +1232,7 @@ async fn hub_internal_events_pull(State(state): State<AppState>) -> Response {
 }
 
 fn build_event_query(params: &EventFeedQuery) -> EventQuery {
+    let (date_from, date_to) = date_bounds(params.from.as_deref(), params.to.as_deref());
     EventQuery {
         after_id: params.after.map(|value| value.max(0)),
         before_id: params.before,
@@ -1227,15 +1240,18 @@ fn build_event_query(params: &EventFeedQuery) -> EventQuery {
         kind: params.kind.clone(),
         severity: params.severity.clone(),
         search: params.search.clone(),
+        date_from,
+        date_to,
         limit: params
             .limit
             .unwrap_or(DEFAULT_EVENT_LIMIT)
             .clamp(1, MAX_EVENT_LIMIT),
-        offset: 0,
+        offset: params.offset.unwrap_or(0),
     }
 }
 
 fn build_sse_query(params: &EventFeedQuery, after: i64) -> EventQuery {
+    let (date_from, date_to) = date_bounds(params.from.as_deref(), params.to.as_deref());
     EventQuery {
         after_id: Some(after),
         before_id: None,
@@ -1243,6 +1259,8 @@ fn build_sse_query(params: &EventFeedQuery, after: i64) -> EventQuery {
         kind: params.kind.clone(),
         severity: params.severity.clone(),
         search: params.search.clone(),
+        date_from,
+        date_to,
         limit: PULL_BATCH_LIMIT,
         offset: 0,
     }
@@ -1600,33 +1618,379 @@ async fn hub_health_data(State(state): State<AppState>) -> Response {
     }
 }
 
-async fn hub_activity_page(State(state): State<AppState>, headers: HeaderMap) -> Response {
+#[derive(Debug, Default, Deserialize)]
+struct ActivityForm {
+    #[serde(rename = "_csrf", default)]
+    csrf: Option<String>,
+    #[serde(default)]
+    next: Option<String>,
+    #[serde(default)]
+    confirmed: Option<String>,
+}
+
+fn parse_activity_form(body: &[u8]) -> ActivityForm {
+    if body.is_empty() {
+        ActivityForm::default()
+    } else {
+        serde_urlencoded::from_bytes::<ActivityForm>(body).unwrap_or_default()
+    }
+}
+
+fn safe_activity_next(raw: Option<&str>, fallback: &str) -> String {
+    let trimmed = raw.unwrap_or("").trim();
+    if trimmed.is_empty() {
+        return fallback.to_owned();
+    }
+    let safe = auth::safe_next_path(trimmed);
+    if safe == "/" && trimmed != "/" {
+        fallback.to_owned()
+    } else {
+        safe
+    }
+}
+
+fn redirect_303_location(location: &str) -> Response {
+    match HeaderValue::from_str(location) {
+        Ok(value) => (StatusCode::SEE_OTHER, [(header::LOCATION, value)]).into_response(),
+        Err(_) => (
+            StatusCode::SEE_OTHER,
+            [(header::LOCATION, HeaderValue::from_static("/activity"))],
+        )
+            .into_response(),
+    }
+}
+
+fn redirect_with_notice(location: &str, notice: &str, kind: &str) -> Response {
+    let clean = sanitize_notice_text(notice);
+    let kind = normalize_notice_kind(Some(kind));
+    let query = encode_query_pairs(&[("notice", clean.as_str()), ("notice_kind", kind.as_str())]);
+    let separator = if location.contains('?') { '&' } else { '?' };
+    redirect_303_location(&format!("{location}{separator}{query}"))
+}
+
+fn request_target(uri: &axum::http::Uri, fallback: &str) -> String {
+    let raw = uri
+        .path_and_query()
+        .map(|path_and_query| path_and_query.as_str())
+        .filter(|value| !value.is_empty())
+        .unwrap_or(fallback);
+    raw.chars().take(2000).collect()
+}
+
+async fn hub_activity_page(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    OriginalUri(uri): OriginalUri,
+    Query(params): Query<FeedQueryParams>,
+) -> Response {
     let session = auth::session_for_request(&state, &headers);
-    let shell = PageShell::new(&state, session.as_ref(), "activity", "/activity");
+    let path = "/activity";
+    let refresh_next = request_target(&uri, path);
+    let shell = PageShell::new(&state, session.as_ref(), "activity", &refresh_next);
+    let notice = params
+        .notice
+        .as_deref()
+        .map(sanitize_notice_text)
+        .filter(|text| !text.is_empty());
+    let notice_kind = normalize_notice_kind(params.notice_kind.as_deref());
+    let filters = FeedFilters::from_params(&params);
+
+    let runtime = state.hub().cloned();
     let mut pull_errors = Vec::new();
-    let (operations, events) = match state.hub().cloned() {
-        Some(runtime) => {
-            pull_errors = pull_hub(std::sync::Arc::clone(&runtime)).await;
-            match hub_snapshot(runtime, 50, 50).await {
-                Ok((operations, events)) => (operations, events),
-                Err(message) => {
-                    pull_errors.push(message);
-                    (Vec::new(), Vec::new())
-                }
+    let mut configured_operations: Vec<OperationStatusView> = Vec::new();
+    let mut operations: Vec<OperationRow> = Vec::new();
+    let mut feed: Option<FeedPage> = None;
+
+    if let Some(runtime) = runtime {
+        pull_errors = pull_hub(std::sync::Arc::clone(&runtime)).await;
+        let config = state.config().clone();
+        let filters_for_task = filters.clone();
+        let refresh_for_task = refresh_next.clone();
+        let result = tokio::task::spawn_blocking(move || {
+            let recent_operations = runtime
+                .list_operations(50)
+                .map_err(|error| error.to_string())?
+                .iter()
+                .map(operation_row)
+                .collect::<Vec<_>>();
+            let data = build_activity_data(
+                &runtime,
+                &config,
+                &filters_for_task,
+                path,
+                &refresh_for_task,
+            )?;
+            Ok::<_, String>((recent_operations, data))
+        })
+        .await;
+        match result {
+            Ok(Ok((recent_operations, data))) => {
+                operations = recent_operations;
+                configured_operations = data.operations;
+                feed = Some(data.feed);
             }
+            Ok(Err(message)) => pull_errors.push(message),
+            Err(error) => pull_errors.push(format!("activity query failed: {error}")),
         }
-        None => {
-            pull_errors.push("Hub runtime is not available".to_owned());
-            (Vec::new(), Vec::new())
-        }
-    };
+    } else {
+        pull_errors.push("Hub runtime is not available".to_owned());
+    }
+    let feed = feed.unwrap_or_else(|| FeedPage::empty(&filters, path, &refresh_next));
+
     let template = ActivityTemplate {
         shell,
         pull_errors,
+        notice,
+        notice_kind,
+        configured_operations,
         operations,
-        events,
+        feed,
     };
     render_response(&template, StatusCode::OK)
+}
+
+async fn fetch_export_events(
+    state: &AppState,
+    params: &FeedQueryParams,
+) -> Result<Vec<EventView>, Response> {
+    let Some(runtime) = state.hub().cloned() else {
+        return Err(json_error(
+            StatusCode::NOT_FOUND,
+            "not_found",
+            "Hub runtime is not available",
+        ));
+    };
+    let filters = FeedFilters::from_params(params);
+    let query = filters.export_query();
+    match tokio::task::spawn_blocking(move || runtime.query_events(&query)).await {
+        Ok(Ok(events)) => Ok(events.iter().map(EventView::from_aggregated).collect()),
+        Ok(Err(error)) => Err(json_error(
+            StatusCode::INTERNAL_SERVER_ERROR,
+            "internal_error",
+            error.to_string(),
+        )),
+        Err(error) => Err(json_error(
+            StatusCode::INTERNAL_SERVER_ERROR,
+            "internal_error",
+            error.to_string(),
+        )),
+    }
+}
+
+async fn hub_activity_export_csv(
+    State(state): State<AppState>,
+    Query(params): Query<FeedQueryParams>,
+) -> Response {
+    match fetch_export_events(&state, &params).await {
+        Ok(events) => {
+            let body = events_to_csv(&events);
+            let mut response = Response::new(Body::from(body));
+            *response.status_mut() = StatusCode::OK;
+            let headers = response.headers_mut();
+            headers.insert(
+                header::CONTENT_TYPE,
+                HeaderValue::from_static("text/csv; charset=utf-8"),
+            );
+            headers.insert(
+                header::CONTENT_DISPOSITION,
+                HeaderValue::from_static("attachment; filename=\"feed.csv\""),
+            );
+            response
+        }
+        Err(response) => response,
+    }
+}
+
+async fn hub_activity_export_json(
+    State(state): State<AppState>,
+    Query(params): Query<FeedQueryParams>,
+) -> Response {
+    match fetch_export_events(&state, &params).await {
+        Ok(events) => {
+            let body = serde_json::to_string_pretty(&events).unwrap_or_else(|_| "[]".to_owned());
+            let mut response = Response::new(Body::from(body));
+            *response.status_mut() = StatusCode::OK;
+            let headers = response.headers_mut();
+            headers.insert(
+                header::CONTENT_TYPE,
+                HeaderValue::from_static("application/json"),
+            );
+            headers.insert(
+                header::CONTENT_DISPOSITION,
+                HeaderValue::from_static("attachment; filename=\"feed.json\""),
+            );
+            response
+        }
+        Err(response) => response,
+    }
+}
+
+async fn hub_changes_data(
+    State(state): State<AppState>,
+    Query(params): Query<FeedQueryParams>,
+) -> Response {
+    let Some(runtime) = state.hub().cloned() else {
+        return json_error(
+            StatusCode::NOT_FOUND,
+            "not_found",
+            "Hub runtime is not available",
+        );
+    };
+    let filters = FeedFilters::from_params_with_max(&params, DATA_LIMIT_MAX);
+    let query = filters.event_query(filters.limit, filters.offset);
+    match tokio::task::spawn_blocking(move || runtime.query_events(&query)).await {
+        Ok(Ok(events)) => {
+            let views: Vec<EventView> = events.iter().map(EventView::from_aggregated).collect();
+            Json(views).into_response()
+        }
+        Ok(Err(error)) => json_error(
+            StatusCode::INTERNAL_SERVER_ERROR,
+            "internal_error",
+            error.to_string(),
+        ),
+        Err(error) => json_error(
+            StatusCode::INTERNAL_SERVER_ERROR,
+            "internal_error",
+            error.to_string(),
+        ),
+    }
+}
+
+async fn hub_activity_refresh(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    body: Bytes,
+) -> Response {
+    if let Err(response) = auth::require_operator_page(&state, &headers, "/activity") {
+        return response;
+    }
+    let form = parse_activity_form(&body);
+    if let Err(response) = auth::require_csrf(&state, &headers, form.csrf.as_deref()) {
+        return response;
+    }
+    let target = safe_activity_next(form.next.as_deref(), "/activity");
+    if let Some(runtime) = state.hub().cloned() {
+        let _ = tokio::task::spawn_blocking(move || runtime.pull_all()).await;
+    }
+    redirect_303_location(&target)
+}
+
+fn finish_hub_run_result(
+    result: Result<Result<Operation, HubActionsError>, tokio::task::JoinError>,
+    target: &str,
+) -> Response {
+    match result {
+        Ok(Ok(_operation)) => redirect_303_location(target),
+        Ok(Err(HubActionsError::UnknownJob(_)))
+        | Ok(Err(HubActionsError::UnknownAction(_)))
+        | Ok(Err(HubActionsError::MissingHubConfig)) => not_found(),
+        Ok(Err(error @ HubActionsError::ConfirmationRequired)) => {
+            redirect_with_notice(target, &error.to_string(), "error")
+        }
+        Ok(Err(error @ HubActionsError::Busy { .. })) => {
+            redirect_with_notice(target, &error.to_string(), "error")
+        }
+        Ok(Err(error @ HubActionsError::InvalidConfig(_))) => {
+            redirect_with_notice(target, &error.to_string(), "error")
+        }
+        Ok(Err(error)) => json_error(
+            StatusCode::INTERNAL_SERVER_ERROR,
+            "internal_error",
+            error.to_string(),
+        ),
+        Err(error) => json_error(
+            StatusCode::INTERNAL_SERVER_ERROR,
+            "internal_error",
+            error.to_string(),
+        ),
+    }
+}
+
+async fn hub_run_job(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    AxumPath(name): AxumPath<String>,
+    body: Bytes,
+) -> Response {
+    if let Err(response) = auth::require_operator_page(&state, &headers, "/activity") {
+        return response;
+    }
+    let form = parse_activity_form(&body);
+    if let Err(response) = auth::require_csrf(&state, &headers, form.csrf.as_deref()) {
+        return response;
+    }
+    let target = safe_activity_next(form.next.as_deref(), "/activity");
+    let Some(runtime) = state.hub().cloned() else {
+        return not_found();
+    };
+    let config = state.config().clone();
+    if config
+        .hub
+        .as_ref()
+        .is_none_or(|hub| !hub.jobs.contains_key(&name))
+    {
+        return not_found();
+    }
+    let actions = match HubActions::new(&config, runtime) {
+        Ok(actions) => actions,
+        Err(error) => return finish_hub_run_result(Ok(Err(error)), &target),
+    };
+    let result = tokio::task::spawn_blocking(move || actions.submit_job(&name, "operator")).await;
+    finish_hub_run_result(result, &target)
+}
+
+async fn hub_run_action(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    AxumPath(name): AxumPath<String>,
+    body: Bytes,
+) -> Response {
+    if let Err(response) = auth::require_operator_page(&state, &headers, "/activity") {
+        return response;
+    }
+    let form = parse_activity_form(&body);
+    if let Err(response) = auth::require_csrf(&state, &headers, form.csrf.as_deref()) {
+        return response;
+    }
+    let target = safe_activity_next(form.next.as_deref(), "/activity");
+    let confirmed = form.confirmed.as_deref().is_some_and(is_truthy_token);
+    let Some(runtime) = state.hub().cloned() else {
+        return not_found();
+    };
+    let config = state.config().clone();
+    if config
+        .hub
+        .as_ref()
+        .is_none_or(|hub| !hub.actions.contains_key(&name))
+    {
+        return not_found();
+    }
+    let actions = match HubActions::new(&config, runtime) {
+        Ok(actions) => actions,
+        Err(error) => return finish_hub_run_result(Ok(Err(error)), &target),
+    };
+    let result =
+        tokio::task::spawn_blocking(move || actions.submit_action(&name, "operator", confirmed))
+            .await;
+    finish_hub_run_result(result, &target)
+}
+
+async fn hub_operations_status(State(state): State<AppState>) -> Response {
+    let config = state.config().clone();
+    let runtime = state.hub().cloned();
+    match tokio::task::spawn_blocking(move || collect_operation_views(&config, runtime.as_ref()))
+        .await
+    {
+        Ok(Ok(views)) => Json(operations_status_response(&views)).into_response(),
+        Ok(Err(message)) => {
+            json_error(StatusCode::INTERNAL_SERVER_ERROR, "internal_error", message)
+        }
+        Err(error) => json_error(
+            StatusCode::INTERNAL_SERVER_ERROR,
+            "internal_error",
+            error.to_string(),
+        ),
+    }
 }
 
 async fn redirect_to_activity() -> Response {
@@ -1655,6 +2019,12 @@ fn hub_routes() -> Router<AppState> {
         .route("/health", get(hub_health_page))
         .route("/health/data", get(hub_health_data))
         .route("/activity", get(hub_activity_page))
+        .route("/activity/export.csv", get(hub_activity_export_csv))
+        .route("/activity/export.json", get(hub_activity_export_json))
+        .route("/activity/refresh", post(hub_activity_refresh))
+        .route("/activity/jobs/{name}/run", post(hub_run_job))
+        .route("/activity/actions/{name}/run", post(hub_run_action))
+        .route("/operations/status", get(hub_operations_status))
         .route("/analytics", get(crate::analytics::analytics_page))
         .route("/analytics/status", get(crate::analytics::analytics_status))
         .route("/analytics/run", post(crate::analytics::analytics_run))
@@ -1896,7 +2266,13 @@ fn hub_routes() -> Router<AppState> {
         .route("/api/v1/events/stream", get(hub_events_stream))
         .route("/api/v1/operations", get(hub_public_operations))
         .route("/changes", get(redirect_to_activity))
+        .route("/changes/export.csv", get(hub_activity_export_csv))
+        .route("/changes/export.json", get(hub_activity_export_json))
+        .route("/changes/data", get(hub_changes_data))
+        .route("/changes/refresh", post(hub_activity_refresh))
         .route("/actions", get(redirect_to_activity))
+        .route("/actions/{name}/run", post(hub_run_action))
+        .route("/jobs/{name}/run", post(hub_run_job))
 }
 
 fn specs_routes() -> Router<AppState> {
