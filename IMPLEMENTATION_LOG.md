@@ -1776,3 +1776,41 @@ writes configured Glue target state.
   remain approval/manual work. No legacy repository was modified and no
   live external service was contacted.
 
+### Migration preflight rehearsal and next steps (2026-12-23)
+
+- Ran `glue migrate ... --dry-run --json` and a real migration into temporary
+  `/tmp/opencode/migration-preflight` state against the local legacy workspace
+  data (read-only legacy sources): Specs catalog 3814; SCAS DB 196 docs/1061
+  tests/2735 links + 3.0 MB log + 68 ZIPs; Stats DB 1504 meetings/16839
+  persons/1695 orgs/338279 attendance + 1505 snapshots (428.9 MB) + 24
+  workbooks + 52 artifacts imported as one run; SA3 6 workbooks + 6 manifests;
+  Mirko `SA3-130` 476 files (43.9 MB) + DB snapshot + mail source. Hub local
+  repo had no `state/` feed/daily files (expected warning; deployment state dir
+  needed). No legacy file was modified.
+- Defect found by real-data preflight and fixed in `582cfb8`: the SA3 default
+  reader limit (100,000 rows) rejected real workbooks containing an Excel
+  trailing styled row near row 1,048,550. SA3 index loading now defaults to
+  Excel's 1,048,576-row limit (`SA3_MAX_ROWS`) with a regression test; this
+  also unblocks the new SA3 role reading migrated real indexes.
+- Added `docs/MIGRATION_NEXT_STEPS.md`: side-by-side config/state preparation,
+  deployment dry-run commands, apply/record fields, per-role smoke and
+  comparison checks, defect log template, rollback/retry guidance, and the
+  remaining approval-required cutover gates.
+- Next steps (prepared, not executed): deploy/configure parallel Glue role
+  instances; dry-run against deployment legacy state; apply migration; start
+  both variants and compare; record/fix defects and re-rehearse; then real-copy
+  parity matrix, per-role RSS benchmarks, staging rollback rehearsal, manual
+  gates, and only after explicit approval the ordered cutover/retirement.
+
+### Parallel-run execution next steps (prepared, pending)
+
+| ID | Title | Phase / deps | Owner / scope | Acceptance | Status |
+| --- | --- | --- | --- | --- | --- |
+| MIG-NEXT-01 | Prepare side-by-side Glue role configs, distinct state dirs/sockets/ports and service-user permissions | Phase 8 / MIG-08 | deployment configs/NixOS | legacy paths untouched; new targets configured separately | pending (operator; checklist in docs/MIGRATION_NEXT_STEPS.md) |
+| MIG-NEXT-02 | Dry-run all six roles against deployment legacy state and review counts/warnings | Phase 8 / MIG-NEXT-01 | operator runbook | JSON reports reviewed; zero unexpected conflicts/warnings | pending |
+| MIG-NEXT-03 | Apply migrations into parallel target state; save reports and Mirko credentials separately | Phase 8 / MIG-NEXT-02 | operator runbook | all roles Copied; counts match legacy; target DBs validate/health | pending |
+| MIG-NEXT-04 | Start legacy and Glue variants side by side; compare per-role reads/operations and log defects | Phase 8 / MIG-NEXT-03 | operator + parity docs | smoke/parity checks in next-steps doc pass; defects triaged/fixed | pending |
+| MIG-NEXT-05 | Real-state copy parity matrix, per-role RSS benchmarks, staging rollback rehearsal and remaining M gates | Phase 8 / MIG-NEXT-04 | staging + manual gates | PARITY rows on real copies pass; RSS recorded; rollback tested once on staging | pending (approval/staging required) |
+| MIG-NEXT-06 | Ordered cutover (Specs → SCAS → Stats → SA3 → Mirko → Hub), disable old services, archive legacy repos | Phase 8 / MIG-NEXT-05 | production cutover | explicit approval; old services rollback-ready; no legacy mutation by migration | pending (explicit approval required) |
+
+
