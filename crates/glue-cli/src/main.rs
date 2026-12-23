@@ -14,25 +14,39 @@ mod specs;
 mod stats;
 
 use std::collections::BTreeMap;
+use std::fs;
+use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 use std::str::FromStr;
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Arc;
-use std::time::Duration;
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use chrono::{DateTime, Utc};
+use glue_3gpp::downloader::archive::{extract_spec, ArchiveError, ZipLimits};
 use glue_core::config::{Config, Role, MAX_SESSION_ID_BYTES};
 use glue_core::task::SubmitOutcome;
 use glue_core::{GlueError, Operation, OperationStatus};
 use glue_meetings::supervisor::lifecycle::{LifecycleOutcome, LifecycleReport};
 use glue_meetings::supervisor::runtime::SupervisorRuntime;
+use glue_scas::doc_convert::{convert_doc_to_docx, DocConvertError, SofficeDocxConverter};
 use glue_scas::nesas::{NewSource, ReportOptions};
 use glue_scas::operations::{
     AisReportUpdateOptions, AisReportUpdateOutcome, EtsiRunOptions, EtsiRunOutcome,
     ReportRunOptions, ReportRunOutcome, ScasOpsError, ScasRuntime, ScasUpdateOptions,
     ScasUpdateOutcome, ZipIngestTarget, ZipRunOptions, ZipRunOutcome, AIS_URL, VERZ_URL,
 };
+use glue_scas::parser::{parse_ir_with_doc_file, parse_text, ScasDocument};
 use glue_scas::status::ScasPaths;
+use glue_scas::tables::{
+    render_export, table_export_file_name, write_pytest_stubs, write_table_exports, ExportKind,
+    GeneratedTableExport, TableError,
+};
+use glue_scas::zip_ingest::{
+    archive_stem, is_macos_junk, select_document, DEFAULT_CONVERSION_TIMEOUT,
+};
+use glue_scas::{parse_docx_file, parse_pdf_file, DocumentIr, IrError};
 use glue_web::listener::{bind_config_listeners, serve_bound_listeners};
 use glue_web::WebError;
 
@@ -48,6 +62,9 @@ const USAGE: &str = "usage: glue -c <config> serve --role <role>
        glue scas report [--db <db>] --verz-old <path> [--verz-new <path>] [--new-source latest|verzeichnisse] [--ais-pdf <path>] [--ais-version <v>] [--extra-old-dir <dir>] [--extra-new-dir <dir>] [--check-latest|--no-check-latest] --out <path> [--json <path>] [--update-log <path>] [-c <config>]
        glue scas ais-report-update [--db <db>] [--ais-dir <dir>] [--out-dir <dir>] [--ais-url <url>] [--verz-url <url>] [--refresh-verzeichnisse] [--download|--no-download] [--check-latest|--no-check-latest] [--extra-old-dir <dir>] [--extra-new-dir <dir>] [--update-log <path>] [-c <config>]
        glue scas update (--config <path> | --db <db> --archive-dir <dir>) [--list <path>] [--etsi] [--specs ...] [--etsi-latest-only] [--etsi-cache-dir <dir>] [--update-log <path>]
+       glue scas tables [--out-dir <dir>] (-ot|--overview-table | -dt|--detailed-table | -aist|--ais-table) (-d <zip> | -f <dir> | <document>)
+       glue scas pytest-stub [--out-dir <dir>] [-p] (-d <zip> | -f <dir> | <document>)
+         debug exports (aliases: `zip2tables`, `zip2pyteststub`); inputs: ZIP archive or dir of ZIPs with .doc/.docx, or document (.md/.docx/.pdf/.doc/.json IR)
        glue specs catalog [--series CSV | --all-series | --documents CSV | --check] [--static <dir>] [--output <path>] [--timeout <secs>] [--user-agent <ua>] [--json] [-c <specs-config>]
        glue specs fetch --documents CSV [--releases CSV] [--purge|--no-purge] [--prefer-pdf|--no-prefer-pdf] [--force] [--dry-run] [--json] [-c <specs-config>]
        glue specs sync [--documents CSV] [--releases CSV] [--purge|--no-purge] [--prefer-pdf|--no-prefer-pdf] [--force] [--dry-run] [--json] [-c <specs-config>]
@@ -872,6 +889,26 @@ struct ScasUpdateArgs {
     etsi_cache_dir: Option<PathBuf>,
 }
 
+#[derive(Debug, Clone, PartialEq, Eq)]
+enum ScasDebugInput {
+    Archive(PathBuf),
+    Directory(PathBuf),
+    Document(PathBuf),
+}
+
+#[derive(Debug, PartialEq, Eq)]
+struct ScasTablesArgs {
+    input: ScasDebugInput,
+    kinds: Vec<ExportKind>,
+    out_dir: Option<PathBuf>,
+}
+
+#[derive(Debug, PartialEq, Eq)]
+struct ScasPytestStubArgs {
+    input: ScasDebugInput,
+    out_dir: Option<PathBuf>,
+}
+
 #[derive(Debug, PartialEq, Eq)]
 enum ScasCommand {
     Ingest(ScasIngestArgs),
@@ -879,6 +916,8 @@ enum ScasCommand {
     Report(ScasReportArgs),
     AisReportUpdate(ScasAisUpdateArgs),
     Update(ScasUpdateArgs),
+    Tables(ScasTablesArgs),
+    PytestStub(ScasPytestStubArgs),
 }
 
 struct ScasArgCursor {
@@ -971,7 +1010,7 @@ fn parse_scas_args(args: impl IntoIterator<Item = String>) -> Result<ScasCommand
     loop {
         let Some(raw) = cursor.next() else {
             return Err(CliError::Usage(
-                "missing SCAS command (expected ingest, etsi, report, ais-report-update or update)"
+                "missing SCAS command (expected ingest, etsi, report, ais-report-update, update, tables or pytest-stub)"
                     .to_owned(),
             ));
         };
@@ -990,6 +1029,11 @@ fn parse_scas_args(args: impl IntoIterator<Item = String>) -> Result<ScasCommand
             "report" => parse_scas_report(&mut cursor, prefix),
             "ais-report-update" => parse_scas_ais_update(&mut cursor, prefix),
             "update" => parse_scas_update(&mut cursor, prefix),
+            "tables" => parse_scas_tables(&mut cursor, prefix, false),
+            "zip2tables" => parse_scas_tables(&mut cursor, prefix, true),
+            "pytest-stub" | "pytest-stubs" | "zip2pyteststub" => {
+                parse_scas_pytest_stub(&mut cursor, prefix)
+            }
             other => Err(CliError::Usage(format!("unknown SCAS command `{other}`"))),
         };
     }
@@ -1315,9 +1359,724 @@ fn parse_scas_update(
     }))
 }
 
+fn reject_scas_debug_common(common: &ScasCommon, command: &str) -> Result<(), CliError> {
+    let flag = if common.config.is_some() {
+        "-c/--config"
+    } else if common.db.is_some() {
+        "--db"
+    } else if common.update_log.is_some() {
+        "--update-log"
+    } else {
+        return Ok(());
+    };
+    Err(CliError::Usage(format!(
+        "`glue scas {command}` is a debug export and does not use {flag}"
+    )))
+}
+
+fn reject_scas_debug_common_flag(raw: &str, command: &str) -> Result<(), CliError> {
+    for flag in ["-c", "--config", "--db", "--update-log"] {
+        if raw == flag || raw.starts_with(&format!("{flag}=")) {
+            return Err(CliError::Usage(format!(
+                "`glue scas {command}` is a debug export and does not use {flag}"
+            )));
+        }
+    }
+    Ok(())
+}
+
+fn parse_scas_debug_input_option(
+    cursor: &mut ScasArgCursor,
+    raw: &str,
+    input: &mut Option<ScasDebugInput>,
+) -> Result<bool, CliError> {
+    if let Some(inline) = match_option(raw, &["-d", "--zip", "--archive"]) {
+        let value = option_value(cursor, inline, raw)?;
+        set_once(input, ScasDebugInput::Archive(PathBuf::from(value)), raw)?;
+        return Ok(true);
+    }
+    if let Some(inline) = match_option(raw, &["-f", "--dir"]) {
+        let value = option_value(cursor, inline, raw)?;
+        set_once(input, ScasDebugInput::Directory(PathBuf::from(value)), raw)?;
+        return Ok(true);
+    }
+    Ok(false)
+}
+
+fn parse_scas_tables(
+    cursor: &mut ScasArgCursor,
+    prefix: ScasCommon,
+    legacy_zip2tables: bool,
+) -> Result<ScasCommand, CliError> {
+    reject_scas_debug_common(&prefix, "tables")?;
+    let mut overview = false;
+    let mut details = false;
+    let mut ais = false;
+    let mut input: Option<ScasDebugInput> = None;
+    let mut out_dir: Option<PathBuf> = None;
+    while let Some(raw) = cursor.next() {
+        if raw == "-h" || raw == "--help" {
+            return Err(CliError::Help);
+        }
+        reject_scas_debug_common_flag(&raw, "tables")?;
+        match raw.as_str() {
+            "-ot" | "--overview-table" | "--overview_table" | "--overview" => {
+                overview = true;
+                continue;
+            }
+            "-dt" | "--detailed-table" | "--detailed_table" | "--details" => {
+                details = true;
+                continue;
+            }
+            "-aist" | "--ais-table" | "--ais_table" | "--ais" => {
+                ais = true;
+                continue;
+            }
+            "-p" | "--python" | "--pytest-stub" | "--pytest-stubs" => {
+                return Err(CliError::Usage(
+                    "python test stubs are exported by `glue scas pytest-stub`, not `glue scas tables`"
+                        .to_owned(),
+                ));
+            }
+            "-sql" | "--sql" => {
+                return Err(CliError::Usage(
+                    "legacy `-sql` database ingestion is not a debug export; use `glue scas ingest`"
+                        .to_owned(),
+                ));
+            }
+            _ => {}
+        }
+        if parse_scas_debug_input_option(cursor, &raw, &mut input)? {
+            continue;
+        }
+        if let Some(inline) = match_option(&raw, &["--out-dir", "--out_dir"]) {
+            let value = option_value(cursor, inline, &raw)?;
+            set_once(&mut out_dir, PathBuf::from(value), &raw)?;
+        } else if raw.starts_with('-') {
+            return Err(CliError::Usage(format!("unknown option `{raw}`")));
+        } else {
+            set_once(
+                &mut input,
+                ScasDebugInput::Document(PathBuf::from(raw)),
+                "input",
+            )?;
+        }
+    }
+    let mut kinds = Vec::new();
+    if overview {
+        kinds.push(ExportKind::OverviewTable);
+    }
+    if details {
+        kinds.push(ExportKind::DetailsTable);
+    }
+    if ais {
+        kinds.push(ExportKind::AisTable);
+    }
+    let defaulted_kinds = kinds.is_empty();
+    if defaulted_kinds {
+        if legacy_zip2tables {
+            // Legacy `zip2tables.py` always wrote overview + detail tables.
+            kinds.push(ExportKind::OverviewTable);
+            kinds.push(ExportKind::DetailsTable);
+        } else {
+            return Err(CliError::Usage(
+                "missing table selection (`-ot`, `-dt` or `-aist`) for `glue scas tables`"
+                    .to_owned(),
+            ));
+        }
+    }
+    let input = input.ok_or_else(|| {
+        CliError::Usage(
+            "missing input: pass `-d <zip>`, `-f <dir>` or a document path for `glue scas tables`"
+                .to_owned(),
+        )
+    })?;
+    let out_dir = if legacy_zip2tables && defaulted_kinds && out_dir.is_none() {
+        // Legacy `zip2tables.py` wrote `<stem>_overview.md` / `_detail.md` in
+        // the current directory.
+        Some(PathBuf::from("."))
+    } else {
+        out_dir
+    };
+    Ok(ScasCommand::Tables(ScasTablesArgs {
+        input,
+        kinds,
+        out_dir,
+    }))
+}
+
+fn parse_scas_pytest_stub(
+    cursor: &mut ScasArgCursor,
+    prefix: ScasCommon,
+) -> Result<ScasCommand, CliError> {
+    reject_scas_debug_common(&prefix, "pytest-stub")?;
+    let mut input: Option<ScasDebugInput> = None;
+    let mut out_dir: Option<PathBuf> = None;
+    while let Some(raw) = cursor.next() {
+        if raw == "-h" || raw == "--help" {
+            return Err(CliError::Help);
+        }
+        reject_scas_debug_common_flag(&raw, "pytest-stub")?;
+        match raw.as_str() {
+            "-p" | "--python" | "--pytest-stub" | "--pytest-stubs" => continue,
+            "-ot" | "--overview-table" | "--overview_table" | "-dt" | "--detailed-table"
+            | "--detailed_table" | "-aist" | "--ais-table" | "--ais_table" => {
+                return Err(CliError::Usage(
+                    "table exports are written by `glue scas tables`, not `glue scas pytest-stub`"
+                        .to_owned(),
+                ));
+            }
+            "-sql" | "--sql" => {
+                return Err(CliError::Usage(
+                    "legacy `-sql` database ingestion is not a debug export; use `glue scas ingest`"
+                        .to_owned(),
+                ));
+            }
+            _ => {}
+        }
+        if parse_scas_debug_input_option(cursor, &raw, &mut input)? {
+            continue;
+        }
+        if let Some(inline) = match_option(&raw, &["--out-dir", "--out_dir"]) {
+            let value = option_value(cursor, inline, &raw)?;
+            set_once(&mut out_dir, PathBuf::from(value), &raw)?;
+        } else if raw.starts_with('-') {
+            return Err(CliError::Usage(format!("unknown option `{raw}`")));
+        } else {
+            set_once(
+                &mut input,
+                ScasDebugInput::Document(PathBuf::from(raw)),
+                "input",
+            )?;
+        }
+    }
+    let input = input.ok_or_else(|| {
+        CliError::Usage(
+            "missing input: pass `-d <zip>`, `-f <dir>` or a document path for `glue scas pytest-stub`"
+                .to_owned(),
+        )
+    })?;
+    Ok(ScasCommand::PytestStub(ScasPytestStubArgs {
+        input,
+        out_dir,
+    }))
+}
+
 // --------------------------------------------------------------------------
 // `glue scas ...` execution
 // --------------------------------------------------------------------------
+
+struct LoadedScasDebugDocument {
+    document: ScasDocument,
+    warnings: Vec<String>,
+    source_stem: String,
+}
+
+#[derive(Debug)]
+enum ScasDebugError {
+    InputNotFound {
+        path: PathBuf,
+    },
+    UnsupportedInput {
+        path: PathBuf,
+        reason: String,
+    },
+    UnsupportedDocument {
+        path: PathBuf,
+        extension: Option<String>,
+    },
+    InvalidSourceName {
+        path: PathBuf,
+    },
+    NoArchives {
+        path: PathBuf,
+    },
+    Archive {
+        path: PathBuf,
+        source: ArchiveError,
+    },
+    ArchiveNoDocument {
+        path: PathBuf,
+    },
+    ArchiveStem {
+        path: PathBuf,
+    },
+    LegacyDocRequiresSoffice {
+        path: PathBuf,
+    },
+    DocConvert {
+        path: PathBuf,
+        source: DocConvertError,
+    },
+    Ir {
+        path: PathBuf,
+        source: IrError,
+    },
+    Json {
+        path: PathBuf,
+        source: serde_json::Error,
+    },
+    Io {
+        path: PathBuf,
+        source: io::Error,
+    },
+    Table {
+        source: TableError,
+    },
+}
+
+impl std::fmt::Display for ScasDebugError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::InputNotFound { path } => write!(f, "input path does not exist: {}", path.display()),
+            Self::UnsupportedInput { path, reason } => {
+                write!(f, "unsupported debug export input {}: {reason}", path.display())
+            }
+            Self::UnsupportedDocument { path, extension } => {
+                let found = extension
+                    .as_deref()
+                    .map(|ext| format!(".{ext}"))
+                    .unwrap_or_else(|| "no extension".to_owned());
+                write!(
+                    f,
+                    "unsupported SCAS debug document {} ({found}): expected .zip, a directory of .zip archives, or a .md/.docx/.pdf/.doc/.json IR document",
+                    path.display()
+                )
+            }
+            Self::InvalidSourceName { path } => {
+                write!(f, "cannot derive a safe output name from input path {}", path.display())
+            }
+            Self::NoArchives { path } => {
+                write!(f, "no .zip archives found in directory {}", path.display())
+            }
+            Self::Archive { path, source } => {
+                write!(f, "SCAS ZIP archive error for {}: {source}", path.display())
+            }
+            Self::ArchiveNoDocument { path } => {
+                write!(f, "no .doc/.docx document selected in {}", path.display())
+            }
+            Self::ArchiveStem { path } => {
+                write!(f, "archive path has no usable archive stem: {}", path.display())
+            }
+            Self::LegacyDocRequiresSoffice { path } => write!(
+                f,
+                "legacy .doc conversion requires LibreOffice (`soffice`) in PATH for {}; provide an already-converted .docx/.md document or install LibreOffice",
+                path.display()
+            ),
+            Self::DocConvert { path, source } => {
+                write!(f, "failed to convert legacy .doc {}: {source}", path.display())
+            }
+            Self::Ir { path, source } => write!(f, "failed to parse document {}: {source}", path.display()),
+            Self::Json { path, source } => {
+                write!(f, "failed to parse document IR JSON {}: {source}", path.display())
+            }
+            Self::Io { path, source } => write!(f, "I/O error at {}: {source}", path.display()),
+            Self::Table { source } => write!(f, "{source}"),
+        }
+    }
+}
+
+impl std::error::Error for ScasDebugError {}
+
+impl From<ScasDebugError> for CliError {
+    fn from(error: ScasDebugError) -> Self {
+        CliError::Runtime(error.to_string())
+    }
+}
+
+impl From<TableError> for ScasDebugError {
+    fn from(source: TableError) -> Self {
+        Self::Table { source }
+    }
+}
+
+static NEXT_DEBUG_TEMP_ID: AtomicU64 = AtomicU64::new(0);
+
+struct DebugTempDir {
+    path: PathBuf,
+}
+
+impl DebugTempDir {
+    fn new() -> io::Result<Self> {
+        let base = std::env::temp_dir();
+        let pid = std::process::id();
+        for _ in 0..64 {
+            let id = NEXT_DEBUG_TEMP_ID.fetch_add(1, Ordering::Relaxed);
+            let nanos = SystemTime::now()
+                .duration_since(UNIX_EPOCH)
+                .map(|duration| duration.as_nanos())
+                .unwrap_or(0);
+            let path = base.join(format!("glue-scas-debug-{pid}-{id}-{nanos}"));
+            match fs::create_dir(&path) {
+                Ok(()) => return Ok(Self { path }),
+                Err(error) if error.kind() == io::ErrorKind::AlreadyExists => continue,
+                Err(error) => return Err(error),
+            }
+        }
+        Err(io::Error::new(
+            io::ErrorKind::AlreadyExists,
+            "failed to allocate a private temporary directory",
+        ))
+    }
+
+    fn path(&self) -> &Path {
+        &self.path
+    }
+}
+
+impl Drop for DebugTempDir {
+    fn drop(&mut self) {
+        let _ = fs::remove_dir_all(&self.path);
+    }
+}
+
+fn io_error(path: &Path, source: io::Error) -> ScasDebugError {
+    if source.kind() == io::ErrorKind::NotFound {
+        ScasDebugError::InputNotFound {
+            path: path.to_path_buf(),
+        }
+    } else {
+        ScasDebugError::Io {
+            path: path.to_path_buf(),
+            source,
+        }
+    }
+}
+
+fn source_stem(path: &Path) -> Result<String, ScasDebugError> {
+    path.file_stem()
+        .and_then(|stem| stem.to_str())
+        .filter(|stem| !stem.is_empty())
+        .map(str::to_owned)
+        .ok_or_else(|| ScasDebugError::InvalidSourceName {
+            path: path.to_path_buf(),
+        })
+}
+
+fn json_ir_source_stem(path: &Path) -> Result<String, ScasDebugError> {
+    let name = path
+        .file_name()
+        .and_then(|name| name.to_str())
+        .ok_or_else(|| ScasDebugError::InvalidSourceName {
+            path: path.to_path_buf(),
+        })?;
+    let stem = name
+        .strip_suffix(".json")
+        .map(|without_json| without_json.strip_suffix(".ir").unwrap_or(without_json))
+        .unwrap_or(name);
+    if stem.is_empty() {
+        return Err(ScasDebugError::InvalidSourceName {
+            path: path.to_path_buf(),
+        });
+    }
+    Ok(stem.to_owned())
+}
+
+fn loaded_from_parse(
+    parsed: glue_scas::parser::ScasParseResult,
+    source_stem: String,
+) -> LoadedScasDebugDocument {
+    let warnings = parsed.warnings.iter().map(ToString::to_string).collect();
+    LoadedScasDebugDocument {
+        document: parsed.document,
+        warnings,
+        source_stem,
+    }
+}
+
+fn load_scas_debug_document(path: &Path) -> Result<LoadedScasDebugDocument, ScasDebugError> {
+    let metadata = fs::metadata(path).map_err(|source| io_error(path, source))?;
+    if !metadata.is_file() {
+        return Err(ScasDebugError::UnsupportedInput {
+            path: path.to_path_buf(),
+            reason: "expected a regular document file".to_owned(),
+        });
+    }
+    let extension = path
+        .extension()
+        .and_then(|ext| ext.to_str())
+        .map(|ext| ext.to_ascii_lowercase());
+    match extension.as_deref() {
+        Some("md" | "markdown" | "txt") => {
+            let file_name = path
+                .file_name()
+                .and_then(|name| name.to_str())
+                .ok_or_else(|| ScasDebugError::InvalidSourceName {
+                    path: path.to_path_buf(),
+                })?;
+            let text = fs::read_to_string(path).map_err(|source| io_error(path, source))?;
+            let parsed = parse_text(&text, file_name);
+            let stem = source_stem(path)?;
+            Ok(loaded_from_parse(parsed, stem))
+        }
+        Some("docx") => {
+            let stem = source_stem(path)?;
+            let ir = parse_docx_file(path).map_err(|source| ScasDebugError::Ir {
+                path: path.to_path_buf(),
+                source,
+            })?;
+            let parsed = parse_ir_with_doc_file(&ir, format!("{stem}.md"));
+            Ok(loaded_from_parse(parsed, stem))
+        }
+        Some("pdf") => {
+            let stem = source_stem(path)?;
+            let ir = parse_pdf_file(path).map_err(|source| ScasDebugError::Ir {
+                path: path.to_path_buf(),
+                source,
+            })?;
+            let parsed = parse_ir_with_doc_file(&ir, format!("{stem}.md"));
+            Ok(loaded_from_parse(parsed, stem))
+        }
+        Some("json") => {
+            let bytes = fs::read(path).map_err(|source| io_error(path, source))?;
+            let ir: DocumentIr =
+                serde_json::from_slice(&bytes).map_err(|source| ScasDebugError::Json {
+                    path: path.to_path_buf(),
+                    source,
+                })?;
+            let stem = json_ir_source_stem(path)?;
+            let parsed = parse_ir_with_doc_file(&ir, format!("{stem}.md"));
+            Ok(loaded_from_parse(parsed, stem))
+        }
+        Some("doc") => {
+            let stem = source_stem(path)?;
+            let work =
+                DebugTempDir::new().map_err(|source| io_error(&std::env::temp_dir(), source))?;
+            let copied = work.path().join("input.doc");
+            fs::copy(path, &copied).map_err(|source| io_error(path, source))?;
+            let converter = SofficeDocxConverter::discover().ok_or_else(|| {
+                ScasDebugError::LegacyDocRequiresSoffice {
+                    path: path.to_path_buf(),
+                }
+            })?;
+            let produced = convert_doc_to_docx(&converter, &copied, DEFAULT_CONVERSION_TIMEOUT)
+                .map_err(|source| ScasDebugError::DocConvert {
+                    path: path.to_path_buf(),
+                    source,
+                })?;
+            let ir = parse_docx_file(&produced).map_err(|source| ScasDebugError::Ir {
+                path: path.to_path_buf(),
+                source,
+            })?;
+            let parsed = parse_ir_with_doc_file(&ir, format!("{stem}.md"));
+            Ok(loaded_from_parse(parsed, stem))
+        }
+        _ => Err(ScasDebugError::UnsupportedDocument {
+            path: path.to_path_buf(),
+            extension,
+        }),
+    }
+}
+
+fn load_scas_debug_archive(path: &Path) -> Result<LoadedScasDebugDocument, ScasDebugError> {
+    let metadata = fs::metadata(path).map_err(|source| io_error(path, source))?;
+    if !metadata.is_file() {
+        return Err(ScasDebugError::UnsupportedInput {
+            path: path.to_path_buf(),
+            reason: "expected a ZIP archive file".to_owned(),
+        });
+    }
+    let stem = archive_stem(path);
+    if stem.is_empty() || stem == "." || stem == ".." {
+        return Err(ScasDebugError::ArchiveStem {
+            path: path.to_path_buf(),
+        });
+    }
+    let work = DebugTempDir::new().map_err(|source| io_error(&std::env::temp_dir(), source))?;
+    let extracted = extract_spec(path, work.path(), &ZipLimits::default()).map_err(|source| {
+        ScasDebugError::Archive {
+            path: path.to_path_buf(),
+            source,
+        }
+    })?;
+    let names: Vec<String> = extracted
+        .entries
+        .iter()
+        .filter(|entry| !entry.is_dir && !is_macos_junk(&entry.name))
+        .map(|entry| entry.name.clone())
+        .collect();
+    let chosen =
+        select_document(&names, &stem).ok_or_else(|| ScasDebugError::ArchiveNoDocument {
+            path: path.to_path_buf(),
+        })?;
+    let mut warnings = Vec::new();
+    for name in &names {
+        if name != &chosen {
+            warnings.push(format!(
+                "{}: Invalid file [{name}] found unzipping {}.",
+                path.display(),
+                path.display()
+            ));
+        }
+    }
+    let chosen_index = extracted
+        .members
+        .iter()
+        .position(|member| member == &chosen)
+        .ok_or_else(|| ScasDebugError::ArchiveNoDocument {
+            path: path.to_path_buf(),
+        })?;
+    let chosen_path = &extracted.paths[chosen_index];
+    let suffix = Path::new(&chosen)
+        .extension()
+        .and_then(|ext| ext.to_str())
+        .map(|ext| ext.to_ascii_lowercase());
+    let doc_file = format!("{stem}.md");
+    let parsed = match suffix.as_deref() {
+        Some("docx") => {
+            let ir = parse_docx_file(chosen_path).map_err(|source| ScasDebugError::Ir {
+                path: path.to_path_buf(),
+                source,
+            })?;
+            parse_ir_with_doc_file(&ir, &doc_file)
+        }
+        Some("doc") => {
+            let converter = SofficeDocxConverter::discover().ok_or_else(|| {
+                ScasDebugError::LegacyDocRequiresSoffice {
+                    path: path.to_path_buf(),
+                }
+            })?;
+            let produced = convert_doc_to_docx(&converter, chosen_path, DEFAULT_CONVERSION_TIMEOUT)
+                .map_err(|source| ScasDebugError::DocConvert {
+                    path: path.to_path_buf(),
+                    source,
+                })?;
+            let ir = parse_docx_file(&produced).map_err(|source| ScasDebugError::Ir {
+                path: path.to_path_buf(),
+                source,
+            })?;
+            parse_ir_with_doc_file(&ir, &doc_file)
+        }
+        _ => {
+            return Err(ScasDebugError::UnsupportedInput {
+                path: path.to_path_buf(),
+                reason: format!("selected document {chosen:?} is not a .doc/.docx file"),
+            });
+        }
+    };
+    warnings.extend(parsed.warnings.iter().map(ToString::to_string));
+    Ok(LoadedScasDebugDocument {
+        document: parsed.document,
+        warnings,
+        source_stem: stem,
+    })
+}
+
+fn load_scas_debug_directory(dir: &Path) -> Result<Vec<LoadedScasDebugDocument>, ScasDebugError> {
+    let read_dir = fs::read_dir(dir).map_err(|source| io_error(dir, source))?;
+    let mut archives = Vec::new();
+    for entry in read_dir {
+        let entry = entry.map_err(|source| io_error(dir, source))?;
+        let file_name = entry.file_name();
+        let Some(name) = file_name.to_str() else {
+            continue;
+        };
+        if !name.ends_with(".zip") {
+            continue;
+        }
+        let path = entry.path();
+        if path.is_file() {
+            archives.push((name.to_owned(), path));
+        }
+    }
+    archives.sort_by(|left, right| left.0.cmp(&right.0));
+    if archives.is_empty() {
+        return Err(ScasDebugError::NoArchives {
+            path: dir.to_path_buf(),
+        });
+    }
+    archives
+        .into_iter()
+        .map(|(_, path)| load_scas_debug_archive(&path))
+        .collect()
+}
+
+fn load_scas_debug_input(
+    input: &ScasDebugInput,
+) -> Result<Vec<LoadedScasDebugDocument>, ScasDebugError> {
+    match input {
+        ScasDebugInput::Archive(path) => Ok(vec![load_scas_debug_archive(path)?]),
+        ScasDebugInput::Directory(dir) => load_scas_debug_directory(dir),
+        ScasDebugInput::Document(path) => {
+            let metadata = fs::metadata(path).map_err(|source| io_error(path, source))?;
+            if metadata.is_dir() {
+                load_scas_debug_directory(path)
+            } else if path
+                .extension()
+                .and_then(|ext| ext.to_str())
+                .is_some_and(|ext| ext.eq_ignore_ascii_case("zip"))
+            {
+                Ok(vec![load_scas_debug_archive(path)?])
+            } else {
+                Ok(vec![load_scas_debug_document(path)?])
+            }
+        }
+    }
+}
+
+fn write_debug_stdout(text: &str) -> Result<(), ScasDebugError> {
+    let mut stdout = io::stdout().lock();
+    stdout
+        .write_all(text.as_bytes())
+        .and_then(|()| stdout.flush())
+        .map_err(|source| ScasDebugError::Io {
+            path: PathBuf::from("<stdout>"),
+            source,
+        })
+}
+
+fn execute_scas_tables(args: &ScasTablesArgs) -> Result<(), ScasDebugError> {
+    let documents = load_scas_debug_input(&args.input)?;
+    if let Some(out_dir) = &args.out_dir {
+        let mut exports = Vec::new();
+        for loaded in &documents {
+            for kind in &args.kinds {
+                let relative = table_export_file_name(&loaded.source_stem, *kind)?;
+                exports.push(GeneratedTableExport {
+                    relative_path: PathBuf::from(relative),
+                    contents: render_export(&loaded.document, *kind),
+                });
+            }
+        }
+        let written = write_table_exports(out_dir, &exports)?;
+        for path in &written {
+            println!("wrote {}", path.display());
+        }
+    } else {
+        for loaded in &documents {
+            for kind in &args.kinds {
+                write_debug_stdout(&render_export(&loaded.document, *kind))?;
+            }
+        }
+    }
+    for loaded in &documents {
+        for warning in &loaded.warnings {
+            eprintln!("warning: {warning}");
+        }
+    }
+    Ok(())
+}
+
+fn execute_scas_pytest_stub(args: &ScasPytestStubArgs) -> Result<(), ScasDebugError> {
+    let documents = load_scas_debug_input(&args.input)?;
+    let mut stubs = Vec::new();
+    for loaded in &documents {
+        stubs.extend(glue_scas::tables::pytest_stubs(&loaded.document)?);
+    }
+    let out_dir = args.out_dir.clone().unwrap_or_else(|| PathBuf::from("."));
+    let written = write_pytest_stubs(&out_dir, &stubs)?;
+    println!(
+        "wrote {} test stub(s) under {}",
+        written.len(),
+        out_dir.display()
+    );
+    for loaded in &documents {
+        for warning in &loaded.warnings {
+            eprintln!("warning: {warning}");
+        }
+    }
+    Ok(())
+}
 
 fn build_runtime(
     common: &ScasCommon,
@@ -1425,6 +2184,8 @@ fn run_scas(args: &[String]) -> Result<(), CliError> {
         ScasCommand::Report(args) => execute_scas_report(&args),
         ScasCommand::AisReportUpdate(args) => execute_scas_ais_update(&args),
         ScasCommand::Update(args) => execute_scas_update(&args),
+        ScasCommand::Tables(args) => Ok(execute_scas_tables(&args)?),
+        ScasCommand::PytestStub(args) => Ok(execute_scas_pytest_stub(&args)?),
     }
 }
 
@@ -1932,6 +2693,148 @@ mod tests {
             split_scas_args(&args(&["serve", "--role", "scas", "-c", "x.toml"])),
             None
         );
+    }
+
+    #[test]
+    fn parses_scas_debug_table_exports_and_aliases() {
+        let parsed = parse_scas_args(args(&[
+            "tables",
+            "-ot",
+            "--detailed_table",
+            "-aist",
+            "-d",
+            "33129-1-020.zip",
+            "--out-dir",
+            "out",
+        ]))
+        .unwrap();
+        assert_eq!(
+            parsed,
+            ScasCommand::Tables(ScasTablesArgs {
+                input: ScasDebugInput::Archive(PathBuf::from("33129-1-020.zip")),
+                kinds: vec![
+                    ExportKind::OverviewTable,
+                    ExportKind::DetailsTable,
+                    ExportKind::AisTable,
+                ],
+                out_dir: Some(PathBuf::from("out")),
+            })
+        );
+
+        let alias =
+            parse_scas_args(args(&["zip2tables", "--overview_table", "33511-h00.docx"])).unwrap();
+        assert_eq!(
+            alias,
+            ScasCommand::Tables(ScasTablesArgs {
+                input: ScasDebugInput::Document(PathBuf::from("33511-h00.docx")),
+                kinds: vec![ExportKind::OverviewTable],
+                out_dir: None,
+            })
+        );
+
+        // The legacy alias defaults to overview + detail files in the cwd.
+        let alias_default = parse_scas_args(args(&["zip2tables", "33129-1-020.zip"])).unwrap();
+        assert_eq!(
+            alias_default,
+            ScasCommand::Tables(ScasTablesArgs {
+                input: ScasDebugInput::Document(PathBuf::from("33129-1-020.zip")),
+                kinds: vec![ExportKind::OverviewTable, ExportKind::DetailsTable,],
+                out_dir: Some(PathBuf::from(".")),
+            })
+        );
+
+        let directory = parse_scas_args(args(&["tables", "-aist", "-f", "zips"])).unwrap();
+        assert_eq!(
+            directory,
+            ScasCommand::Tables(ScasTablesArgs {
+                input: ScasDebugInput::Directory(PathBuf::from("zips")),
+                kinds: vec![ExportKind::AisTable],
+                out_dir: None,
+            })
+        );
+
+        assert!(matches!(
+            parse_scas_args(args(&["tables", "33511-h00.md"])),
+            Err(CliError::Usage(_))
+        ));
+        assert!(matches!(
+            parse_scas_args(args(&["tables", "-ot"])),
+            Err(CliError::Usage(_))
+        ));
+        assert!(matches!(
+            parse_scas_args(args(&["tables", "-ot", "-d", "a.zip", "-f", "zips"])),
+            Err(CliError::Usage(_))
+        ));
+        assert!(matches!(
+            parse_scas_args(args(&["tables", "-ot", "-p", "33511-h00.md"])),
+            Err(CliError::Usage(_))
+        ));
+        assert!(matches!(
+            parse_scas_args(args(&["tables", "-ot", "-sql", "33511-h00.md"])),
+            Err(CliError::Usage(_))
+        ));
+        assert!(matches!(
+            parse_scas_args(args(&["tables", "-ot", "--db", "x.db", "a.zip"])),
+            Err(CliError::Usage(_))
+        ));
+        assert!(matches!(
+            parse_scas_args(args(&["-c", "scas.toml", "tables", "-ot", "a.md"])),
+            Err(CliError::Usage(_))
+        ));
+    }
+
+    #[test]
+    fn parses_scas_debug_pytest_stub_and_aliases() {
+        let default = parse_scas_args(args(&["pytest-stub", "-p", "33511-h00.md"])).unwrap();
+        assert_eq!(
+            default,
+            ScasCommand::PytestStub(ScasPytestStubArgs {
+                input: ScasDebugInput::Document(PathBuf::from("33511-h00.md")),
+                out_dir: None,
+            })
+        );
+
+        let alias = parse_scas_args(args(&[
+            "zip2pyteststub",
+            "-d",
+            "33129-1-020.zip",
+            "--out-dir=out",
+        ]))
+        .unwrap();
+        assert_eq!(
+            alias,
+            ScasCommand::PytestStub(ScasPytestStubArgs {
+                input: ScasDebugInput::Archive(PathBuf::from("33129-1-020.zip")),
+                out_dir: Some(PathBuf::from("out")),
+            })
+        );
+
+        let directory =
+            parse_scas_args(args(&["pytest-stubs", "-f", "zips", "--out-dir", "stubs"])).unwrap();
+        assert_eq!(
+            directory,
+            ScasCommand::PytestStub(ScasPytestStubArgs {
+                input: ScasDebugInput::Directory(PathBuf::from("zips")),
+                out_dir: Some(PathBuf::from("stubs")),
+            })
+        );
+
+        assert!(matches!(
+            parse_scas_args(args(&["pytest-stub"])),
+            Err(CliError::Usage(_))
+        ));
+        assert!(matches!(
+            parse_scas_args(args(&["pytest-stub", "-ot", "a.md"])),
+            Err(CliError::Usage(_))
+        ));
+        assert!(matches!(
+            parse_scas_args(args(&["pytest-stub", "a.md", "b.md"])),
+            Err(CliError::Usage(_))
+        ));
+        assert!(matches!(
+            parse_scas_args(args(&["pytest-stub", "--update-log", "x.log", "a.md"])),
+            Err(CliError::Usage(_))
+        ));
     }
 
     // ----------------------------------------------------------------------
