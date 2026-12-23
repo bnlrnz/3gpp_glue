@@ -6,6 +6,7 @@ pub mod config;
 pub mod events;
 pub mod fetch;
 pub mod index;
+pub mod migrate;
 pub mod operations;
 pub mod runtime;
 pub mod search;

@@ -12,6 +12,7 @@ pub mod control;
 pub mod db;
 pub mod fetch;
 pub mod ingest;
+pub mod migrate;
 pub mod operations;
 pub mod recipes;
 pub mod render;

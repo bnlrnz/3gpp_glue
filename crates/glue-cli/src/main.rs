@@ -9,6 +9,7 @@
 mod mail_cli;
 mod mcp;
 mod meeting_cli;
+mod migrate;
 mod session_entry;
 mod specs;
 mod stats;
@@ -83,6 +84,12 @@ const USAGE: &str = "usage: glue -c <config> serve --role <role>
        glue stats run [--no-fetch] [--raw <dir>] [--db <path>] [--user <name>] [--version <N>] [--basis owner|registration] [--presence registered|online|confirmed|confirmed_f2f] [--weighted] [--start <YYYY-MM-DD> --end <YYYY-MM-DD>] [--json] [-c <config>]
        glue stats import <dir> [--label <label>] [--created-at <RFC3339>] [--json] [-c <config>]
        glue stats prune --keep <N> [--json] [-c <config>]
+       glue migrate specs -c <specs-config> (--source <spec-butler dir> | --archive-dir <dir>) [--catalog <file>] [--dry-run] [--overwrite] [--json]
+       glue migrate scas -c <scas-config> [--source <hub-state|doc-processor dir>] [--database <db>] [--update-log <file>] [--archive-dir <dir>] [--ais-dir <dir>] [--reports-dir <dir>] [--dry-run] [--overwrite] [--json]
+       glue migrate stats -c <stats-config> --source <stats-data-dir> [--snapshots-dir <dir>] [--database <file>] [--workbooks-dir <dir>] [--registry <file>] [--resolution-dir <dir>] [--artifacts-dir <dir>] [--no-artifacts] [--dry-run] [--overwrite] [--json]
+       glue migrate sa3 -c <sa3-config> --source <sa3-workdir> [--dry-run] [--overwrite] [--json]
+       glue migrate meetings -c <supervisor-config> --source <mirko-meetings-dir|folder> [--id <id>] [--slug <slug>] [--display-name <name>] [--tag <tag>]... [--dry-run] [--overwrite] [--json]
+       glue migrate hub -c <hub-config> --source <hub-state-dir> [--feed <feed.sqlite>] [--daily <daily.json>] [--dry-run] [--overwrite] [--json]
        glue mcp [-c <config>] [--http 127.0.0.1:5555|--http [::1]:<port>]";
 
 const CLI_OPERATION_TIMEOUT: Duration = Duration::from_secs(7 * 24 * 60 * 60);
@@ -149,6 +156,9 @@ fn run(args: impl IntoIterator<Item = String>) -> Result<(), CliError> {
     if let Some(mcp_args) = split_mcp_args(&args) {
         return mcp::run_mcp(&mcp_args);
     }
+    if let Some(migrate_args) = split_migrate_args(&args) {
+        return migrate::run_migrate(&migrate_args);
+    }
     if let Some(stats_args) = split_stats_args(&args) {
         return stats::run_stats(&stats_args);
     }
@@ -193,6 +203,28 @@ fn split_mcp_args(args: &[String]) -> Option<Vec<String>> {
     if args.len() >= 2 {
         let first = &args[0];
         if (first.starts_with("-c=") || first.starts_with("--config=")) && args[1] == "mcp" {
+            let mut out = vec![args[0].clone()];
+            out.extend_from_slice(&args[2..]);
+            return Some(out);
+        }
+    }
+    None
+}
+
+/// Extracts `migrate` command arguments, also accepting a leading global
+/// config flag before `migrate` (`glue -c <config> migrate ...`).
+fn split_migrate_args(args: &[String]) -> Option<Vec<String>> {
+    if args.first().map(String::as_str) == Some("migrate") {
+        return Some(args[1..].to_vec());
+    }
+    if args.len() >= 3 && matches!(args[0].as_str(), "-c" | "--config") && args[2] == "migrate" {
+        let mut out = vec![args[0].clone(), args[1].clone()];
+        out.extend_from_slice(&args[3..]);
+        return Some(out);
+    }
+    if args.len() >= 2 {
+        let first = &args[0];
+        if (first.starts_with("-c=") || first.starts_with("--config=")) && args[1] == "migrate" {
             let mut out = vec![args[0].clone()];
             out.extend_from_slice(&args[2..]);
             return Some(out);

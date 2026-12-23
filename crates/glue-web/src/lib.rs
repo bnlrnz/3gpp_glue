@@ -20,6 +20,7 @@ pub mod hub_activity;
 pub mod hub_daily;
 pub mod hub_health;
 pub mod hub_mail;
+pub mod hub_migrate;
 pub mod hub_mirko;
 pub mod hub_notify;
 pub mod hub_pages;

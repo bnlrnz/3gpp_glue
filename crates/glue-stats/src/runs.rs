@@ -1791,7 +1791,75 @@ impl RunStore {
         if files.is_empty() {
             return Err(RunError::NoImportableFiles { path: root });
         }
+        self.import_legacy_files_inner(&root, files, skipped, source_label, created_at)
+    }
 
+    /// Imports a caller-selected legacy output file map as an immutable
+    /// `imported` run.
+    ///
+    /// `source_dir` is the canonical legacy output directory used for
+    /// provenance; it must exist and be a directory. Relative names in `files`
+    /// are validated with the same rules as directory scans, and unsupported
+    /// names are reported in `skipped`. This is the building block used by
+    /// role migrations that curate legacy output files from a mixed data
+    /// directory.
+    pub fn import_legacy_file_map(
+        &self,
+        source_dir: impl AsRef<Path>,
+        files: BTreeMap<String, Vec<u8>>,
+        mut skipped: Vec<SkippedLegacyFile>,
+        source_label: Option<&str>,
+        created_at: DateTime<Utc>,
+    ) -> Result<LegacyImportReport, RunError> {
+        let supplied = source_dir.as_ref().to_path_buf();
+        let metadata = match fs::metadata(&supplied) {
+            Ok(metadata) => metadata,
+            Err(source) if source.kind() == io::ErrorKind::NotFound => {
+                return Err(RunError::SourceNotFound { path: supplied });
+            }
+            Err(source) => return Err(io_at(&supplied, source)),
+        };
+        if !metadata.is_dir() {
+            return Err(RunError::SourceNotDirectory { path: supplied });
+        }
+        let root = match fs::canonicalize(&supplied) {
+            Ok(path) => path,
+            Err(source) if source.kind() == io::ErrorKind::NotFound => {
+                return Err(RunError::SourceNotFound { path: supplied });
+            }
+            Err(source) => return Err(io_at(&supplied, source)),
+        };
+        let mut filtered = BTreeMap::new();
+        for (name, bytes) in files {
+            if validate_relative_path(&name).is_err() || name.starts_with('.') {
+                skipped.push(SkippedLegacyFile {
+                    path: name,
+                    reason: "invalid_path".to_owned(),
+                });
+                continue;
+            }
+            filtered.insert(name, bytes);
+        }
+        skipped.sort_by(|left, right| {
+            left.path
+                .cmp(&right.path)
+                .then_with(|| left.reason.cmp(&right.reason))
+        });
+        if filtered.is_empty() {
+            return Err(RunError::NoImportableFiles { path: root });
+        }
+        self.import_legacy_files_inner(&root, filtered, skipped, source_label, created_at)
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn import_legacy_files_inner(
+        &self,
+        root: &Path,
+        files: BTreeMap<String, Vec<u8>>,
+        skipped: Vec<SkippedLegacyFile>,
+        source_label: Option<&str>,
+        created_at: DateTime<Utc>,
+    ) -> Result<LegacyImportReport, RunError> {
         let label = source_label
             .map(str::trim)
             .filter(|label| !label.is_empty())
@@ -1828,7 +1896,7 @@ impl RunStore {
             return Ok(LegacyImportReport {
                 run: existing,
                 created: false,
-                source_dir: root,
+                source_dir: root.to_path_buf(),
                 source_label: label,
                 content_sha256,
                 artifacts: existing_artifacts,
@@ -1918,7 +1986,7 @@ impl RunStore {
         Ok(LegacyImportReport {
             run,
             created: true,
-            source_dir: root,
+            source_dir: root.to_path_buf(),
             source_label: label,
             content_sha256,
             artifacts,

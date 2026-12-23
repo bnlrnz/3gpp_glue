@@ -13,6 +13,7 @@ pub mod error;
 pub mod events;
 pub mod fs;
 pub mod lock;
+pub mod migrate;
 pub mod ops;
 pub mod paths;
 pub mod process;

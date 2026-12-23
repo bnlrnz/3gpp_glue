@@ -16,6 +16,7 @@ pub mod index;
 pub mod index_cache;
 pub mod mcp;
 pub mod meetings;
+pub mod migrate;
 pub mod model;
 pub mod operations;
 pub mod paths;

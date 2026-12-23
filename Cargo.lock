@@ -708,6 +708,7 @@ dependencies = [
  "glue-specs",
  "glue-stats",
  "glue-web",
+ "rusqlite",
  "serde",
  "serde_json",
  "tempfile",

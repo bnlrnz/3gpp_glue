@@ -13,6 +13,7 @@ pub mod ingest;
 pub mod lineage;
 pub mod mail;
 pub mod manifest;
+pub mod migrate;
 pub mod migrations;
 pub mod policy;
 pub mod repository;

@@ -11,10 +11,12 @@ local-first data.
 - [PARITY.md](PARITY.md) — feature inventory from the old repositories,
   intentional changes and acceptance coverage
 - [ROADMAP.md](ROADMAP.md) — phased delivery, spikes, cutover gates and risks
+- [docs/MIGRATION.md](docs/MIGRATION.md) — Phase 8 offline state migration
+  (`glue migrate`), parallel-run notes and rollback (cutover pending)
 
-Status: implementation through Phase 7, Hub parity completion (HUB-01..10)
-and Specs catalog/sync exposure; Phase 8 migration/cutover and manual/
-staging gates remain pending.
+Status: implementation through Phase 7, Hub parity completion (HUB-01..10),
+Specs catalog/sync exposure and offline Phase 8 state migration tooling;
+production cutover/retirement and manual/staging gates remain pending.
 
 Scope: `3gpp_hub`, `3gpp_stats`, `3gpp_spec_butler`, `scas_browser`,
 `scas_doc_processor`, `sa3_document_manager`, `mirko`, plus the downloader
