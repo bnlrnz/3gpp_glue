@@ -1732,3 +1732,47 @@ fixtures are used in tests, no real network or legacy state is touched.
     lftp fallback**: explicitly deferred/post-parity in SPEC §12 / PARITY.md,
     or conditional on the unrun native-transport deployment gate.
 - Stop condition reached: no safe independent implementation work remains.
+
+## Phase 8 offline state migration (parallel-run variant, 2026-12-23)
+
+User decision: implement the Phase 8 state migration tooling, stop before
+cutover/retirement, and keep the legacy and Glue variants running in parallel
+so defects can be compared. Legacy services are not stopped/disabled and old
+repositories are not archived; the migration tool only reads legacy state and
+writes configured Glue target state.
+
+| ID | Title | Phase / deps | Crates / scope | Acceptance | Status |
+| --- | --- | --- | --- | --- | --- |
+| MIG-01 | Shared non-destructive migration helpers: atomic file copy, conflict/overwrite/dry-run, symlink rejection, online SQLite snapshot/integrity check, SHA-256/mtime helpers | Phase 8 / P7-GATE | glue-core::migrate + tests, Cargo workspace rusqlite `backup` feature | copy/snapshot safety, live WAL snapshot, integrity failure cleanup | done (commit 40b17f1; 4 glue-core migration tests; fmt/test/clippy pass) |
+| MIG-02 | Specs migration: legacy static archive documents + title catalog -> configured archive/catalog, index validation | Phase 8 / MIG-01 | glue-specs::migrate + tests | archive/catalog count/index validation; static assets excluded; dry-run/conflict/overwrite | done (commit 40b17f1; 3 tests; fmt/test/clippy pass) |
+| MIG-03 | SCAS migration: legacy hub state canonical DB online snapshot, update log, ZIP archive, AIS inputs, reports | Phase 8 / MIG-01 | glue-scas::migrate + tests | DB integrity/core counts, optional artifacts, live writer overwrite refresh, legacy untouched | done (commit 40b17f1; 3 tests; fmt/test/clippy pass) |
+| MIG-04 | Stats migration: snapshots, canonical DB, registry/workbooks, resolution CSVs, curated legacy chart artifacts imported as immutable run | Phase 8 / MIG-01 | glue-stats::migrate, runs::import_legacy_file_map + tests | validation/counts, artifact curation excludes non-output files, idempotent artifact reuse, conflict/overwrite | done (commit 40b17f1; 3 tests; fmt/test/clippy pass) |
+| MIG-05 | SA3 migration: legacy cached index workbooks + generated deterministic manifests (`source=fallback`), downloads | Phase 8 / MIG-01 | glue-sa3::migrate + tests | workbook validation, manifest SHA/size/mtime, idempotent rerun, conflict/overwrite, downloads | done (commit 40b17f1; 3 tests; fmt/test/clippy pass) |
+| MIG-06 | Mirko meetings migration: legacy portable folders -> supervisor sessions (folder copy, DB snapshot, registry row, fresh one-time credential) + legacy mail settings -> central mail sources | Phase 8 / MIG-01, S7-08 | glue-meetings::migrate + tests | folder/layout/DB validation, PBKDF2 hash verification, mail source persistence, legacy folder untouched, overrides/conflicts | done (commit 40b17f1; 2 tests; fmt/test/clippy pass) |
+| MIG-07 | Hub migration: legacy `feed.sqlite` events -> `hub_events` aggregate under `legacy-*` sources + `daily.json` -> `hub_meta`; daily cursor initialized to avoid re-notifying history | Phase 8 / MIG-01 | glue-web::hub_migrate + tests | source read-only, payload/severity mapping, invalid rows counted, idempotent feed, daily preserve/overwrite, cursor semantics | done (commit 40b17f1; 3 tests; fmt/test/clippy pass) |
+| MIG-08 | `glue migrate` CLI for specs/scas/stats/sa3/meetings(mirko)/hub (`--source`, dry-run, overwrite, JSON, human output), migration notes/rollback/parallel-run docs | Phase 8 / MIG-01..07 | glue-cli::migrate, main wiring, docs/MIGRATION.md, README | CLI/process tests for all roles, safe dry-run no-write, usage/role errors, documented mappings/rollback | done (commit 40b17f1; 3 CLI tests; fmt/test/clippy pass) |
+| MIG-VERIFY | Offline verification gate (no cutover) | Phase 8 / MIG-01..08 | verification only | fmt, workspace tests, clippy, web TS, offline Nix checks | done (2026-12-23: `cargo fmt --all -- --check`; `cargo test --workspace --locked` 2085 passed/0 failed/13 ignored; `cargo clippy --workspace --all-targets --locked -- -D warnings`; web `npm run typecheck && npm test && npm run build` 43 TS tests; `nix fmt -- --check nix/module.nix flake.nix`; `nix flake check --offline --no-build`; `nix build .#checks.x86_64-linux.module-eval --offline --no-link` all passed) |
+
+### Phase 8 migration assumptions / stopping point
+
+- Parallel-run mode is intentional: no legacy writer is stopped, no legacy
+  file is moved/deleted/modified, and migrations refuse conflicting target
+  files unless `--overwrite` is explicit. SQLite sources are copied with the
+  online backup API from read-only connections (consistent point-in-time
+  snapshot while old services keep running). Migrations should run before
+  starting/replacing the corresponding new role DB.
+- Legacy mirrors/archives are copied, not hardlinked/moved, so old and new
+  variants cannot mutate each other's files. Hardlink/move remains a cutover
+  decision.
+- Docs: `docs/MIGRATION.md` records per-role mappings, intentional changes
+  (Stats clean delegate/coop filtering continues for new renders; Hub
+  `warn` -> `warning`/legacy source labels; Mirko fresh supervisor credentials
+  and central mail sources; old job JSON/control DB/locks/derived caches not
+  migrated) and the parallel-run rollback procedure.
+- **Stopped before cutover/retirement:** production cutover order execution,
+  stopping/disabling old services, NixOS staging deployment, archiving old
+  repositories, real migrated-state parity/RSS benchmarks, real-state rollback
+  rehearsal, and all M/M-network/M-doc/M-nix/M-web gates are not run and
+  remain approval/manual work. No legacy repository was modified and no
+  live external service was contacted.
+
