@@ -575,8 +575,10 @@ fixtures are used in tests, no real network or legacy state is touched.
     `SpecsRuntime::update_catalog/check_catalog`, atomic write, rescan/event,
     malformed-tolerant load, 8 source + 9 catalog update tests; workspace
     2006 passed/0 failed/13 ignored; fmt/clippy pass).
-  * `GAP-SPECS-CAT-2`: CLI + Specs internal API exposure + post-fetch refresh
-    (depends CAT-1).
+  * `GAP-SPECS-CAT-2`: CLI `glue specs catalog` legacy flags/exit codes + Specs
+    internal API update/check routes; assigned (task/GAP-SPECS-CAT-2 worktree
+    /tmp/opencode/wt-specs-cat-2). Post-fetch automatic title refresh deferred
+    follow-up (documented).
 - `GAP-SPECS-SYNC`: Specs sync operation exists in library but is not exposed
   via CLI/internal API/Nix timer; add typed operation/route/CLI + offline
   tests (real network stays manual M-network).
