@@ -1085,6 +1085,275 @@ pub struct ScasCompareSideView {
     pub has_specs_search: bool,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum CompareDiffKind {
+    Replace,
+    Insert,
+    Delete,
+}
+
+impl CompareDiffKind {
+    fn mark_tag(self) -> &'static str {
+        match self {
+            Self::Replace => "span",
+            Self::Insert => "ins",
+            Self::Delete => "del",
+        }
+    }
+
+    fn mark_class(self) -> &'static str {
+        match self {
+            Self::Replace => "diff",
+            Self::Insert => "diff-ins",
+            Self::Delete => "diff-del",
+        }
+    }
+}
+
+fn parse_diff_wrapper_start(line: &str) -> Option<(String, CompareDiffKind, usize)> {
+    let trimmed = line.trim();
+    if !trimmed.starts_with("<div id='change_") || !trimmed.ends_with('>') {
+        return None;
+    }
+    let id_start = trimmed.find("id='")? + 4;
+    let id_end = trimmed[id_start..].find('\'')? + id_start;
+    let id = trimmed[id_start..id_end].to_owned();
+    let class_start = trimmed.find("class='")? + 7;
+    let class_end = trimmed[class_start..].find('\'')? + class_start;
+    let class = &trimmed[class_start..class_end];
+    let kind = if class.split_whitespace().any(|part| part == "diff-ins") {
+        CompareDiffKind::Insert
+    } else if class.split_whitespace().any(|part| part == "diff-del") {
+        CompareDiffKind::Delete
+    } else {
+        CompareDiffKind::Replace
+    };
+    let open_end = trimmed.find('>')? + 1;
+    Some((id, kind, open_end))
+}
+
+fn is_diff_wrapper_end(line: &str) -> bool {
+    let trimmed = line.trim();
+    trimmed == "</div>" || trimmed == "</ins></div>" || trimmed == "</del></div>"
+}
+
+fn has_visible_text(line: &str) -> bool {
+    let mut in_tag = false;
+    for character in line.chars() {
+        match character {
+            '<' => in_tag = true,
+            '>' => in_tag = false,
+            _ if !in_tag && !character.is_whitespace() => return true,
+            _ => {}
+        }
+    }
+    false
+}
+
+fn inject_attribute(tag: &str, attribute: &str) -> String {
+    let trimmed = tag.trim();
+    let Some(close) = trimmed.find('>') else {
+        return tag.to_owned();
+    };
+    let insert_at = if trimmed[..close].ends_with('/') {
+        close - 1
+    } else {
+        close
+    };
+    format!(
+        "{} {}{}",
+        trimmed[..insert_at].trim_end(),
+        attribute,
+        &trimmed[insert_at..]
+    )
+}
+
+fn first_element_tag(line: &str) -> Option<(String, usize)> {
+    let trimmed = line.trim();
+    if !trimmed.starts_with('<') || trimmed.starts_with("</") || trimmed.starts_with("<!") {
+        return None;
+    }
+    let after = &trimmed[1..];
+    let name_len = after
+        .find(|character: char| character.is_whitespace() || character == '>' || character == '/')
+        .unwrap_or(after.len());
+    if name_len == 0 {
+        return None;
+    }
+    let name = after[..name_len].to_ascii_lowercase();
+    if !name
+        .chars()
+        .next()
+        .is_some_and(|character| character.is_ascii_alphabetic())
+    {
+        return None;
+    }
+    let close = trimmed.find('>')?;
+    Some((name, close + 1))
+}
+
+fn contains_block_markup(fragment: &str) -> bool {
+    let lower = fragment.to_ascii_lowercase();
+    [
+        "<p",
+        "<ul",
+        "<ol",
+        "<li",
+        "<div",
+        "<blockquote",
+        "<table",
+        "<pre",
+        "<h1",
+        "<h2",
+        "<h3",
+        "<h4",
+        "<h5",
+        "<h6",
+    ]
+    .iter()
+    .any(|tag| lower.contains(tag))
+}
+
+fn wrap_diff_mark(content: &str, kind: CompareDiffKind, id: Option<&str>) -> String {
+    let tag = kind.mark_tag();
+    let class = kind.mark_class();
+    match id {
+        Some(id) => format!("<{tag} id='{id}' class='diff-mark {class}'>{content}</{tag}>"),
+        None => format!("<{tag} class='diff-mark {class}'>{content}</{tag}>"),
+    }
+}
+
+fn highlight_diff_line(line: &str, kind: CompareDiffKind, id: Option<&str>) -> String {
+    let trimmed = line.trim();
+    if trimmed.is_empty() {
+        return id
+            .map(|id| format!("<span id='{id}' class='diff-anchor' aria-hidden='true'></span>"))
+            .unwrap_or_default();
+    }
+
+    let Some((tag_name, open_end)) = first_element_tag(trimmed) else {
+        return wrap_diff_mark(trimmed, kind, id);
+    };
+
+    let closing = format!("</{tag_name}>");
+    let Some(close_start) = trimmed.to_ascii_lowercase().rfind(&closing) else {
+        return wrap_diff_mark(trimmed, kind, id);
+    };
+    if close_start < open_end || !trimmed[close_start + closing.len()..].trim().is_empty() {
+        return wrap_diff_mark(trimmed, kind, id);
+    }
+
+    let mut opening = trimmed[..open_end].to_owned();
+    if let Some(id) = id {
+        opening = inject_attribute(&opening, &format!("id='{id}'"));
+    }
+    let inner = &trimmed[open_end..close_start];
+    let closing_original = &trimmed[close_start..];
+    if inner.trim().is_empty() {
+        return format!("{opening}{inner}{closing_original}");
+    }
+    if contains_block_markup(inner) {
+        let opening = inject_attribute(
+            &opening,
+            &format!("class='diff-mark {}'", kind.mark_class()),
+        );
+        return format!("{opening}{inner}{closing_original}");
+    }
+    let marked = wrap_diff_mark(inner, kind, None);
+    format!("{opening}{marked}{closing_original}")
+}
+
+fn emit_diff_block(id: &str, kind: CompareDiffKind, content_lines: &[&str], out: &mut Vec<String>) {
+    let mut anchor_placed = false;
+    for line in content_lines {
+        let trimmed = line.trim();
+        let visible = has_visible_text(trimmed);
+
+        // Deleted structural tags are not part of the right-hand document and
+        // would corrupt its list/paragraph nesting if inserted verbatim.
+        if kind == CompareDiffKind::Delete && !visible {
+            continue;
+        }
+
+        if !visible {
+            let mut emitted = trimmed.to_owned();
+            if !anchor_placed {
+                if let Some((_, open_end)) = first_element_tag(trimmed) {
+                    let opening = trimmed[..open_end].to_owned();
+                    let rest = &trimmed[open_end..];
+                    emitted = format!(
+                        "{}{}",
+                        inject_attribute(&opening, &format!("id='{id}'")),
+                        rest
+                    );
+                    anchor_placed = true;
+                }
+            }
+            out.push(emitted);
+            continue;
+        }
+
+        let line_id = (!anchor_placed).then_some(id);
+        let emitted = highlight_diff_line(trimmed, kind, line_id);
+        if line_id.is_some() {
+            anchor_placed = true;
+        }
+        out.push(emitted);
+    }
+    if !anchor_placed {
+        out.push(format!(
+            "<span id='{id}' class='diff-anchor' aria-hidden='true'></span>"
+        ));
+    }
+}
+
+/// Converts legacy `<div class='diff'>` blocks in compare fields into valid
+/// inline/block-safe highlights. The diff engine keeps its legacy markup for
+/// exports and parity tests; this display pass removes the block wrappers that
+/// broke list/paragraph spacing when the HTML was rendered in the browser.
+fn normalize_compare_diff_html(html: &str) -> String {
+    if !html.contains("<div id='change_") {
+        return html.to_owned();
+    }
+    let lines = html.split('\n').collect::<Vec<_>>();
+    let mut out = Vec::with_capacity(lines.len());
+    let mut index = 0usize;
+    while index < lines.len() {
+        if let Some((id, kind, open_end)) = parse_diff_wrapper_start(lines[index]) {
+            let rest = lines[index][open_end..].trim();
+            if let Some(inline) = rest.strip_suffix("</div>") {
+                let inline = inline.trim();
+                let content = inline
+                    .strip_prefix("<ins>")
+                    .and_then(|value| value.strip_suffix("</ins>"))
+                    .or_else(|| {
+                        inline
+                            .strip_prefix("<del>")
+                            .and_then(|value| value.strip_suffix("</del>"))
+                    })
+                    .unwrap_or(inline);
+                emit_diff_block(&id, kind, &[content], &mut out);
+                index += 1;
+                continue;
+            }
+            index += 1;
+            let mut content = Vec::new();
+            while index < lines.len() && !is_diff_wrapper_end(lines[index]) {
+                content.push(lines[index]);
+                index += 1;
+            }
+            if index < lines.len() {
+                index += 1;
+            }
+            emit_diff_block(&id, kind, &content, &mut out);
+        } else {
+            out.push(lines[index].to_owned());
+            index += 1;
+        }
+    }
+    out.join("\n")
+}
+
 fn compare_side_view(
     test: &ComparedTest,
     doc_id: &str,
@@ -1107,7 +1376,7 @@ fn compare_side_view(
         .iter()
         .map(|(label, key)| ScasFieldView {
             label: (*label).to_owned(),
-            html: test.field(key).unwrap_or("").to_owned(),
+            html: normalize_compare_diff_html(test.field(key).unwrap_or("")),
         })
         .collect::<Vec<_>>();
     let (has_ais, ais) = ais_badge_from_refinements(&test.ais_refinements);
@@ -1128,8 +1397,8 @@ fn compare_side_view(
         is_synthetic: synthetic,
         has_test_id: !test.test_id.is_empty(),
         test_id: test.test_id.clone(),
-        section_nr_html: test.display_section_nr().to_owned(),
-        section_title_html: test.section_title.clone(),
+        section_nr_html: normalize_compare_diff_html(test.display_section_nr()),
+        section_title_html: normalize_compare_diff_html(&test.section_title),
         has_fields,
         fields,
         has_ais,
@@ -1466,4 +1735,34 @@ pub(crate) fn scas_page_routes() -> Router<AppState> {
         .route("/{doc_number}", get(scas_document))
         .route("/{doc_number}/{doc_id}", get(scas_edition))
         .route("/{doc_number}/{doc_id1}/{doc_id2}", get(scas_compare))
+}
+
+#[cfg(test)]
+mod compare_display_tests {
+    use super::normalize_compare_diff_html;
+
+    #[test]
+    fn inline_and_paragraph_diffs_keep_text_flow() {
+        assert_eq!(
+            normalize_compare_diff_html(
+                "Intro\n<div id='change_0' class='diff'>\n<p>New <strong>purpose</strong></p>\n</div>\n<p>Tail</p>"
+            ),
+            "Intro\n<p id='change_0'><span class='diff-mark diff'>New <strong>purpose</strong></span></p>\n<p>Tail</p>"
+        );
+        assert_eq!(
+            normalize_compare_diff_html("<div id='change_1' class='diff-del'>Old title</div>"),
+            "<del id='change_1' class='diff-mark diff-del'>Old title</del>"
+        );
+    }
+
+    #[test]
+    fn list_diffs_restore_valid_list_structure_without_block_wrappers() {
+        let html = "<ul>\n<li>\n<p>Before</p>\n</li>\n<li>\n<div id='change_0' class='diff'>\n<p>Changed item</p>\n</div>\n</li>\n<div id='change_1' class='diff-ins'><ins>\n</li>\n<li>\n</ins></div>\n<li>\n<p>After</p>\n</li>\n</ul>";
+        let normalized = normalize_compare_diff_html(html);
+        assert!(!normalized.contains("<div id='change_"));
+        assert!(normalized.contains("<li id='change_1'>"));
+        assert!(normalized
+            .contains("<p id='change_0'><span class='diff-mark diff'>Changed item</span></p>"));
+        assert!(normalized.contains("</li>\n<li id='change_1'>\n<li>\n<p>After</p>"));
+    }
 }

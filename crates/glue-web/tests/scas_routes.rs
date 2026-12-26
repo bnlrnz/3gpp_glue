@@ -745,8 +745,8 @@ async fn compare_page_visibility_anchors_diffs_and_pickers() {
     assert!(html.contains("3 changes"));
 
     // Side-by-side diff HTML, changed field labels and added/removed warnings.
-    assert!(html.contains("<div id='change_0' class='diff'>"));
-    assert!(html.contains("<p>Purpose B</p>"));
+    assert!(html.contains("<p id='change_0'><span class='diff-mark diff'>Purpose B</span></p>"));
+    assert!(!html.contains("<div id='change_0' class='diff'>"));
     assert!(html.contains("<strong>bold</strong>"));
     assert!(html.contains("Test purpose"));
     assert!(html.contains(

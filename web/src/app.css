@@ -822,48 +822,66 @@ body:has(.compare_picker) .container {
   white-space: normal;
 }
 
+.compare_fields .diff-mark,
+.test_case .diff-mark {
+  padding: 0.03em 0.14em;
+  border-radius: 3px;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+  white-space: normal;
+}
+
+.compare_fields .diff-mark.diff,
+.test_case .diff-mark.diff {
+  background: color-mix(in srgb, var(--glue-warn) 28%, transparent);
+}
+
+.compare_fields .diff-mark.diff-ins,
+.test_case .diff-mark.diff-ins {
+  background: color-mix(in srgb, var(--glue-ok) 24%, transparent);
+  color: #7ee787;
+  text-decoration: underline;
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 2px;
+}
+
+.compare_fields .diff-mark.diff-del,
+.test_case .diff-mark.diff-del {
+  background: color-mix(in srgb, var(--glue-danger) 24%, transparent);
+  color: #ffa198;
+  text-decoration: line-through;
+  text-decoration-thickness: 1.5px;
+}
+
 .compare_fields .diff,
 .compare_fields .diff-ins,
 .compare_fields .diff-del,
 .test_case .diff,
 .test_case .diff-ins,
 .test_case .diff-del {
-  margin: 0.15rem 0;
-  padding: 0.2rem 0.4rem;
-  border-radius: 4px;
-  white-space: pre-wrap;
+  margin: 0;
+  padding: 0;
+  white-space: normal;
 }
 
 .compare_fields .diff,
 .test_case .diff {
-  border-left: 3px solid var(--glue-warn);
-  background: color-mix(in srgb, var(--glue-warn) 22%, transparent);
+  background: color-mix(in srgb, var(--glue-warn) 24%, transparent);
 }
 
 .compare_fields .diff-ins,
 .test_case .diff-ins {
-  border-left: 3px solid var(--glue-ok);
   background: color-mix(in srgb, var(--glue-ok) 20%, transparent);
 }
 
 .compare_fields .diff-del,
 .test_case .diff-del {
-  border-left: 3px solid var(--glue-danger);
   background: color-mix(in srgb, var(--glue-danger) 20%, transparent);
 }
 
-.compare_fields .diff-ins ins,
-.test_case .diff-ins ins {
-  color: #7ee787;
-  text-decoration: underline;
-  text-decoration-thickness: 2px;
-}
-
-.compare_fields .diff-del del,
-.test_case .diff-del del {
-  color: #ffa198;
-  text-decoration: line-through;
-  text-decoration-thickness: 2px;
+.compare_fields .diff-anchor,
+.test_case .diff-anchor {
+  display: inline;
 }
 
 [id^="change_"] {
