@@ -736,6 +736,7 @@ async fn compare_page_visibility_anchors_diffs_and_pickers() {
     }
     assert_eq!(html.matches("aria-label=\"Previous change\"").count(), 1);
     assert_eq!(html.matches("aria-label=\"Next change\"").count(), 1);
+    assert!(html.contains("scas-compare-sticky"));
     assert!(html.contains("data-diff-nav"));
     assert!(html.contains("data-diff-prev-link"));
     assert!(html.contains("data-diff-next-link"));

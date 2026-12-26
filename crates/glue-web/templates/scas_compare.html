@@ -20,6 +20,7 @@
     </div>
   </div>
 
+  <div class="scas-compare-sticky">
   <form class="card row compare_picker" method="get" action="/compare/{{ doc_number }}" aria-label="Choose editions to compare">
     <div>
       <label for="doc_id1">Left</label>
@@ -71,6 +72,7 @@
       </nav>
     </div>
   {% endif %}
+  </div>
 
   {% if !has_visible_pairs %}
     <p class="muted">No test cases to show for this selection.</p>

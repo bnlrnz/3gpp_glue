@@ -604,17 +604,72 @@ body:has(.compare_picker) .container {
   max-width: min(120rem, 100%);
 }
 
+.scas-compare-sticky {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0 0 6px;
+  padding: 2px 0;
+  border-bottom: 1px solid var(--glue-border);
+  background: var(--glue-bg);
+}
+
+.scas-compare-sticky .compare_picker,
+.scas-compare-sticky .change_summary,
+.scas-compare-sticky .diff_nav {
+  margin: 0;
+}
+
 .compare_picker {
-  align-items: flex-end;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.5rem;
+}
+
+.compare_picker.card {
+  padding: 0.25rem 0.4rem;
 }
 
 .compare_picker > div {
-  min-width: min(14rem, 100%);
-  flex: 1 1 14rem;
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  min-width: 0;
+  flex: 0 1 auto;
+}
+
+.compare_picker label {
+  margin: 0;
+  font-size: 0.78rem;
+  white-space: nowrap;
+}
+
+.compare_picker select {
+  width: auto;
+  max-width: min(20rem, 48vw);
+  padding: 0.15rem 0.35rem;
+  font-size: 0.84rem;
+}
+
+.compare_picker .btn {
+  padding: 0.2rem 0.55rem;
+  font-size: 0.82rem;
 }
 
 .change_summary {
-  row-gap: var(--glue-space-2);
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.15rem 0.3rem;
+  row-gap: 0.25rem;
+}
+
+.change_summary .pill,
+.change_summary .btn {
+  padding-top: 0.1rem;
+  padding-bottom: 0.1rem;
 }
 
 .summary_chip_changed {
@@ -636,22 +691,54 @@ body:has(.compare_picker) .container {
 }
 
 .diff_nav {
-  gap: var(--glue-space-3);
+  flex-direction: row;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.25rem 0.5rem;
+  flex-wrap: wrap;
+}
+
+.diff_nav.card {
+  padding: 0.25rem 0.4rem;
 }
 
 .diff_nav details {
+  flex: 1 1 auto;
   min-width: 0;
+}
+
+.diff_nav summary {
+  padding: 0 0.1rem;
+  line-height: 1.35;
+  cursor: pointer;
+}
+
+.diff_nav ol {
+  margin: 0.2rem 0 0;
+  padding-left: 1.15rem;
+}
+
+.diff_nav li {
+  margin: 0.1rem 0;
 }
 
 .diff_nav_buttons {
   margin-left: auto;
+  align-self: flex-start;
+  align-items: center;
   flex-wrap: nowrap;
+  gap: 0.15rem;
 }
 
 .diff_nav_pair {
   display: inline-flex;
   flex-wrap: nowrap;
-  gap: var(--glue-space-1);
+  gap: 0.15rem;
+}
+
+.diff_nav_pair .btn {
+  padding: 0.12rem 0.4rem;
+  line-height: 1.3;
 }
 
 .compare_pair {
