@@ -4,7 +4,7 @@
   <div class="page-header">
     <div>
       <h1>Analytics</h1>
-      <p class="muted">Stats recipe runs, manifests and visible artifact bundles through the Stats internal API.</p>
+      <p class="muted">Cached charts, animations and data from the statistics tools, with Stats recipe controls.</p>
     </div>
   </div>
 
@@ -22,160 +22,268 @@
       </p>
     </section>
   {% else %}
-    <section class="card stack" aria-labelledby="analytics-actions-heading">
-      <h2 id="analytics-actions-heading">Actions</h2>
-      {% if shell.operator %}
-        <div class="analytics-actions">
-          <form method="post" action="/analytics/run" data-confirm="Run Stats recipe?" class="stack">
-            <h3>Run a recipe</h3>
-            <input type="hidden" name="_csrf" value="{{ shell.csrf_token }}">
-            <div class="field">
-              <label for="analytics-recipe">Recipe</label>
-              <select id="analytics-recipe" name="recipe" required>
-                {% for name in recipe_names %}
-                  <option value="{{ name }}">{{ name }}</option>
-                {% endfor %}
-              </select>
-            </div>
-            <div class="field">
-              <label for="analytics-params">Parameters (JSON object, optional)</label>
-              <textarea id="analytics-params" name="params" rows="3" placeholder="{}">{}</textarea>
-            </div>
-            <button type="submit" class="btn">Run recipe</button>
-            {% if !has_recipe_names %}<p class="muted">No recipes reported by Stats.</p>{% endif %}
-          </form>
-
-          <form method="post" action="/analytics/import" data-confirm="Import legacy outputs into Stats?" class="stack">
-            <h3>Import legacy outputs</h3>
-            <input type="hidden" name="_csrf" value="{{ shell.csrf_token }}">
-            <div class="field">
-              <label for="analytics-import-source">Source directory</label>
-              <input id="analytics-import-source" name="source_dir" type="text" required placeholder="/path/to/legacy/output">
-            </div>
-            <div class="field">
-              <label for="analytics-import-label">Label (optional)</label>
-              <input id="analytics-import-label" name="label" type="text" placeholder="legacy-outputs">
-            </div>
-            <button type="submit" class="btn btn-secondary">Import outputs</button>
-          </form>
-
-          <form method="post" action="/analytics/prune" data-confirm="Prune older Stats runs?" class="stack">
-            <h3>Prune runs</h3>
-            <input type="hidden" name="_csrf" value="{{ shell.csrf_token }}">
-            <div class="field">
-              <label for="analytics-prune-keep">Keep latest</label>
-              <input id="analytics-prune-keep" name="keep_latest" type="number" min="0" step="1" value="1" required>
-            </div>
-            <button type="submit" class="btn btn-secondary">Prune runs</button>
-          </form>
+    <section class="analytics-gallery-section" aria-labelledby="analytics-gallery-heading">
+      <div class="analytics-section-head">
+        <div>
+          <h2 id="analytics-gallery-heading">Images &amp; animations</h2>
+          <p class="muted analytics-gallery-summary">
+            {{ gallery.total }} cached file{% if gallery.total != 1 %}s{% endif %}
+            · {{ gallery.image_count }} image{% if gallery.image_count != 1 %}s{% endif %}
+            · {{ gallery.animation_count }} animation{% if gallery.animation_count != 1 %}s{% endif %}
+          </p>
         </div>
+      </div>
+
+      {% if gallery.has_tiles %}
+        <div class="analytics-chips" role="group" aria-label="Filter images and animations">
+          <button type="button" class="chip active" data-gallery-filter="all" aria-pressed="true">
+            All <span class="chip-count">{{ gallery.total }}</span>
+          </button>
+          {% for chip in gallery.chips %}
+            <button type="button" class="chip" data-gallery-filter="{{ chip.value }}" aria-pressed="false">
+              {{ chip.label }} <span class="chip-count">{{ chip.count }}</span>
+            </button>
+          {% endfor %}
+        </div>
+        <div class="analytics-gallery" data-analytics-gallery>
+          {% for tile in gallery.tiles %}
+            <a class="analytics-tile" href="{{ tile.href }}" data-gallery-tile
+               data-categories="{{ tile.categories }}" data-kind="{{ tile.kind }}"
+               data-title="{{ tile.title }}" data-recipe="{{ tile.recipe }}"
+               data-created="{{ tile.created_at_display }}" data-caption="{{ tile.caption }}"
+               data-download="{{ tile.download_name }}"
+               data-sidecar-href="{{ tile.sidecar_href }}" data-sidecar-name="{{ tile.sidecar_name }}"
+               data-has-sidecar="{% if tile.has_sidecar %}true{% else %}false{% endif %}">
+              <span class="analytics-thumb{% if tile.is_image %} has-image{% endif %}">
+                {% if tile.is_image %}
+                  <img src="{{ tile.href }}" alt="{{ tile.title }}" loading="lazy">
+                {% else %}
+                  <span class="analytics-glyph">
+                    {% if tile.kind == "csv" %}CSV{% else if tile.kind == "json" %}JSON{% else if tile.kind == "markdown" %}MD{% else %}FILE{% endif %}
+                  </span>
+                {% endif %}
+                {% if tile.has_sidecar %}
+                  <span class="analytics-data-badge" title="Data sidecar available">⤓ .txt</span>
+                {% endif %}
+              </span>
+              <span class="analytics-tile-body">
+                <span class="analytics-tile-name">{{ tile.title }}</span>
+                <span class="analytics-tile-meta">
+                  {{ tile.recipe }} ·
+                  <time datetime="{{ tile.created_at }}" data-timestamp="{{ tile.created_at }}">{{ tile.created_at_display }}</time>
+                </span>
+              </span>
+            </a>
+          {% endfor %}
+        </div>
+        <p class="muted analytics-gallery-empty" data-gallery-empty hidden>No files match the selected filter.</p>
+        <p class="muted analytics-gallery-hint">Click an image or animation to preview it. Use the chips to filter by chart family.</p>
       {% else %}
-        {% if shell.auth_enabled %}
-          <p><a href="{{ run_login_href }}">Log in to run recipes and manage Stats runs</a></p>
-        {% else %}
-          <p class="muted">Analytics actions are locked (operator access is off).</p>
-        {% endif %}
+        <div class="card">
+          <p class="notice">No cached views yet. Generate a recipe above, or import existing outputs.</p>
+        </div>
       {% endif %}
     </section>
 
-    <section class="card stack" aria-labelledby="stats-status-heading" data-live-poll="/analytics/status" data-live-url="/analytics/status" data-live-interval-ms="5000">
-      <h2 id="stats-status-heading">{{ status.stats_name }} status</h2>
-      <div class="row">
-        {% if status.health_ok %}
-          <span class="pill pill-ok">{{ status.health_label }}</span>
-        {% else %}
-          <span class="pill pill-warn">{{ status.health_label }}</span>
+    <dialog id="analytics-preview" class="analytics-preview" aria-labelledby="analytics-preview-title">
+      <div class="analytics-preview-inner">
+        <div class="analytics-preview-head">
+          <div>
+            <h3 id="analytics-preview-title"></h3>
+            <div id="analytics-preview-meta" class="muted"></div>
+          </div>
+          <button type="button" class="btn-secondary btn-sm" data-preview-close>Close ✕</button>
+        </div>
+        <p id="analytics-preview-caption" class="analytics-preview-caption"></p>
+        <div id="analytics-preview-body" class="analytics-preview-body"></div>
+        <div class="analytics-preview-foot">
+          <button type="button" class="btn-secondary btn-sm" data-preview-prev>← Previous</button>
+          <button type="button" class="btn-secondary btn-sm" data-preview-next>Next →</button>
+          <span class="spacer"></span>
+          <a id="analytics-preview-sidecar" href="#" download hidden>Download data (.txt)</a>
+          <a id="analytics-preview-download" href="#" download>Download</a>
+        </div>
+      </div>
+    </dialog>
+
+    <div class="analytics-operator-grid">
+      {% if shell.operator %}
+        <details class="card analytics-actions">
+          <summary>
+            <span class="analytics-actions-title">Actions</span>
+            <span class="muted">Generate all · custom recipe · import · prune</span>
+          </summary>
+          <div class="analytics-actions-body">
+            {% if has_generate_all %}
+              <form method="post" action="/analytics/run" data-confirm="Run all Stats charts and animations?" class="analytics-generate-all">
+                <input type="hidden" name="_csrf" value="{{ shell.csrf_token }}">
+                <input type="hidden" name="recipe" value="sa3.all">
+                <input type="hidden" name="params" value="{}">
+                <button type="submit" class="btn">Generate all</button>
+                <span class="muted">Runs the full recipe: static charts, timeline GIFs and country charts.</span>
+              </form>
+            {% endif %}
+
+            <details class="analytics-subactions">
+              <summary>Custom recipe, import and prune</summary>
+              <div class="analytics-actions-grid">
+                <form method="post" action="/analytics/run" data-confirm="Run Stats recipe?" class="stack analytics-action-form">
+                  <h3>Run a recipe</h3>
+                  <input type="hidden" name="_csrf" value="{{ shell.csrf_token }}">
+                  <div class="field">
+                    <label for="analytics-recipe">Recipe</label>
+                    <select id="analytics-recipe" name="recipe" required>
+                      {% for name in recipe_names %}
+                        <option value="{{ name }}">{{ name }}</option>
+                      {% endfor %}
+                    </select>
+                  </div>
+                  <div class="field">
+                    <label for="analytics-params">Parameters (JSON object, optional)</label>
+                    <textarea id="analytics-params" name="params" rows="2" placeholder="{}">{}</textarea>
+                  </div>
+                  <button type="submit" class="btn">Run recipe</button>
+                  {% if !has_recipe_names %}<p class="muted">No recipes reported by Stats.</p>{% endif %}
+                </form>
+
+                <form method="post" action="/analytics/import" data-confirm="Import legacy outputs into Stats?" class="stack analytics-action-form">
+                  <h3>Import legacy outputs</h3>
+                  <input type="hidden" name="_csrf" value="{{ shell.csrf_token }}">
+                  <div class="field">
+                    <label for="analytics-import-source">Source directory</label>
+                    <input id="analytics-import-source" name="source_dir" type="text" required placeholder="/path/to/legacy/output">
+                  </div>
+                  <div class="field">
+                    <label for="analytics-import-label">Label (optional)</label>
+                    <input id="analytics-import-label" name="label" type="text" placeholder="legacy-outputs">
+                  </div>
+                  <button type="submit" class="btn btn-secondary">Import outputs</button>
+                </form>
+
+                <form method="post" action="/analytics/prune" data-confirm="Prune older Stats runs?" class="stack analytics-action-form">
+                  <h3>Prune runs</h3>
+                  <input type="hidden" name="_csrf" value="{{ shell.csrf_token }}">
+                  <div class="field">
+                    <label for="analytics-prune-keep">Keep latest</label>
+                    <input id="analytics-prune-keep" name="keep_latest" type="number" min="0" step="1" value="1" required>
+                  </div>
+                  <button type="submit" class="btn btn-secondary">Prune runs</button>
+                </form>
+              </div>
+            </details>
+          </div>
+        </details>
+      {% else %}
+        <section class="card analytics-actions analytics-actions-locked">
+          <h2>Actions</h2>
+          {% if shell.auth_enabled %}
+            <p><a href="{{ run_login_href }}">Log in to run recipes and manage Stats runs</a></p>
+          {% else %}
+            <p class="muted">Analytics actions are locked (operator access is off).</p>
+          {% endif %}
+        </section>
+      {% endif %}
+
+      <section class="card analytics-status" aria-labelledby="stats-status-heading" data-live-poll="/analytics/status" data-live-url="/analytics/status" data-live-interval-ms="5000">
+        <h2 id="stats-status-heading">{{ status.stats_name }} status</h2>
+        <div class="row analytics-status-row">
+          {% if status.health_ok %}
+            <span class="pill pill-ok">{{ status.health_label }}</span>
+          {% else %}
+            <span class="pill pill-warn">{{ status.health_label }}</span>
+          {% endif %}
+          <span class="muted">v<code>{{ status.stats_version }}</code></span>
+          {% if status.has_updated_at %}
+            <span class="muted">
+              Updated
+              <time datetime="{{ status.updated_at }}" data-timestamp="{{ status.updated_at }}">{{ status.updated_at_display }}</time>
+            </span>
+          {% endif %}
+        </div>
+        <p data-live-target data-live-key="stats.health.detail">{{ status.health_detail }}</p>
+        <p class="muted">
+          Runs: <span data-live-target data-live-key="runs_total">{{ runs_total }}</span>
+          {% if status.has_latest_run %}
+            · Latest <a href="{{ status.latest_run.href }}"><code>{{ status.latest_run.run_id }}</code></a>
+            ({{ status.latest_run.recipe }}, {{ status.latest_run.status }})
+          {% endif %}
+        </p>
+        {% if status.has_last_fetch %}
+          <p class="muted">
+            Last fetch: {{ status.last_fetch.kind }} <code>{{ status.last_fetch.key }}</code>
+            — {{ status.last_fetch.status }}
+            <time datetime="{{ status.last_fetch.fetched_at }}" data-timestamp="{{ status.last_fetch.fetched_at }}">{{ status.last_fetch.fetched_at_display }}</time>
+            {% if status.last_fetch.has_note %} · {{ status.last_fetch.note }}{% endif %}
+          </p>
         {% endif %}
-        <span class="muted">Version <code>{{ status.stats_version }}</code></span>
-        {% if status.has_updated_at %}
-          <span class="muted">
-            Updated
-            <time datetime="{{ status.updated_at }}" data-timestamp="{{ status.updated_at }}">{{ status.updated_at_display }}</time>
-          </span>
+        {% if status.has_counts %}
+          <details class="analytics-subactions">
+            <summary>Stats status counts</summary>
+            <div class="table-wrap">
+              <table class="data-table">
+                <caption>Stats status counts</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Metric</th>
+                    <th scope="col">Count</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {% for count in status.counts %}
+                    <tr>
+                      <td><code>{{ count.key }}</code></td>
+                      <td>{{ count.value }}</td>
+                    </tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            </div>
+          </details>
+        {% endif %}
+      </section>
+    </div>
+
+    <details class="card analytics-recipes">
+      <summary>
+        <span>Recipes</span>
+        <span class="muted">{% if has_recipe_names %}{{ recipe_names.len() }}{% else %}0{% endif %} available · chart catalog</span>
+      </summary>
+      <div class="stack">
+        {% if has_recipe_names %}
+          <ul class="analytics-recipe-list">
+            {% for name in recipe_names %}
+              <li><code>{{ name }}</code></li>
+            {% endfor %}
+          </ul>
+        {% else %}
+          <p class="muted">No recipes reported by Stats.</p>
+        {% endif %}
+        {% if has_chart_groups %}
+          {% for group in chart_groups %}
+            <h3>{{ group.label }}</h3>
+            <div class="table-wrap">
+              <table class="data-table">
+                <caption>{{ group.label }}</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Key</th>
+                    <th scope="col">Description</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {% for chart in group.charts %}
+                    <tr>
+                      <td><code>{{ chart.key }}</code></td>
+                      <td>{% if chart.has_description %}{{ chart.description }}{% else %}—{% endif %}</td>
+                    </tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            </div>
+          {% endfor %}
         {% endif %}
       </div>
-      <p data-live-target data-live-key="stats.health.detail">{{ status.health_detail }}</p>
-      <p class="muted">
-        Live polling reads <code>/analytics/status</code>; total runs:
-        <span data-live-target data-live-key="runs_total">{{ runs_total }}</span>.
-      </p>
-      {% if status.has_latest_run %}
-        <p>
-          Latest run:
-          <a href="{{ status.latest_run.href }}"><code>{{ status.latest_run.run_id }}</code></a>
-          ({{ status.latest_run.recipe }}, {{ status.latest_run.status }})
-          <time datetime="{{ status.latest_run.created_at }}" data-timestamp="{{ status.latest_run.created_at }}">{{ status.latest_run.created_at_display }}</time>
-        </p>
-      {% else %}
-        <p class="muted">No runs recorded yet.</p>
-      {% endif %}
-      {% if status.has_last_fetch %}
-        <p>
-          Last fetch: {{ status.last_fetch.kind }} <code>{{ status.last_fetch.key }}</code>
-          — {{ status.last_fetch.status }}
-          <time datetime="{{ status.last_fetch.fetched_at }}" data-timestamp="{{ status.last_fetch.fetched_at }}">{{ status.last_fetch.fetched_at_display }}</time>
-          {% if status.last_fetch.has_note %} · {{ status.last_fetch.note }}{% endif %}
-        </p>
-      {% endif %}
-      {% if status.has_counts %}
-        <div class="table-wrap">
-          <table class="data-table">
-            <caption>Stats status counts</caption>
-            <thead>
-              <tr>
-                <th scope="col">Metric</th>
-                <th scope="col">Count</th>
-              </tr>
-            </thead>
-            <tbody>
-              {% for count in status.counts %}
-                <tr>
-                  <td><code>{{ count.key }}</code></td>
-                  <td>{{ count.value }}</td>
-                </tr>
-              {% endfor %}
-            </tbody>
-          </table>
-        </div>
-      {% endif %}
-    </section>
-
-    <section class="card stack" aria-labelledby="recipes-heading">
-      <h2 id="recipes-heading">Recipes</h2>
-      {% if has_recipe_names %}
-        <ul>
-          {% for name in recipe_names %}
-            <li><code>{{ name }}</code></li>
-          {% endfor %}
-        </ul>
-      {% else %}
-        <p class="muted">No recipes reported by Stats.</p>
-      {% endif %}
-      {% if has_chart_groups %}
-        {% for group in chart_groups %}
-          <h3>{{ group.label }}</h3>
-          <div class="table-wrap">
-            <table class="data-table">
-              <caption>{{ group.label }}</caption>
-              <thead>
-                <tr>
-                  <th scope="col">Key</th>
-                  <th scope="col">Description</th>
-                </tr>
-              </thead>
-              <tbody>
-                {% for chart in group.charts %}
-                  <tr>
-                    <td><code>{{ chart.key }}</code></td>
-                    <td>{% if chart.has_description %}{{ chart.description }}{% else %}—{% endif %}</td>
-                  </tr>
-                {% endfor %}
-              </tbody>
-            </table>
-          </div>
-        {% endfor %}
-      {% endif %}
-    </section>
+    </details>
 
     <section class="card stack" aria-labelledby="runs-heading">
       <h2 id="runs-heading">Runs</h2>
@@ -316,8 +424,11 @@
       </section>
     {% endif %}
 
-    <section class="card stack" aria-labelledby="analytics-operations-heading">
-      <h2 id="analytics-operations-heading">Recent analytics operations</h2>
+    <details class="card analytics-operations">
+      <summary>
+        <span>Recent analytics operations</span>
+        <span class="muted">{% if has_operations %}{{ operations.len() }}{% else %}0{% endif %} shown</span>
+      </summary>
       {% if has_operations %}
         <div class="table-wrap">
           <table class="data-table">
@@ -349,6 +460,6 @@
       {% else %}
         <p class="muted">No analytics operations yet.</p>
       {% endif %}
-    </section>
+    </details>
   {% endif %}
 {% endblock %}

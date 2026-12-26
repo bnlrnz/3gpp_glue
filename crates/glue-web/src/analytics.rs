@@ -7,7 +7,7 @@
 //! operations whose tasks call Stats. Generation requests and bundles are
 //! owned by Stats.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
@@ -56,6 +56,8 @@ const STATS_PRUNE_PATH: &str = "/internal/v1/stats/prune";
 const STATS_BUNDLE_PATH: &str = "/internal/v1/stats/bundle";
 
 const GALLERY_RUN_LIMIT: usize = 50;
+const GALLERY_MANIFEST_LIMIT: usize = 40;
+const GALLERY_TILE_LIMIT: usize = 200;
 const STATUS_RUN_LIMIT: usize = 10;
 const MAX_STATUS_OPERATIONS: usize = 100;
 const MAX_STATUS_OPERATION_ROWS: usize = 20;
@@ -198,6 +200,42 @@ pub struct AnalyticsSelectedRun {
 }
 
 #[derive(Debug, Clone, Default)]
+pub struct AnalyticsGalleryTile {
+    pub index: usize,
+    pub title: String,
+    pub href: String,
+    pub download_name: String,
+    pub sidecar_href: String,
+    pub sidecar_name: String,
+    pub has_sidecar: bool,
+    pub kind: String,
+    pub is_image: bool,
+    pub is_animation: bool,
+    pub categories: String,
+    pub recipe: String,
+    pub created_at: String,
+    pub created_at_display: String,
+    pub caption: String,
+}
+
+#[derive(Debug, Clone, Default)]
+pub struct AnalyticsGalleryChip {
+    pub value: String,
+    pub label: String,
+    pub count: usize,
+}
+
+#[derive(Debug, Clone, Default)]
+pub struct AnalyticsGalleryView {
+    pub tiles: Vec<AnalyticsGalleryTile>,
+    pub chips: Vec<AnalyticsGalleryChip>,
+    pub has_tiles: bool,
+    pub total: usize,
+    pub image_count: usize,
+    pub animation_count: usize,
+}
+
+#[derive(Debug, Clone, Default)]
 pub struct AnalyticsOperationRow {
     pub id: i64,
     pub kind: String,
@@ -219,8 +257,10 @@ pub struct AnalyticsTemplate {
     pub has_notice: bool,
     pub run_login_href: String,
     pub status: AnalyticsStatusView,
+    pub gallery: AnalyticsGalleryView,
     pub recipe_names: Vec<String>,
     pub has_recipe_names: bool,
+    pub has_generate_all: bool,
     pub chart_groups: Vec<AnalyticsChartGroup>,
     pub has_chart_groups: bool,
     pub runs: Vec<AnalyticsRunRow>,
@@ -462,8 +502,13 @@ struct GalleryData {
     status: StatsStatus,
     recipes: RecipeCatalogResponse,
     runs: RunsResponse,
+    manifests: Vec<RunManifest>,
     selected: Option<RunManifest>,
     selected_missing: bool,
+}
+
+fn manifest_path(run_id: &str) -> String {
+    format!("/internal/v1/stats/runs/{}", percent_encode_segment(run_id))
 }
 
 fn load_gallery(socket: &Path, selected_run: Option<&str>) -> Option<GalleryData> {
@@ -490,8 +535,7 @@ fn load_gallery(socket: &Path, selected_run: Option<&str>) -> Option<GalleryData
     let mut selected = None;
     let mut selected_missing = false;
     if let Some(run_id) = selected_run {
-        let path = format!("/internal/v1/stats/runs/{}", percent_encode_segment(run_id));
-        let response = internal_get(socket, &path).ok()?;
+        let response = internal_get(socket, &manifest_path(run_id)).ok()?;
         if response.status == 200 {
             let manifest: RunManifest = serde_json::from_str(response.body_text().ok()?).ok()?;
             selected = Some(manifest);
@@ -502,10 +546,45 @@ fn load_gallery(socket: &Path, selected_run: Option<&str>) -> Option<GalleryData
         }
     }
 
+    // Load newest run manifests for the images & animations gallery. A
+    // single unreadable/vanished manifest is skipped rather than taking the
+    // whole analytics page down.
+    let mut manifests = Vec::new();
+    if let Some(manifest) = &selected {
+        manifests.push(manifest.clone());
+    }
+    for run in runs.runs.iter().take(GALLERY_MANIFEST_LIMIT) {
+        if selected
+            .as_ref()
+            .is_some_and(|manifest| manifest.run_id == run.run_id)
+        {
+            continue;
+        }
+        let Ok(response) = internal_get(socket, &manifest_path(&run.run_id)) else {
+            continue;
+        };
+        if response.status != 200 {
+            continue;
+        }
+        let Ok(text) = response.body_text() else {
+            continue;
+        };
+        if let Ok(manifest) = serde_json::from_str::<RunManifest>(text) {
+            manifests.push(manifest);
+        }
+    }
+    manifests.sort_by(|left, right| {
+        right
+            .created_at
+            .cmp(&left.created_at)
+            .then_with(|| right.run_id.cmp(&left.run_id))
+    });
+
     Some(GalleryData {
         status,
         recipes,
         runs,
+        manifests,
         selected,
         selected_missing,
     })
@@ -728,6 +807,382 @@ fn selected_run_view(manifest: &RunManifest) -> AnalyticsSelectedRun {
     }
 }
 
+const GALLERY_CATEGORY_LABELS: &[(&str, &str)] = &[
+    ("static", "Static"),
+    ("timelines", "Timelines"),
+    ("tables", "Tables"),
+    ("meetings", "Meetings"),
+    ("specs", "Specs"),
+    ("work-items", "Work items"),
+    ("agenda", "Agenda"),
+    ("delegates", "Delegates"),
+    ("cooperation", "Cooperation"),
+    ("scas", "SCAS"),
+    ("attendance", "Attendance"),
+    ("contributions", "Contributions"),
+    ("network", "Network"),
+];
+
+fn artifact_base_name(name: &str) -> &str {
+    name.rsplit('/').next().unwrap_or(name)
+}
+
+fn artifact_parent(name: &str) -> &str {
+    match name.rsplit_once('/') {
+        Some((parent, _)) => parent,
+        None => "",
+    }
+}
+
+fn artifact_stem_lower(name: &str) -> String {
+    let base = artifact_base_name(name);
+    base.rsplit_once('.')
+        .map(|(stem, _)| stem)
+        .unwrap_or(base)
+        .to_ascii_lowercase()
+}
+
+fn artifact_extension_lower(name: &str) -> String {
+    let base = artifact_base_name(name);
+    base.rsplit_once('.')
+        .map(|(_, extension)| extension.to_ascii_lowercase())
+        .unwrap_or_default()
+}
+
+fn artifact_tokens(stem: &str) -> Vec<String> {
+    stem.split(|character| character == '_' || character == '-')
+        .filter(|token| !token.is_empty())
+        .map(str::to_owned)
+        .collect()
+}
+
+fn is_by_year_class(class_id: &str) -> bool {
+    let Some(year) = class_id.strip_prefix("negative-host-effect-all-") else {
+        return false;
+    };
+    year.len() == 4 && year.chars().all(|character| character.is_ascii_digit())
+}
+
+fn canonical_image_class(class_id: &str) -> String {
+    if is_by_year_class(class_id) {
+        "negative-host-effect-all-by-year".to_owned()
+    } else {
+        class_id.to_owned()
+    }
+}
+
+fn artifact_class_id(name: &str) -> String {
+    let stem = artifact_stem_lower(name);
+    let tokens = artifact_tokens(&stem);
+    let kept = tokens
+        .iter()
+        .filter(|token| !matches!(token.as_str(), "clean" | "unclean" | "timeline" | "data"))
+        .cloned()
+        .collect::<Vec<_>>();
+    let class_id = if kept.is_empty() {
+        tokens.join("-")
+    } else {
+        kept.join("-")
+    };
+    canonical_image_class(&class_id)
+}
+
+fn artifact_variant(name: &str) -> &'static str {
+    let stem = artifact_stem_lower(name);
+    if artifact_tokens(&stem).iter().any(|token| token == "unclean") {
+        "unclean"
+    } else {
+        "clean"
+    }
+}
+
+fn counterpart_key(name: &str) -> (String, String) {
+    let stem = artifact_stem_lower(name);
+    let core = artifact_tokens(&stem)
+        .into_iter()
+        .filter(|token| token != "clean" && token != "unclean")
+        .collect::<Vec<_>>()
+        .join("_");
+    (artifact_parent(name).to_owned(), core)
+}
+
+fn artifact_categories_for_class(class_id: &str) -> Option<&'static [&'static str]> {
+    Some(match class_id {
+        "meetings" => &["meetings"],
+        "meetings-positive" => &["meetings"],
+        "spec" => &["specs"],
+        "wi" => &["work-items"],
+        "agenda" => &["agenda"],
+        "scas" => &["scas"],
+        "status" => &["scas"],
+        "roaming" => &["meetings"],
+        "delegate" => &["delegates"],
+        "coop" => &["cooperation"],
+        "single-wi" => &["work-items"],
+        "single-agenda" => &["agenda", "meetings"],
+        "pies" | "roles" | "countries" | "timeline" | "country" | "country-series" | "hhi"
+        | "newcomers" | "f2f-ratio" | "org-churn" | "table" | "country-pie"
+        | "country-shares" | "roles-pie" | "role-shares" | "country-timeline"
+        | "country-attendance-f2f" | "country-attendance-f2f-remote" | "animated-pie"
+        | "country-shares-f2f" | "country-shares-f2f-remote" | "negative-host-effect"
+        | "negative-host-effect-all" | "negative-host-effect-all-by-year" => &["attendance"],
+        "network" | "brokerage" | "graph" | "edges" => &["network"],
+        "group-bridges-heatmap" | "group-bridges" | "org-lift-heatmap" | "org-lift" => {
+            &["network", "attendance"]
+        }
+        "country-contributions" | "country-leverage" | "country-outcomes"
+        | "company-outcomes" | "company-efficiency" => &["contributions"],
+        "contribution-concentration" | "host-effect" => &["contributions", "meetings"],
+        "country-spec-heatmap" | "company-spec-heatmap" => &["contributions", "specs"],
+        "country-wi-heatmap" | "company-wi-heatmap" => &["contributions", "work-items"],
+        "country-cooperation" | "company-cooperation" => &["contributions", "cooperation"],
+        "presence-effect" => &["contributions", "meetings", "attendance"],
+        _ => return None,
+    })
+}
+
+fn token_category(token: &str) -> Option<&'static str> {
+    Some(match token {
+        "spec" => "specs",
+        "wi" => "work-items",
+        "agenda" => "agenda",
+        "delegate" | "delegates" => "delegates",
+        "coop" | "cooperation" => "cooperation",
+        "scas" => "scas",
+        "meeting" | "meetings" => "meetings",
+        "country" | "countries" | "attendance" => "attendance",
+        "network" | "edges" | "graph" => "network",
+        "contributions" | "contribution" => "contributions",
+        _ => return None,
+    })
+}
+
+fn gallery_tags(name: &str, kind: &str) -> Vec<String> {
+    let stem = artifact_stem_lower(name);
+    let extension = artifact_extension_lower(name);
+    let tokens = artifact_tokens(&stem);
+    let mut tags: Vec<String> = Vec::new();
+    let is_gif = kind == "gif" || extension == "gif";
+    let has_timeline = tokens.iter().any(|token| token == "timeline");
+    if is_gif || has_timeline {
+        tags.push("timelines".to_owned());
+    }
+    if kind == "png" && !is_gif && !has_timeline {
+        tags.push("static".to_owned());
+    }
+    if kind == "csv" {
+        tags.push("tables".to_owned());
+    }
+    let class_id = artifact_class_id(name);
+    let topics: Vec<&'static str> = if let Some(topics) = artifact_categories_for_class(&class_id) {
+        topics.to_vec()
+    } else if stem.starts_with("contributions_per_wi") {
+        vec!["work-items"]
+    } else if stem.starts_with("contributions_per_agenda") {
+        vec!["agenda", "meetings"]
+    } else if tokens.iter().any(|token| token == "edges") {
+        vec!["network"]
+    } else {
+        let mut found = Vec::new();
+        for token in &tokens {
+            if let Some(topic) = token_category(token) {
+                if !found.contains(&topic) {
+                    found.push(topic);
+                }
+            }
+        }
+        found
+    };
+    for topic in topics {
+        if !tags.iter().any(|tag| tag == topic) {
+            tags.push(topic.to_owned());
+        }
+    }
+    tags
+}
+
+fn artifact_title(name: &str) -> String {
+    let base = artifact_base_name(name);
+    let stem = base.rsplit_once('.').map(|(stem, _)| stem).unwrap_or(base);
+    let joined = stem
+        .split(|character| character == '_' || character == '-')
+        .filter(|part| !part.is_empty())
+        .collect::<Vec<_>>()
+        .join(" ");
+    if joined.is_empty() {
+        return base.to_owned();
+    }
+    let mut chars = joined.chars();
+    match chars.next() {
+        Some(first) => {
+            let mut title = first.to_uppercase().collect::<String>();
+            title.push_str(chars.as_str());
+            title
+        }
+        None => joined,
+    }
+}
+
+fn kind_caption(kind: ArtifactKind) -> &'static str {
+    match kind {
+        ArtifactKind::Png => "Chart image produced by a Stats run.",
+        ArtifactKind::Gif => "Animated chart produced by a Stats run.",
+        ArtifactKind::Csv => "Machine-readable rows behind a chart.",
+        ArtifactKind::Json => "JSON data produced by a Stats run.",
+        ArtifactKind::Markdown => "Markdown report produced by a Stats run.",
+        ArtifactKind::Sidecar => "Plain-text sidecar.",
+        ArtifactKind::Other => "File produced by a Stats run.",
+    }
+}
+
+fn sidecar_for_image<'a>(
+    manifest: &'a RunManifest,
+    image: &ArtifactRecord,
+) -> Option<&'a ArtifactRecord> {
+    let parent = artifact_parent(&image.name);
+    let stem = artifact_stem_lower(&image.name);
+    manifest.artifacts.iter().find(|candidate| {
+        candidate.kind == ArtifactKind::Sidecar
+            && (candidate.sidecar_for.as_deref() == Some(image.name.as_str())
+                || (artifact_parent(&candidate.name) == parent
+                    && artifact_stem_lower(&candidate.name) == stem
+                    && candidate.name.to_ascii_lowercase().ends_with(".txt")))
+    })
+}
+
+fn build_gallery(manifests: &[RunManifest]) -> AnalyticsGalleryView {
+    let mut tiles: Vec<AnalyticsGalleryTile> = Vec::new();
+    let mut seen: BTreeSet<(String, String, String, String)> = BTreeSet::new();
+    let mut tag_counts: BTreeMap<String, usize> = BTreeMap::new();
+    let mut image_count = 0usize;
+    let mut animation_count = 0usize;
+
+    'outer: for manifest in manifests {
+        let mut image_groups: BTreeMap<(String, String), [Option<&ArtifactRecord>; 2]> =
+            BTreeMap::new();
+        for artifact in &manifest.artifacts {
+            if !artifact.visible || !artifact.kind.is_image() {
+                continue;
+            }
+            let group = image_groups.entry(counterpart_key(&artifact.name)).or_default();
+            let slot = if artifact_variant(&artifact.name) == "unclean" {
+                1
+            } else {
+                0
+            };
+            if group[slot].is_none() {
+                group[slot] = Some(artifact);
+            }
+        }
+        let mut emitted_groups: BTreeSet<(String, String)> = BTreeSet::new();
+        for artifact in &manifest.artifacts {
+            if !artifact.visible || artifact.kind == ArtifactKind::Sidecar {
+                continue;
+            }
+            let (chosen, dedupe_variant): (&ArtifactRecord, &str) = if artifact.kind.is_image() {
+                let key = counterpart_key(&artifact.name);
+                if !emitted_groups.insert(key.clone()) {
+                    continue;
+                }
+                let Some(group) = image_groups.get(&key) else {
+                    continue;
+                };
+                if let Some(clean) = group[0] {
+                    (clean, "clean")
+                } else if let Some(unclean) = group[1] {
+                    (unclean, "unclean")
+                } else {
+                    continue;
+                }
+            } else {
+                (artifact, "")
+            };
+            let (parent, core) = counterpart_key(&chosen.name);
+            let dedupe_key = (
+                parent,
+                core,
+                chosen.kind.as_str().to_owned(),
+                dedupe_variant.to_owned(),
+            );
+            if !seen.insert(dedupe_key) {
+                continue;
+            }
+            let tags = gallery_tags(&chosen.name, chosen.kind.as_str());
+            for tag in &tags {
+                *tag_counts.entry(tag.clone()).or_default() += 1;
+            }
+            let encoded_run = percent_encode_segment(&manifest.run_id);
+            let href = format!(
+                "/analytics/runs/{encoded_run}/artifacts/{}",
+                encode_artifact_path(&chosen.name)
+            );
+            let sidecar = if chosen.kind.is_image() {
+                sidecar_for_image(manifest, chosen)
+            } else {
+                None
+            };
+            let sidecar_href = sidecar
+                .map(|artifact| {
+                    format!(
+                        "/analytics/runs/{encoded_run}/artifacts/{}",
+                        encode_artifact_path(&artifact.name)
+                    )
+                })
+                .unwrap_or_default();
+            let sidecar_name = sidecar
+                .map(|artifact| artifact.name.clone())
+                .unwrap_or_default();
+            let is_image = chosen.kind.is_image();
+            if is_image {
+                image_count += 1;
+                if chosen.kind == ArtifactKind::Gif {
+                    animation_count += 1;
+                }
+            }
+            tiles.push(AnalyticsGalleryTile {
+                index: tiles.len(),
+                title: artifact_title(&chosen.name),
+                href,
+                download_name: artifact_base_name(&chosen.name).to_owned(),
+                sidecar_href,
+                has_sidecar: sidecar.is_some(),
+                sidecar_name,
+                kind: chosen.kind.as_str().to_owned(),
+                is_image,
+                is_animation: chosen.kind == ArtifactKind::Gif,
+                categories: tags.join(" "),
+                recipe: manifest.recipe.clone(),
+                created_at: manifest.created_at.clone(),
+                created_at_display: format_timestamp(&manifest.created_at),
+                caption: kind_caption(chosen.kind).to_owned(),
+            });
+            if tiles.len() >= GALLERY_TILE_LIMIT {
+                break 'outer;
+            }
+        }
+    }
+
+    let chips = GALLERY_CATEGORY_LABELS
+        .iter()
+        .filter_map(|(value, label)| {
+            let count = *tag_counts.get(*value)?;
+            (count > 0).then(|| AnalyticsGalleryChip {
+                value: (*value).to_owned(),
+                label: (*label).to_owned(),
+                count,
+            })
+        })
+        .collect::<Vec<_>>();
+    AnalyticsGalleryView {
+        has_tiles: !tiles.is_empty(),
+        total: tiles.len(),
+        tiles,
+        chips,
+        image_count,
+        animation_count,
+    }
+}
+
 fn operation_detail(operation: &Operation) -> String {
     if let Some(error) = &operation.error {
         format!("error: {}", truncate_text(error, 240))
@@ -795,8 +1250,10 @@ fn unavailable_template(
         notice: notice_text,
         run_login_href,
         status: AnalyticsStatusView::default(),
+        gallery: AnalyticsGalleryView::default(),
         recipe_names: Vec::new(),
         has_recipe_names: false,
+        has_generate_all: false,
         chart_groups: Vec::new(),
         has_chart_groups: false,
         runs: Vec::new(),
@@ -880,6 +1337,10 @@ async fn render_gallery(
     let operation_rows = analytics_operation_rows(operations, MAX_STATUS_OPERATION_ROWS);
 
     let recipe_names = data.recipes.recipe_names.clone();
+    let has_generate_all = recipe_names
+        .iter()
+        .any(|name| name == "sa3.all" || name.ends_with(".all"));
+    let gallery = build_gallery(&data.manifests);
     let chart_groups = recipe_chart_groups(&data.recipes);
     let chart_groups = chart_groups
         .into_iter()
@@ -914,8 +1375,10 @@ async fn render_gallery(
         has_notice: !notice_text.is_empty(),
         notice: notice_text,
         run_login_href,
+        gallery,
         has_recipe_names: !recipe_names.is_empty(),
         recipe_names,
+        has_generate_all,
         has_chart_groups: !chart_groups.is_empty(),
         chart_groups,
         has_runs: !run_rows.is_empty(),

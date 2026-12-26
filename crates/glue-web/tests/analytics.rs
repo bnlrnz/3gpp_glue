@@ -625,6 +625,20 @@ async fn analytics_gallery_renders_stats_status_recipes_runs_and_selected_manife
     assert!(body.contains("country_contributions"));
     assert!(body.contains("country"));
 
+    // Most prominent gallery: images & animations grid, category chips and tiles.
+    assert!(body.contains("Images &amp; animations"));
+    assert!(body.contains("data-analytics-gallery"));
+    assert!(body.contains("data-gallery-filter=\"all\""));
+    assert!(body.contains("data-gallery-filter=\"static\""));
+    assert!(body.contains("data-gallery-filter=\"tables\""));
+    assert!(body.contains("data-gallery-tile"));
+    assert!(body.contains(&format!(
+        "src=\"/analytics/runs/{run_id}/artifacts/chart.png\""
+    )));
+    assert!(!body.contains(&format!(
+        "/analytics/runs/{run_id}/artifacts/data.json"
+    )));
+
     // Runs list (newest first summary) and links.
     assert!(body.contains(&run_id));
     assert!(body.contains("seed-alpha"));
@@ -1052,6 +1066,9 @@ async fn analytics_run_import_prune_auth_csrf_status_and_audit() {
     assert!(page.contains(">Run recipe</button>"));
     assert!(page.contains(">Import outputs</button>"));
     assert!(page.contains(">Prune runs</button>"));
+    assert!(page.contains(">Generate all</button>"));
+    assert!(page.contains("name=\"recipe\" value=\"sa3.all\""));
+    assert!(page.contains("class=\"card analytics-actions\""));
 
     let anonymous = CookieJar::default();
     for (path, body) in [
