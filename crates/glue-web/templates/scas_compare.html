@@ -52,26 +52,22 @@
   </div>
 
   {% if has_anchors %}
-    <div class="card stack diff_nav">
+    <div class="card stack diff_nav" data-diff-nav>
       <details>
         <summary>{{ diff_count }} change{% if diff_count != 1 %}s{% endif %}</summary>
         <ol>
           {% for anchor in anchors %}
-            <li><a href="#{{ anchor.id }}">{{ anchor.label }}</a></li>
+            <li>
+              <a href="#{{ anchor.id }}" data-diff-anchor-id="{{ anchor.id }}" data-diff-prev="#{{ anchor.prev_id }}" data-diff-next="#{{ anchor.next_id }}">{{ anchor.label }}</a>
+            </li>
           {% endfor %}
         </ol>
       </details>
       <nav class="row diff_nav_buttons" aria-label="Change navigation">
         <span class="row diff_nav_pair diff_nav_pair_default">
-          <a class="btn btn-secondary btn-sm" href="#{{ last_change_id }}" title="Previous change" aria-label="Previous change">↑</a>
-          <a class="btn btn-secondary btn-sm" href="#change_0" title="Next change" aria-label="Next change">↓</a>
+          <a class="btn btn-secondary btn-sm" data-diff-prev-link href="#{{ last_change_id }}" title="Previous change" aria-label="Previous change">↑</a>
+          <a class="btn btn-secondary btn-sm" data-diff-next-link href="#change_0" title="Next change" aria-label="Next change">↓</a>
         </span>
-        {% for anchor in anchors %}
-          <span class="row diff_nav_pair" data-change="{{ anchor.index }}">
-            <a class="btn btn-secondary btn-sm" href="#{{ anchor.prev_id }}" title="Previous change" aria-label="Previous change">↑</a>
-            <a class="btn btn-secondary btn-sm" href="#{{ anchor.next_id }}" title="Next change" aria-label="Next change">↓</a>
-          </span>
-        {% endfor %}
       </nav>
     </div>
   {% endif %}

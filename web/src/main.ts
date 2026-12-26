@@ -10,10 +10,12 @@ import {
 } from "./helpers.js";
 import { initMirko } from "./mirko.js";
 import { initSa3 } from "./sa3.js";
+import { initScasCompareNav } from "./scas.js";
 
 export * from "./helpers.js";
 export * from "./mirko.js";
 export * from "./sa3.js";
+export * from "./scas.js";
 
 /** Enhance `<time data-timestamp="...">` elements with deterministic local 24h text. */
 function initTimestamps(doc: Document = document): void {
@@ -34,7 +36,9 @@ function boot(doc: Document = document): () => void {
   const stopSse = initSse(doc);
   const stopSa3 = initSa3(doc);
   const stopMirko = initMirko(doc);
+  const stopScasCompareNav = initScasCompareNav(doc);
   return () => {
+    stopScasCompareNav();
     stopMirko();
     stopSse();
     stopPolling();

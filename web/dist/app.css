@@ -597,6 +597,225 @@ th code {
   max-width: 100%;
 }
 
+/* SCAS pages: compare view, changed fields and diff highlighting */
+
+body:has(.compare_picker) main.container,
+body:has(.compare_picker) .container {
+  max-width: min(120rem, 100%);
+}
+
+.compare_picker {
+  align-items: flex-end;
+}
+
+.compare_picker > div {
+  min-width: min(14rem, 100%);
+  flex: 1 1 14rem;
+}
+
+.change_summary {
+  row-gap: var(--glue-space-2);
+}
+
+.summary_chip_changed {
+  border-color: color-mix(in srgb, var(--glue-warn) 45%, var(--glue-border));
+  background: color-mix(in srgb, var(--glue-warn) 16%, var(--glue-surface));
+  color: #e3b341;
+}
+
+.summary_chip_added {
+  border-color: color-mix(in srgb, var(--glue-ok) 45%, var(--glue-border));
+  background: color-mix(in srgb, var(--glue-ok) 16%, var(--glue-surface));
+  color: #7ee787;
+}
+
+.summary_chip_removed {
+  border-color: color-mix(in srgb, var(--glue-danger) 45%, var(--glue-border));
+  background: color-mix(in srgb, var(--glue-danger) 16%, var(--glue-surface));
+  color: #ffa198;
+}
+
+.diff_nav {
+  gap: var(--glue-space-3);
+}
+
+.diff_nav details {
+  min-width: 0;
+}
+
+.diff_nav_buttons {
+  margin-left: auto;
+  flex-wrap: nowrap;
+}
+
+.diff_nav_pair {
+  display: inline-flex;
+  flex-wrap: nowrap;
+  gap: var(--glue-space-1);
+}
+
+.compare_pair {
+  gap: var(--glue-space-3);
+}
+
+.compare_pair > .row:first-child {
+  align-items: flex-start;
+  justify-content: space-between;
+}
+
+.changed_fields {
+  min-width: 0;
+}
+
+.changed_fields ul {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--glue-space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.changed_fields li {
+  padding: 0.1rem 0.45rem;
+  border: 1px solid var(--glue-border);
+  border-radius: 999px;
+  background: var(--glue-surface-2);
+  font-size: 0.82rem;
+}
+
+.compare_pair .container_list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: start;
+  gap: var(--glue-space-2);
+  width: 100%;
+  flex-wrap: nowrap;
+}
+
+.compare_pair .test_case {
+  min-width: 0;
+  margin: 0;
+  padding: var(--glue-space-3);
+  border: 1px solid var(--glue-border);
+  border-radius: var(--glue-radius);
+  background: var(--glue-bg);
+  overflow-wrap: anywhere;
+}
+
+.compare_pair .test_case .table-wrap {
+  background: var(--glue-surface);
+}
+
+.compare_pair .test_case table {
+  margin: 0;
+}
+
+.compare_pair .test_case_missing {
+  border-style: dashed;
+  opacity: 0.88;
+}
+
+.compare_pair .swap_sides_button {
+  align-self: start;
+  margin-top: var(--glue-space-4);
+}
+
+.compare_fields {
+  table-layout: fixed;
+}
+
+.compare_fields th[scope="row"] {
+  width: 34%;
+  color: var(--glue-text-muted);
+  font-weight: 600;
+}
+
+.compare_fields {
+  white-space: normal;
+}
+
+.compare_fields .diff,
+.compare_fields .diff-ins,
+.compare_fields .diff-del,
+.test_case .diff,
+.test_case .diff-ins,
+.test_case .diff-del {
+  margin: 0.15rem 0;
+  padding: 0.2rem 0.4rem;
+  border-radius: 4px;
+  white-space: pre-wrap;
+}
+
+.compare_fields .diff,
+.test_case .diff {
+  border-left: 3px solid var(--glue-warn);
+  background: color-mix(in srgb, var(--glue-warn) 22%, transparent);
+}
+
+.compare_fields .diff-ins,
+.test_case .diff-ins {
+  border-left: 3px solid var(--glue-ok);
+  background: color-mix(in srgb, var(--glue-ok) 20%, transparent);
+}
+
+.compare_fields .diff-del,
+.test_case .diff-del {
+  border-left: 3px solid var(--glue-danger);
+  background: color-mix(in srgb, var(--glue-danger) 20%, transparent);
+}
+
+.compare_fields .diff-ins ins,
+.test_case .diff-ins ins {
+  color: #7ee787;
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+}
+
+.compare_fields .diff-del del,
+.test_case .diff-del del {
+  color: #ffa198;
+  text-decoration: line-through;
+  text-decoration-thickness: 2px;
+}
+
+[id^="change_"] {
+  position: relative;
+  scroll-margin-top: 30vh;
+  scroll-margin-bottom: 10vh;
+}
+
+[id^="change_"]:target::after {
+  content: "";
+  position: absolute;
+  inset: -0.35rem;
+  border: 3px dotted var(--glue-accent-strong);
+  border-radius: 4px;
+  pointer-events: none;
+  animation: glue-target-fade 10s forwards;
+}
+
+@keyframes glue-target-fade {
+  from {
+    opacity: 1;
+  }
+
+  to {
+    opacity: 0;
+  }
+}
+
+@media (max-width: 900px) {
+  .compare_pair .container_list {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .compare_pair .swap_sides_button {
+    margin-top: 0;
+    justify-self: start;
+  }
+}
+
 /* Mirko lineage SVG island */
 
 .mirko-lineage {

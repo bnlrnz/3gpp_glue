@@ -5,5 +5,5 @@
     "outDir": ".test-build",
     "rootDir": "."
   },
-  "include": ["src/helpers.ts", "src/mirko.ts", "src/sa3.ts", "tests/**/*.ts"]
+  "include": ["src/helpers.ts", "src/mirko.ts", "src/sa3.ts", "src/scas.ts", "tests/**/*.ts"]
 }

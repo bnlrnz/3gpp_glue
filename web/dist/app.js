@@ -56,6 +56,7 @@ var Glue = (() => {
     initLivePolling: () => initLivePolling,
     initMirko: () => initMirko,
     initSa3: () => initSa3,
+    initScasCompareNav: () => initScasCompareNav,
     initSse: () => initSse,
     isNodeHovered: () => isNodeHovered,
     isNodeSelected: () => isNodeSelected,
@@ -80,6 +81,7 @@ var Glue = (() => {
     renderSa3BooleanFilter: () => renderSa3BooleanFilter,
     renderSa3Condition: () => renderSa3Condition,
     renderSa3ConditionToken: () => renderSa3ConditionToken,
+    scasDiffNavForHash: () => scasDiffNavForHash,
     selectionForNode: () => selectionForNode,
     shellQuoteSa3: () => shellQuoteSa3,
     summarizeTdocSelection: () => summarizeTdocSelection,
@@ -2766,6 +2768,49 @@ var Glue = (() => {
     };
   }
 
+  // src/scas.ts
+  function scasDiffNavForHash(hash, anchors, fallback) {
+    const id = hash.startsWith("#") ? hash.slice(1) : hash;
+    if (!id) return fallback;
+    const anchor = anchors.find((item) => item.id === id);
+    if (!anchor) return fallback;
+    return { prev: anchor.prev, next: anchor.next };
+  }
+  function initScasCompareNav(doc = document) {
+    const disposers = [];
+    const roots = Array.from(doc.querySelectorAll("[data-diff-nav]"));
+    for (const root of roots) {
+      const prevLink = root.querySelector("[data-diff-prev-link]");
+      const nextLink = root.querySelector("[data-diff-next-link]");
+      if (!prevLink || !nextLink) continue;
+      const anchors = Array.from(
+        root.querySelectorAll("[data-diff-anchor-id]")
+      ).map((node) => ({
+        id: node.getAttribute("data-diff-anchor-id") ?? "",
+        prev: node.getAttribute("data-diff-prev") ?? "",
+        next: node.getAttribute("data-diff-next") ?? ""
+      })).filter((anchor) => anchor.id !== "" && anchor.prev !== "" && anchor.next !== "");
+      const fallback = {
+        prev: prevLink.getAttribute("href") ?? "",
+        next: nextLink.getAttribute("href") ?? ""
+      };
+      const apply = (hash) => {
+        const target = scasDiffNavForHash(hash, anchors, fallback);
+        if (!target.prev || !target.next) return;
+        prevLink.setAttribute("href", target.prev);
+        nextLink.setAttribute("href", target.next);
+      };
+      const win = doc.defaultView;
+      const onHash = () => apply(win?.location.hash ?? "");
+      apply(win?.location.hash ?? "");
+      win?.addEventListener("hashchange", onHash);
+      disposers.push(() => win?.removeEventListener("hashchange", onHash));
+    }
+    return () => {
+      for (const dispose of disposers) dispose();
+    };
+  }
+
   // src/main.ts
   function initTimestamps(doc = document) {
     const nodes = Array.from(doc.querySelectorAll("time[data-timestamp]"));
@@ -2784,7 +2829,9 @@ var Glue = (() => {
     const stopSse = initSse(doc);
     const stopSa3 = initSa3(doc);
     const stopMirko = initMirko(doc);
+    const stopScasCompareNav = initScasCompareNav(doc);
     return () => {
+      stopScasCompareNav();
       stopMirko();
       stopSse();
       stopPolling();

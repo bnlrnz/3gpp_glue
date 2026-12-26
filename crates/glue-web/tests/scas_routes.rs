@@ -717,7 +717,8 @@ async fn compare_page_visibility_anchors_diffs_and_pickers() {
     assert!(html.contains("?format=json"));
     assert!(html.contains("?format=markdown"));
 
-    // Change panel links match the rendered anchor ids.
+    // Change panel links match the rendered anchor ids and only one
+    // previous/next arrow pair is rendered in the page.
     for index in 0..3 {
         let id = format!("change_{index}");
         assert!(
@@ -729,12 +730,16 @@ async fn compare_page_visibility_anchors_diffs_and_pickers() {
             "missing anchor link {id}"
         );
         assert!(
-            html.contains(&format!("data-change=\"{index}\"")),
-            "missing change nav pair {index}"
+            html.contains(&format!("data-diff-anchor-id=\"{id}\"")),
+            "missing change nav anchor {id}"
         );
     }
-    assert!(html.contains("Previous change"));
-    assert!(html.contains("Next change"));
+    assert_eq!(html.matches("aria-label=\"Previous change\"").count(), 1);
+    assert_eq!(html.matches("aria-label=\"Next change\"").count(), 1);
+    assert!(html.contains("data-diff-nav"));
+    assert!(html.contains("data-diff-prev-link"));
+    assert!(html.contains("data-diff-next-link"));
+    assert!(!html.contains("data-change=\"0\""));
     assert!(html.contains("<details"));
     assert!(html.contains("3 changes"));
 
