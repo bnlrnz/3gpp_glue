@@ -7,8 +7,8 @@
         "delegate_timeline.gif": {
           "format": "gif",
           "height": 140,
-          "sha256": "1c681ee2e4cc731aa38293ae62af36be68bd7751c732a72d49916456923585dc",
-          "size_bytes": 9682,
+          "sha256": "008c604af1d9588f11de39e42b2f3aaf77d1320f35bcca5223028f7389c0a9f6",
+          "size_bytes": 12212,
           "width": 200
         }
       },
@@ -30,9 +30,9 @@
             "media_type": "image/gif",
             "name": "delegate_timeline.gif",
             "relative_path": "files/delegate_timeline.gif",
-            "sha256": "1c681ee2e4cc731aa38293ae62af36be68bd7751c732a72d49916456923585dc",
+            "sha256": "008c604af1d9588f11de39e42b2f3aaf77d1320f35bcca5223028f7389c0a9f6",
             "sidecar_for": null,
-            "size_bytes": 9682,
+            "size_bytes": 12212,
             "visible": true
           },
           {
@@ -137,8 +137,8 @@
         "delegate_timeline.gif": {
           "format": "gif",
           "height": 140,
-          "sha256": "5f7e53588b0688c98ca185a6c708e34d950e879e9d2a333242dea06a685b172d",
-          "size_bytes": 9897,
+          "sha256": "cc6347b460f337ab6d62c64069d2192456e1ad1eda68ea931b849e974fcdce81",
+          "size_bytes": 11070,
           "width": 200
         }
       },
@@ -160,9 +160,9 @@
             "media_type": "image/gif",
             "name": "delegate_timeline.gif",
             "relative_path": "files/delegate_timeline.gif",
-            "sha256": "5f7e53588b0688c98ca185a6c708e34d950e879e9d2a333242dea06a685b172d",
+            "sha256": "cc6347b460f337ab6d62c64069d2192456e1ad1eda68ea931b849e974fcdce81",
             "sidecar_for": null,
-            "size_bytes": 9897,
+            "size_bytes": 11070,
             "visible": true
           },
           {

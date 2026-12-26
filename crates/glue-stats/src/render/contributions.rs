@@ -67,7 +67,7 @@ use super::heatmap::{
 };
 use super::line::{render_line_chart_png, render_line_chart_rgb, LineChartSpec, LineSeries};
 use super::scatter::{render_scatter_png, ScatterPoint, ScatterReferenceLine, ScatterSpec};
-use super::{RenderError, RgbColor, ANIMATION_TIMELINE_KIND, STATIC_CHART_KIND};
+use super::{RenderError, RgbColor, ANIMATION_TIMELINE_KIND, STATIC_CHART_KIND, TAB20};
 use crate::analytics::{
     company_display_names, concentration_series_with, cooperation_pairs_with,
     cross_group_footprint_with, host_effect, lifecycle_series_with, negative_host_effect,
@@ -1773,26 +1773,16 @@ fn render_negative_host_heatmap(
                 .round()
                 .clamp(12.0, 96.0) as u32;
             let max_width = dimensions.width_px.saturating_sub(margin * 2).max(1);
+            let small_gap = (f64::from(dimensions.height_px) * 0.012)
+                .round()
+                .clamp(4.0, 32.0) as u32;
             let (title_line, title_sub) = split_title(title);
-            let title_text = match title_sub {
-                Some(subtitle) => format!("{title_line} {subtitle}"),
-                None => title_line,
-            };
-            let fitted_title = surface.fit_text(&title_text, max_width, fonts.title, true)?;
-            if !fitted_title.is_empty() {
-                surface.draw_text(
-                    &fitted_title,
-                    (dimensions.width_px / 2) as i32,
-                    margin as i32,
-                    fonts.title,
-                    true,
-                    RgbColor::new(0, 0, 0),
-                    HPos::Center,
-                    VPos::Top,
-                )?;
-            }
+            let title_options = ChartOptions::new(title_line).with_subtitle_opt(title_sub);
+            let title_bottom =
+                surface.draw_title_band(&title_options, &fonts, margin, small_gap)?;
             let line_gap = (fonts.subtitle * 1.4).round().max(2.0) as i32;
-            let start_y = (dimensions.height_px / 2) as i32 - line_gap;
+            let remaining = dimensions.height_px.saturating_sub(title_bottom);
+            let start_y = title_bottom as i32 + (remaining / 2) as i32 - line_gap;
             for (index, line) in [
                 "insufficient data: no host x major-delegate pair",
                 "meets the minimum-meeting / expected-people thresholds",
@@ -2189,7 +2179,8 @@ pub fn company_efficiency_chart(
 
     let points: Vec<ScatterPoint> = rows
         .iter()
-        .map(|row| {
+        .enumerate()
+        .map(|(index, row)| {
             let x = if row.delegates == 0 {
                 0.05
             } else {
@@ -2197,6 +2188,7 @@ pub fn company_efficiency_chart(
             };
             ScatterPoint::new(row.company.clone(), x, row.contributions)
                 .with_size(40.0 + 30.0 * row.meetings as f64)
+                .with_color(TAB20[index % TAB20.len()])
         })
         .collect();
     let chart_opts = chart_options(

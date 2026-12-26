@@ -7,43 +7,43 @@
         "contributions_coop.png": {
           "format": "png",
           "height": 120,
-          "sha256": "48897b0ba81839aaaffc1ca4e1dcdb6073d7d0a1eaae0bb81787f7c3dc287f5e",
-          "size_bytes": 6072,
+          "sha256": "94d4b4d1c29ce834787d21a147a8c663f526684053485929364a030e78d2ada8",
+          "size_bytes": 7977,
           "width": 200
         },
         "contributions_per_delegate.png": {
           "format": "png",
           "height": 120,
-          "sha256": "2ced22bbb0e75a5993392e2e2a5e69e8708680357220b1e7dc55d8801ae14ef8",
-          "size_bytes": 7524,
+          "sha256": "9be6a661eb63d7df9e0032a8eaa8a3815cc637b5ed15c4b1337354218a0d7ffe",
+          "size_bytes": 9658,
           "width": 200
         },
         "contributions_per_meeting.png": {
           "format": "png",
           "height": 120,
-          "sha256": "c711442938fecc73fe20228c12e55010fd901689abf7e9bb4f1bc4534422eada",
-          "size_bytes": 4291,
+          "sha256": "5ecd4bb6b82abbd80ba4d291299237e1f2acb9dc322c03a0e32a86e2235917ac",
+          "size_bytes": 6047,
           "width": 200
         },
         "unclean_contributions_coop.png": {
           "format": "png",
           "height": 120,
-          "sha256": "006c525dc41296890fd7ef2cedc2745e159a417042602fe279db1f9a56e6fcc4",
-          "size_bytes": 5764,
+          "sha256": "77a25764b5021ae85c15dae33737f0255d27276a4d6cd8a086176261eae98be5",
+          "size_bytes": 8655,
           "width": 200
         },
         "unclean_contributions_per_delegate.png": {
           "format": "png",
           "height": 120,
-          "sha256": "a8d621f3bcf41e783274e9125c8d27985f614719a7e825da73cdc539eb9fcb7e",
-          "size_bytes": 7275,
+          "sha256": "e619a86bf9c7bc69cc097811d716769b0ff69613f9a110d34652d5408bead997",
+          "size_bytes": 9458,
           "width": 200
         },
         "unclean_contributions_per_meeting.png": {
           "format": "png",
           "height": 120,
-          "sha256": "5ad49f74bed41023e943672f08832d1b8751ee4422729776bfc7535dd46d77cd",
-          "size_bytes": 4873,
+          "sha256": "e9612a6e085e42d1cc39b7eca437a42fa35419b45c5b8bc6a9e8d1a295dd50dc",
+          "size_bytes": 6733,
           "width": 200
         }
       },
@@ -55,9 +55,9 @@
             "media_type": "image/png",
             "name": "contributions_coop.png",
             "relative_path": "files/contributions_coop.png",
-            "sha256": "48897b0ba81839aaaffc1ca4e1dcdb6073d7d0a1eaae0bb81787f7c3dc287f5e",
+            "sha256": "94d4b4d1c29ce834787d21a147a8c663f526684053485929364a030e78d2ada8",
             "sidecar_for": null,
-            "size_bytes": 6072,
+            "size_bytes": 7977,
             "visible": true
           },
           {
@@ -75,9 +75,9 @@
             "media_type": "image/png",
             "name": "contributions_per_delegate.png",
             "relative_path": "files/contributions_per_delegate.png",
-            "sha256": "2ced22bbb0e75a5993392e2e2a5e69e8708680357220b1e7dc55d8801ae14ef8",
+            "sha256": "9be6a661eb63d7df9e0032a8eaa8a3815cc637b5ed15c4b1337354218a0d7ffe",
             "sidecar_for": null,
-            "size_bytes": 7524,
+            "size_bytes": 9658,
             "visible": true
           },
           {
@@ -95,9 +95,9 @@
             "media_type": "image/png",
             "name": "contributions_per_meeting.png",
             "relative_path": "files/contributions_per_meeting.png",
-            "sha256": "c711442938fecc73fe20228c12e55010fd901689abf7e9bb4f1bc4534422eada",
+            "sha256": "5ecd4bb6b82abbd80ba4d291299237e1f2acb9dc322c03a0e32a86e2235917ac",
             "sidecar_for": null,
-            "size_bytes": 4291,
+            "size_bytes": 6047,
             "visible": true
           },
           {
@@ -115,9 +115,9 @@
             "media_type": "image/png",
             "name": "unclean_contributions_coop.png",
             "relative_path": "files/unclean_contributions_coop.png",
-            "sha256": "006c525dc41296890fd7ef2cedc2745e159a417042602fe279db1f9a56e6fcc4",
+            "sha256": "77a25764b5021ae85c15dae33737f0255d27276a4d6cd8a086176261eae98be5",
             "sidecar_for": null,
-            "size_bytes": 5764,
+            "size_bytes": 8655,
             "visible": true
           },
           {
@@ -135,9 +135,9 @@
             "media_type": "image/png",
             "name": "unclean_contributions_per_delegate.png",
             "relative_path": "files/unclean_contributions_per_delegate.png",
-            "sha256": "a8d621f3bcf41e783274e9125c8d27985f614719a7e825da73cdc539eb9fcb7e",
+            "sha256": "e619a86bf9c7bc69cc097811d716769b0ff69613f9a110d34652d5408bead997",
             "sidecar_for": null,
-            "size_bytes": 7275,
+            "size_bytes": 9458,
             "visible": true
           },
           {
@@ -155,9 +155,9 @@
             "media_type": "image/png",
             "name": "unclean_contributions_per_meeting.png",
             "relative_path": "files/unclean_contributions_per_meeting.png",
-            "sha256": "5ad49f74bed41023e943672f08832d1b8751ee4422729776bfc7535dd46d77cd",
+            "sha256": "e9612a6e085e42d1cc39b7eca437a42fa35419b45c5b8bc6a9e8d1a295dd50dc",
             "sidecar_for": null,
-            "size_bytes": 4873,
+            "size_bytes": 6733,
             "visible": true
           },
           {

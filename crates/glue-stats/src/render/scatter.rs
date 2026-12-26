@@ -502,6 +502,7 @@ fn draw_scatter(
 
     let scale = (f64::from(height) / 900.0).clamp(0.5, 4.0);
     let default_radius = (4.0 * scale).round().clamp(2.0, 16.0) as i32;
+    let mut placed_labels: Vec<(i32, i32, i32, i32)> = Vec::new();
     let max_radius = (f64::from(plot_right.saturating_sub(plot_left))
         .min(f64::from(plot_bottom.saturating_sub(plot_top)))
         * 0.12)
@@ -523,31 +524,86 @@ fn draw_scatter(
         };
         surface.marker(x, y, radius, color, point.marker)?;
         if spec.show_labels && !point.label.is_empty() {
-            let offset = radius.max(2) + 3;
-            let available = if x + offset < plot_right as i32 {
-                (plot_right as i32 - (x + offset)).max(0) as u32
-            } else {
-                (x - offset - plot_left as i32).max(0) as u32
-            };
-            let fitted = surface.fit_text(&point.label, available, fonts.small, false)?;
-            if !fitted.is_empty() {
+            let label_size = fonts.value;
+            let offset = radius.max(2) + 4;
+            let candidates: [(HPos, VPos, i32, i32); 8] = [
+                (HPos::Left, VPos::Bottom, offset, -2),
+                (HPos::Left, VPos::Top, offset, 2),
+                (HPos::Right, VPos::Bottom, -offset, -2),
+                (HPos::Right, VPos::Top, -offset, 2),
+                (HPos::Left, VPos::Center, offset, 0),
+                (HPos::Right, VPos::Center, -offset, 0),
+                (HPos::Center, VPos::Bottom, 0, -offset),
+                (HPos::Center, VPos::Top, 0, offset),
+            ];
+            let plot_left_i = plot_left as i32;
+            let plot_right_i = plot_right as i32;
+            let plot_top_i = plot_top as i32;
+            let plot_bottom_i = plot_bottom as i32;
+            let mut chosen: Option<(String, HPos, VPos, i32, i32, (i32, i32, i32, i32))> = None;
+            let mut fallback: Option<(String, HPos, VPos, i32, i32, (i32, i32, i32, i32))> = None;
+            for (hpos, vpos, dx, dy) in candidates {
+                let text_x = x + dx;
+                let text_y = y + dy;
+                let available = match hpos {
+                    HPos::Left => (plot_right_i - text_x).max(0) as u32,
+                    HPos::Right => (text_x - plot_left_i).max(0) as u32,
+                    HPos::Center => (plot_right_i - plot_left_i).max(0) as u32,
+                };
+                if available == 0 {
+                    continue;
+                }
+                let fitted = surface.fit_text(&point.label, available, label_size, false)?;
+                if fitted.is_empty() {
+                    continue;
+                }
                 let (text_width, text_height) =
-                    surface.measure_text(&fitted, fonts.small, false)?;
-                let (hpos, text_x) = if x + offset + text_width as i32 <= plot_right as i32 {
-                    (HPos::Left, x + offset)
-                } else {
-                    (HPos::Right, x - offset)
+                    surface.measure_text(&fitted, label_size, false)?;
+                let tw = text_width as i32;
+                let th = text_height as i32;
+                let left = match hpos {
+                    HPos::Left => text_x,
+                    HPos::Right => text_x - tw,
+                    HPos::Center => text_x - tw / 2,
                 };
-                let (vpos, text_y) = if y - 4 - text_height as i32 >= plot_top as i32 {
-                    (VPos::Bottom, y - 4)
-                } else {
-                    (VPos::Top, y + 4)
+                let top = match vpos {
+                    VPos::Top => text_y,
+                    VPos::Bottom => text_y - th,
+                    VPos::Center => text_y - th / 2,
                 };
+                let rect = (left, top, left + tw, top + th);
+                let inside = left >= plot_left_i
+                    && rect.2 <= plot_right_i
+                    && top >= plot_top_i
+                    && rect.3 <= plot_bottom_i;
+                let collides = placed_labels.iter().any(|other| {
+                    rect.0 < other.2 + 2
+                        && rect.2 + 2 > other.0
+                        && rect.1 < other.3 + 2
+                        && rect.3 + 2 > other.1
+                });
+                if fallback.is_none() {
+                    fallback = Some((
+                        fitted.clone(),
+                        hpos,
+                        vpos,
+                        text_x,
+                        text_y,
+                        rect,
+                    ));
+                }
+                if inside && !collides {
+                    chosen = Some((fitted, hpos, vpos, text_x, text_y, rect));
+                    break;
+                }
+            }
+            if let Some((fitted, hpos, vpos, text_x, text_y, rect)) = chosen.or(fallback) {
+                placed_labels.push(rect);
                 surface.draw_text(
                     &fitted,
                     text_x,
                     text_y,
-                    fonts.small,
+                    label_size,
                     false,
                     TEXT_COLOR,
                     hpos,

@@ -7,8 +7,8 @@
         "country_contributions.png": {
           "format": "png",
           "height": 120,
-          "sha256": "fc8fdd80afeac798cb7c461a7d0e1e2dd9ad2acd545b7f7f997ba0574084bc7b",
-          "size_bytes": 7115,
+          "sha256": "d92818ca93740d20d232f98b6133c676c980810de5f50aacdebc3194881c7690",
+          "size_bytes": 9301,
           "width": 200
         }
       },
@@ -20,9 +20,9 @@
             "media_type": "image/png",
             "name": "country_contributions.png",
             "relative_path": "files/country_contributions.png",
-            "sha256": "fc8fdd80afeac798cb7c461a7d0e1e2dd9ad2acd545b7f7f997ba0574084bc7b",
+            "sha256": "d92818ca93740d20d232f98b6133c676c980810de5f50aacdebc3194881c7690",
             "sidecar_for": null,
-            "size_bytes": 7115,
+            "size_bytes": 9301,
             "visible": true
           },
           {

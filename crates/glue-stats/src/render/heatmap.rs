@@ -487,7 +487,7 @@ fn draw_heatmap(
         .map(|(w, _)| w)
         .max()
         .unwrap_or(0);
-    let row_label_cap = ((f64::from(width) * 0.22).round() as u32).max(24);
+    let row_label_cap = ((f64::from(width) * 0.28).round() as u32).max(24);
     let row_label_col = max_row_label_width.min(row_label_cap);
     let y_label_gutter = if spec.options.y_label.is_some() {
         (fonts.axis_label * 1.6).round() as u32
@@ -510,27 +510,69 @@ fn draw_heatmap(
         .max()
         .unwrap_or(0);
     let colorbar_tick_gap = (fonts.tick * 0.3).round().max(2.0) as u32;
-    let colorbar_col = if spec.colorbar {
+    let base_colorbar_col = if spec.colorbar {
         colorbar_strip_width
             .saturating_add(colorbar_tick_gap)
             .saturating_add(max_colorbar_tick_width)
     } else {
         0
     };
+    let colorbar_label_width = if let Some(label) = &spec.colorbar_label {
+        surface.measure_text(label, fonts.small, false)?.0
+    } else {
+        0
+    };
+    let colorbar_col = if spec.colorbar {
+        if spec.colorbar_label.is_some() {
+            let max_label_col = (f64::from(width) * 0.16).round() as u32;
+            base_colorbar_col.max(colorbar_label_width.min(max_label_col))
+        } else {
+            base_colorbar_col
+        }
+    } else {
+        0
+    };
     let colorbar_gap = if spec.colorbar { small_gap.max(8) } else { 0 };
 
-    let (tick_height, axis_label_height) = {
-        let (_, tick_h) = surface.measure_text("Mg", fonts.tick, false)?;
-        let (_, axis_h) = surface.measure_text("Mg", fonts.axis_label, false)?;
-        (tick_h, axis_h)
+    let max_x_caption_width = width
+        .saturating_sub(margin.saturating_mul(2))
+        .saturating_sub(y_label_gutter)
+        .max(1);
+    let x_caption_lines = if let Some(label) = &spec.options.x_label {
+        surface.wrap_text(label, max_x_caption_width, fonts.axis_label, false)?
+    } else {
+        Vec::new()
     };
+    let axis_line_height = if x_caption_lines.is_empty() {
+        0
+    } else {
+        surface.measure_text("Mg", fonts.axis_label, false)?.1
+    };
+    let axis_line_gap = (fonts.axis_label * 0.15).round().max(1.0) as u32;
+    let x_caption_height = if x_caption_lines.is_empty() {
+        0
+    } else {
+        axis_line_height
+            .saturating_mul(x_caption_lines.len() as u32)
+            .saturating_add(axis_line_gap.saturating_mul(x_caption_lines.len().saturating_sub(1) as u32))
+    };
+    let max_x_label_width = spec
+        .column_labels
+        .iter()
+        .map(|label| surface.measure_text(label, fonts.tick, false))
+        .collect::<Result<Vec<_>, _>>()?
+        .into_iter()
+        .map(|(w, _)| w)
+        .max()
+        .unwrap_or(0);
+    let x_label_gap = small_gap.max(4);
     let bottom_area = margin
-        .saturating_add(tick_height)
-        .saturating_add(small_gap)
-        .saturating_add(if spec.options.x_label.is_some() {
-            axis_label_height.saturating_add(small_gap)
-        } else {
+        .saturating_add(x_label_gap)
+        .saturating_add(max_x_label_width)
+        .saturating_add(if x_caption_lines.is_empty() {
             0
+        } else {
+            small_gap.saturating_add(x_caption_height)
         });
     let plot_left = margin
         .saturating_add(y_label_gutter)
@@ -549,25 +591,62 @@ fn draw_heatmap(
         .max(plot_top.saturating_add(1))
         .min(height);
 
-    let plot_width = plot_right.saturating_sub(plot_left);
-    let plot_height = plot_bottom.saturating_sub(plot_top);
-    let cell_x = |column: usize| -> (i32, i32) {
-        let x0 = plot_left as f64 + (column as f64 * f64::from(plot_width) / cols as f64).round();
-        let x1 =
-            plot_left as f64 + ((column + 1) as f64 * f64::from(plot_width) / cols as f64).round();
+    let available_width = plot_right.saturating_sub(plot_left);
+    let available_height = plot_bottom.saturating_sub(plot_top);
+    let square_size = ((available_width as usize) / cols)
+        .min((available_height as usize) / rows)
+        .max(1) as u32;
+    let square_width = square_size.saturating_mul(cols as u32);
+    let square_height = square_size.saturating_mul(rows as u32);
+    let use_squares = square_width <= available_width && square_height <= available_height;
+    let (grid_left, grid_top) = if use_squares {
         (
-            (x0.round() as i32).min(plot_right as i32),
-            (x1.round() as i32).min(plot_right as i32),
+            plot_left + (available_width - square_width) / 2,
+            plot_top + (available_height - square_height) / 2,
         )
+    } else {
+        (plot_left, plot_top)
+    };
+    let grid_right = if use_squares {
+        grid_left + square_width
+    } else {
+        plot_right
+    };
+    let grid_bottom = if use_squares {
+        grid_top + square_height
+    } else {
+        plot_bottom
+    };
+
+    let cell_x = |column: usize| -> (i32, i32) {
+        if use_squares {
+            let x0 = grid_left + column as u32 * square_size;
+            (x0 as i32, (x0 + square_size) as i32)
+        } else {
+            let x0 =
+                grid_left as f64 + (column as f64 * f64::from(grid_right - grid_left) / cols as f64).round();
+            let x1 = grid_left as f64
+                + ((column + 1) as f64 * f64::from(grid_right - grid_left) / cols as f64).round();
+            (
+                (x0.round() as i32).min(grid_right as i32),
+                (x1.round() as i32).min(grid_right as i32),
+            )
+        }
     };
     let cell_y = |row: usize| -> (i32, i32) {
-        let y0 = plot_top as f64 + (row as f64 * f64::from(plot_height) / rows as f64).round();
-        let y1 =
-            plot_top as f64 + ((row + 1) as f64 * f64::from(plot_height) / rows as f64).round();
-        (
-            (y0.round() as i32).min(plot_bottom as i32),
-            (y1.round() as i32).min(plot_bottom as i32),
-        )
+        if use_squares {
+            let y0 = grid_top + row as u32 * square_size;
+            (y0 as i32, (y0 + square_size) as i32)
+        } else {
+            let y0 =
+                grid_top as f64 + (row as f64 * f64::from(grid_bottom - grid_top) / rows as f64).round();
+            let y1 = grid_top as f64
+                + ((row + 1) as f64 * f64::from(grid_bottom - grid_top) / rows as f64).round();
+            (
+                (y0.round() as i32).min(grid_bottom as i32),
+                (y1.round() as i32).min(grid_bottom as i32),
+            )
+        }
     };
 
     for (row_index, row) in spec.cells.iter().enumerate() {
@@ -625,7 +704,7 @@ fn draw_heatmap(
         if !fitted_row_label.is_empty() {
             surface.draw_text(
                 &fitted_row_label,
-                plot_left as i32 - small_gap as i32,
+                grid_left as i32 - small_gap as i32,
                 center_y,
                 fonts.value,
                 false,
@@ -639,53 +718,46 @@ fn draw_heatmap(
     for (column_index, label) in spec.column_labels.iter().enumerate() {
         let (x0, x1) = cell_x(column_index);
         let center_x = (x0 + x1) / 2;
-        let max_width = (x1 - x0).max(0) as u32;
-        if max_width < 6 {
-            continue;
-        }
-        let fitted = surface.fit_text(label, max_width, fonts.tick, false)?;
-        if !fitted.is_empty() {
-            surface.draw_text(
-                &fitted,
-                center_x,
-                plot_bottom as i32 + 6,
-                fonts.tick,
-                false,
-                TEXT_COLOR,
-                HPos::Center,
-                VPos::Top,
-            )?;
-        }
+        surface.draw_text_rotated_ccw(
+            label,
+            center_x,
+            grid_bottom as i32 + x_label_gap as i32,
+            fonts.tick,
+            false,
+            TEXT_COLOR,
+            HPos::Right,
+            VPos::Center,
+        )?;
     }
 
     surface.rect_outline(
-        plot_left as i32,
-        plot_top as i32,
-        plot_right as i32,
-        plot_bottom as i32,
+        grid_left as i32,
+        grid_top as i32,
+        grid_right as i32,
+        grid_bottom as i32,
         GRID_COLOR,
         1,
     )?;
 
     if let Some(index) = spec.column_separator_after {
         let (_, boundary) = cell_x(index);
-        let boundary = boundary.clamp(plot_left as i32, plot_right as i32);
+        let boundary = boundary.clamp(grid_left as i32, grid_right as i32);
         surface.line(
             boundary,
-            plot_top as i32,
+            grid_top as i32,
             boundary,
-            plot_bottom as i32,
+            grid_bottom as i32,
             AXIS_COLOR,
             3,
         )?;
     }
     if let Some(index) = spec.row_separator_after {
         let (_, boundary) = cell_y(index);
-        let boundary = boundary.clamp(plot_top as i32, plot_bottom as i32);
+        let boundary = boundary.clamp(grid_top as i32, grid_bottom as i32);
         surface.line(
-            plot_left as i32,
+            grid_left as i32,
             boundary,
-            plot_right as i32,
+            grid_right as i32,
             boundary,
             AXIS_COLOR,
             3,
@@ -693,30 +765,36 @@ fn draw_heatmap(
     }
 
     if spec.colorbar {
-        let colorbar_left = plot_right + colorbar_gap;
-        let mut strip_top = plot_top;
+        let colorbar_left = grid_right + colorbar_gap;
+        let mut strip_top = grid_top;
         if let Some(label) = &spec.colorbar_label {
             let label_width = colorbar_col.max(1);
-            let fitted = surface.fit_text(label, label_width, fonts.small, false)?;
-            if !fitted.is_empty() {
-                let (_, label_height) = surface.measure_text(&fitted, fonts.small, false)?;
-                let center_x = (colorbar_left + colorbar_col / 2) as i32;
+            let lines = surface.wrap_text(label, label_width, fonts.small, false)?;
+            let line_gap = (fonts.small * 0.12).round().max(1.0) as u32;
+            let center_x = (colorbar_left + colorbar_col / 2) as i32;
+            let mut y = grid_top;
+            for line in lines {
+                if line.is_empty() {
+                    continue;
+                }
+                let (_, line_height) = surface.measure_text(&line, fonts.small, false)?;
                 surface.draw_text(
-                    &fitted,
+                    &line,
                     center_x,
-                    plot_top as i32,
+                    y as i32,
                     fonts.small,
                     false,
                     TEXT_COLOR,
                     HPos::Center,
                     VPos::Top,
                 )?;
-                strip_top = strip_top
-                    .saturating_add(label_height)
-                    .saturating_add(small_gap / 2);
+                y = y.saturating_add(line_height).saturating_add(line_gap);
             }
+            strip_top = y
+                .saturating_sub(line_gap)
+                .saturating_add(small_gap / 2);
         }
-        let strip_bottom = plot_bottom;
+        let strip_bottom = grid_bottom;
         let strip_height = strip_bottom.saturating_sub(strip_top);
         if strip_height >= 2 {
             for offset in 0..strip_height {
@@ -771,21 +849,32 @@ fn draw_heatmap(
         }
     }
 
-    if let Some(x_label) = &spec.options.x_label {
-        let center_x = ((plot_left + plot_right) / 2) as i32;
-        surface.draw_text(
-            x_label,
-            center_x,
-            height.saturating_sub(margin) as i32,
-            fonts.axis_label,
-            false,
-            TEXT_COLOR,
-            HPos::Center,
-            VPos::Bottom,
-        )?;
+    if !x_caption_lines.is_empty() {
+        let center_x = ((margin + y_label_gutter + width.saturating_sub(margin)) / 2) as i32;
+        let mut caption_y = height
+            .saturating_sub(margin)
+            .saturating_sub(x_caption_height);
+        for line in &x_caption_lines {
+            if line.is_empty() {
+                continue;
+            }
+            surface.draw_text(
+                line,
+                center_x,
+                caption_y as i32,
+                fonts.axis_label,
+                false,
+                TEXT_COLOR,
+                HPos::Center,
+                VPos::Top,
+            )?;
+            caption_y = caption_y
+                .saturating_add(axis_line_height)
+                .saturating_add(axis_line_gap);
+        }
     }
     if let Some(y_label) = &spec.options.y_label {
-        let center_y = ((plot_top + plot_bottom) / 2) as i32;
+        let center_y = ((grid_top + grid_bottom) / 2) as i32;
         surface.draw_text_rotated(
             y_label,
             (margin + y_label_gutter / 2) as i32,

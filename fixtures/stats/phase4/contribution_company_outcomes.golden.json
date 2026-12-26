@@ -7,8 +7,8 @@
         "company_outcomes.png": {
           "format": "png",
           "height": 120,
-          "sha256": "d4b30d0910aede3bb43673fccb539b52995c6ab89f615a9dc6778a4d63233a36",
-          "size_bytes": 8266,
+          "sha256": "b3769da664e2ee8f4a67dc84b1ee5206ccd1d4c514a71a589e6b30798f2ccb33",
+          "size_bytes": 10904,
           "width": 200
         }
       },
@@ -20,9 +20,9 @@
             "media_type": "image/png",
             "name": "company_outcomes.png",
             "relative_path": "files/company_outcomes.png",
-            "sha256": "d4b30d0910aede3bb43673fccb539b52995c6ab89f615a9dc6778a4d63233a36",
+            "sha256": "b3769da664e2ee8f4a67dc84b1ee5206ccd1d4c514a71a589e6b30798f2ccb33",
             "sidecar_for": null,
-            "size_bytes": 8266,
+            "size_bytes": 10904,
             "visible": true
           },
           {

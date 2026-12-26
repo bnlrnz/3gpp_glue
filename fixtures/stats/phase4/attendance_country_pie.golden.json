@@ -7,8 +7,8 @@
         "country_shares.png": {
           "format": "png",
           "height": 120,
-          "sha256": "0f2b140c9d53913d707f439d89ca58e884d0b7fa1cd8cad10c35eead58290b06",
-          "size_bytes": 4926,
+          "sha256": "4850b6e5884c195f358795b596752b8c81f525d0294062c8958bdc2a78ea0b03",
+          "size_bytes": 8027,
           "width": 160
         }
       },
@@ -20,9 +20,9 @@
             "media_type": "image/png",
             "name": "country_shares.png",
             "relative_path": "files/country_shares.png",
-            "sha256": "0f2b140c9d53913d707f439d89ca58e884d0b7fa1cd8cad10c35eead58290b06",
+            "sha256": "4850b6e5884c195f358795b596752b8c81f525d0294062c8958bdc2a78ea0b03",
             "sidecar_for": null,
-            "size_bytes": 4926,
+            "size_bytes": 8027,
             "visible": true
           },
           {

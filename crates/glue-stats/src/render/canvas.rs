@@ -312,14 +312,14 @@ pub(crate) struct FontSizes {
 impl FontSizes {
     pub fn for_dimensions(dimensions: Dimensions) -> Self {
         let h = f64::from(dimensions.height_px);
-        let title = (h * 0.030).clamp(12.0, 72.0);
+        let title = (h * 0.032).clamp(15.0, 72.0);
         Self {
             title,
-            subtitle: (title * 0.78).clamp(9.0, 56.0),
-            axis_label: (h * 0.020).clamp(9.0, 42.0),
-            tick: (h * 0.017).clamp(7.0, 34.0),
-            value: (h * 0.016).clamp(7.0, 32.0),
-            small: (h * 0.013).clamp(6.0, 26.0),
+            subtitle: (title * 0.74).clamp(12.0, 56.0),
+            axis_label: (h * 0.021).clamp(12.0, 42.0),
+            tick: (h * 0.018).clamp(11.0, 34.0),
+            value: (h * 0.017).clamp(11.0, 32.0),
+            small: (h * 0.0145).clamp(10.0, 26.0),
         }
     }
 }
@@ -607,6 +607,108 @@ impl<'a> Surface<'a> {
             .map_err(drawing_error)
     }
 
+    /// Draws text rotated 90 degrees counter-clockwise (reading bottom-to-top).
+    #[allow(clippy::too_many_arguments)]
+    pub fn draw_text_rotated_ccw(
+        &self,
+        text: &str,
+        x: i32,
+        y: i32,
+        size_px: f64,
+        bold: bool,
+        color: RgbColor,
+        hpos: HPos,
+        vpos: VPos,
+    ) -> Result<(), RenderError> {
+        let style = text_style(
+            &self.root,
+            size_px,
+            bold,
+            Some(color),
+            Some(hpos),
+            Some(vpos),
+        )
+        .transform(FontTransform::Rotate270);
+        self.root
+            .draw_text(text, &style, (x, y))
+            .map_err(drawing_error)
+    }
+
+    /// Wraps text onto multiple lines so each line fits within `max_width`.
+    ///
+    /// Unlike [`Self::fit_text`], no text is dropped: long words are broken
+    /// across lines when needed.
+    pub fn wrap_text(
+        &self,
+        text: &str,
+        max_width: u32,
+        size_px: f64,
+        bold: bool,
+    ) -> Result<Vec<String>, RenderError> {
+        if text.is_empty() {
+            return Ok(Vec::new());
+        }
+        let max_width = max_width.max(1);
+        let mut lines: Vec<String> = Vec::new();
+        let mut current = String::new();
+        for word in text.split_whitespace() {
+            let candidate = if current.is_empty() {
+                word.to_owned()
+            } else {
+                format!("{current} {word}")
+            };
+            let (candidate_width, _) = self.measure_text(&candidate, size_px, bold)?;
+            if candidate_width <= max_width {
+                current = candidate;
+                continue;
+            }
+            if !current.is_empty() {
+                lines.push(std::mem::take(&mut current));
+            }
+            let (word_width, _) = self.measure_text(word, size_px, bold)?;
+            if word_width <= max_width {
+                current = word.to_owned();
+            } else {
+                let mut chunks = self.break_word(word, max_width, size_px, bold)?;
+                if let Some(last) = chunks.pop() {
+                    lines.extend(chunks);
+                    current = last;
+                }
+            }
+        }
+        if !current.is_empty() {
+            lines.push(current);
+        }
+        if lines.is_empty() {
+            lines.push(text.to_owned());
+        }
+        Ok(lines)
+    }
+
+    fn break_word(
+        &self,
+        word: &str,
+        max_width: u32,
+        size_px: f64,
+        bold: bool,
+    ) -> Result<Vec<String>, RenderError> {
+        let mut chunks: Vec<String> = Vec::new();
+        let mut current = String::new();
+        for ch in word.chars() {
+            let mut candidate = current.clone();
+            candidate.push(ch);
+            let (width, _) = self.measure_text(&candidate, size_px, bold)?;
+            if width > max_width && !current.is_empty() {
+                chunks.push(std::mem::take(&mut current));
+            }
+            current.push(ch);
+        }
+        if !current.is_empty() {
+            chunks.push(current);
+        }
+        Ok(chunks)
+    }
+
     /// Truncates text with a trailing `...` so it fits within `max_width`.
     pub fn fit_text(
         &self,
@@ -657,7 +759,7 @@ impl<'a> Surface<'a> {
         Ok(fitted)
     }
 
-    /// Draws a centred title plus optional subtitle line and returns the y
+    /// Draws a centred title plus optional wrapped subtitle and returns the y
     /// coordinate immediately below the title band.
     pub fn draw_title_band(
         &self,
@@ -669,11 +771,15 @@ impl<'a> Surface<'a> {
         let max_width = self.width.saturating_sub(margin.saturating_mul(2)).max(1);
         let center_x = (self.width / 2).min(i32::MAX as u32) as i32;
         let mut y = margin;
-        let title = self.fit_text(&options.title, max_width, fonts.title, true)?;
-        if !title.is_empty() {
-            let (_, height) = self.measure_text(&title, fonts.title, true)?;
+        let title_lines = self.wrap_text(&options.title, max_width, fonts.title, true)?;
+        let title_line_gap = (fonts.title * 0.10).round().max(1.0) as u32;
+        for (index, title) in title_lines.iter().enumerate() {
+            if title.is_empty() {
+                continue;
+            }
+            let (_, height) = self.measure_text(title, fonts.title, true)?;
             self.draw_text(
-                &title,
+                title,
                 center_x,
                 i32::try_from(y).unwrap_or(i32::MAX),
                 fonts.title,
@@ -682,16 +788,26 @@ impl<'a> Surface<'a> {
                 HPos::Center,
                 VPos::Top,
             )?;
+            y = y.saturating_add(height);
+            if index + 1 < title_lines.len() {
+                y = y.saturating_add(title_line_gap);
+            }
+        }
+        if !title_lines.is_empty() {
             y = y
-                .saturating_add(height)
                 .saturating_add((fonts.title * 0.08).round().max(1.0) as u32);
         }
         if let Some(subtitle) = &options.subtitle {
-            let fitted = self.fit_text(subtitle, max_width, fonts.subtitle, false)?;
-            if !fitted.is_empty() {
-                let (_, height) = self.measure_text(&fitted, fonts.subtitle, false)?;
+            let subtitle_lines =
+                self.wrap_text(subtitle, max_width, fonts.subtitle, false)?;
+            let subtitle_line_gap = (fonts.subtitle * 0.10).round().max(1.0) as u32;
+            for (index, line) in subtitle_lines.iter().enumerate() {
+                if line.is_empty() {
+                    continue;
+                }
+                let (_, height) = self.measure_text(line, fonts.subtitle, false)?;
                 self.draw_text(
-                    &fitted,
+                    line,
                     center_x,
                     i32::try_from(y).unwrap_or(i32::MAX),
                     fonts.subtitle,
@@ -701,6 +817,9 @@ impl<'a> Surface<'a> {
                     VPos::Top,
                 )?;
                 y = y.saturating_add(height);
+                if index + 1 < subtitle_lines.len() {
+                    y = y.saturating_add(subtitle_line_gap);
+                }
             }
         }
         Ok(y.saturating_add(gap_after))

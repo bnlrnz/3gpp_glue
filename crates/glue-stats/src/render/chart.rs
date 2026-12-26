@@ -420,6 +420,7 @@ pub(crate) fn bar_y_range(values: impl Iterator<Item = f64>) -> (f64, f64) {
 }
 
 pub(crate) fn render_bar_rgb(render: &BarRender<'_>) -> Result<Vec<u8>, RenderError> {
+    let _ = render.fit_title;
     let dimensions = render.dimensions;
     dimensions.validate()?;
     let count = render.labels.len();
@@ -474,15 +475,13 @@ pub(crate) fn render_bar_rgb(render: &BarRender<'_>) -> Result<Vec<u8>, RenderEr
         let w = f64::from(width);
         let h = f64::from(height);
         let margin = ((w.min(h) * 0.015).round() as u32).clamp(2, 48);
-        let left_area = ((w * 0.075).round() as u32).clamp(8, 220).min(width / 3);
-        let bottom_area = ((h * 0.18).round() as u32).clamp(8, 320).min(height / 3);
-        let title_px = (h * 0.030).clamp(10.0, 96.0);
-        let label_px = (h * 0.017).clamp(7.0, 40.0);
-        let value_px = (h * 0.015).clamp(6.0, 36.0);
+        let left_area = ((w * 0.085).round() as u32).clamp(8, 220).min(width / 3);
+        let title_px = (h * 0.030).clamp(14.0, 96.0);
+        let subtitle_px = (title_px * 0.82).clamp(11.0, 80.0);
+        let label_px = (h * 0.017).clamp(11.0, 40.0);
+        let value_px = (h * 0.015).clamp(10.0, 36.0);
 
-        let caption_style = (FONT_FAMILY, title_px, FontStyle::Bold);
         let label_style = (FONT_FAMILY, label_px).into_font();
-        let rotated_label_style = label_style.clone().transform(FontTransform::Rotate90);
         let axis_style = (FONT_FAMILY, label_px).into_font();
 
         let labels = render.labels;
@@ -491,78 +490,106 @@ pub(crate) fn render_bar_rgb(render: &BarRender<'_>) -> Result<Vec<u8>, RenderEr
         let bar_margin = ((w / count as f64) * 0.20).floor().clamp(0.0, 24.0) as u32;
 
         let total_text = format!("Total: {}", format_number(render.total));
+        let total_text_width = if render.show_total {
+            let measure_style = (FONT_FAMILY, label_px).into_text_style(&root);
+            root.estimate_text_size(&total_text, &measure_style)
+                .map_err(|error| RenderError::Drawing(error.to_string()))?
+                .0
+        } else {
+            0
+        };
 
-        let mut title_band_height = 0u32;
-        let mut fitted_title = render.title.to_owned();
-        if let Some(subtitle) = render.subtitle {
-            let max_width = width
-                .saturating_sub(margin.saturating_mul(2))
-                .saturating_sub(4)
-                .max(1);
-            let title_style = (FONT_FAMILY, title_px, FontStyle::Bold)
-                .into_text_style(&root)
-                .color(&BLACK)
-                .pos(Pos::new(HPos::Center, VPos::Top));
-            let title_text = fit_text_to_width(render.title, max_width, |text| {
-                root.estimate_text_size(text, &title_style)
-                    .map_err(|error| RenderError::Drawing(error.to_string()))
-            })?;
-            let subtitle_px = (title_px * 0.82).clamp(8.0, 80.0);
-            let subtitle_style = (FONT_FAMILY, subtitle_px)
-                .into_text_style(&root)
-                .color(&BLACK)
-                .pos(Pos::new(HPos::Center, VPos::Top));
-            let subtitle_text = fit_text_to_width(subtitle, max_width, |text| {
-                root.estimate_text_size(text, &subtitle_style)
-                    .map_err(|error| RenderError::Drawing(error.to_string()))
-            })?;
-            let (_, title_h) = root
-                .estimate_text_size("Mg", &title_style)
+        let max_label_width = {
+            let measure_style = (FONT_FAMILY, label_px).into_text_style(&root);
+            let mut widest = 0u32;
+            for label in labels {
+                let (width, _) = root
+                    .estimate_text_size(label, &measure_style)
+                    .map_err(|error| RenderError::Drawing(error.to_string()))?;
+                widest = widest.max(width);
+            }
+            widest
+        };
+        let label_gap = ((label_px * 0.35).round() as u32).max(3);
+        let axis_desc_space = if render.x_label.is_some() {
+            (label_px * 1.6).round() as u32
+        } else {
+            0
+        };
+        let bottom_area = label_gap
+            .saturating_add(max_label_width)
+            .saturating_add((label_px * 0.6).round() as u32)
+            .saturating_add(axis_desc_space)
+            .clamp(8, (height / 2).max(8));
+
+        let max_title_width = width
+            .saturating_sub(margin.saturating_mul(2))
+            .saturating_sub(4)
+            .saturating_sub(if render.show_total {
+                total_text_width.saturating_mul(2).saturating_add(12)
+            } else {
+                0
+            })
+            .max(1);
+        let title_style = (FONT_FAMILY, title_px, FontStyle::Bold)
+            .into_text_style(&root)
+            .color(&BLACK)
+            .pos(Pos::new(HPos::Center, VPos::Top));
+        let subtitle_style = (FONT_FAMILY, subtitle_px)
+            .into_text_style(&root)
+            .color(&BLACK)
+            .pos(Pos::new(HPos::Center, VPos::Top));
+        let center_x = (width / 2).min(i32::MAX as u32) as i32;
+        let title_gap = ((title_px * 0.10).round() as u32).max(1);
+        let mut y = margin;
+        let title_lines = wrap_text_to_width(render.title, max_title_width, |text| {
+            root.estimate_text_size(text, &title_style)
+                .map_err(|error| RenderError::Drawing(error.to_string()))
+        })?;
+        for (index, line) in title_lines.iter().enumerate() {
+            if line.is_empty() {
+                continue;
+            }
+            let (_, line_height) = root
+                .estimate_text_size(line, &title_style)
                 .map_err(|error| RenderError::Drawing(error.to_string()))?;
-            let (_, subtitle_h) = root
-                .estimate_text_size("Mg", &subtitle_style)
+            root.draw_text(line, &title_style, (center_x, y as i32))
                 .map_err(|error| RenderError::Drawing(error.to_string()))?;
-            let pad = ((title_px * 0.25).round() as u32).max(2);
-            let gap = ((title_px * 0.10).round() as u32).max(1);
-            title_band_height = pad
-                .saturating_add(title_h)
-                .saturating_add(gap)
-                .saturating_add(subtitle_h)
-                .saturating_add(pad);
-            let center_x = (width / 2).min(i32::MAX as u32) as i32;
-            let title_y = margin.saturating_add(pad).min(i32::MAX as u32) as i32;
-            root.draw_text(&title_text, &title_style, (center_x, title_y))
-                .map_err(|error| RenderError::Drawing(error.to_string()))?;
-            let subtitle_y = margin
-                .saturating_add(pad)
-                .saturating_add(title_h)
-                .saturating_add(gap)
-                .min(i32::MAX as u32) as i32;
-            root.draw_text(&subtitle_text, &subtitle_style, (center_x, subtitle_y))
-                .map_err(|error| RenderError::Drawing(error.to_string()))?;
-            fitted_title = title_text;
-        } else if render.fit_title {
-            let max_width = width
-                .saturating_sub(margin.saturating_mul(2))
-                .saturating_sub(4)
-                .max(1);
-            let title_style = (FONT_FAMILY, title_px, FontStyle::Bold)
-                .into_text_style(&root)
-                .color(&BLACK);
-            fitted_title = fit_text_to_width(render.title, max_width, |text| {
-                root.estimate_text_size(text, &title_style)
-                    .map_err(|error| RenderError::Drawing(error.to_string()))
-            })?;
+            y = y.saturating_add(line_height);
+            if index + 1 < title_lines.len() {
+                y = y.saturating_add(title_gap);
+            }
         }
+        if let Some(subtitle) = render.subtitle {
+            y = y.saturating_add((title_px * 0.10).round().max(1.0) as u32);
+            let subtitle_lines =
+                wrap_text_to_width(subtitle, max_title_width, |text| {
+                    root.estimate_text_size(text, &subtitle_style)
+                        .map_err(|error| RenderError::Drawing(error.to_string()))
+                })?;
+            let subtitle_gap = ((subtitle_px * 0.10).round() as u32).max(1);
+            for (index, line) in subtitle_lines.iter().enumerate() {
+                if line.is_empty() {
+                    continue;
+                }
+                let (_, line_height) = root
+                    .estimate_text_size(line, &subtitle_style)
+                    .map_err(|error| RenderError::Drawing(error.to_string()))?;
+                root.draw_text(line, &subtitle_style, (center_x, y as i32))
+                    .map_err(|error| RenderError::Drawing(error.to_string()))?;
+                y = y.saturating_add(line_height);
+                if index + 1 < subtitle_lines.len() {
+                    y = y.saturating_add(subtitle_gap);
+                }
+            }
+        }
+        let content_top = y.saturating_add(label_px.round() as u32).min(height.saturating_sub(1));
 
+        let plot_bounds: Option<(i32, i32, i32)>;
         {
             let mut builder = ChartBuilder::on(&root);
             builder.margin(margin);
-            if render.subtitle.is_some() {
-                builder.margin_top(margin.saturating_add(title_band_height));
-            } else {
-                builder.caption(fitted_title.as_str(), caption_style);
-            }
+            builder.margin_top(content_top);
             builder
                 .x_label_area_size(bottom_area)
                 .y_label_area_size(left_area);
@@ -574,12 +601,7 @@ pub(crate) fn render_bar_rgb(render: &BarRender<'_>) -> Result<Vec<u8>, RenderEr
                 )
                 .map_err(|error| RenderError::Drawing(error.to_string()))?;
 
-            let x_formatter = |value: &SegmentValue<u32>| match value {
-                SegmentValue::Exact(index) | SegmentValue::CenterOf(index) => {
-                    labels.get(*index as usize).cloned().unwrap_or_default()
-                }
-                SegmentValue::Last => String::new(),
-            };
+            let x_formatter = |_value: &SegmentValue<u32>| String::new();
             let y_formatter = |value: &f64| format_number(*value);
             let mut mesh = chart.configure_mesh();
             mesh.disable_x_mesh()
@@ -588,8 +610,8 @@ pub(crate) fn render_bar_rgb(render: &BarRender<'_>) -> Result<Vec<u8>, RenderEr
                 .axis_style(RGBColor(0, 0, 0))
                 .bold_line_style(RGBColor(210, 210, 210))
                 .light_line_style(RGBColor(238, 238, 238))
-                .label_style(label_style)
-                .x_label_style(rotated_label_style)
+                .label_style(label_style.clone())
+                .x_label_style(label_style.clone())
                 .axis_desc_style(axis_style)
                 .x_label_formatter(&x_formatter)
                 .y_label_formatter(&y_formatter);
@@ -698,6 +720,35 @@ pub(crate) fn render_bar_rgb(render: &BarRender<'_>) -> Result<Vec<u8>, RenderEr
                     .draw_series(value_labels)
                     .map_err(|error| RenderError::Drawing(error.to_string()))?;
             }
+
+            let pixel_range = chart.plotting_area().get_pixel_range();
+            plot_bounds = Some((
+                pixel_range.0.start,
+                pixel_range.0.end,
+                pixel_range.1.end,
+            ));
+        }
+
+        if let Some((plot_left, plot_right, plot_bottom)) = plot_bounds {
+            let rotated_style = (FONT_FAMILY, label_px)
+                .into_text_style(&root)
+                .color(&BLACK)
+                .transform(FontTransform::Rotate270)
+                .pos(Pos::new(HPos::Right, VPos::Center));
+            let plot_width = f64::from((plot_right - plot_left).max(1));
+            for (index, label) in labels.iter().enumerate() {
+                if label.is_empty() {
+                    continue;
+                }
+                let fraction = (index as f64 + 0.5) / count as f64;
+                let x = plot_left + (fraction * plot_width).round() as i32;
+                root.draw_text(
+                    label,
+                    &rotated_style,
+                    (x, plot_bottom + label_gap as i32),
+                )
+                .map_err(|error| RenderError::Drawing(error.to_string()))?;
+            }
         }
 
         if render.show_total {
@@ -723,40 +774,58 @@ pub(crate) fn render_bar_rgb(render: &BarRender<'_>) -> Result<Vec<u8>, RenderEr
     Ok(buffer)
 }
 
-fn fit_text_to_width<F>(
+fn wrap_text_to_width<F>(
     text: &str,
     max_width_px: u32,
     mut estimate_width: F,
-) -> Result<String, RenderError>
+) -> Result<Vec<String>, RenderError>
 where
     F: FnMut(&str) -> Result<(u32, u32), RenderError>,
 {
-    let (width, _) = estimate_width(text)?;
-    if width <= max_width_px {
-        return Ok(text.to_owned());
+    if text.is_empty() {
+        return Ok(Vec::new());
     }
-    let suffix = "...";
-    let (suffix_width, _) = estimate_width(suffix)?;
-    if suffix_width >= max_width_px {
-        return Ok(String::new());
-    }
-    let chars: Vec<char> = text.chars().collect();
-    let mut low = 0usize;
-    let mut high = chars.len();
-    while low < high {
-        let mid = low + (high - low).div_ceil(2);
-        let mut candidate: String = chars[..mid].iter().collect();
-        candidate.push_str(suffix);
+    let max_width_px = max_width_px.max(1);
+    let mut lines = Vec::new();
+    let mut current = String::new();
+    for word in text.split_whitespace() {
+        let candidate = if current.is_empty() {
+            word.to_owned()
+        } else {
+            format!("{current} {word}")
+        };
         let (candidate_width, _) = estimate_width(&candidate)?;
         if candidate_width <= max_width_px {
-            low = mid;
+            current = candidate;
+            continue;
+        }
+        if !current.is_empty() {
+            lines.push(std::mem::take(&mut current));
+        }
+        let (word_width, _) = estimate_width(word)?;
+        if word_width <= max_width_px {
+            current = word.to_owned();
         } else {
-            high = mid - 1;
+            let mut chunk = String::new();
+            for ch in word.chars() {
+                let mut probe = chunk.clone();
+                probe.push(ch);
+                let (probe_width, _) = estimate_width(&probe)?;
+                if probe_width > max_width_px && !chunk.is_empty() {
+                    lines.push(std::mem::take(&mut chunk));
+                }
+                chunk.push(ch);
+            }
+            current = chunk;
         }
     }
-    let mut fitted: String = chars[..low].iter().collect();
-    fitted.push_str(suffix);
-    Ok(fitted)
+    if !current.is_empty() {
+        lines.push(current);
+    }
+    if lines.is_empty() {
+        lines.push(text.to_owned());
+    }
+    Ok(lines)
 }
 
 /// Encodes an RGB8 buffer (`width * height * 3` bytes) as deterministic PNG.

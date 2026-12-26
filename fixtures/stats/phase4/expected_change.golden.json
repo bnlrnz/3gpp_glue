@@ -48,29 +48,29 @@
       "contributions_coop.png": {
         "format": "png",
         "height": 120,
-        "sha256": "ef2188dafb5d7a109421774a7ffc67e0cccc0080702decdaf59d48d0bacd79d5",
-        "size_bytes": 6163,
+        "sha256": "9bb35edd58f5ccc46cc23b389be7353d456c3f05c11ee7601e8c68cf075080b7",
+        "size_bytes": 7933,
         "width": 200
       },
       "contributions_per_delegate.png": {
         "format": "png",
         "height": 120,
-        "sha256": "67540786888715bd2f30bdb79001a41e5485505223656fa95b5e85e5c8290555",
-        "size_bytes": 7646,
+        "sha256": "3f65bb9888d7703d1c2bcd588d2e0072b4ed3fe14042b7f47dfdcea1ceb2b4a6",
+        "size_bytes": 9589,
         "width": 200
       },
       "unclean_contributions_coop.png": {
         "format": "png",
         "height": 120,
-        "sha256": "2aa6dedb26d6c196759a31b95aadd325f1c4d4d504679b4e31ee1daae04f16fc",
-        "size_bytes": 5802,
+        "sha256": "64b293552ccb603b8e2652faa062e66a8e61b6eaea172f4ccda76105440336c0",
+        "size_bytes": 8606,
         "width": 200
       },
       "unclean_contributions_per_delegate.png": {
         "format": "png",
         "height": 120,
-        "sha256": "038c9eda4f451b1b36b5f560064322ce549540196f07879e7bc44dcf3c71d7cf",
-        "size_bytes": 7336,
+        "sha256": "93a70adb3615c97f030fca06f154c212eabf4142aacbcbc809cc074557710def",
+        "size_bytes": 9321,
         "width": 200
       }
     },
@@ -82,9 +82,9 @@
           "media_type": "image/png",
           "name": "contributions_coop.png",
           "relative_path": "files/contributions_coop.png",
-          "sha256": "ef2188dafb5d7a109421774a7ffc67e0cccc0080702decdaf59d48d0bacd79d5",
+          "sha256": "9bb35edd58f5ccc46cc23b389be7353d456c3f05c11ee7601e8c68cf075080b7",
           "sidecar_for": null,
-          "size_bytes": 6163,
+          "size_bytes": 7933,
           "visible": true
         },
         {
@@ -102,9 +102,9 @@
           "media_type": "image/png",
           "name": "contributions_per_delegate.png",
           "relative_path": "files/contributions_per_delegate.png",
-          "sha256": "67540786888715bd2f30bdb79001a41e5485505223656fa95b5e85e5c8290555",
+          "sha256": "3f65bb9888d7703d1c2bcd588d2e0072b4ed3fe14042b7f47dfdcea1ceb2b4a6",
           "sidecar_for": null,
-          "size_bytes": 7646,
+          "size_bytes": 9589,
           "visible": true
         },
         {
@@ -122,9 +122,9 @@
           "media_type": "image/png",
           "name": "unclean_contributions_coop.png",
           "relative_path": "files/unclean_contributions_coop.png",
-          "sha256": "2aa6dedb26d6c196759a31b95aadd325f1c4d4d504679b4e31ee1daae04f16fc",
+          "sha256": "64b293552ccb603b8e2652faa062e66a8e61b6eaea172f4ccda76105440336c0",
           "sidecar_for": null,
-          "size_bytes": 5802,
+          "size_bytes": 8606,
           "visible": true
         },
         {
@@ -142,9 +142,9 @@
           "media_type": "image/png",
           "name": "unclean_contributions_per_delegate.png",
           "relative_path": "files/unclean_contributions_per_delegate.png",
-          "sha256": "038c9eda4f451b1b36b5f560064322ce549540196f07879e7bc44dcf3c71d7cf",
+          "sha256": "93a70adb3615c97f030fca06f154c212eabf4142aacbcbc809cc074557710def",
           "sidecar_for": null,
-          "size_bytes": 7336,
+          "size_bytes": 9321,
           "visible": true
         },
         {
