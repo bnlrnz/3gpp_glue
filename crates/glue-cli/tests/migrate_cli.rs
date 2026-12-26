@@ -100,6 +100,9 @@ fn write_scas_legacy(root: &Path) -> PathBuf {
     let state = root.join("legacy-hub");
     let scas = state.join("scas");
     fs::create_dir_all(&scas).unwrap();
+    // Real deployments can have a stale/empty state/scas directory alongside
+    // the canonical scas/scas.db; source detection must pick the real database.
+    fs::create_dir_all(state.join("state/scas")).unwrap();
     fs::create_dir_all(state.join("ais")).unwrap();
     fs::create_dir_all(state.join("reports")).unwrap();
     let conn = Connection::open(scas.join("scas.db")).unwrap();

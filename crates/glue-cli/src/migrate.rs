@@ -582,8 +582,20 @@ fn resolve_scas_sources(args: &ScasArgs) -> Result<ScasSources, CliError> {
     let mut hub_state: Option<PathBuf> = None;
     let mut doc_processor: Option<PathBuf> = None;
     if let Some(source) = &args.source {
-        let candidate_state = if source.join("state").join("scas").is_dir() {
-            source.join("state")
+        let direct_scas = source.join("scas");
+        let nested_state = source.join("state");
+        let nested_scas = nested_state.join("scas");
+        // Prefer the layout that actually contains the canonical database.
+        // A stray/empty `state/scas/` directory must not shadow a direct
+        // `scas/scas.db` (seen on a real deployment).
+        let candidate_state = if direct_scas.join("scas.db").is_file() {
+            source.clone()
+        } else if nested_scas.join("scas.db").is_file() {
+            nested_state
+        } else if direct_scas.is_dir() {
+            source.clone()
+        } else if nested_scas.is_dir() {
+            nested_state
         } else {
             source.clone()
         };
