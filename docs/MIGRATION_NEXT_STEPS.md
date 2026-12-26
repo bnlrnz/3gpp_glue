@@ -294,5 +294,25 @@ Only after parallel comparison is clean:
    Mirko, Hub last), keeping old services disabled/rollback-ready until final
    acceptance, then archive legacy repositories.
 
-None of step 6 has been performed; Phase 8 production cutover/retirement
-remains blocked on explicit approval.
+### Cutover execution status (2026-12-26)
+
+The local migration is complete and the migrated Glue roles are running, but
+production cutover/retirement is **not completed** on this workstation:
+
+| Gate/action | Status |
+| --- | --- |
+| Local migration + 22 smoke checks + DB integrity + 2127-file legacy manifest unchanged | done (`/home/ben/glue-parallel-run`) |
+| Local rollback rehearsal (stop, move target state/runtime aside, legacy unchanged) | done 2026-12-23 |
+| Automated verification (`fmt`, 2087 tests, `clippy -D warnings`, 43 web TS tests/build, offline Nix flake/module-eval) | done 2026-12-26 |
+| Legacy local services present to stop/disable | none running; NFS legacy mounts `/mnt/svc-specbutler` and `/mnt/svc-scasbrowser` unavailable (`No such device`) |
+| Production-sized copies / full PARITY matrix / `M-network`, `M-doc`, `M-web`, `M-nix` manual gates / `GAP-STATS-DEVIATIONS` acceptance | not run (requires deployment/staging host, real document/network fixtures and acceptance) |
+| NixOS staging deployment, systemd cutover in role order, Caddy/TLS, service users/secrets | not run (no production/staging host config or privileged deployment access on this workstation) |
+| Archive legacy repositories | not performed; `PARITY.md` cutover rule and ROADMAP require final acceptance first |
+
+The old-setup rollback commit `d18b682b36d94f0595bf644944dab3fc1e037c83`
+(tag `old-setup-pre-migration-d18b682`) and the temp backup remain intact.
+Cutover can continue only on the deployment/staging host that has the real
+legacy services/state and Glue NixOS module configured; do not archive the
+legacy repositories before that acceptance gate passes. Phase 8 production
+cutover/retirement therefore remains blocked on the deployment target, not on
+local migration work.

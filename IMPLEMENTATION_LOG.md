@@ -1888,3 +1888,29 @@ specific git commit.
   unchanged; all six migrated Glue roles plus Mirko session child remain
   running on loopback-only listeners (PIDs in
   `/home/ben/glue-parallel-run/reports/started.json`).
+
+### Cutover continuation checkpoint (2026-12-26)
+
+- Pushed `main` to `origin` (`d18b682..43e808f`, commit
+  `43e808f Execute local migration and document old-setup rollback commit`).
+- Reran cutover-readiness verification after the migration:
+  `cargo clippy --workspace --all-targets --locked -- -D warnings` passed;
+  web `npm run typecheck && npm test && npm run build` passed (43 TS tests);
+  `nix fmt -- --check nix/module.nix flake.nix
+  deploy/parallel-run/nixos-parallel.nix`, `nix flake check --offline
+  --no-build` and `nix build .#checks.x86_64-linux.module-eval --offline
+  --no-link` passed.
+- Production/staging cutover was **not** executed: this workstation has no
+  running legacy services or configured production Glue NixOS host, no
+  privileged systemd/NixOS deployment access, and the legacy NFS automounts
+  (`/mnt/svc-specbutler`, `/mnt/svc-scasbrowser`) are unavailable
+  (`No such device`). Full production-sized PARITY matrix, `M-network`/`M-doc`/
+  `M-web`/`M-nix` manual gates, `GAP-STATS-DEVIATIONS` acceptance and staging
+  systemd rollback rehearsal remain unrun. Legacy repositories were not
+  modified, moved or archived; migrated Glue roles remain running from
+  `/home/ben/glue-parallel-run`.
+- Recorded the cutover status/blocker table in
+  `docs/MIGRATION_NEXT_STEPS.md` section 6. Cutover must continue on the
+  deployment/staging host with real legacy services/state and the Glue NixOS
+  module configured; archiving legacy repositories remains gated on final
+  acceptance.
