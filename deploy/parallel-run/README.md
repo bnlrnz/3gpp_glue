@@ -42,6 +42,19 @@ stored only in `$ROOT/secrets/mirko-credentials.json` (mode `0600`). The helper
 refuses a target root that overlaps any legacy source and `verify-legacy`
 compares SHA-256/size/mtime snapshots of legacy state files before/after.
 
+Before any migration, back up the legacy repositories/state under temp with
+`rsync -a` and record their git commits. For example, the executed local
+migration used `--root /home/ben/glue-parallel-run` with a full pre-migration
+backup at `/tmp/opencode/pre-migration-backup-20261226-103147/`; see
+`docs/MIGRATION_NEXT_STEPS.md` section 0 for the concrete results and the
+rollback procedure.
+
+To return to the old setup, stop the migrated roles (`parallel_run.py --root
+<target-root> stop`) and check out the specific pre-migration Glue commit
+`d18b682b36d94f0595bf644944dab3fc1e037c83` (tag
+`old-setup-pre-migration-d18b682`); legacy paths remain untouched and can be
+restored from the temp backup if needed.
+
 ## Deployment (NixOS)
 
 1. Import `nixos-parallel.nix` (or copy its role layout) into the host config

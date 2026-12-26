@@ -20,8 +20,12 @@ local-first data.
 
 Status: implementation through Phase 7, Hub parity completion (HUB-01..10),
 Specs catalog/sync exposure, offline Phase 8 state migration tooling and local
-parallel-run rehearsal/copy parity checks; production cutover/retirement,
-staging deployment/rollback rehearsal and manual/staging gates remain pending.
+parallel-run rehearsal/copy parity checks; local migration executed
+2026-12-26 into `/home/ben/glue-parallel-run` with pre-migration temp backup
+under `/tmp/opencode/pre-migration-backup-20261226-103147/` and old-setup
+rollback commit `d18b682b36d94f0595bf644944dab3fc1e037c83` (tag
+`old-setup-pre-migration-d18b682`); production cutover/retirement, staging
+deployment/rollback rehearsal and manual/staging gates remain pending.
 
 Scope: `3gpp_hub`, `3gpp_stats`, `3gpp_spec_butler`, `scas_browser`,
 `scas_doc_processor`, `sa3_document_manager`, `mirko`, plus the downloader

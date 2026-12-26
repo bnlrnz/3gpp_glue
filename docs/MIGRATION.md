@@ -182,13 +182,29 @@ in `docs/MIGRATION_NEXT_STEPS.md`.
 3. Start the new Glue role(s) on their configured sockets while legacy tools
    remain up; compare reads, generated outputs and reports. New Glue state uses
    its own control DBs, locks, artifacts and mail store.
-4. Rollback at any point before cutover is simply: stop the new Glue role(s)
-   and discard/move aside their target state directories (or restore a
-   pre-migration target snapshot taken before `--overwrite`). The legacy
-   directories are the rollback source and were never modified by migration.
-   If the new variant already wrote state that must be kept for analysis,
-   copy it aside before discarding; legacy and new state are not synchronized
-   after migration.
+4. Rollback / return to the old setup at any point before cutover:
+   - Stop the new Glue roles (e.g. `python3 deploy/parallel-run/parallel_run.py
+     --root <target-root> stop`).
+   - Restore the old Glue code/config baseline by checking out the specific
+     pre-migration commit: `git switch -c rollback-old-setup
+     d18b682b36d94f0595bf644944dab3fc1e037c83` (tag
+     `old-setup-pre-migration-d18b682`), then restart the legacy services from
+     their original directories.
+   - Legacy directories are the rollback source and were never modified by
+     migration; the required pre-migration temp backup is
+     `/tmp/opencode/pre-migration-backup-20261226-103147/` for the local run
+     (take an equivalent temp copy before any deployment migration). Restore
+     from it with `rsync -a --delete
+     /tmp/opencode/pre-migration-backup-20261226-103147/<repo>/
+     <legacy-root>/<repo>/` only if legacy data must be recovered.
+   - Discard/move aside the new target state directories (or restore a
+     pre-migration target snapshot taken before `--overwrite`). If the new
+     variant already wrote state that must be kept for analysis, copy it aside
+     before discarding; legacy and new state are not synchronized after
+     migration.
+   - The local migration executed on 2026-12-26 into
+     `/home/ben/glue-parallel-run` is recorded in
+     `docs/MIGRATION_NEXT_STEPS.md` section 0.
 5. After defects are resolved, an explicit Phase 8 cutover (stopping old
    writers, accepting parity on migrated real copies, per-role RSS benchmarks,
    rollback rehearsal on staging, disabling old services and finally archiving

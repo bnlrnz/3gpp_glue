@@ -5,6 +5,69 @@ Prepared 2026-12-23 after the offline `glue migrate` implementation
 state into new Glue state directories while keeping the legacy tools running
 side by side. Cutover/retirement is still **not** part of these steps.
 
+## 0. Migration executed locally (2026-12-26)
+
+The local next steps were unlocked and executed on 2026-12-26. The migration
+was applied into the persistent parallel-run target root
+`/home/ben/glue-parallel-run` against the untouched legacy workspace sources.
+
+- **Backup before migration:** full copy of the legacy repositories under
+  `/tmp/opencode/pre-migration-backup-20261226-103147/` (963 MB), with the
+  legacy commit manifest in `legacy-commits.txt`. The backup contains
+  `3gpp_hub`, `3gpp_stats`, `3gpp_spec_butler`, `3gpp_spec_downloader`,
+  `scas_browser`, `scas_doc_processor`, `sa3_document_manager` and `mirko`.
+- **Target state:** `/home/ben/glue-parallel-run/state` (551 MB), configs per
+  role, reports under `/home/ben/glue-parallel-run/reports`, and Mirko
+  credentials only in `/home/ben/glue-parallel-run/secrets/mirko-credentials.json`
+  (mode `0600`).
+- **Apply result:** all six roles reported `Copied`/`ok`: Specs catalog 3814
+  entries; SCAS 196 docs / 1061 tests / 2735 links + 3.0 MB log + 68 ZIPs;
+  Stats 1504 meetings / 16839 persons / 1695 orgs / 338279 attendance +
+  1505 snapshots + 24 workbooks + 52 artifact run
+  `4dc3d673786f69478a70e4dd638948c8b47abf38f8d1f9d38e9e7d8889907999`;
+  SA3 6 workbooks + 6 manifests; Mirko `SA3-130` 476 files + DB snapshot +
+  mail source; Hub expected warning (no local legacy `state/` feed/daily).
+- **Parallel run:** all six Glue roles started on loopback ports
+  `18101..18105` (internal sockets under `/home/ben/glue-parallel-run/runtime`),
+  all 22 smoke checks passed, all four target SQLite databases returned
+  `integrity_check = ok`, and the 2127-file legacy manifest was unchanged.
+  Current PIDs/ports are in `/home/ben/glue-parallel-run/reports/started.json`;
+  idle/peak RSS is in `/home/ben/glue-parallel-run/reports/rss.json`.
+- **Still not performed:** production/NixOS deployment, stopping legacy
+  services, full production-sized PARITY matrix, staging rollback rehearsal and
+  production cutover/retirement. Legacy repositories remain read-only and no
+  legacy service was stopped or disabled.
+
+### Return to the old setup (rollback)
+
+The old setup's Git baseline is the pre-migration Glue commit
+`d18b682b36d94f0595bf644944dab3fc1e037c83` (tag
+`old-setup-pre-migration-d18b682`). To return explicitly to the old setup:
+
+```bash
+# 1. Stop the migrated Glue roles (leaves legacy services untouched).
+python3 /home/ben/Workspace/3gpp_glue/deploy/parallel-run/parallel_run.py \
+  --root /home/ben/glue-parallel-run stop
+
+# 2. Return the Glue checkout to the specific pre-migration commit.
+cd /home/ben/Workspace/3gpp_glue
+git switch -c rollback-old-setup d18b682b36d94f0595bf644944dab3fc1e037c83
+
+# 3. Restore legacy data from the temp backup only if it is needed/changed.
+rsync -a --delete \
+  /tmp/opencode/pre-migration-backup-20261226-103147/<repo>/ \
+  /home/ben/Workspace/<repo>/
+
+# 4. Run the old tools from their original paths as before.
+```
+
+The legacy repositories and their state were not modified by the migration, so
+step 2 plus starting the legacy services is sufficient for normal rollback; the
+temp backup is the safety copy if any legacy data must be restored. Keep the
+migrated target root aside (or move it back from a backup) only if its state is
+needed for analysis. No production cutover/retirement is implied by this local
+migration.
+
 ## 1. Rehearsal already performed locally (read-only legacy sources)
 
 A full dry-run + real migration rehearsal was run against the legacy repos on
@@ -21,8 +84,8 @@ untouched). Results:
 | Mirko | `mirko` (`meetings/SA3-130`) | 1 session `SA3-130`/`sa3-130`, 476 files (43.9 MB) + DB snapshot (5.1 MB), mail source migrated | ok (fresh one-time password printed once) |
 | Hub | `3gpp_hub` (no local `state/` present) | no feed/daily files | expected warning; use real Hub state dir on deployment |
 
-The rehearsal did not start new role processes; starting them side by side and
-comparing behavior is the next manual step.
+The 2026-12-23 preflight rehearsal did not start new role processes; the
+2026-12-26 executed migration started all six roles side by side (section 0).
 
 ### Local parallel-run rehearsal (2026-12-23, MIG-NEXT-01..05 local scope)
 

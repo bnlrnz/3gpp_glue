@@ -1842,3 +1842,49 @@ writes configured Glue target state.
   assertions true and separate users/state/runtime/disabled timers.
 
 
+
+### Migration executed locally (2026-12-26)
+
+The user unlocked the local next steps and requested the migration be done
+now, with data backed up under temp first and a clear old-setup rollback via a
+specific git commit.
+
+- Pre-migration backup: `/tmp/opencode/pre-migration-backup-20261226-103147/`
+  (full `rsync -a` copy of the eight legacy workspace repositories, 963 MB)
+  with `legacy-commits.txt` recording each legacy HEAD. Pre-migration Glue
+  commit `d18b682b36d94f0595bf644944dab3fc1e037c83` is tagged
+  `old-setup-pre-migration-d18b682` and documented in
+  `docs/MIGRATION_NEXT_STEPS.md` section 0, `docs/MIGRATION.md`,
+  `deploy/parallel-run/README.md` and `README.md` as the explicit rollback
+  checkout.
+- Rebuilt release binary (`cargo build --release --locked -p glue-cli`) and
+  applied the migration into persistent target root
+  `/home/ben/glue-parallel-run` via `deploy/parallel-run/parallel_run.py`
+  (`prepare`, `dry-run`, `migrate`). All six roles reported `Copied`/`ok`
+  against read-only legacy sources; zero target files were written during
+  dry-run; target state 551 MB; Mirko credentials remain only in
+  `/home/ben/glue-parallel-run/secrets/mirko-credentials.json` (mode `0600`)
+  and stripped from reports.
+- Started all six migrated roles on loopback ports `18101..18105`; all 22
+  smoke checks passed (health, Specs catalog 3814, SCAS 196 docs/1061
+  tests/2735 links/search/updates, Stats 1504 meetings/16839 persons/1695
+  orgs/338279 attendance + imported 52-artifact run
+  `4dc3d673786f69478a70e4dd638948c8b47abf38f8d1f9d38e9e7d8889907999`, SA3 6
+  indexes/manifests/search, Mirko `SA3-130` healthy with 1109 tdocs/622
+  artifacts/208 emails/13 notes, Hub pages/health/peers and exports), all four
+  target SQLite databases `integrity_check = ok`, and the 2127-file legacy
+  manifest unchanged before/after. RSS report under
+  `/home/ben/glue-parallel-run/reports/rss.json`; started PIDs in
+  `started.json`.
+- Scope unchanged: no production/NixOS deployment, no legacy service stopped
+  or disabled, no legacy repository modified or archived, no live external
+  source contacted, and no production cutover/retirement performed. Remaining
+  deployment/staging/manual gates stay pending.
+- Verification (2026-12-26): backup content verified identical to legacy
+  sources by rsync checksums (only volatile `mirko.sqlite-shm` mtime changed on
+  read-only SQLite open, excluded from the legacy manifest); `cargo fmt --all --
+  --check` passed; `cargo test --workspace --locked` 2087 passed / 0 failed /
+  13 ignored; `parallel_run.py verify-legacy` confirmed 2127 legacy files
+  unchanged; all six migrated Glue roles plus Mirko session child remain
+  running on loopback-only listeners (PIDs in
+  `/home/ben/glue-parallel-run/reports/started.json`).
