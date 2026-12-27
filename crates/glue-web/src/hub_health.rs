@@ -359,6 +359,62 @@ fn operation_status_label(status: OperationStatus) -> &'static str {
 // Service probes (internal peers + configured apps)
 // ---------------------------------------------------------------------------
 
+/// Slugifies an app/tool name like the legacy Hub (non-alphanumeric runs
+/// folded to `-`, trimmed).
+fn app_icon_slug(name: &str) -> String {
+    name.trim()
+        .chars()
+        .map(|character| {
+            if character.is_ascii_alphanumeric() {
+                character.to_ascii_lowercase()
+            } else {
+                '-'
+            }
+        })
+        .collect::<String>()
+        .split('-')
+        .filter(|part| !part.is_empty())
+        .collect::<Vec<_>>()
+        .join("-")
+}
+
+/// Returns the built-in logo path for a known tool name, or an empty string.
+pub fn default_app_icon(name: &str) -> String {
+    let slug = app_icon_slug(name);
+    let logo = match slug.as_str() {
+        "specs" | "spec" | "spec-butler" | "specbutler" | "3gpp-spec-butler" => {
+            "logos/spec-butler.svg"
+        }
+        "scas" | "scas-browser" | "scasbrowser" => "logos/scas-browser.svg",
+        "sa3" | "sa3-doc-manager" | "sa3-document-manager" | "sa3documentmanager" => {
+            "logos/sa3-doc-manager.svg"
+        }
+        "stats" | "3gpp-stats" | "statistics" | "statistics-tools" => "logos/stats.svg",
+        "mirko" | "meetings" | "supervisor" | "mirko-supervisor" | "meetings-supervisor" => {
+            "logos/meetings.svg"
+        }
+        "analytics" | "analytics-panel" => "logos/analytics.svg",
+        "ais-report" | "aisreport" | "ais" => "logos/ais-report.svg",
+        "mail" | "shared-mail" | "hub-mail" => "logos/mail.svg",
+        "health" | "hub-health" => "logos/health.svg",
+        "activity" | "actions" | "changes" => "logos/activity.svg",
+        "hub" | "3gpp-hub" | "3gpphub" => "logos/hub.svg",
+        _ => "",
+    };
+    logo.to_owned()
+}
+
+/// Explicit configured icon wins; otherwise falls back to the built-in logo
+/// for known tool names (mirrors legacy `resolve_app_icon`).
+pub fn resolve_app_icon(name: &str, icon: &str) -> String {
+    let icon = icon.trim();
+    if icon.is_empty() {
+        default_app_icon(name)
+    } else {
+        icon.to_owned()
+    }
+}
+
 /// Service row plus the configured peer source key (for inventory role
 /// matching) when it came from `[hub.peers]`.
 struct CollectedService {
@@ -425,7 +481,7 @@ fn probe_peer_service(
         url: String::new(),
         description: format!("Glue role peer {peer_key}"),
         category: "Glue role".to_owned(),
-        icon: String::new(),
+        icon: default_app_icon(peer_key),
         health_url: None,
         status_url: None,
         ok: Some(false),
@@ -510,7 +566,7 @@ fn probe_app_service(app: &HubApp, warnings: &mut Vec<HealthWarning>) -> Service
         url: app.url.clone(),
         description: app.description.clone(),
         category: app.category.clone(),
-        icon: app.icon.clone(),
+        icon: resolve_app_icon(&app.name, &app.icon),
         health_url: app.health_url.clone(),
         status_url: app.status_url.clone(),
         ..ServiceHealth::default()

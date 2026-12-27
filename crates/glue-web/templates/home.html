@@ -2,7 +2,8 @@
 {% block title %}{{ heading }} · Glue{% endblock %}
 {% block content %}
   <div class="page-header">
-    <div>
+    <div class="page-title-row">
+      <img class="page-title-icon" src="{{ shell.icon_href }}" alt="" width="32" height="32">
       <h1>{{ heading }}</h1>
       <p>{{ summary }}</p>
     </div>
@@ -30,6 +31,42 @@
         </ul>
       </section>
       {% endif %}
+
+      <section class="tool-section" aria-labelledby="tools-heading">
+        <div class="tool-section-head">
+          <h2 id="tools-heading">Tools</h2>
+          <p class="muted">Open the Hub tools and linked apps.</p>
+        </div>
+        <div class="apps tool-grid">
+          {% for card in home_overview.tools %}
+            {% if !card.url.is_empty() %}
+              <a class="app tool-tile" href="{{ card.url }}"{% if card.external %} target="_blank" rel="noopener noreferrer"{% endif %}>
+            {% else %}
+              <div class="app tool-tile">
+            {% endif %}
+              <span class="app-head">
+                {% if !card.icon.is_empty() %}
+                  <img class="app-icon" src="{{ shell.prefix }}/static/{{ card.icon }}" alt="" width="36" height="36">
+                {% endif %}
+                <strong class="app-name">{{ card.name }}</strong>
+                {% match card.status_label %}
+                  {% when Some with (label) %}<span class="pill {{ card.status_class }}">{{ label }}</span>
+                  {% when None %}
+                {% endmatch %}
+              </span>
+              {% if !card.description.is_empty() %}<span class="app-desc">{{ card.description }}</span>{% endif %}
+              <span class="app-meta">
+                {% if !card.category.is_empty() %}<span class="app-category">{{ card.category }}</span>{% endif %}
+                {% if card.external %}<span class="external-cue" aria-hidden="true">↗</span>{% endif %}
+              </span>
+            {% if !card.url.is_empty() %}
+              </a>
+            {% else %}
+              </div>
+            {% endif %}
+          {% endfor %}
+        </div>
+      </section>
 
       <section class="card stack" aria-labelledby="overview-heading">
         <h2 id="overview-heading">Overview</h2>
@@ -87,7 +124,7 @@
                 {% for service in home_overview.services %}
                 <tr data-service-row="{{ service.name }}">
                   <td>
-                    {% if !service.icon.is_empty() %}<span class="tool-icon" aria-hidden="true">{{ service.icon }}</span> {% endif %}
+                    {% if !service.icon.is_empty() %}<img class="tool-icon-img" src="{{ shell.prefix }}/static/{{ service.icon }}" alt="" width="24" height="24">{% endif %}
                     {% if !service.url.is_empty() %}
                       <a href="{{ service.url }}">{{ service.name }}</a>
                     {% else %}
@@ -163,34 +200,6 @@
         {% endif %}
         <p class="muted">Daily jobs configured: {{ home_overview.daily.daily_job_count }}</p>
         <p><a href="/activity">View activity</a></p>
-      </section>
-
-      <section class="card stack" aria-labelledby="tools-heading">
-        <h2 id="tools-heading">Tools</h2>
-        <div class="apps tool-grid">
-          {% for card in home_overview.tools %}
-            {% if !card.url.is_empty() %}
-              <a class="app" href="{{ card.url }}"{% if card.external %} target="_blank" rel="noopener noreferrer"{% endif %}>
-            {% else %}
-              <div class="app">
-            {% endif %}
-              <span class="app-head">
-                {% if !card.icon.is_empty() %}<span class="tool-icon" aria-hidden="true">{{ card.icon }}</span>{% endif %}
-                <strong>{{ card.name }}</strong>
-                {% match card.status_label %}
-                  {% when Some with (label) %}<span class="pill {{ card.status_class }}">{{ label }}</span>
-                  {% when None %}
-                {% endmatch %}
-                {% if !card.category.is_empty() %}<span class="muted">{{ card.category }}</span>{% endif %}
-              </span>
-              {% if !card.description.is_empty() %}<span>{{ card.description }}</span>{% endif %}
-            {% if !card.url.is_empty() %}
-              </a>
-            {% else %}
-              </div>
-            {% endif %}
-          {% endfor %}
-        </div>
       </section>
 
       <section class="card stack" aria-labelledby="inventory-heading">

@@ -6,7 +6,8 @@
     {% when Some with (view) %}
       <div data-health-page>
         <div class="page-header">
-          <div>
+          <div class="page-title-row">
+            <img class="page-title-icon" src="{{ shell.icon_href }}" alt="" width="32" height="32">
             <h1>Health</h1>
             <p>
               Service status, module manifests, job freshness and inventory.
@@ -72,7 +73,7 @@
               {% for service in view.services %}
                 <article class="card stack" data-service-card="{{ service.name }}">
                   <div class="row">
-                    {% if !service.icon.is_empty() %}<span class="tool-icon" aria-hidden="true">{{ service.icon }}</span>{% endif %}
+                    {% if !service.icon.is_empty() %}<img class="tool-icon-img" src="{{ shell.prefix }}/static/{{ service.icon }}" alt="" width="24" height="24">{% endif %}
                     <strong>
                       {% if !service.url.is_empty() %}
                         <a href="{{ service.url }}">{{ service.name }}</a>
@@ -219,7 +220,8 @@
       </div>
     {% when None %}
       <div class="page-header">
-        <div>
+        <div class="page-title-row">
+          <img class="page-title-icon" src="{{ shell.icon_href }}" alt="" width="32" height="32">
           <h1>Health</h1>
           <p>Role health, module manifests and operation freshness.</p>
         </div>

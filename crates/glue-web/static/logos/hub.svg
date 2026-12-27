@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="3GPP Hub">
+  <title>3GPP Hub</title>
+  <rect width="64" height="64" rx="14" fill="#193326"/>
+  <g stroke="#79c79b" stroke-width="5" stroke-linecap="round">
+    <line x1="32" y1="32" x2="32" y2="16"/>
+    <line x1="32" y1="32" x2="18" y2="46"/>
+    <line x1="32" y1="32" x2="46" y2="46"/>
+  </g>
+  <g fill="#79c79b">
+    <circle cx="32" cy="14" r="6"/>
+    <circle cx="16" cy="48" r="6"/>
+    <circle cx="48" cy="48" r="6"/>
+  </g>
+  <circle cx="32" cy="32" r="7.5" fill="#e8ecef"/>
+</svg>

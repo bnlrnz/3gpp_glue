@@ -397,6 +397,24 @@ async fn hub_public_routes_and_shell() {
     );
     assert_eq!(body, expected_js);
 
+    let (status, headers, body) = send(&router, get("/static/logos/analytics.svg")).await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(
+        headers.get(header::CONTENT_TYPE).expect("svg content type"),
+        "image/svg+xml"
+    );
+    assert!(String::from_utf8(body).unwrap().contains("<svg"));
+
+    let (status, headers, _) = send(&router, get("/static/logos/hub.ico")).await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(
+        headers.get(header::CONTENT_TYPE).expect("ico content type"),
+        "image/x-icon"
+    );
+
+    let (status, _, _) = send(&router, get("/static/logos/missing.svg")).await;
+    assert_eq!(status, StatusCode::NOT_FOUND);
+
     let (status, _, body) = send(&router, get("/health")).await;
     assert_eq!(status, StatusCode::OK);
     assert!(String::from_utf8(body).unwrap().contains("<h1>Health</h1>"));

@@ -618,6 +618,21 @@ async fn analytics_gallery_renders_stats_status_recipes_runs_and_selected_manife
     assert!(body.contains("<code>artifacts</code>"));
     assert!(body.contains(">6</td>"));
     assert!(body.contains("data-live-poll=\"/analytics/status\""));
+    assert!(body.contains("data-live-key=\"stats.health.detail\""));
+    assert!(body.contains("data-live-key=\"runs_total\""));
+    assert!(body.contains("<details class=\"analytics-status-counts\">"));
+    assert!(!body.contains("<details class=\"analytics-status-counts\" open"));
+    let status_pos = body
+        .find("class=\"card analytics-status\"")
+        .expect("status card");
+    let gallery_pos = body
+        .find("analytics-gallery-section")
+        .expect("gallery section");
+    let actions_pos = body
+        .find("class=\"card analytics-actions")
+        .expect("actions card");
+    assert!(status_pos < gallery_pos, "status card should be above gallery");
+    assert!(status_pos < actions_pos, "status card should be above actions");
     assert!(body.contains("legacy.import"));
     assert!(body.contains("sa3.plot"));
     assert!(body.contains("contributions.chart"));

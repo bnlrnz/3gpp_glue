@@ -43,6 +43,64 @@ pub fn manifest_name(role: Role) -> &'static str {
     }
 }
 
+/// Embedded tool icon path (relative to `/static/`) for a role's pages.
+pub fn role_icon_path(role: Role) -> &'static str {
+    match role {
+        Role::Hub => "logos/hub.svg",
+        Role::Specs => "logos/spec-butler.svg",
+        Role::Scas => "logos/scas-browser.svg",
+        Role::Stats => "logos/stats.svg",
+        Role::Sa3 => "logos/sa3-doc-manager.svg",
+        Role::MeetingsSupervisor | Role::Session => "logos/meetings.svg",
+    }
+}
+
+/// Embedded alternate favicon path for browsers preferring `.ico`.
+pub fn role_icon_ico_path(role: Role) -> &'static str {
+    match role {
+        Role::Hub => "logos/hub.ico",
+        Role::Specs => "logos/spec-butler.ico",
+        Role::Scas => "logos/scas-browser.ico",
+        Role::Stats => "logos/stats.ico",
+        Role::Sa3 => "logos/sa3-doc-manager.ico",
+        Role::MeetingsSupervisor | Role::Session => "logos/meetings.ico",
+    }
+}
+
+/// Icon for the current page: Hub subpages use their own tool icon, other
+/// roles use their role/tool icon.
+fn page_icon_path(role: Role, active: &str) -> &'static str {
+    if role == Role::Hub {
+        match active {
+            "analytics" => "logos/analytics.svg",
+            "ais_report" => "logos/ais-report.svg",
+            "health" => "logos/health.svg",
+            "activity" => "logos/activity.svg",
+            "mail" => "logos/mail.svg",
+            "meetings" => "logos/meetings.svg",
+            _ => "logos/hub.svg",
+        }
+    } else {
+        role_icon_path(role)
+    }
+}
+
+fn page_icon_ico_path(role: Role, active: &str) -> &'static str {
+    if role == Role::Hub {
+        match active {
+            "analytics" => "logos/analytics.ico",
+            "ais_report" => "logos/ais-report.ico",
+            "health" => "logos/health.ico",
+            "activity" => "logos/activity.ico",
+            "mail" => "logos/mail.ico",
+            "meetings" => "logos/meetings.ico",
+            _ => "logos/hub.ico",
+        }
+    } else {
+        role_icon_ico_path(role)
+    }
+}
+
 #[derive(Clone)]
 pub struct NavItem {
     pub label: &'static str,
@@ -63,6 +121,10 @@ pub struct PageShell {
     pub auth_enabled: bool,
     pub csrf_token: String,
     pub login_href: String,
+    /// Role/tool icon URL for the favicon, topbar brand and page title.
+    pub icon_href: String,
+    /// Role/tool ICO favicon URL (empty when unavailable).
+    pub icon_ico_href: String,
 }
 
 impl PageShell {
@@ -79,16 +141,21 @@ impl PageShell {
         } else {
             String::new()
         };
+        let prefix = state.public_prefix().to_owned();
+        let icon_href = format!("{prefix}/static/{}", page_icon_path(role, active));
+        let icon_ico_href = format!("{prefix}/static/{}", page_icon_ico_path(role, active));
         Self {
             role_id: role.as_str(),
             role_name: role_display_name(role),
             version: APP_VERSION,
-            prefix: state.public_prefix().to_owned(),
+            prefix,
             nav: nav_for_role(state, active),
             operator,
             auth_enabled,
             csrf_token,
             login_href,
+            icon_href,
+            icon_ico_href,
         }
     }
 }

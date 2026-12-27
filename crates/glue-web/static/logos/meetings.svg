@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Meetings">
+  <title>Meetings</title>
+  <rect width="64" height="64" rx="14" fill="#8b3a62"/>
+  <rect x="13" y="17" width="38" height="34" rx="5" fill="#fff0f7"/>
+  <rect x="13" y="17" width="38" height="10" rx="5" fill="#e7a6c4"/>
+  <g fill="#8b3a62">
+    <circle cx="23" cy="33" r="4"/>
+    <circle cx="41" cy="33" r="4"/>
+    <path d="M17 45c0-4 2.7-6.5 6-6.5s6 2.5 6 6.5Zm18 0c0-4 2.7-6.5 6-6.5s6 2.5 6 6.5Z"/>
+  </g>
+  <g fill="#8b3a62">
+    <rect x="22" y="12" width="4" height="10" rx="2"/>
+    <rect x="38" y="12" width="4" height="10" rx="2"/>
+  </g>
+</svg>

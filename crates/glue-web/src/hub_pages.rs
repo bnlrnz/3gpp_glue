@@ -24,7 +24,7 @@ use serde_json::Value;
 use crate::hub::HubRuntime;
 use crate::hub_daily::{daily_jobs, last_daily_report};
 use crate::hub_health::{
-    collect_snapshot, HealthWarning, InventoryCount, JobHealth, ServiceHealth,
+    collect_snapshot, resolve_app_icon, HealthWarning, InventoryCount, JobHealth, ServiceHealth,
 };
 use crate::hub_notify::error_summary;
 use crate::internal_http;
@@ -45,37 +45,37 @@ const BUILTIN_TOOLS: &[(&str, &str, &str, &str)] = &[
         "Health",
         "/health",
         "Service status, module manifests, job freshness and inventory.",
-        "+",
+        "logos/health.svg",
     ),
     (
         "Activity",
         "/activity",
         "Unified operations, Run controls and the change feed.",
-        "=",
+        "logos/activity.svg",
     ),
     (
         "Analytics",
         "/analytics",
         "Cached analytics runs and generated artifacts.",
-        "#",
+        "logos/analytics.svg",
     ),
     (
         "AIS report",
         "/ais-report",
         "AIS refinements and generated report view.",
-        "v",
+        "logos/ais-report.svg",
     ),
     (
         "Meetings",
         "/meetings",
         "Mirko session administration and sharing.",
-        "M",
+        "logos/meetings.svg",
     ),
     (
         "Mail",
         "/mail",
         "Shared mail sources, ingestion and storage.",
-        "@",
+        "logos/mail.svg",
     ),
 ];
 
@@ -509,7 +509,7 @@ fn build_tool_card(app: &HubApp, service: Option<&ServiceHealth>) -> HubToolCard
         url: safe_url,
         description: app.description.clone(),
         category: app.category.clone(),
-        icon: app.icon.clone(),
+        icon: resolve_app_icon(&app.name, &app.icon),
         external,
         status_label,
         status_class,
@@ -1029,6 +1029,19 @@ description = "Bad link"
             1
         );
         assert!(view.tools.iter().any(|card| card.name == "Analytics"));
+        for (name, icon) in [
+            ("Specs", "logos/spec-butler.svg"),
+            ("SCAS", "logos/scas-browser.svg"),
+            ("SA3", "logos/sa3-doc-manager.svg"),
+            ("Mirko", "logos/meetings.svg"),
+            ("Stats", "logos/stats.svg"),
+        ] {
+            assert_eq!(crate::hub_health::default_app_icon(name), icon);
+        }
+        assert_eq!(
+            crate::hub_health::resolve_app_icon("Specs", "logos/hub.svg"),
+            "logos/hub.svg"
+        );
     }
 
     #[test]

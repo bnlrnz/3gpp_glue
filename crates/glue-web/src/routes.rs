@@ -36,7 +36,7 @@ use serde_json::{json, Map, Value};
 use tokio_stream::wrappers::ReceiverStream;
 use tokio_util::io::ReaderStream;
 
-use crate::assets::{app_css, app_js};
+use crate::assets::{app_css, app_js, logo};
 use crate::auth;
 use crate::hub::{
     validate_dummy_resource, AggregatedEvent, DummyOperationRequest, EventQuery, HubError,
@@ -916,6 +916,12 @@ async fn specs_static(State(state): State<AppState>, OriginalUri(uri): OriginalU
     }
     if request_path == "/static/app.js" {
         return app_js().await.into_response();
+    }
+    if let Some(name) = request_path.strip_prefix("/static/logos/") {
+        if !name.is_empty() && !name.contains('/') {
+            return crate::assets::logo_response(name);
+        }
+        return not_found();
     }
     let Some(encoded) = request_path.strip_prefix("/static/") else {
         return not_found();
@@ -2081,6 +2087,7 @@ pub(crate) fn static_routes() -> Router<AppState> {
     Router::new()
         .route("/static/app.css", get(app_css))
         .route("/static/app.js", get(app_js))
+        .route("/static/logos/{name}", get(logo))
 }
 
 fn health_routes() -> Router<AppState> {

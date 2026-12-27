@@ -1160,6 +1160,12 @@ async fn home_ssr_search_filters_badges_and_escaping() {
     assert!(html.contains("aria-current=\"page\""));
     assert!(html.contains("/static/app.css"));
     assert!(html.contains("/static/app.js"));
+    assert!(html.contains(
+        "<img class=\"page-title-icon\" src=\"/static/logos/spec-butler.svg\" alt=\"\" width=\"32\" height=\"32\">"
+    ));
+    assert!(html.contains(
+        "<link rel=\"icon\" type=\"image/svg+xml\" href=\"/static/logos/spec-butler.svg\">"
+    ));
     assert!(!html.contains("http://"));
     assert!(!html.contains("https://"));
     assert!(html.contains("method=\"get\" action=\"/\""));
@@ -1336,6 +1342,18 @@ async fn static_archive_serving_security_assets_and_symlink_escape() {
         Some("text/javascript; charset=utf-8")
     );
     assert_eq!(body, expected_js);
+
+    let (status, headers, body) = send(&router, get("/static/logos/spec-butler.svg")).await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(
+        headers
+            .get(header::CONTENT_TYPE)
+            .and_then(|value| value.to_str().ok()),
+        Some("image/svg+xml")
+    );
+    assert!(String::from_utf8(body).unwrap().contains("<svg"));
+    let (status, _, _) = send(&router, get("/static/logos/missing.svg")).await;
+    assert_eq!(status, StatusCode::NOT_FOUND);
 
     let rejected = [
         "/static/missing.pdf",

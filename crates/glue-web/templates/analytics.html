@@ -2,7 +2,8 @@
 {% block title %}Analytics · {{ shell.role_name }} · Glue{% endblock %}
 {% block content %}
   <div class="page-header">
-    <div>
+    <div class="page-title-row">
+      <img class="page-title-icon" src="{{ shell.icon_href }}" alt="" width="32" height="32">
       <h1>Analytics</h1>
       <p class="muted">Cached charts, animations and data from the statistics tools, with Stats recipe controls.</p>
     </div>
@@ -22,6 +23,64 @@
       </p>
     </section>
   {% else %}
+    <section class="card analytics-status" aria-labelledby="stats-status-heading" data-live-poll="/analytics/status" data-live-url="/analytics/status" data-live-interval-ms="5000">
+      <div class="row analytics-status-row">
+        <h2 id="stats-status-heading">{{ status.stats_name }} status</h2>
+        {% if status.health_ok %}
+          <span class="pill pill-ok">{{ status.health_label }}</span>
+        {% else %}
+          <span class="pill pill-warn">{{ status.health_label }}</span>
+        {% endif %}
+        <span class="muted">v<code>{{ status.stats_version }}</code></span>
+        {% if status.has_updated_at %}
+          <span class="muted">
+            Updated
+            <time datetime="{{ status.updated_at }}" data-timestamp="{{ status.updated_at }}">{{ status.updated_at_display }}</time>
+          </span>
+        {% endif %}
+        <span class="muted" data-live-target data-live-key="stats.health.detail">{{ status.health_detail }}</span>
+        <span class="muted">
+          Runs: <span data-live-target data-live-key="runs_total">{{ runs_total }}</span>
+          {% if status.has_latest_run %}
+            · Latest <a href="{{ status.latest_run.href }}"><code>{{ status.latest_run.run_id }}</code></a>
+            ({{ status.latest_run.recipe }}, {{ status.latest_run.status }})
+          {% endif %}
+        </span>
+        {% if status.has_last_fetch %}
+          <span class="muted">
+            Last fetch: {{ status.last_fetch.kind }} <code>{{ status.last_fetch.key }}</code>
+            — {{ status.last_fetch.status }}
+            <time datetime="{{ status.last_fetch.fetched_at }}" data-timestamp="{{ status.last_fetch.fetched_at }}">{{ status.last_fetch.fetched_at_display }}</time>
+            {% if status.last_fetch.has_note %} · {{ status.last_fetch.note }}{% endif %}
+          </span>
+        {% endif %}
+        {% if status.has_counts %}
+          <details class="analytics-status-counts">
+            <summary>Stats status counts</summary>
+            <div class="table-wrap">
+              <table class="data-table">
+                <caption>Stats status counts</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Metric</th>
+                    <th scope="col">Count</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {% for count in status.counts %}
+                    <tr>
+                      <td><code>{{ count.key }}</code></td>
+                      <td>{{ count.value }}</td>
+                    </tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            </div>
+          </details>
+        {% endif %}
+      </div>
+    </section>
+
     <section class="analytics-gallery-section" aria-labelledby="analytics-gallery-heading">
       <div class="analytics-section-head">
         <div>
@@ -183,64 +242,6 @@
           {% endif %}
         </section>
       {% endif %}
-
-      <section class="card analytics-status" aria-labelledby="stats-status-heading" data-live-poll="/analytics/status" data-live-url="/analytics/status" data-live-interval-ms="5000">
-        <h2 id="stats-status-heading">{{ status.stats_name }} status</h2>
-        <div class="row analytics-status-row">
-          {% if status.health_ok %}
-            <span class="pill pill-ok">{{ status.health_label }}</span>
-          {% else %}
-            <span class="pill pill-warn">{{ status.health_label }}</span>
-          {% endif %}
-          <span class="muted">v<code>{{ status.stats_version }}</code></span>
-          {% if status.has_updated_at %}
-            <span class="muted">
-              Updated
-              <time datetime="{{ status.updated_at }}" data-timestamp="{{ status.updated_at }}">{{ status.updated_at_display }}</time>
-            </span>
-          {% endif %}
-        </div>
-        <p data-live-target data-live-key="stats.health.detail">{{ status.health_detail }}</p>
-        <p class="muted">
-          Runs: <span data-live-target data-live-key="runs_total">{{ runs_total }}</span>
-          {% if status.has_latest_run %}
-            · Latest <a href="{{ status.latest_run.href }}"><code>{{ status.latest_run.run_id }}</code></a>
-            ({{ status.latest_run.recipe }}, {{ status.latest_run.status }})
-          {% endif %}
-        </p>
-        {% if status.has_last_fetch %}
-          <p class="muted">
-            Last fetch: {{ status.last_fetch.kind }} <code>{{ status.last_fetch.key }}</code>
-            — {{ status.last_fetch.status }}
-            <time datetime="{{ status.last_fetch.fetched_at }}" data-timestamp="{{ status.last_fetch.fetched_at }}">{{ status.last_fetch.fetched_at_display }}</time>
-            {% if status.last_fetch.has_note %} · {{ status.last_fetch.note }}{% endif %}
-          </p>
-        {% endif %}
-        {% if status.has_counts %}
-          <details class="analytics-subactions">
-            <summary>Stats status counts</summary>
-            <div class="table-wrap">
-              <table class="data-table">
-                <caption>Stats status counts</caption>
-                <thead>
-                  <tr>
-                    <th scope="col">Metric</th>
-                    <th scope="col">Count</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {% for count in status.counts %}
-                    <tr>
-                      <td><code>{{ count.key }}</code></td>
-                      <td>{{ count.value }}</td>
-                    </tr>
-                  {% endfor %}
-                </tbody>
-              </table>
-            </div>
-          </details>
-        {% endif %}
-      </section>
     </div>
 
     <details class="card analytics-recipes">

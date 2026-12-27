@@ -4,6 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}{{ shell.role_name }} · Glue{% endblock %}</title>
+  <link rel="icon" type="image/svg+xml" href="{{ shell.icon_href }}">
+  {% if !shell.icon_ico_href.is_empty() %}<link rel="alternate icon" type="image/x-icon" href="{{ shell.icon_ico_href }}">{% endif %}
   <link rel="stylesheet" href="{{ shell.prefix }}/static/app.css">
   <script src="{{ shell.prefix }}/static/app.js" defer></script>
   {% block head %}{% endblock %}
@@ -11,7 +13,7 @@
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
   <header class="topbar">
-    <a class="brand" href="{{ shell.prefix }}/">{{ shell.role_name }} · Glue</a>
+    <a class="brand" href="{{ shell.prefix }}/"><img class="brand-icon" src="{{ shell.icon_href }}" alt="" width="24" height="24">{{ shell.role_name }} · Glue</a>
     <nav aria-label="Main">
       {% for item in shell.nav %}
         <a href="{{ item.href }}"{% if item.active %} aria-current="page"{% endif %}>{{ item.label }}</a>

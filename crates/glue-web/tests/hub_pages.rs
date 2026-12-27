@@ -533,6 +533,15 @@ health_url = "/healthz"
 
     // Shell / accessibility / no inline assets.
     assert!(html.contains("<h1>Hub</h1>"));
+    assert!(html.contains(
+        "<img class=\"page-title-icon\" src=\"/static/logos/hub.svg\" alt=\"\" width=\"32\" height=\"32\">"
+    ));
+    assert!(
+        html.contains("<link rel=\"icon\" type=\"image/svg+xml\" href=\"/static/logos/hub.svg\">")
+    );
+    assert!(html.contains(
+        "<link rel=\"alternate icon\" type=\"image/x-icon\" href=\"/static/logos/hub.ico\">"
+    ));
     assert!(html.contains("Glue overview"));
     assert!(html.contains("class=\"skip-link\" href=\"#main\""));
     assert!(html.contains("aria-current=\"page\""));
@@ -570,7 +579,27 @@ health_url = "/healthz"
     assert!(html.contains("daily_ok"));
     assert!(html.contains("href=\"/activity\""));
 
-    // Tools grid: configured apps + built-ins, external link safe.
+    // Tools grid: at the top of overview content, before Overview and Services, with app icons.
+    let tools_pos = html.find("id=\"tools-heading\"").expect("tools");
+    let overview_pos = html.find("id=\"overview-heading\"").expect("overview");
+    let services_pos = html.find("id=\"services-heading\"").expect("services");
+    assert!(tools_pos < overview_pos && overview_pos < services_pos);
+    assert!(html.contains(
+        "<img class=\"app-icon\" src=\"/static/logos/good.svg\" alt=\"\" width=\"36\" height=\"36\">"
+    ));
+    for icon in [
+        "analytics.svg",
+        "ais-report.svg",
+        "meetings.svg",
+        "mail.svg",
+        "health.svg",
+        "activity.svg",
+    ] {
+        assert!(
+            html.contains(&format!("src=\"/static/logos/{icon}\"")),
+            "missing tool tile icon {icon}"
+        );
+    }
     assert!(html.contains("Good App"));
     assert!(html.contains(&format!("href=\"{base}/app\"")));
     assert!(html.contains("target=\"_blank\" rel=\"noopener noreferrer\""));
@@ -744,6 +773,8 @@ description = "Unsafe <script>alert(4)</script>"
         auth_enabled: false,
         csrf_token: String::new(),
         login_href: String::new(),
+        icon_href: "/static/logos/hub.svg".to_owned(),
+        icon_ico_href: "/static/logos/hub.ico".to_owned(),
     };
     let template = HomeTemplate {
         shell,

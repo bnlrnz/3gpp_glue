@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Shared mail">
+  <title>Shared mail</title>
+  <rect width="64" height="64" rx="14" fill="#3f5f9e"/>
+  <rect x="11" y="18" width="42" height="29" rx="5" fill="#edf3ff"/>
+  <path d="M13 21l20 15 20-15" fill="none" stroke="#3f5f9e" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M13 44l14-12m24 12L37 32" fill="none" stroke="#89a8e8" stroke-width="3" stroke-linecap="round"/>
+</svg>

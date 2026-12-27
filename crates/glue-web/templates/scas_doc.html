@@ -4,7 +4,8 @@
   <p class="muted"><a href="/">Home</a> → <span class="current_version">{{ nf_name }} {{ display_number }}</span></p>
 
   <div class="page-header">
-    <div>
+    <div class="page-title-row">
+      <img class="page-title-icon" src="{{ shell.icon_href }}" alt="" width="32" height="32">
       <h1>{{ nf_name }} <span class="muted">{{ display_number }}</span></h1>
       <p class="muted">{{ edition_count }} edition{% if edition_count != 1 %}s{% endif %}</p>
     </div>
