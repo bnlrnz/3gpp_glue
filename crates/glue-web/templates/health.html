@@ -21,6 +21,17 @@
           <a href="/health">Refresh now</a>.
         </p>
 
+        {% if !view.active_meetings.is_empty() %}
+        <section class="notice notice-warn meeting-banner" role="status" aria-label="Active meeting windows">
+          <h2>Active meeting windows</h2>
+          <ul>
+            {% for meeting in view.active_meetings %}
+              <li>{{ meeting }}</li>
+            {% endfor %}
+          </ul>
+        </section>
+        {% endif %}
+
         <section class="notice notice-danger"{% if view.warnings.is_empty() %} hidden{% endif %} aria-labelledby="health-warnings-heading" data-health-warnings>
           <h2 id="health-warnings-heading">Warnings</h2>
           {% if view.warnings.is_empty() %}
@@ -71,7 +82,7 @@
           {% else %}
             <div class="grid cols-auto">
               {% for service in view.services %}
-                <article class="card stack" data-service-card="{{ service.name }}">
+                <article class="card stack health-service-tile" data-service-card="{{ service.name }}">
                   <div class="row">
                     {% if !service.icon.is_empty() %}<img class="tool-icon-img" src="{{ shell.prefix }}/static/{{ service.icon }}" alt="" width="24" height="24">{% endif %}
                     <strong>
@@ -166,6 +177,59 @@
               </table>
             </div>
           {% endif %}
+        </section>
+
+        <section class="card stack" aria-labelledby="health-daily-heading" data-health-daily>
+          <h2 id="health-daily-heading">Last daily run</h2>
+          {% if view.daily.has_report %}
+            <p>
+              Ran at
+              <time datetime="{{ view.daily.ran_at }}" data-timestamp="{{ view.daily.ran_at }}">{{ view.daily.ran_at_display }}</time>
+              — {{ view.daily.status_summary }}
+            </p>
+            <p>Notified: {% if view.daily.notified %}yes{% else %}no{% endif %}</p>
+            {% if view.daily.failed %}
+              <p class="notice notice-danger" role="status">Daily run reported failures.</p>
+            {% endif %}
+            {% if !view.daily.mail_error.is_empty() %}
+              <p class="notice notice-danger" role="status">Digest mail error: {{ view.daily.mail_error }}</p>
+            {% endif %}
+            {% if !view.daily.results.is_empty() %}
+              <div class="table-wrap">
+                <table class="data-table">
+                  <caption>Daily job results</caption>
+                  <thead>
+                    <tr>
+                      <th scope="col">Job</th>
+                      <th scope="col">Status</th>
+                      <th scope="col">Error</th>
+                      <th scope="col">New documents</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {% for result in view.daily.results %}
+                    <tr>
+                      <td>{{ result.name }}</td>
+                      <td>{{ result.status }}</td>
+                      <td>{% if result.error.is_empty() %}<span class="muted">-</span>{% else %}{{ result.error }}{% endif %}</td>
+                      <td>
+                        {% if result.new_documents.is_empty() %}
+                          <span class="muted">-</span>
+                        {% else %}
+                          {% for document in result.new_documents %}<span class="pill">{{ document }}</span> {% endfor %}
+                        {% endif %}
+                      </td>
+                    </tr>
+                    {% endfor %}
+                  </tbody>
+                </table>
+              </div>
+            {% endif %}
+          {% else %}
+            <p class="muted">Daily has not run yet.</p>
+          {% endif %}
+          <p class="muted">Daily jobs configured: {{ view.daily.daily_job_count }}</p>
+          <p><a href="/activity">View activity</a></p>
         </section>
 
         <section class="card stack" aria-labelledby="health-inventory-heading">

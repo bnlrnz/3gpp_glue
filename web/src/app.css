@@ -1751,6 +1751,15 @@ details.card > summary {
   list-style: none;
 }
 
+.analytics-output-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
 .analytics-preview {
   width: min(1100px, 94vw);
   max-height: 92vh;
@@ -1823,6 +1832,81 @@ details.card > summary {
 
 .analytics-preview-foot .spacer {
   flex: 1;
+}
+
+/* Hub health tiles and summary */
+
+.grid {
+  display: grid;
+  gap: var(--glue-space-3);
+}
+
+.grid.cols-auto {
+  grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+  align-items: start;
+}
+
+.stat-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(7.5rem, 1fr));
+  gap: var(--glue-space-2);
+}
+
+.stat {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  padding: 0.5rem 0.65rem;
+  border: 1px solid var(--glue-border);
+  border-radius: var(--glue-radius);
+  background: var(--glue-surface-2);
+}
+
+.stat .value {
+  font-size: 1.25rem;
+  font-weight: 650;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+
+.stat .label {
+  color: var(--glue-text-muted);
+  font-size: 0.78rem;
+}
+
+.health-service-tile {
+  min-width: 0;
+  padding: var(--glue-space-3);
+  gap: var(--glue-space-2);
+}
+
+.health-service-tile .row {
+  gap: 0.35rem 0.5rem;
+}
+
+.health-service-tile dl {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0.15rem 0.5rem;
+  margin: 0;
+  font-size: 0.82rem;
+  line-height: 1.35;
+}
+
+.health-service-tile dt {
+  color: var(--glue-text-muted);
+}
+
+.health-service-tile dd {
+  margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.health-service-tile p {
+  margin: 0;
+  font-size: 0.82rem;
+  overflow-wrap: anywhere;
 }
 
 /* Hub tools tiles, tool icons and page titles */

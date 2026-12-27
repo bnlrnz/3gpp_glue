@@ -22,6 +22,11 @@ use glue_core::ops::Operation;
 use glue_core::task::SubmitOutcome;
 use glue_stats::{
     validate_artifact_name, validate_run_id, ArtifactKind, ArtifactRecord, RunManifest, StatsStatus,
+    ATTENDANCE_ANIMATED_PIE_RECIPE, ATTENDANCE_COUNTRIES_RECIPE,
+    ATTENDANCE_COUNTRY_PIE_RECIPE, ATTENDANCE_COUNTRY_TIMELINE_RECIPE,
+    ATTENDANCE_GROUP_BRIDGES_RECIPE, ATTENDANCE_ORG_LIFT_RECIPE, ATTENDANCE_ROLES_PIE_RECIPE,
+    ATTENDANCE_RUN_RECIPE, CONTRIBUTIONS_CHART_RECIPE, CONTRIBUTIONS_RENDER_ALL_RECIPE,
+    LEGACY_IMPORT_RECIPE, SA3_ALL_RECIPE, SA3_ANIMATE_RECIPE, SA3_PLOT_RECIPE, SA3_SINGLE_RECIPE,
 };
 use serde::Deserialize;
 use serde_json::{json, Value};
@@ -84,6 +89,21 @@ pub struct AnalyticsChartRow {
     pub key: String,
     pub description: String,
     pub has_description: bool,
+    pub produced_by: Vec<String>,
+}
+
+#[derive(Debug, Clone, Default)]
+pub struct AnalyticsRecipeOutput {
+    pub text: String,
+    pub is_code: bool,
+}
+
+#[derive(Debug, Clone, Default)]
+pub struct AnalyticsRecipeRow {
+    pub name: String,
+    pub outputs: Vec<AnalyticsRecipeOutput>,
+    pub note: String,
+    pub has_note: bool,
 }
 
 #[derive(Debug, Clone, Default)]
@@ -258,8 +278,8 @@ pub struct AnalyticsTemplate {
     pub run_login_href: String,
     pub status: AnalyticsStatusView,
     pub gallery: AnalyticsGalleryView,
-    pub recipe_names: Vec<String>,
-    pub has_recipe_names: bool,
+    pub recipes: Vec<AnalyticsRecipeRow>,
+    pub has_recipes: bool,
     pub has_generate_all: bool,
     pub chart_groups: Vec<AnalyticsChartGroup>,
     pub has_chart_groups: bool,
@@ -673,8 +693,173 @@ fn status_view(status: &StatsStatus) -> AnalyticsStatusView {
     }
 }
 
+fn output_code(text: &str) -> AnalyticsRecipeOutput {
+    AnalyticsRecipeOutput {
+        text: text.to_owned(),
+        is_code: true,
+    }
+}
+
+fn output_text(text: &str) -> AnalyticsRecipeOutput {
+    AnalyticsRecipeOutput {
+        text: text.to_owned(),
+        is_code: false,
+    }
+}
+
+fn recipe_catalog_row(name: &str) -> AnalyticsRecipeRow {
+    let (outputs, note) = match name {
+        SA3_PLOT_RECIPE => (
+            vec![
+                output_code("contributions_per_meeting.png"),
+                output_code("contributions_per_meeting_positive.png"),
+                output_code("contributions_per_spec.png"),
+                output_code("contributions_per_WI.png"),
+                output_code("contributions_scas_per_contributor.png"),
+                output_code("contributions_per_delegate.png"),
+                output_code("contributions_coop.png"),
+                output_text("plus a .txt sidecar per chart"),
+            ],
+            "Seven static chart keys; clean and unclean_ prefixed variants (variant defaults to both); only/skip narrow the chart keys.",
+        ),
+        SA3_ANIMATE_RECIPE => (
+            vec![
+                output_code("<graph>_timeline.gif"),
+                output_code("<graph>_timeline.txt"),
+                output_code("<graph>_frames.csv"),
+                output_code("<graph>_timeline.dry_run.json"),
+            ],
+            "graph is one of meetings, meetings-positive, spec, wi, scas, delegate or coop. The CSV is written with save_data=true; the dry-run JSON replaces the GIF with dry_run=true.",
+        ),
+        SA3_SINGLE_RECIPE => (
+            vec![
+                output_code("contributions_per_WI_<meeting>.png"),
+                output_code("contributions_per_agenda_<meeting>.png"),
+                output_text("plus a .txt sidecar per chart"),
+            ],
+            "Clean-only single-meeting pair; meeting selects the meeting workbook.",
+        ),
+        SA3_ALL_RECIPE => (
+            vec![
+                output_text("All static charts and sidecars from sa3.plot"),
+                output_text("All seven animation GIFs and sidecars from sa3.animate"),
+                output_text(
+                    "All outputs from attendance.countries (unless skip_countries=true)",
+                ),
+            ],
+            "Composite recipe: runs the static, animation and country suites together.",
+        ),
+        ATTENDANCE_COUNTRY_PIE_RECIPE => (
+            vec![
+                output_code("country_shares.png"),
+                output_text("plus a .txt sidecar"),
+            ],
+            "",
+        ),
+        ATTENDANCE_ROLES_PIE_RECIPE => (
+            vec![
+                output_code("role_shares.png"),
+                output_text("plus a .txt sidecar"),
+            ],
+            "",
+        ),
+        ATTENDANCE_COUNTRY_TIMELINE_RECIPE => (
+            vec![
+                output_code("country_attendance_timeline.png"),
+                output_text("plus a .txt sidecar"),
+            ],
+            "",
+        ),
+        ATTENDANCE_ANIMATED_PIE_RECIPE => (
+            vec![
+                output_code("country_shares_timeline.gif"),
+                output_text("plus a .txt sidecar"),
+            ],
+            "",
+        ),
+        ATTENDANCE_GROUP_BRIDGES_RECIPE => (
+            vec![
+                output_code("group_bridges.png"),
+                output_text("plus a .txt sidecar"),
+            ],
+            "",
+        ),
+        ATTENDANCE_ORG_LIFT_RECIPE => (
+            vec![
+                output_code("org_lift.png"),
+                output_text("plus a .txt sidecar"),
+            ],
+            "",
+        ),
+        ATTENDANCE_RUN_RECIPE => (
+            vec![
+                output_code("country_shares.png"),
+                output_code("role_shares.png"),
+                output_text("plus a .txt sidecar per chart"),
+            ],
+            "Legacy render-only attendance pair.",
+        ),
+        ATTENDANCE_COUNTRIES_RECIPE => (
+            vec![
+                output_code("country_shares.png"),
+                output_code("role_shares.png"),
+                output_code("country_attendance_timeline_f2f.png"),
+                output_code("country_attendance_timeline_f2f_remote.png"),
+                output_code("country_shares_timeline_f2f.gif"),
+                output_code("country_shares_timeline_f2f_remote.gif"),
+                output_code("group_bridges.png"),
+                output_code("org_lift.png"),
+                output_text("All contribution chart outputs and sidecars"),
+            ],
+            "Legacy country suite: attendance reports, group graphs and the full contribution chart set.",
+        ),
+        CONTRIBUTIONS_CHART_RECIPE => (
+            vec![
+                output_text("One contribution chart PNG or GIF selected by the chart parameter"),
+                output_text("plus a .txt sidecar"),
+            ],
+            "Choose one of the 22 contribution chart keys in the Contribution charts table below. negative_host_effect_all_by_year writes negative_host_effect_all_<year>.png per year.",
+        ),
+        CONTRIBUTIONS_RENDER_ALL_RECIPE => (
+            vec![
+                output_text(
+                    "All available contribution chart PNG/GIF outputs (up to 22) and their .txt sidecars",
+                ),
+            ],
+            "See the Contribution charts table for chart keys and descriptions.",
+        ),
+        LEGACY_IMPORT_RECIPE => (
+            vec![output_text(
+                "Imported files from source_dir (existing PNG, GIF, .txt, CSV, JSON and Markdown artifacts)",
+            )],
+            "Imports an existing legacy output directory as a run; parameters: source_dir, source_label.",
+        ),
+        _ => (
+            vec![output_text(
+                "Outputs depend on the run; see the run artifacts listed below.",
+            )],
+            "The Hub has no output metadata for this recipe name.",
+        ),
+    };
+    AnalyticsRecipeRow {
+        name: name.to_owned(),
+        outputs,
+        has_note: !note.is_empty(),
+        note: note.to_owned(),
+    }
+}
+
+fn recipe_catalog_rows(recipe_names: &[String]) -> Vec<AnalyticsRecipeRow> {
+    recipe_names
+        .iter()
+        .map(|name| recipe_catalog_row(name))
+        .collect()
+}
+
 fn recipe_chart_groups(recipes: &RecipeCatalogResponse) -> Vec<AnalyticsChartGroup> {
-    let build = |label: &str, charts: &[crate::stats_api::ChartInfo]| AnalyticsChartGroup {
+    let build = |label: &str,
+                 charts: &[crate::stats_api::ChartInfo],
+                 produced_by: &[&str]| AnalyticsChartGroup {
         label: label.to_owned(),
         charts: charts
             .iter()
@@ -685,14 +870,32 @@ fn recipe_chart_groups(recipes: &RecipeCatalogResponse) -> Vec<AnalyticsChartGro
                     .description
                     .as_deref()
                     .is_some_and(|description| !description.is_empty()),
+                produced_by: produced_by.iter().map(|name| (*name).to_owned()).collect(),
             })
             .collect(),
         has_charts: !charts.is_empty(),
     };
     vec![
-        build("Contribution charts", &recipes.contribution_charts),
-        build("Static charts", &recipes.static_charts),
-        build("Animation charts", &recipes.animation_charts),
+        build(
+            "Contribution charts",
+            &recipes.contribution_charts,
+            &[
+                CONTRIBUTIONS_CHART_RECIPE,
+                CONTRIBUTIONS_RENDER_ALL_RECIPE,
+                ATTENDANCE_COUNTRIES_RECIPE,
+                SA3_ALL_RECIPE,
+            ],
+        ),
+        build(
+            "Static charts",
+            &recipes.static_charts,
+            &[SA3_PLOT_RECIPE, SA3_ALL_RECIPE],
+        ),
+        build(
+            "Animation charts",
+            &recipes.animation_charts,
+            &[SA3_ANIMATE_RECIPE, SA3_ALL_RECIPE],
+        ),
     ]
 }
 
@@ -1251,8 +1454,8 @@ fn unavailable_template(
         run_login_href,
         status: AnalyticsStatusView::default(),
         gallery: AnalyticsGalleryView::default(),
-        recipe_names: Vec::new(),
-        has_recipe_names: false,
+        recipes: Vec::new(),
+        has_recipes: false,
         has_generate_all: false,
         chart_groups: Vec::new(),
         has_chart_groups: false,
@@ -1340,6 +1543,7 @@ async fn render_gallery(
     let has_generate_all = recipe_names
         .iter()
         .any(|name| name == "sa3.all" || name.ends_with(".all"));
+    let recipes = recipe_catalog_rows(&recipe_names);
     let gallery = build_gallery(&data.manifests);
     let chart_groups = recipe_chart_groups(&data.recipes);
     let chart_groups = chart_groups
@@ -1376,8 +1580,8 @@ async fn render_gallery(
         notice: notice_text,
         run_login_href,
         gallery,
-        has_recipe_names: !recipe_names.is_empty(),
-        recipe_names,
+        has_recipes: !recipes.is_empty(),
+        recipes,
         has_generate_all,
         has_chart_groups: !chart_groups.is_empty(),
         chart_groups,

@@ -128,7 +128,7 @@
               <span class="analytics-tile-body">
                 <span class="analytics-tile-name">{{ tile.title }}</span>
                 <span class="analytics-tile-meta">
-                  {{ tile.recipe }} ·
+                  Recipe <code>{{ tile.recipe }}</code> ·
                   <time datetime="{{ tile.created_at }}" data-timestamp="{{ tile.created_at }}">{{ tile.created_at_display }}</time>
                 </span>
               </span>
@@ -192,8 +192,8 @@
                   <div class="field">
                     <label for="analytics-recipe">Recipe</label>
                     <select id="analytics-recipe" name="recipe" required>
-                      {% for name in recipe_names %}
-                        <option value="{{ name }}">{{ name }}</option>
+                      {% for recipe in recipes %}
+                        <option value="{{ recipe.name }}">{{ recipe.name }}</option>
                       {% endfor %}
                     </select>
                   </div>
@@ -202,7 +202,7 @@
                     <textarea id="analytics-params" name="params" rows="2" placeholder="{}">{}</textarea>
                   </div>
                   <button type="submit" class="btn">Run recipe</button>
-                  {% if !has_recipe_names %}<p class="muted">No recipes reported by Stats.</p>{% endif %}
+                  {% if !has_recipes %}<p class="muted">No recipes reported by Stats.</p>{% endif %}
                 </form>
 
                 <form method="post" action="/analytics/import" data-confirm="Import legacy outputs into Stats?" class="stack analytics-action-form">
@@ -247,15 +247,38 @@
     <details class="card analytics-recipes">
       <summary>
         <span>Recipes</span>
-        <span class="muted">{% if has_recipe_names %}{{ recipe_names.len() }}{% else %}0{% endif %} available · chart catalog</span>
+        <span class="muted">{% if has_recipes %}{{ recipes.len() }}{% else %}0{% endif %} available · outputs and chart catalog</span>
       </summary>
       <div class="stack">
-        {% if has_recipe_names %}
-          <ul class="analytics-recipe-list">
-            {% for name in recipe_names %}
-              <li><code>{{ name }}</code></li>
-            {% endfor %}
-          </ul>
+        {% if has_recipes %}
+          <div class="table-wrap">
+            <table class="data-table analytics-recipe-table">
+              <caption>Recipes and the outputs they produce</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Recipe</th>
+                  <th scope="col">Produced outputs</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for recipe in recipes %}
+                  <tr>
+                    <td>
+                      <code>{{ recipe.name }}</code>
+                      {% if recipe.has_note %}<div class="muted">{{ recipe.note }}</div>{% endif %}
+                    </td>
+                    <td>
+                      <ul class="analytics-output-list">
+                        {% for output in recipe.outputs %}
+                          <li>{% if output.is_code %}<code>{{ output.text }}</code>{% else %}{{ output.text }}{% endif %}</li>
+                        {% endfor %}
+                      </ul>
+                    </td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
         {% else %}
           <p class="muted">No recipes reported by Stats.</p>
         {% endif %}
@@ -268,6 +291,7 @@
                 <thead>
                   <tr>
                     <th scope="col">Key</th>
+                    <th scope="col">Produced by</th>
                     <th scope="col">Description</th>
                   </tr>
                 </thead>
@@ -275,6 +299,13 @@
                   {% for chart in group.charts %}
                     <tr>
                       <td><code>{{ chart.key }}</code></td>
+                      <td>
+                        <ul class="analytics-recipe-list">
+                          {% for recipe in chart.produced_by %}
+                            <li><code>{{ recipe }}</code></li>
+                          {% endfor %}
+                        </ul>
+                      </td>
                       <td>{% if chart.has_description %}{{ chart.description }}{% else %}—{% endif %}</td>
                     </tr>
                   {% endfor %}

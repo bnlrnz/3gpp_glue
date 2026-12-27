@@ -3,11 +3,11 @@
 //! These owned, Askama-friendly structs adapt the read models from
 //! [`crate::hub_health`] and [`crate::hub_daily`] for server-side rendering:
 //!
-//! * the landing page view combines the service status strip, warnings,
-//!   active meeting windows, last daily state, tools grid, inventory and the
-//!   latest Stats run;
+//! * the landing page view combines the tools grid and a brief overall status
+//!   summary linking to the Health page;
 //! * the health page view renders service probes, attached manifests, job
-//!   freshness and inventory counts with a meta-refresh auto-reload.
+//!   freshness, active meeting windows, last daily run state and inventory
+//!   counts with a meta-refresh auto-reload.
 //!
 //! All probes are bounded and blocking; async handlers call the builders via
 //! `spawn_blocking`. Configured and probed text is passed through unchanged
@@ -15,11 +15,9 @@
 //! `http://`/`https://` or a single-slash root-relative path.
 
 use std::collections::BTreeMap;
-use std::time::Duration;
 
 use chrono::{DateTime, Utc};
 use glue_core::config::{Config, HubApp};
-use serde_json::Value;
 
 use crate::hub::HubRuntime;
 use crate::hub_daily::{daily_jobs, last_daily_report};
@@ -27,16 +25,9 @@ use crate::hub_health::{
     collect_snapshot, resolve_app_icon, HealthWarning, InventoryCount, JobHealth, ServiceHealth,
 };
 use crate::hub_notify::error_summary;
-use crate::internal_http;
 
 /// Health page auto-refresh interval in seconds (also rendered as meta refresh).
 pub const HEALTH_AUTO_REFRESH_SECONDS: u32 = 30;
-
-/// Timeout for the optional Stats status request on the landing page.
-const ANALYTICS_TIMEOUT: Duration = Duration::from_secs(2);
-
-/// Maximum response size accepted from the Stats status endpoint.
-const MAX_ANALYTICS_BYTES: usize = 256 * 1024;
 
 /// Built-in Hub links always appended to the tools grid (unless an app uses
 /// the same URL already).
@@ -92,7 +83,7 @@ pub struct HubToolCard {
     pub status_class: String,
 }
 
-/// One daily job result row on the landing page.
+/// One daily job result row on the health page.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct DailyJobSummary {
     pub name: String,
@@ -101,7 +92,7 @@ pub struct DailyJobSummary {
     pub new_documents: Vec<String>,
 }
 
-/// Last daily run state rendered on the landing page.
+/// Last daily run state rendered on the health page.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct DailySummaryView {
     pub has_report: bool,
@@ -115,17 +106,7 @@ pub struct DailySummaryView {
     pub daily_job_count: usize,
 }
 
-/// Latest Stats run snippet on the landing page.
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
-pub struct AnalyticsSnippet {
-    pub run_id: String,
-    pub recipe: String,
-    pub status: String,
-    pub created_at: String,
-    pub href: String,
-}
-
-/// Service row rendered on the Hub health page (and service status section).
+/// Service row rendered on the Hub health page.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct HealthServiceRow {
     pub name: String,
@@ -167,20 +148,16 @@ pub struct PeerCountRow {
 }
 
 /// Complete Hub landing page view model.
+///
+/// The landing page only carries the tools grid and a brief status summary;
+/// detailed service/job/daily/inventory state lives on the Health page.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct HubHomeView {
     pub services_ok: usize,
     pub services_failed: usize,
     pub services_no_url: usize,
-    pub services: Vec<HealthServiceRow>,
-    pub warnings: Vec<HealthWarning>,
     pub warnings_count: usize,
-    pub active_meetings: Vec<String>,
-    pub daily: DailySummaryView,
     pub tools: Vec<HubToolCard>,
-    pub inventory_summary: Vec<InventoryCount>,
-    pub inventory_warnings: Vec<HealthWarning>,
-    pub latest_analytics: Option<AnalyticsSnippet>,
 }
 
 /// Complete Hub health page view model.
@@ -195,6 +172,8 @@ pub struct HubHealthView {
     pub jobs_stale: usize,
     pub warnings: Vec<HealthWarning>,
     pub warnings_count: usize,
+    pub active_meetings: Vec<String>,
+    pub daily: DailySummaryView,
     pub inventory_summary: Vec<InventoryCount>,
     pub peers_counts: Vec<PeerCountRow>,
     pub generated_at: String,
@@ -454,43 +433,6 @@ pub fn build_daily_summary(config: &Config, runtime: Option<&HubRuntime>) -> Dai
     }
 }
 
-fn fetch_latest_analytics(config: &Config) -> Option<AnalyticsSnippet> {
-    let socket = config.hub.as_ref()?.peers.get("stats")?;
-    let response = internal_http::request_unix(
-        socket,
-        "GET",
-        "/internal/v1/stats/status",
-        None,
-        None,
-        ANALYTICS_TIMEOUT,
-        MAX_ANALYTICS_BYTES,
-    )
-    .ok()?;
-    if !(200..300).contains(&response.status) {
-        return None;
-    }
-    let value: Value = serde_json::from_slice(&response.body).ok()?;
-    let run = value.get("latest_run")?.as_object()?;
-    let field = |key: &str| -> String {
-        run.get(key)
-            .and_then(Value::as_str)
-            .map(str::trim)
-            .unwrap_or_default()
-            .to_owned()
-    };
-    let run_id = field("run_id");
-    if run_id.is_empty() {
-        return None;
-    }
-    Some(AnalyticsSnippet {
-        run_id,
-        recipe: field("recipe"),
-        status: field("status"),
-        created_at: field("created_at"),
-        href: "/analytics".to_owned(),
-    })
-}
-
 fn app_status_label(service: Option<&ServiceHealth>) -> (Option<String>, String) {
     match service.and_then(|service| service.ok) {
         Some(true) => (Some("ok".to_owned()), "pill-ok".to_owned()),
@@ -552,23 +494,36 @@ fn build_tools(config: &Config, services: &[ServiceHealth]) -> Vec<HubToolCard> 
     cards
 }
 
+/// Returns active meeting-window labels in deterministic config order.
+///
+/// Meeting windows are evaluated with UTC as the local offset fallback because
+/// this workspace builds chrono without host-local clock support; offset-aware
+/// windows compare exact instants regardless.
+fn active_meeting_labels(config: &Config, now: DateTime<Utc>) -> Vec<String> {
+    config
+        .hub
+        .as_ref()
+        .map(|hub| {
+            hub.meeting_windows
+                .iter()
+                .filter(|window| window.is_active(now))
+                .map(|window| window.label.clone())
+                .collect()
+        })
+        .unwrap_or_default()
+}
+
 /// Builds the landing page view at `now`.
 ///
 /// Blocking peer/app probes run synchronously; async handlers should wrap this
 /// in `spawn_blocking`. When `runtime` is absent the view still renders
-/// config-derived tools, meeting windows and a zeroed inventory fallback.
+/// config-derived tools and a zeroed status summary.
 pub fn build_home_view(
     config: &Config,
     runtime: Option<&HubRuntime>,
     now: DateTime<Utc>,
 ) -> HubHomeView {
     let snapshot = collect_snapshot(config, runtime, now);
-    let services: Vec<HealthServiceRow> = snapshot
-        .health
-        .services
-        .iter()
-        .map(health_service_row)
-        .collect();
     let services_ok = snapshot
         .health
         .services
@@ -587,40 +542,15 @@ pub fn build_home_view(
         .iter()
         .filter(|service| service.ok.is_none())
         .count();
-    let warnings = combine_warnings(&snapshot.health.warnings, &snapshot.inventory.warnings);
-    let warnings_count = warnings.len();
-
-    // Meeting windows are evaluated with UTC as the local offset fallback
-    // because this workspace builds chrono without host-local clock support;
-    // offset-aware windows compare exact instants regardless.
-    let active_meetings = config
-        .hub
-        .as_ref()
-        .map(|hub| {
-            hub.meeting_windows
-                .iter()
-                .filter(|window| window.is_active(now))
-                .map(|window| window.label.clone())
-                .collect()
-        })
-        .unwrap_or_default();
-
-    let daily = build_daily_summary(config, runtime);
+    let warnings_count =
+        combine_warnings(&snapshot.health.warnings, &snapshot.inventory.warnings).len();
     let tools = build_tools(config, &snapshot.health.services);
-    let latest_analytics = fetch_latest_analytics(config);
     HubHomeView {
         services_ok,
         services_failed,
         services_no_url,
-        services,
         warnings_count,
-        warnings,
-        active_meetings,
-        daily,
         tools,
-        inventory_summary: snapshot.inventory.summary,
-        inventory_warnings: snapshot.inventory.warnings,
-        latest_analytics,
     }
 }
 
@@ -677,6 +607,8 @@ pub fn build_health_view(
             counts_summary: format_counts(counts),
         })
         .collect();
+    let active_meetings = active_meeting_labels(config, now);
+    let daily = build_daily_summary(config, runtime);
     HubHealthView {
         services,
         services_ok,
@@ -687,6 +619,8 @@ pub fn build_health_view(
         jobs_stale,
         warnings,
         warnings_count,
+        active_meetings,
+        daily,
         inventory_summary: snapshot.inventory.summary,
         peers_counts,
         generated_at: snapshot.health.generated_at,
@@ -803,7 +737,7 @@ operator_credential = {{ file = "{}" }}
     }
 
     #[test]
-    fn home_view_selects_active_meeting_windows_in_config_order() {
+    fn health_view_selects_active_meeting_windows_in_config_order() {
         let dir = tempfile::tempdir().expect("tempdir");
         let config = hub_config(
             dir.path(),
@@ -829,17 +763,22 @@ start = "2026-12-23T00:00:00+00:00"
 end = "2026-12-23T23:00:00+00:00"
 "#,
         );
-        let view = build_home_view(&config, None, at("2026-12-23T12:00:00Z"));
-        assert_eq!(view.active_meetings, vec!["Active B", "Active A"]);
-        assert!(view.services.is_empty());
-        assert_eq!(view.services_ok, 0);
-        assert_eq!(view.services_failed, 0);
-        assert_eq!(view.services_no_url, 0);
-        assert_eq!(view.daily.daily_job_count, 0);
-        assert!(!view.daily.has_report);
-        assert!(view.latest_analytics.is_none());
-        assert!(!view.tools.is_empty());
-        assert!(view.tools.iter().any(|card| card.url == "/health"));
+        let health = build_health_view(&config, None, at("2026-12-23T12:00:00Z"));
+        assert_eq!(health.active_meetings, vec!["Active B", "Active A"]);
+        assert!(health.services.is_empty());
+        assert_eq!(health.services_ok, 0);
+        assert_eq!(health.services_failed, 0);
+        assert_eq!(health.services_no_url, 0);
+        assert_eq!(health.daily.daily_job_count, 0);
+        assert!(!health.daily.has_report);
+
+        let home = build_home_view(&config, None, at("2026-12-23T12:00:00Z"));
+        assert_eq!(home.services_ok, 0);
+        assert_eq!(home.services_failed, 0);
+        assert_eq!(home.services_no_url, 0);
+        assert_eq!(home.warnings_count, 0);
+        assert!(!home.tools.is_empty());
+        assert!(home.tools.iter().any(|card| card.url == "/health"));
     }
 
     #[test]
@@ -1092,6 +1031,9 @@ command = ["true"]
         assert_eq!(view.jobs_stale, 0);
         assert_eq!(view.warnings_count, 1);
         assert_eq!(view.warnings[0].source, "job:daily_fail");
+        assert!(view.active_meetings.is_empty());
+        assert!(!view.daily.has_report);
+        assert_eq!(view.daily.daily_job_count, 1);
         assert_eq!(view.generated_at, "2026-12-23T12:00:00Z");
         assert_eq!(view.generated_at_display, "2026-12-23 12:00");
         assert_eq!(view.auto_refresh_seconds, 30);

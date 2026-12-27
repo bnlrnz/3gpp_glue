@@ -549,41 +549,28 @@ health_url = "/healthz"
     assert!(!html.contains("<script>"), "no inline scripts");
     assert!(!html.contains("style="), "no inline styles");
 
-    // Active meeting banner only includes active offsets; labels escaped.
-    assert!(html.contains("Active meeting windows"));
-    assert!(html.contains("Active &lt;b&gt;Meeting&lt;/b&gt;"));
-    assert!(!html.contains("Active <b>Meeting</b>"));
+    // Overview keeps only the tools grid and a brief status chip linking to Health.
+    assert!(!html.contains("Active meeting windows"));
+    assert!(!html.contains("Active &lt;b&gt;Meeting&lt;/b&gt;"));
     assert!(!html.contains("Past Meeting"));
     assert!(!html.contains("Future Meeting"));
-
-    // Status strip counts and warnings.
-    assert!(html.contains("3 ok"));
-    assert!(html.contains("2 failed"));
-    assert!(html.contains("1 no URL"));
-    assert!(html.contains("service:Bad App"));
-    assert!(html.contains("service:down"));
-    assert!(html.contains("2 active"));
-    assert!(html.contains("&lt;script&gt;alert(1)&lt;/script&gt;"));
+    assert!(!html.contains("id=\"warnings-heading\""));
+    assert!(!html.contains("id=\"services-heading\""));
+    assert!(!html.contains("Last daily run"));
+    assert!(!html.contains("Inventory summary"));
+    assert!(!html.contains("Latest analytics"));
+    assert!(!html.contains("run-abc"));
+    assert!(!html.contains("service:Bad App"));
+    assert!(!html.contains("Spec PDFs"));
+    assert!(html.contains("data-overview-status"));
+    assert!(html.contains("3 ok · 2 failed · 1 no URL · 2 warnings"));
     assert!(html.contains("&lt;script&gt;alert(2)&lt;/script&gt;"));
-    assert!(!html.contains("<script>alert(1)"));
     assert!(!html.contains("<script>alert(2)"));
-    assert!(html.contains("Spec &lt;i&gt;Butler&lt;/i&gt;"));
-    assert!(!html.contains("Spec <i>Butler</i>"));
 
-    // Last daily state.
-    assert!(html.contains("Last daily run"));
-    assert!(html.contains("datetime=\"2026-12-23T12:00:00Z\""));
-    assert!(html.contains("2026-12-23 12:00"));
-    assert!(html.contains("1 ok, 0 failed, 0 busy"));
-    assert!(html.contains("Notified: no"));
-    assert!(html.contains("daily_ok"));
-    assert!(html.contains("href=\"/activity\""));
-
-    // Tools grid: at the top of overview content, before Overview and Services, with app icons.
+    // Tools grid: at the top of overview content, before Overview, with app icons.
     let tools_pos = html.find("id=\"tools-heading\"").expect("tools");
     let overview_pos = html.find("id=\"overview-heading\"").expect("overview");
-    let services_pos = html.find("id=\"services-heading\"").expect("services");
-    assert!(tools_pos < overview_pos && overview_pos < services_pos);
+    assert!(tools_pos < overview_pos);
     assert!(html.contains(
         "<img class=\"app-icon\" src=\"/static/logos/good.svg\" alt=\"\" width=\"36\" height=\"36\">"
     ));
@@ -612,15 +599,6 @@ health_url = "/healthz"
     assert!(html.contains("No Probe"));
     assert!(!html.contains("javascript:"));
 
-    // Inventory summary from peer manifest counts.
-    assert!(html.contains("Spec PDFs"));
-    assert!(html.contains("Inventory summary"));
-
-    // Latest analytics snippet from the Stats peer.
-    assert!(html.contains("run-abc"));
-    assert!(html.contains("attendance.roles_pie"));
-    assert!(html.contains("Latest analytics"));
-
     // Existing recent operations/changes sections remain visible.
     assert!(html.contains("Recent operations"));
     assert!(html.contains("Recent changes"));
@@ -629,24 +607,42 @@ health_url = "/healthz"
     assert!(html.contains("Latest Hub operations"));
     assert!(html.contains("Latest aggregated events"));
 
+    // Detailed status now lives on Health.
+    let (status, _, health_body) = send(router, get("/health")).await;
+    assert_eq!(status, StatusCode::OK);
+    let health_html = String::from_utf8(health_body).expect("health html");
+    assert!(health_html.contains("Active meeting windows"));
+    assert!(health_html.contains("Active &lt;b&gt;Meeting&lt;/b&gt;"));
+    assert!(!health_html.contains("Active <b>Meeting</b>"));
+    assert!(!health_html.contains("Past Meeting"));
+    assert!(!health_html.contains("Future Meeting"));
+    assert!(health_html.contains("service:Bad App"));
+    assert!(health_html.contains("service:down"));
+    assert!(health_html.contains("&lt;script&gt;alert(1)&lt;/script&gt;"));
+    assert!(!health_html.contains("<script>alert(1)"));
+    assert!(!health_html.contains("<script>alert(2)"));
+    assert!(health_html.contains("Spec &lt;i&gt;Butler&lt;/i&gt;"));
+    assert!(!health_html.contains("Spec <i>Butler</i>"));
+    assert!(health_html.contains("Last daily run"));
+    assert!(health_html.contains("data-health-daily"));
+    assert!(health_html.contains("datetime=\"2026-12-23T12:00:00Z\""));
+    assert!(health_html.contains("2026-12-23 12:00"));
+    assert!(health_html.contains("1 ok, 0 failed, 0 busy"));
+    assert!(health_html.contains("Notified: no"));
+    assert!(health_html.contains("daily_ok"));
+    assert!(health_html.contains("href=\"/activity\""));
+    assert!(health_html.contains("Inventory summary"));
+    assert!(health_html.contains("Spec PDFs"));
+    assert!(health_html.contains("class=\"grid cols-auto\""));
+    assert!(health_html.contains("health-service-tile"));
+    assert!(health_html.contains("data-service-card=\"Spec &lt;i&gt;Butler&lt;/i&gt;\""));
+
     // Direct view-model assertions at a fixed time.
     let view = build_home_view(&config, Some(runtime.as_ref()), at("2026-12-23T12:00:00Z"));
     assert_eq!(view.services_ok, 3);
     assert_eq!(view.services_failed, 2);
     assert_eq!(view.services_no_url, 1);
     assert_eq!(view.warnings_count, 2);
-    assert_eq!(view.warnings.len(), 2);
-    assert_eq!(view.active_meetings, vec!["Active <b>Meeting</b>"]);
-    assert_eq!(view.daily.daily_job_count, 1);
-    assert!(view.daily.has_report);
-    assert_eq!(view.daily.ran_at, "2026-12-23T12:00:00Z");
-    assert_eq!(view.daily.ran_at_display, "2026-12-23 12:00");
-    assert_eq!(view.daily.status_summary, "1 ok, 0 failed, 0 busy");
-    assert!(!view.daily.failed);
-    assert!(!view.daily.notified);
-    assert_eq!(view.daily.results.len(), 1);
-    assert_eq!(view.daily.results[0].name, "daily_ok");
-    assert_eq!(view.daily.results[0].status, "ok");
     let card = view
         .tools
         .iter()
@@ -662,19 +658,31 @@ health_url = "/healthz"
         .expect("no probe card");
     assert_eq!(no_probe.status_label.as_deref(), Some("no URL"));
     assert_eq!(no_probe.status_class, "pill-muted");
-    let inventory: std::collections::BTreeMap<&str, u64> = view
+
+    let health_view = build_health_view(&config, Some(runtime.as_ref()), at("2026-12-23T12:00:00Z"));
+    assert_eq!(health_view.services_ok, 3);
+    assert_eq!(health_view.services_failed, 2);
+    assert_eq!(health_view.services_no_url, 1);
+    assert_eq!(health_view.warnings_count, 2);
+    assert_eq!(health_view.warnings.len(), 2);
+    assert_eq!(health_view.active_meetings, vec!["Active <b>Meeting</b>"]);
+    assert_eq!(health_view.daily.daily_job_count, 1);
+    assert!(health_view.daily.has_report);
+    assert_eq!(health_view.daily.ran_at, "2026-12-23T12:00:00Z");
+    assert_eq!(health_view.daily.ran_at_display, "2026-12-23 12:00");
+    assert_eq!(health_view.daily.status_summary, "1 ok, 0 failed, 0 busy");
+    assert!(!health_view.daily.failed);
+    assert!(!health_view.daily.notified);
+    assert_eq!(health_view.daily.results.len(), 1);
+    assert_eq!(health_view.daily.results[0].name, "daily_ok");
+    assert_eq!(health_view.daily.results[0].status, "ok");
+    let inventory: std::collections::BTreeMap<&str, u64> = health_view
         .inventory_summary
         .iter()
         .map(|item| (item.label.as_str(), item.value))
         .collect();
     assert_eq!(inventory["Spec PDFs"], 3);
     assert_eq!(inventory["Services"], 6);
-    let snippet = view.latest_analytics.expect("analytics snippet");
-    assert_eq!(snippet.run_id, "run-abc");
-    assert_eq!(snippet.recipe, "attendance.roles_pie");
-    assert_eq!(snippet.status, "succeeded");
-    assert_eq!(snippet.created_at, "2026-12-23T11:00:00Z");
-    assert_eq!(snippet.href, "/analytics");
 
     let specs_requests = specs
         .requests
@@ -689,7 +697,7 @@ health_url = "/healthz"
         .lock()
         .unwrap_or_else(|poison| poison.into_inner())
         .clone();
-    assert!(stats_requests
+    assert!(!stats_requests
         .iter()
         .any(|target| target == "/internal/v1/stats/status"));
     assert!(app_http
@@ -720,12 +728,12 @@ async fn home_page_empty_fixture_has_no_external_links_or_inline_assets() {
     );
     let html = String::from_utf8(body).expect("html");
     assert!(html.contains("<h1>Hub</h1>"));
-    assert!(html.contains("Daily has not run yet."));
+    assert!(!html.contains("Daily has not run yet."));
+    assert!(html.contains("0 ok · 0 failed · 0 no URL · 0 warnings"));
     assert!(html.contains("No operations yet."));
     assert!(html.contains("No events yet."));
     assert!(html.contains("Recent operations"));
     assert!(html.contains("Recent changes"));
-    assert!(html.contains("scope=\"col\""));
     assert!(html.contains("class=\"skip-link\" href=\"#main\""));
     assert!(html.contains("aria-current=\"page\""));
     assert!(!html.contains("http://"));
@@ -976,6 +984,9 @@ command = ["sh", "-c", "true"]
     assert!(html.contains("data-service-card=\"Good App\""));
     assert!(html.contains("data-service-card=\"Bad App\""));
     assert!(html.contains("data-service-card=\"No URL App\""));
+    assert!(html.contains("class=\"grid cols-auto\""));
+    assert!(html.contains("health-service-tile"));
+    assert!(html.contains("data-health-daily"));
     assert!(html.contains("data-service-status>"));
     assert!(html.contains("data-service-latency>"));
     assert!(html.contains("ok 200"));
@@ -1114,6 +1125,9 @@ async fn health_page_empty_fixture_shows_empty_states_and_auto_refresh() {
     assert!(html.contains("<h1>Health</h1>"));
     assert!(html.contains("No services configured"));
     assert!(html.contains("No jobs configured"));
+    assert!(html.contains("Daily has not run yet."));
+    assert!(html.contains("Daily jobs configured: 0"));
+    assert!(html.contains("data-health-daily"));
     assert!(html.contains("Auto-refreshes every 30 seconds"));
     assert!(html.contains("<meta http-equiv=\"refresh\" content=\"30\">"));
     assert!(html.contains("data-health-page"));

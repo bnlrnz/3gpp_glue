@@ -71,8 +71,8 @@ pub use hub_health::{
     InventoryCount, InventorySummary, JobHealth, ServiceHealth, PROBE_TIMEOUT, STALE_AFTER_S,
 };
 pub use hub_pages::{
-    build_daily_summary, build_health_view, build_home_view, safe_href, AnalyticsSnippet,
-    DailyJobSummary, DailySummaryView, HealthJobRow, HealthServiceRow, HubHealthView, HubHomeView,
+    build_daily_summary, build_health_view, build_home_view, safe_href, DailyJobSummary,
+    DailySummaryView, HealthJobRow, HealthServiceRow, HubHealthView, HubHomeView,
     HubToolCard, PeerCountRow, HEALTH_AUTO_REFRESH_SECONDS,
 };
 pub use listener::{

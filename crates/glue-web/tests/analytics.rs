@@ -640,6 +640,74 @@ async fn analytics_gallery_renders_stats_status_recipes_runs_and_selected_manife
     assert!(body.contains("country_contributions"));
     assert!(body.contains("country"));
 
+    // Recipe catalog explicitly maps each recipe to the outputs it produces.
+    assert!(body.contains("Recipes and the outputs they produce"));
+    assert!(body.contains("analytics-output-list"));
+    assert!(body.contains("outputs and chart catalog"));
+    let plot_start = body.find("<code>sa3.plot</code>").expect("sa3.plot recipe row");
+    let plot_row = &body[plot_start..plot_start + body[plot_start..].find("</tr>").expect("row end")];
+    assert!(plot_row.contains("<code>contributions_per_meeting.png</code>"));
+    assert!(plot_row.contains("unclean_ prefixed variants"));
+    let animate_start = body
+        .find("<code>sa3.animate</code>")
+        .expect("sa3.animate recipe row");
+    let animate_row = &body
+        [animate_start..animate_start + body[animate_start..].find("</tr>").expect("row end")];
+    assert!(animate_row.contains("<code>&lt;graph&gt;_timeline.gif</code>"));
+    assert!(animate_row.contains("<code>&lt;graph&gt;_frames.csv</code>"));
+    assert!(body.contains("Choose one of the 22 contribution chart keys"));
+    assert!(body.contains("Imports an existing legacy output directory"));
+    assert!(body.contains("<code>country_attendance_timeline_f2f_remote.png</code>"));
+
+    // Chart catalog entries name the recipes that produce them.
+    assert_eq!(
+        body.matches("<th scope=\"col\">Produced by</th>").count(),
+        3
+    );
+    let static_start = body
+        .find("<caption>Static charts</caption>")
+        .expect("static chart table");
+    let static_table = &body[static_start..];
+    let meetings_start = static_table
+        .find("<td><code>meetings</code></td>")
+        .expect("static meetings row");
+    let meetings_row = &static_table
+        [meetings_start..meetings_start + static_table[meetings_start..].find("</tr>").expect("row end")];
+    assert!(meetings_row.contains("<code>sa3.plot</code>"));
+    assert!(meetings_row.contains("<code>sa3.all</code>"));
+    assert!(!meetings_row.contains("<code>sa3.animate</code>"));
+    let animation_start = body
+        .find("<caption>Animation charts</caption>")
+        .expect("animation chart table");
+    let animation_table = &body[animation_start..];
+    let animation_meetings_start = animation_table
+        .find("<td><code>meetings</code></td>")
+        .expect("animation meetings row");
+    let animation_meetings_row = &animation_table[animation_meetings_start
+        ..animation_meetings_start
+            + animation_table[animation_meetings_start..]
+                .find("</tr>")
+                .expect("row end")];
+    assert!(animation_meetings_row.contains("<code>sa3.animate</code>"));
+    assert!(animation_meetings_row.contains("<code>sa3.all</code>"));
+    assert!(!animation_meetings_row.contains("<code>sa3.plot</code>"));
+    let contribution_start = body
+        .find("<caption>Contribution charts</caption>")
+        .expect("contribution chart table");
+    let contribution_table = &body[contribution_start..];
+    let country_start = contribution_table
+        .find("<td><code>country_contributions</code></td>")
+        .expect("country_contributions row");
+    let country_row = &contribution_table[country_start
+        ..country_start
+            + contribution_table[country_start..]
+                .find("</tr>")
+                .expect("row end")];
+    assert!(country_row.contains("<code>contributions.chart</code>"));
+    assert!(country_row.contains("<code>contributions.render_all</code>"));
+    assert!(country_row.contains("<code>attendance.countries</code>"));
+    assert!(country_row.contains("<code>sa3.all</code>"));
+
     // Most prominent gallery: images & animations grid, category chips and tiles.
     assert!(body.contains("Images &amp; animations"));
     assert!(body.contains("data-analytics-gallery"));
@@ -647,6 +715,7 @@ async fn analytics_gallery_renders_stats_status_recipes_runs_and_selected_manife
     assert!(body.contains("data-gallery-filter=\"static\""));
     assert!(body.contains("data-gallery-filter=\"tables\""));
     assert!(body.contains("data-gallery-tile"));
+    assert!(body.contains("Recipe <code>legacy.import</code>"));
     assert!(body.contains(&format!(
         "src=\"/analytics/runs/{run_id}/artifacts/chart.png\""
     )));
