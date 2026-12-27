@@ -910,6 +910,17 @@ fn recipe_execution_loads_inputs_reuses_runs_and_updates_status() -> TestResult 
         .expect("repeated recipe event");
     assert_eq!(repeated_event.payload["reused"], true);
 
+    // Explicit force bypasses reuse and creates a fresh immutable run.
+    let forced = runtime.run_recipe(
+        &recipe,
+        &RecipeExecutionContext::new(ts("2026-03-02T12:00:00Z")).with_force(true),
+        Some("tester"),
+    )?;
+    assert!(!forced.outcome.reused);
+    assert_ne!(forced.outcome.run_id(), first.outcome.run_id());
+    assert_eq!(forced.outcome.run.status, RunStatus::Succeeded);
+    assert_eq!(runtime.run_store().count_runs()?, 2);
+
     // Contribution chart loads SA3 workbooks through runtime state and runs.
     let chart = Recipe::ContributionChart(ContributionChartRecipe::CountryContributions(
         CountryContributionsParams {
@@ -951,7 +962,7 @@ fn recipe_execution_loads_inputs_reuses_runs_and_updates_status() -> TestResult 
     let injected_now = ts("2026-04-01T00:00:00Z");
     let status = runtime.status(Some(injected_now));
     assert!(status.health.ok, "{:?}", status.health.degraded_reasons);
-    assert_eq!(status.data.counts.get("runs"), Some(&3));
+    assert_eq!(status.data.counts.get("runs"), Some(&4));
     assert!(status.data.counts.get("artifacts").copied().unwrap() >= 4);
     assert_eq!(
         status.data.updated_at.as_deref(),

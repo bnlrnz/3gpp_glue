@@ -2194,6 +2194,9 @@ pub struct RecipeExecutionContext {
     /// Optional caller-supplied failure message recorded on render/IO errors
     /// instead of the underlying error text.
     pub error_message: Option<String>,
+    /// When true, render and store a fresh run even if an identical
+    /// recipe/params run already exists.
+    pub force: bool,
 }
 
 impl RecipeExecutionContext {
@@ -2204,7 +2207,13 @@ impl RecipeExecutionContext {
             finished_at: None,
             temp_root: None,
             error_message: None,
+            force: false,
         }
+    }
+
+    pub fn with_force(mut self, force: bool) -> Self {
+        self.force = force;
+        self
     }
 
     pub fn with_finished_at(mut self, finished_at: DateTime<Utc>) -> Self {
@@ -2388,7 +2397,11 @@ fn execute_normalized_recipe(
     }
 
     let spec = recipe.to_run_spec()?;
-    let handle = store.begin_run(&spec, context.created_at)?;
+    let handle = if context.force {
+        store.begin_fresh_run(&spec, context.created_at)?
+    } else {
+        store.begin_run(&spec, context.created_at)?
+    };
     if !handle.created {
         let manifest = store.get_manifest(&handle.run.run_id)?;
         let artifacts = manifest.artifacts.clone();

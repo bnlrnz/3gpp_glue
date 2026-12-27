@@ -29,7 +29,9 @@ use glue_stats::fetch::{
 };
 use glue_stats::ingest::{IngestOptions, DEFAULT_RESULTS_PER_PAGE};
 use glue_stats::operations::{ResolveApplyOptions, ResolveExportOptions, StatsOpsError};
-use glue_stats::recipes::{ContributionChartKey, Recipe, RecipeError, RECIPE_NAMES};
+use glue_stats::recipes::{
+    ContributionChartKey, Recipe, RecipeError, RecipeExecutionContext, RECIPE_NAMES,
+};
 use glue_stats::render::contribution_chart_description;
 use glue_stats::runs::{ImportSource, RunError, RunManifest, RunOrigin, RunRecord, RunStatus};
 use glue_stats::sa3::{description_for, ANIMATION_CHART_KEYS, STATIC_CHART_KEYS};
@@ -170,6 +172,8 @@ pub struct RecipeRunRequest {
     pub recipe: String,
     #[serde(default)]
     pub params: Option<Value>,
+    #[serde(default)]
+    pub force: bool,
 }
 
 #[derive(Debug, Deserialize)]
@@ -888,13 +892,16 @@ pub(crate) async fn stats_recipe_run(State(state): State<AppState>, body: Bytes)
         Ok(request) => request,
         Err(response) => return response,
     };
+    let force = request.force;
     let params = request.params.unwrap_or_else(|| Value::Object(Map::new()));
     let recipe = match Recipe::from_recipe_params(&request.recipe, &params) {
         Ok(recipe) => recipe,
         Err(error) => return recipe_error_response(error),
     };
     let result = tokio::task::spawn_blocking(move || {
-        boxed_stats(runtime.run_recipe_at(&recipe, crate::hub::now_utc(), Some(REQUESTED_BY)))
+        let context =
+            RecipeExecutionContext::new(crate::hub::now_utc()).with_force(force);
+        boxed_stats(runtime.run_recipe(&recipe, &context, Some(REQUESTED_BY)))
     })
     .await;
     match result {

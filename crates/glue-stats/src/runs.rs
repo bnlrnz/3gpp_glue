@@ -271,6 +271,25 @@ impl RunSpec {
     pub fn run_id(&self) -> &str {
         &self.run_key
     }
+
+    /// Derives a fresh run spec with the same recipe/params but a different
+    /// salted run key, used when an explicit forced regeneration must not
+    /// reuse an earlier immutable run.
+    pub(crate) fn with_salt(&self, salt: &str) -> Self {
+        let payload = json!({
+            "params": self.params.clone(),
+            "recipe": self.recipe.clone(),
+            "salt": salt,
+        });
+        let canonical_payload = canonical_json(&payload);
+        let run_key = sha256_hex(canonical_payload.as_bytes());
+        Self {
+            recipe: self.recipe.clone(),
+            params: self.params.clone(),
+            params_json: self.params_json.clone(),
+            run_key,
+        }
+    }
 }
 
 /// One persisted run (without artifacts).
@@ -887,7 +906,55 @@ impl RunStore {
                 created: false,
             });
         }
+        let run = self.create_run_in_tx(&tx, spec, created_at)?;
+        if let Err(error) = tx.commit() {
+            let _ = fs::remove_dir_all(self.staging_dir(&run.run_id)?);
+            return Err(RunError::Sqlite(error));
+        }
+        Ok(RunHandle { run, created: true })
+    }
 
+    /// Begins a fresh generated run for the same recipe/params, bypassing
+    /// run-key reuse. A salted key keeps earlier immutable runs intact while
+    /// ensuring the new run has its own id, manifest and artifact copies.
+    pub fn begin_fresh_run(
+        &self,
+        spec: &RunSpec,
+        created_at: DateTime<Utc>,
+    ) -> Result<RunHandle, RunError> {
+        let mut conn = db::open(self.control.path())?;
+        let created_text = format_utc(created_at);
+        for attempt in 0u32..10_000 {
+            let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
+            let salt = if attempt == 0 {
+                format!("force:{created_text}")
+            } else {
+                format!("force:{created_text}:{attempt}")
+            };
+            let candidate = spec.with_salt(&salt);
+            if load_run_by_key(&tx, candidate.run_key())?.is_some() {
+                drop(tx);
+                continue;
+            }
+            let run = self.create_run_in_tx(&tx, &candidate, created_at)?;
+            if let Err(error) = tx.commit() {
+                let _ = fs::remove_dir_all(self.staging_dir(&run.run_id)?);
+                return Err(RunError::Sqlite(error));
+            }
+            return Ok(RunHandle { run, created: true });
+        }
+        Err(RunError::InvalidRunSpec {
+            reason: "could not allocate a fresh run key".to_owned(),
+        })
+    }
+
+    fn create_run_in_tx(
+        &self,
+        tx: &rusqlite::Transaction<'_>,
+
+        spec: &RunSpec,
+        created_at: DateTime<Utc>,
+    ) -> Result<RunRecord, RunError> {
         let run_id = spec.run_id().to_owned();
         let canonical = self.run_dir(&run_id)?;
         let staging = self.staging_dir(&run_id)?;
@@ -914,9 +981,9 @@ impl RunStore {
         }
 
         let write_result = (|| -> Result<(), RunError> {
-            insert_run(&tx, &run, spec.canonical_params())?;
+            insert_run(tx, &run, spec.canonical_params())?;
             append_run_event(
-                &tx,
+                tx,
                 "stats.run.created",
                 Severity::Info,
                 &run.run_id,
@@ -931,15 +998,10 @@ impl RunStore {
             Ok(())
         })();
         if let Err(error) = write_result {
-            drop(tx);
             let _ = fs::remove_dir_all(&staging);
             return Err(error);
         }
-        if let Err(error) = tx.commit() {
-            let _ = fs::remove_dir_all(&staging);
-            return Err(RunError::Sqlite(error));
-        }
-        Ok(RunHandle { run, created: true })
+        Ok(run)
     }
 
     /// Adds an artifact from bytes to a running run.

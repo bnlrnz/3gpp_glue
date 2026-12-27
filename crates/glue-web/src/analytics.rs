@@ -1609,6 +1609,7 @@ pub(crate) async fn analytics_run(
     let stats_body = json!({
         "recipe": recipe,
         "params": params,
+        "force": true,
     })
     .to_string();
     let params_json = stats_body.clone();
