@@ -294,7 +294,7 @@ Only after parallel comparison is clean:
    Mirko, Hub last), keeping old services disabled/rollback-ready until final
    acceptance, then archive legacy repositories.
 
-### Cutover execution status (2026-12-26)
+### Cutover execution status (2026-12-26, archival updated 2026-12-29)
 
 The local migration is complete and the migrated Glue roles are running, but
 production cutover/retirement is **not completed** on this workstation:
@@ -305,14 +305,13 @@ production cutover/retirement is **not completed** on this workstation:
 | Local rollback rehearsal (stop, move target state/runtime aside, legacy unchanged) | done 2026-12-23 |
 | Automated verification (`fmt`, 2087 tests, `clippy -D warnings`, 43 web TS tests/build, offline Nix flake/module-eval) | done 2026-12-26 |
 | Legacy local services present to stop/disable | none running; NFS legacy mounts `/mnt/svc-specbutler` and `/mnt/svc-scasbrowser` unavailable (`No such device`) |
-| Production-sized copies / full PARITY matrix / `M-network`, `M-doc`, `M-web`, `M-nix` manual gates / `GAP-STATS-DEVIATIONS` acceptance | not run (requires deployment/staging host, real document/network fixtures and acceptance) |
+| Production-sized copies / full PARITY matrix / `M-network`, `M-doc`, `M-web`, `M-nix` manual gates / `GAP-STATS-DEVIATIONS` acceptance | user accepted parity for the seven non-Mirko tools on 2026-12-29; Mirko parity still open |
 | NixOS staging deployment, systemd cutover in role order, Caddy/TLS, service users/secrets | not run (no production/staging host config or privileged deployment access on this workstation) |
-| Archive legacy repositories | not performed; `PARITY.md` cutover rule and ROADMAP require final acceptance first |
+| Archive legacy repositories | partial (2026-12-29): user accepted parity for `3gpp_spec_butler`, `scas_browser`, `sa3_document_manager`, `3gpp_spec_downloader`, `3gpp_hub`, `scas_doc_processor` and `3gpp_stats`. GitHub remotes `bnlrnz/3gpp_hub` and `bnlrnz/3gpp_stats` archived via `gh repo archive`. GitLab remotes under `gitlab.temislab.de:sz31/` remain unarchived pending a GitLab token/`glab` login. Local checkouts were left untouched. `mirko` is intentionally not archived yet. |
 
 The old-setup rollback commit `d18b682b36d94f0595bf644944dab3fc1e037c83`
 (tag `old-setup-pre-migration-d18b682`) and the temp backup remain intact.
-Cutover can continue only on the deployment/staging host that has the real
-legacy services/state and Glue NixOS module configured; do not archive the
-legacy repositories before that acceptance gate passes. Phase 8 production
-cutover/retirement therefore remains blocked on the deployment target, not on
-local migration work.
+The seven accepted legacy repositories are read-only references and local
+checkouts remain in place; do not archive `mirko` until its parity is accepted.
+Phase 8 production cutover/retirement on the deployment host therefore remains
+pending.

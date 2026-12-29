@@ -25,7 +25,14 @@ parallel-run rehearsal/copy parity checks; local migration executed
 under `/tmp/opencode/pre-migration-backup-20261226-103147/` and old-setup
 rollback commit `d18b682b36d94f0595bf644944dab3fc1e037c83` (tag
 `old-setup-pre-migration-d18b682`); production cutover/retirement, staging
-deployment/rollback rehearsal and manual/staging gates remain pending.
+deployment/rollback rehearsal and remaining manual/staging gates remain pending.
+Legacy parity acceptance (2026-12-29): the seven non-Mirko tools
+(`3gpp_spec_butler`, `scas_browser`, `sa3_document_manager`,
+`3gpp_spec_downloader`, `3gpp_hub`, `scas_doc_processor`, `3gpp_stats`) are
+accepted and cleared for archival; GitHub remotes `bnlrnz/3gpp_hub` and
+`bnlrnz/3gpp_stats` are archived, the five GitLab remotes remain pending a
+GitLab token, and `mirko` is intentionally left unarchived until its parity is
+accepted.
 
 Scope: `3gpp_hub`, `3gpp_stats`, `3gpp_spec_butler`, `scas_browser`,
 `scas_doc_processor`, `sa3_document_manager`, `mirko`, plus the downloader
