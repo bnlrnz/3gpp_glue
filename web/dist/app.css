@@ -1690,6 +1690,90 @@ details.card > summary {
   resize: vertical;
 }
 
+/* 3GPP Spec Butler: compact archive status and single-row search */
+
+.specs-status {
+  margin-bottom: var(--glue-space-3);
+  padding: 0.4rem 0.75rem;
+}
+
+.specs-status h2 {
+  margin: 0;
+  font-size: 0.95rem;
+}
+
+.specs-status-row {
+  gap: 0.3rem 0.7rem;
+  margin: 0;
+  font-size: 0.8rem;
+  line-height: 1.45;
+}
+
+.specs-status-row > * {
+  min-width: 0;
+}
+
+.specs-status-note {
+  margin: 0.15rem 0 0;
+  font-size: 0.78rem;
+}
+
+.specs-status .notice {
+  margin: 0.3rem 0 0;
+  padding: 0.35rem 0.6rem;
+  font-size: 0.8rem;
+}
+
+.specs-search {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  margin-bottom: var(--glue-space-4);
+  padding: 0.55rem 0.75rem;
+}
+
+.specs-search h2 {
+  margin: 0;
+  font-size: 0.95rem;
+}
+
+.specs-search-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.5rem 0.75rem;
+}
+
+.specs-search-query {
+  flex: 1 1 18rem;
+  min-width: 12rem;
+}
+
+.specs-search-release {
+  flex: 0 1 9rem;
+}
+
+.specs-search-bar label {
+  margin-bottom: 0.15rem;
+  font-size: 0.78rem;
+}
+
+.specs-search-latest {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin-bottom: 0.45rem;
+}
+
+.specs-search-latest input {
+  width: auto;
+}
+
+.specs-search-note {
+  margin: 0;
+  font-size: 0.78rem;
+}
+
 .analytics-status {
   margin-bottom: var(--glue-space-4);
   padding: 0.4rem 0.75rem;

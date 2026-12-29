@@ -68,3 +68,11 @@ unsafe_code = "forbid"
 
 [workspace.lints.clippy]
 all = { level = "warn", priority = -1 }
+
+# Keep dev/test builds small and fast; re-enable debug info only when needed
+# for a backtrace (`CARGO_PROFILE_DEV_DEBUG=2` or `CARGO_PROFILE_TEST_DEBUG=2`).
+[profile.dev]
+debug = 0
+
+[profile.test]
+debug = 0

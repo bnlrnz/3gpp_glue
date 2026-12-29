@@ -29,6 +29,7 @@ var Glue = (() => {
     MIRKO_WHEEL_ZOOM_FACTOR: () => MIRKO_WHEEL_ZOOM_FACTOR,
     MIRKO_ZOOM_STEP: () => MIRKO_ZOOM_STEP,
     SA3_FILTER_FIELDS: () => SA3_FILTER_FIELDS,
+    SPECS_LIVE_SEARCH_MIN_LENGTH: () => SPECS_LIVE_SEARCH_MIN_LENGTH,
     agendaLabelScaleForZoom: () => agendaLabelScaleForZoom,
     agendaLabelTransform: () => agendaLabelTransform,
     applyTdocSelectAll: () => applyTdocSelectAll,
@@ -41,6 +42,7 @@ var Glue = (() => {
     buildMailPreviewModel: () => buildMailPreviewModel,
     buildNodeModel: () => buildNodeModel,
     buildSa3StructuredFilter: () => buildSa3StructuredFilter,
+    buildSpecsSearchUrl: () => buildSpecsSearchUrl,
     buildViewLinkModels: () => buildViewLinkModels,
     cameraViewBox: () => cameraViewBox,
     clampCamera: () => clampCamera,
@@ -58,6 +60,7 @@ var Glue = (() => {
     initMirko: () => initMirko,
     initSa3: () => initSa3,
     initScasCompareNav: () => initScasCompareNav,
+    initSpecsSearch: () => initSpecsSearch,
     initSse: () => initSse,
     isNodeHovered: () => isNodeHovered,
     isNodeSelected: () => isNodeSelected,
@@ -82,9 +85,12 @@ var Glue = (() => {
     renderSa3BooleanFilter: () => renderSa3BooleanFilter,
     renderSa3Condition: () => renderSa3Condition,
     renderSa3ConditionToken: () => renderSa3ConditionToken,
+    renderSpecsResults: () => renderSpecsResults,
     scasDiffNavForHash: () => scasDiffNavForHash,
     selectionForNode: () => selectionForNode,
     shellQuoteSa3: () => shellQuoteSa3,
+    shouldLiveSearch: () => shouldLiveSearch,
+    specsEmptyMessage: () => specsEmptyMessage,
     summarizeTdocSelection: () => summarizeTdocSelection,
     truncateLabel: () => truncateLabel,
     updateHoveredNode: () => updateHoveredNode,
@@ -3035,6 +3041,205 @@ var Glue = (() => {
     };
   }
 
+  // src/specs.ts
+  var SPECS_LIVE_SEARCH_MIN_LENGTH = 3;
+  function shouldLiveSearch(query) {
+    return query.trim().length > SPECS_LIVE_SEARCH_MIN_LENGTH;
+  }
+  function buildSpecsSearchUrl(endpoint, query, release, latestOnly) {
+    const params = new URLSearchParams();
+    params.set("q", query.trim());
+    if (release.trim() !== "") params.set("release", release.trim());
+    if (latestOnly) params.set("latest", "1");
+    return `${endpoint}?${params.toString()}`;
+  }
+  function specsEmptyMessage(query) {
+    const trimmed = query.trim();
+    return trimmed === "" ? "No specifications are indexed yet." : `No specifications match “${trimmed}”.`;
+  }
+  function createBadge(doc, className, text) {
+    const badge = doc.createElement("span");
+    badge.className = className;
+    badge.textContent = text;
+    return badge;
+  }
+  function createResultRow(doc, spec) {
+    const row = doc.createElement("tr");
+    const docCell = doc.createElement("th");
+    docCell.scope = "row";
+    docCell.textContent = spec.doc_number;
+    row.append(docCell);
+    const titleCell = doc.createElement("td");
+    const link = doc.createElement("a");
+    link.href = spec.url;
+    link.textContent = spec.display_title;
+    titleCell.append(link);
+    if (spec.latest) titleCell.append(" ", createBadge(doc, "pill pill-ok", "latest"));
+    if (spec.duplicate) titleCell.append(" ", createBadge(doc, "pill pill-warn", "duplicate"));
+    if (spec.fallback) {
+      titleCell.append(
+        " ",
+        createBadge(doc, "pill pill-info", `${spec.format} fallback`)
+      );
+    }
+    row.append(titleCell);
+    const releaseCell = doc.createElement("td");
+    releaseCell.textContent = spec.release_label;
+    row.append(releaseCell);
+    const versionCell = doc.createElement("td");
+    versionCell.textContent = spec.version_label;
+    row.append(versionCell);
+    const fileCell = doc.createElement("td");
+    const code = doc.createElement("code");
+    code.textContent = spec.filename;
+    fileCell.append(code);
+    row.append(fileCell);
+    return row;
+  }
+  function createResultsTable(doc) {
+    const wrap = doc.createElement("div");
+    wrap.className = "table-wrap";
+    const table = doc.createElement("table");
+    const caption = doc.createElement("caption");
+    caption.textContent = "Matching specifications in the local archive";
+    table.append(caption);
+    const thead = doc.createElement("thead");
+    const headRow = doc.createElement("tr");
+    for (const heading of ["Document", "Title", "Release", "Version", "File"]) {
+      const th = doc.createElement("th");
+      th.scope = "col";
+      th.textContent = heading;
+      headRow.append(th);
+    }
+    thead.append(headRow);
+    const tbody = doc.createElement("tbody");
+    tbody.setAttribute("data-specs-results-body", "");
+    table.append(thead, tbody);
+    wrap.append(table);
+    return tbody;
+  }
+  function renderSpecsResults(doc, resultsRoot, payload) {
+    const summary = resultsRoot.querySelector("[data-specs-results-summary]");
+    if (summary) {
+      summary.textContent = `${payload.count} shown · ${payload.total} indexed`;
+      summary.hidden = payload.specs.length === 0;
+    }
+    const content = resultsRoot.querySelector("[data-specs-results-content]");
+    if (!content) return;
+    if (payload.specs.length === 0) {
+      const empty = doc.createElement("p");
+      empty.className = "muted";
+      empty.setAttribute("data-specs-results-empty", "");
+      empty.textContent = specsEmptyMessage(payload.query);
+      content.replaceChildren(empty);
+      return;
+    }
+    let tbody = content.querySelector("[data-specs-results-body]");
+    if (!tbody) {
+      tbody = createResultsTable(doc);
+      const wrap = tbody.closest(".table-wrap");
+      if (wrap) content.replaceChildren(wrap);
+    }
+    tbody.replaceChildren();
+    for (const spec of payload.specs) {
+      tbody.append(createResultRow(doc, spec));
+    }
+  }
+  function initSpecsSearch(doc = document, options = {}) {
+    const form = doc.querySelector("[data-specs-search]");
+    if (!form) return () => {
+    };
+    const input = form.querySelector('input[name="q"]');
+    if (!input) return () => {
+    };
+    const releaseSelect = form.querySelector('select[name="release"]');
+    const latestCheckbox = form.querySelector('input[name="latest"]');
+    const resultsRoot = doc.querySelector("[data-specs-results]");
+    const endpoint = form.getAttribute("data-specs-search-url") || "/api/search";
+    const fetchImpl = options.fetchImpl ?? ((url, init) => globalThis.fetch(url, init));
+    const debounceMs = options.debounceMs ?? 200;
+    if (doc.activeElement !== input && typeof input.focus === "function") {
+      input.focus();
+    }
+    const disposers = [];
+    let timer;
+    let controller;
+    let requestSeq = 0;
+    const clearTimer = () => {
+      if (timer !== void 0) {
+        clearTimeout(timer);
+        timer = void 0;
+      }
+    };
+    const abortInFlight = () => {
+      controller?.abort();
+      controller = void 0;
+    };
+    const runSearch = async () => {
+      const query = input.value;
+      if (!shouldLiveSearch(query) || !resultsRoot) return;
+      abortInFlight();
+      const current = new AbortController();
+      controller = current;
+      const seq = ++requestSeq;
+      const url = buildSpecsSearchUrl(
+        endpoint,
+        query,
+        releaseSelect?.value ?? "",
+        latestCheckbox?.checked ?? false
+      );
+      try {
+        const response = await fetchImpl(url, {
+          headers: { Accept: "application/json" },
+          cache: "no-store",
+          signal: current.signal
+        });
+        if (!response.ok) return;
+        const payload = await response.json();
+        if (seq !== requestSeq || current.signal.aborted) return;
+        renderSpecsResults(doc, resultsRoot, payload);
+      } catch (error) {
+        if (error?.name === "AbortError") return;
+      }
+    };
+    const scheduleSearch = () => {
+      clearTimer();
+      if (!shouldLiveSearch(input.value)) {
+        abortInFlight();
+        return;
+      }
+      timer = setTimeout(() => {
+        timer = void 0;
+        void runSearch();
+      }, debounceMs);
+    };
+    const onInput = () => scheduleSearch();
+    const onFilterChange = () => {
+      if (shouldLiveSearch(input.value)) scheduleSearch();
+    };
+    const onSubmit = () => {
+      clearTimer();
+      abortInFlight();
+    };
+    input.addEventListener("input", onInput);
+    releaseSelect?.addEventListener("change", onFilterChange);
+    latestCheckbox?.addEventListener("change", onFilterChange);
+    form.addEventListener("submit", onSubmit);
+    disposers.push(() => input.removeEventListener("input", onInput));
+    if (releaseSelect) {
+      disposers.push(() => releaseSelect.removeEventListener("change", onFilterChange));
+    }
+    if (latestCheckbox) {
+      disposers.push(() => latestCheckbox.removeEventListener("change", onFilterChange));
+    }
+    disposers.push(() => form.removeEventListener("submit", onSubmit));
+    return () => {
+      clearTimer();
+      abortInFlight();
+      for (const dispose of disposers) dispose();
+    };
+  }
+
   // src/main.ts
   function initTimestamps(doc = document) {
     const nodes = Array.from(doc.querySelectorAll("time[data-timestamp]"));
@@ -3055,7 +3260,9 @@ var Glue = (() => {
     const stopMirko = initMirko(doc);
     const stopScasCompareNav = initScasCompareNav(doc);
     const stopAnalyticsGallery = initAnalyticsGallery(doc);
+    const stopSpecsSearch = initSpecsSearch(doc);
     return () => {
+      stopSpecsSearch();
       stopAnalyticsGallery();
       stopScasCompareNav();
       stopMirko();
