@@ -155,26 +155,76 @@ impl FtpBackend {
             if cwd.code != 250 {
                 return Err(reply_error(&format!("FTP CWD {directory}"), &cwd));
             }
-            let data_port = connection.enter_passive()?;
-            let data_tcp = connect_peer(connection.peer_ip, data_port, self.timeout)?;
-            let listing = connection.send_command("NLST", None)?;
-            if !matches!(listing.code, 125 | 150) {
-                drop(data_tcp);
-                return Err(reply_error(&format!("FTP NLST {directory}"), &listing));
-            }
-            let mut data = self.wrap_data_stream(data_tcp)?;
-            let body = read_listing_body(&mut data, &format!("FTP NLST {directory}"))?;
-            drop(data);
-            let final_reply = connection.read_reply(&format!("FTP NLST {directory}"))?;
-            if !matches!(final_reply.code, 226 | 250) {
-                return Err(reply_error(&format!("FTP NLST {directory}"), &final_reply));
-            }
-            parse_nlst(&body, max_entries, &directory)
+            let entries = match self.list_via_list(&mut connection, &directory, max_entries)? {
+                Some(entries) => entries,
+                None => self.list_via_nlst(&mut connection, &directory, max_entries)?,
+            };
+            Ok(entries)
         })();
         if result.is_ok() {
             let _ = connection.send_command("QUIT", None);
         }
         result
+    }
+
+    /// List using `LIST`, which distinguishes directories from files (many
+    /// servers return bare names from `NLST` without a trailing slash, making
+    /// directories indistinguishable from files). Returns `Ok(None)` when the
+    /// server rejects `LIST`, allowing the caller to fall back to `NLST`.
+    fn list_via_list(
+        &self,
+        connection: &mut FtpConnection,
+        directory: &str,
+        max_entries: usize,
+    ) -> Result<Option<Vec<RemoteEntry>>, TransportError> {
+        let action = format!("FTP LIST {directory}");
+        let data_port = connection.enter_passive()?;
+        let data_tcp = connect_peer(connection.peer_ip, data_port, self.timeout)?;
+        let listing = connection.send_command("LIST", None)?;
+        if matches!(listing.code, 500 | 501 | 502 | 504) {
+            drop(data_tcp);
+            return Ok(None);
+        }
+        if !matches!(listing.code, 125 | 150) {
+            drop(data_tcp);
+            return Err(reply_error(&action, &listing));
+        }
+        let mut data = self.wrap_data_stream(data_tcp)?;
+        let body = read_listing_body(&mut data, &action)?;
+        drop(data);
+        let final_reply = connection.read_reply(&action)?;
+        if !matches!(final_reply.code, 226 | 250) {
+            return Err(reply_error(&action, &final_reply));
+        }
+        let (recognized, entries) = parse_list(&body, max_entries)?;
+        if recognized == 0 && !body.iter().all(|byte| byte.is_ascii_whitespace()) {
+            return Ok(None);
+        }
+        Ok(Some(entries))
+    }
+
+    fn list_via_nlst(
+        &self,
+        connection: &mut FtpConnection,
+        directory: &str,
+        max_entries: usize,
+    ) -> Result<Vec<RemoteEntry>, TransportError> {
+        let action = format!("FTP NLST {directory}");
+        let data_port = connection.enter_passive()?;
+        let data_tcp = connect_peer(connection.peer_ip, data_port, self.timeout)?;
+        let listing = connection.send_command("NLST", None)?;
+        if !matches!(listing.code, 125 | 150) {
+            drop(data_tcp);
+            return Err(reply_error(&action, &listing));
+        }
+        let mut data = self.wrap_data_stream(data_tcp)?;
+        let body = read_listing_body(&mut data, &action)?;
+        drop(data);
+        let final_reply = connection.read_reply(&action)?;
+        if !matches!(final_reply.code, 226 | 250) {
+            return Err(reply_error(&action, &final_reply));
+        }
+        parse_nlst(&body, max_entries, directory)
     }
 
     pub(crate) fn metadata(&self, remote_path: &str) -> Result<RemoteMetadata, TransportError> {
@@ -781,6 +831,116 @@ fn read_listing_body(data: &mut DataStream, context: &str) -> Result<Vec<u8>, Tr
     Ok(body)
 }
 
+fn skip_whitespace_fields(line: &str, count: usize) -> Option<&str> {
+    let mut seen = 0usize;
+    let mut in_field = false;
+    for (index, ch) in line.char_indices() {
+        if ch.is_whitespace() {
+            if in_field {
+                seen += 1;
+                in_field = false;
+                if seen == count {
+                    return Some(line[index..].trim_start());
+                }
+            }
+        } else {
+            in_field = true;
+        }
+    }
+    None
+}
+
+fn parse_list_line(line: &str) -> Option<(&str, bool)> {
+    let trimmed = line.trim();
+    if trimmed.is_empty() {
+        return None;
+    }
+
+    // DOS/Windows listing: `09-02-26  03:04PM       <DIR>          Docs`
+    // or `09-02-26  03:04PM           12345 file.zip`.
+    if let Some(index) = trimmed.find("<DIR>") {
+        let name = trimmed[index + "<DIR>".len()..].trim();
+        if !name.is_empty() {
+            return Some((name, true));
+        }
+    }
+
+    // Unix listing: `drwxr-xr-x 2 owner group 4096 Jan  2 03:04 name`.
+    if let Some(perms) = trimmed.split_whitespace().next() {
+        if perms.len() == 10
+            && matches!(perms.as_bytes()[0], b'd' | b'-' | b'l')
+            && perms[1..]
+                .chars()
+                .all(|ch| matches!(ch, 'r' | 'w' | 'x' | 's' | 'S' | 't' | 'T' | '-'))
+        {
+            let rest = skip_whitespace_fields(trimmed, 8)?;
+            let name = if perms.starts_with('l') {
+                rest.split(" -> ").next().unwrap_or(rest)
+            } else {
+                rest
+            };
+            if !name.trim().is_empty() {
+                return Some((name.trim(), perms.starts_with('d')));
+            }
+        }
+    }
+
+    // DOS file entries have date, time, size, then the name (which may
+    // contain spaces).
+    let fields: Vec<&str> = trimmed.split_whitespace().collect();
+    if fields.len() >= 4 {
+        let date_like = fields[0].matches('-').count() == 2
+            && fields[0].chars().any(|ch| ch.is_ascii_digit());
+        let time_like = fields[1].contains(':');
+        if date_like && time_like {
+            let name = skip_whitespace_fields(trimmed, 3)?;
+            if !name.trim().is_empty() {
+                return Some((name.trim(), false));
+            }
+        }
+    }
+    None
+}
+
+fn parse_list(
+    body: &[u8],
+    max_entries: usize,
+) -> Result<(usize, Vec<RemoteEntry>), TransportError> {
+    let text = String::from_utf8_lossy(body);
+    let mut recognized = 0usize;
+    let mut entries = Vec::new();
+    for line in text.split('\n') {
+        let line = line.trim_end_matches('\r');
+        let trimmed = line.trim();
+        if trimmed.is_empty() || trimmed.starts_with("total ") {
+            continue;
+        }
+        let Some((name, is_dir)) = parse_list_line(line) else {
+            continue;
+        };
+        recognized += 1;
+        if name.len() > MAX_LISTING_LINE_BYTES
+            || name.contains('\\')
+            || name.chars().any(|ch| ch == '\0' || ch.is_control())
+        {
+            continue;
+        }
+        if name == "." || name == ".." || name.contains('/') {
+            continue;
+        }
+        if entries.len() >= max_entries {
+            return Err(TransportError::ListingTooLarge { limit: max_entries });
+        }
+        entries.push(RemoteEntry {
+            name: name.to_string(),
+            size: None,
+            modified: None,
+            is_dir,
+        });
+    }
+    Ok((recognized, entries))
+}
+
 fn parse_nlst(
     body: &[u8],
     max_entries: usize,
@@ -861,6 +1021,37 @@ mod tests {
         assert!(parse_epsv_port("bad").is_err());
         assert!(parse_pasv_port("Entering Passive Mode (1,2,3,4,5)").is_err());
         assert!(parse_epsv_port("Entering Extended Passive Mode (|||0|)").is_err());
+    }
+
+    #[test]
+    fn parses_dos_listing_and_marks_directories() {
+        let body = b"11-20-26  10:34PM              1603871 AgendaWithTdocAllocation_2026-11-20_16h35.htm\r\n11-20-26  11:05PM       <DIR>          Docs\r\n11-20-26  11:04PM       <DIR>          Inbox\r\n";
+        let (recognized, entries) = parse_list(body, 10).unwrap();
+        assert_eq!(recognized, 3);
+        let summary: Vec<(&str, bool)> = entries
+            .iter()
+            .map(|entry| (entry.name.as_str(), entry.is_dir))
+            .collect();
+        assert_eq!(
+            summary,
+            vec![
+                ("AgendaWithTdocAllocation_2026-11-20_16h35.htm", false),
+                ("Docs", true),
+                ("Inbox", true),
+            ]
+        );
+    }
+
+    #[test]
+    fn parses_unix_listing_and_names_with_spaces() {
+        let body = b"total 12\r\ndrwxr-xr-x 2 owner group 4096 Jan  2 03:04 Inbox Drafts\r\n-rw-r--r-- 1 owner group 123 Jan  2 03:04 agenda file.htm\nlrwxrwxrwx 1 owner group 5 Jan  2 03:04 link -> target\n";
+        let (recognized, entries) = parse_list(body, 10).unwrap();
+        assert_eq!(recognized, 3);
+        assert_eq!(entries[0].name, "Inbox Drafts");
+        assert!(entries[0].is_dir);
+        assert_eq!(entries[1].name, "agenda file.htm");
+        assert!(!entries[1].is_dir);
+        assert_eq!(entries[2].name, "link");
     }
 
     #[test]

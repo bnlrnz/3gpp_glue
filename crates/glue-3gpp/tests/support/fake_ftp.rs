@@ -22,6 +22,7 @@ pub struct FakeFtpConfig {
     pub size_unsupported: bool,
     pub mdtm_unsupported: bool,
     pub epsv_supported: bool,
+    pub list_unsupported: bool,
     pub drop_next_connections: usize,
     pub fail_first_retr: usize,
     pub expected_username: Option<String>,
@@ -39,6 +40,7 @@ impl Default for FakeFtpConfig {
             size_unsupported: false,
             mdtm_unsupported: false,
             epsv_supported: true,
+            list_unsupported: false,
             drop_next_connections: 0,
             fail_first_retr: 0,
             expected_username: None,
@@ -52,6 +54,7 @@ impl Default for FakeFtpConfig {
 pub struct FtpStats {
     pub connections: usize,
     pub nlst: usize,
+    pub list: usize,
     pub retr: usize,
     pub size: usize,
     pub mdtm: usize,
@@ -69,6 +72,7 @@ impl FtpStats {
 struct Counters {
     connections: AtomicUsize,
     nlst: AtomicUsize,
+    list: AtomicUsize,
     retr: AtomicUsize,
     size: AtomicUsize,
     mdtm: AtomicUsize,
@@ -86,6 +90,7 @@ impl Counters {
         FtpStats {
             connections: self.connections.load(Ordering::SeqCst),
             nlst: self.nlst.load(Ordering::SeqCst),
+            list: self.list.load(Ordering::SeqCst),
             retr: self.retr.load(Ordering::SeqCst),
             size: self.size.load(Ordering::SeqCst),
             mdtm: self.mdtm.load(Ordering::SeqCst),
@@ -304,6 +309,45 @@ fn handle_connection(stream: TcpStream, inner: Arc<Inner>) {
                     let _ = write!(writer, "425 Cannot open passive listener\r\n");
                 }
             },
+            "LIST" => {
+                inner.counters.list.fetch_add(1, Ordering::SeqCst);
+                if inner.config.list_unsupported {
+                    let _ = write!(writer, "502 Command not implemented\r\n");
+                    continue;
+                }
+                let listener = state.data_listener.take();
+                let entries = inner
+                    .config
+                    .dirs
+                    .get(&state.current_dir)
+                    .cloned()
+                    .unwrap_or_default();
+                if transfer_listener(&mut writer, listener, &inner.stop, |data| {
+                    for entry in entries {
+                        let is_dir = entry.ends_with('/')
+                            || inner.config.dirs.contains_key(&join_fake_path(
+                                &state.current_dir,
+                                entry.trim_end_matches('/'),
+                            ));
+                        let line = if is_dir {
+                            format!(
+                                "11-20-26  11:05PM       <DIR>          {}\r\n",
+                                entry.trim_end_matches('/')
+                            )
+                        } else {
+                            let full = join_fake_path(&state.current_dir, &entry);
+                            let size = inner.config.files.get(&full).map_or(0, Vec::len);
+                            format!("11-20-26  10:34PM {size:>15} {entry}\r\n")
+                        };
+                        data.write_all(line.as_bytes())?;
+                    }
+                    Ok(())
+                })
+                .is_err()
+                {
+                    break;
+                }
+            }
             "NLST" => {
                 inner.counters.nlst.fetch_add(1, Ordering::SeqCst);
                 let listener = state.data_listener.take();
@@ -392,6 +436,14 @@ fn handle_connection(stream: TcpStream, inner: Arc<Inner>) {
             }
         }
         let _ = state.logged_in;
+    }
+}
+
+fn join_fake_path(current_dir: &str, entry: &str) -> String {
+    if current_dir == "/" {
+        format!("/{entry}")
+    } else {
+        format!("{current_dir}/{entry}")
     }
 }
 
