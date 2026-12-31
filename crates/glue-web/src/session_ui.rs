@@ -706,6 +706,8 @@ pub struct SessionTemplate {
     pub meeting_id: String,
     pub meeting_endpoint: String,
     pub meeting_health: String,
+    pub has_health_degraded: bool,
+    pub health_detail: String,
     pub server_time_raw: String,
     pub server_time_display: String,
     pub nav_tabs: Vec<NavTabView>,
@@ -3007,6 +3009,7 @@ fn build_session_page(
         .collect::<String>();
 
     let now = runtime.now();
+    let status = runtime.status();
     let template = SessionTemplate {
         shell,
         server_time_raw: now.format("%Y-%m-%dT%H:%M:%SZ").to_string(),
@@ -3018,7 +3021,9 @@ fn build_session_page(
         meeting_title: config.meeting.title.clone(),
         meeting_id: config.meeting.id.clone(),
         meeting_endpoint: config.source.endpoint_id(),
-        meeting_health: runtime.status().status,
+        has_health_degraded: !status.health.ok,
+        health_detail: status.health.detail.clone(),
+        meeting_health: status.status,
         nav_tabs,
         show_lineage: query.tab == Tab::Lineage,
         show_conflicts: query.tab == Tab::Conflicts,

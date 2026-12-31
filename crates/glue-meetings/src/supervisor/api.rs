@@ -1571,18 +1571,42 @@ struct FolderStatusData {
 fn collect_folder_status(record: &SessionRecord) -> FolderStatusData {
     let mut data = FolderStatusData::default();
     let config_path = record.folder_path.join(CONFIG_FILENAME);
-    match MeetingConfig::load_path(&config_path) {
+    let loaded_config = match MeetingConfig::load_path(&config_path) {
         Ok(loaded) => {
             data.settings = Some(SettingsView::from_loaded(&loaded).to_json_value());
+            Some(loaded.config)
         }
-        Err(error) => data
-            .reasons
-            .push(format!("meeting configuration unreadable: {error}")),
-    }
+        Err(error) => {
+            data.reasons
+                .push(format!("meeting configuration unreadable: {error}"));
+            None
+        }
+    };
     let db_path = record.folder_path.join(DATABASE_FILENAME);
     if db_path.is_file() {
         match open_mirko_db_read_only(&db_path) {
             Ok(connection) => {
+                if let Some(config) = &loaded_config {
+                    let sync_row: Result<Option<(String, Option<String>)>, rusqlite::Error> =
+                        connection
+                            .query_row(
+                                "SELECT health, last_error FROM sync_state \
+                                 WHERE source_kind = ?1 AND endpoint_id = ?2",
+                                rusqlite::params![
+                                    config.source.kind.as_str(),
+                                    config.source.endpoint_id()
+                                ],
+                                |row| Ok((row.get(0)?, row.get(1)?)),
+                            )
+                            .optional();
+                    match sync_row {
+                        Ok(Some((health, last_error))) if health == "degraded" => {
+                            reasons_push_sync_degraded(&mut data.reasons, last_error.as_deref());
+                        }
+                        Ok(_) => {}
+                        Err(error) => data.reasons.push(format!("sync state unreadable: {error}")),
+                    }
+                }
                 match load_finalize_meta(&connection) {
                     Ok((finalized, finalized_at, export_path)) => {
                         data.finalized = finalized;
@@ -1630,6 +1654,15 @@ fn collect_folder_status(record: &SessionRecord) -> FolderStatusData {
         }
     }
     data
+}
+
+fn reasons_push_sync_degraded(reasons: &mut Vec<String>, last_error: Option<&str>) {
+    match last_error {
+        Some(error) if !error.trim().is_empty() => {
+            reasons.push(format!("sync health degraded: {error}"))
+        }
+        _ => reasons.push("sync health degraded".to_owned()),
+    }
 }
 
 fn load_finalize_meta(

@@ -26,6 +26,9 @@
     </div>
   </div>
 
+  {% if has_health_degraded %}
+    <p class="notice notice-warn" role="status">Health detail: {{ health_detail }}</p>
+  {% endif %}
   {% if has_notice %}
     <p class="notice notice-ok" role="status">{{ notice }}</p>
   {% endif %}
