@@ -1,6 +1,7 @@
 # 3GPP Glue — Specification
 
-Status: agreed design, 2026-12-21. Implementation not started.
+Status: agreed design, 2026-12-21; implemented through Phase 7 plus offline
+Phase 8 migration tooling (see [IMPLEMENTATION_LOG.md](IMPLEMENTATION_LOG.md)).
 
 Related: [PARITY.md](PARITY.md) (feature inventory and acceptance matrix),
 [ROADMAP.md](ROADMAP.md) (phases, spikes and cutover).

@@ -5,14 +5,19 @@ role state and the operational notes for running the legacy tools and Glue
 side by side.
 
 **Scope of this work:** migration into the new Glue role state directories is
-implemented and tested offline. **Cutover and retirement are intentionally not
-performed here:** no old service is stopped or disabled, no systemd unit is
-replaced, no legacy directory is moved, deleted or archived, and no migration
-or cutover is run against production state automatically. Old and new variants
-can therefore run in parallel while defects are checked.
+implemented and tested offline. **Production cutover and retirement are not
+performed by this tooling:** the migration commands never stop or disable old
+services, replace systemd units or move/delete legacy state, and are never run
+against production state automatically. Old and new variants can run in
+parallel while defects are checked.
 
-Legacy repositories remain read-only references. Migration reads legacy state
-and writes only the configured Glue target state.
+Legacy state directories remain read-only references. Migration reads legacy
+state and writes only the configured Glue target state. Parity was accepted
+for the seven non-Mirko tools on 2026-12-29 (`3gpp_spec_butler`,
+`scas_browser`, `sa3_document_manager`, `3gpp_spec_downloader`, `3gpp_hub`,
+`scas_doc_processor`, `3gpp_stats`); Mirko parity and production cutover remain
+open. Remote repository archival is tracked in
+`docs/MIGRATION_NEXT_STEPS.md`.
 
 ## Commands
 
@@ -202,14 +207,18 @@ in `docs/MIGRATION_NEXT_STEPS.md`.
      variant already wrote state that must be kept for analysis, copy it aside
      before discarding; legacy and new state are not synchronized after
      migration.
-   - The local migration executed on 2026-12-26 into
-     `/home/ben/glue-parallel-run` is recorded in
-     `docs/MIGRATION_NEXT_STEPS.md` section 0.
+   - The local migration executed on 2026-12-26 into the temporary
+     `/home/ben/glue-parallel-run` target is recorded in
+     `docs/MIGRATION_NEXT_STEPS.md` section 0; that target root is no longer
+     present on this workstation. The `/tmp` pre-migration backup is ephemeral:
+     copy it somewhere durable before relying on it or removing local legacy
+     checkouts.
 5. After defects are resolved, an explicit Phase 8 cutover (stopping old
    writers, accepting parity on migrated real copies, per-role RSS benchmarks,
-   rollback rehearsal on staging, disabling old services and finally archiving
-   legacy repositories) remains a separate approval-required step and has not
-   been performed.
+   rollback rehearsal on staging, disabling old services and archiving legacy
+   remotes) remains a separate approval-required step. Parity for the seven
+   non-Mirko tools was accepted on 2026-12-29 and their GitHub mirrors were
+   archived; Mirko parity and production cutover remain pending.
 
 ## Verification notes
 
@@ -224,9 +233,14 @@ Implemented automated coverage (offline, synthetic fixtures):
   conflict/`--overwrite` behavior, idempotent file/feed import, mail settings
   and credential registration for Mirko, and CLI JSON/human output.
 
+Parity for the seven non-Mirko tools was accepted on 2026-12-29 (see
+`docs/MIGRATION_NEXT_STEPS.md` section 6); no production cutover/retirement is
+implied by that acceptance.
+
 Not run / deferred manual or live gates (unchanged from the parity docs):
-migration against real migrated copies of production state, live 3GPP/ETSI/BSI/
-portal/SMTP/archive network checks, real LibreOffice/document checks, browser/
-accessibility walkthroughs, NixOS staging deployment/systemd rollback
-rehearsal, per-role RSS benchmarks on migrated production-sized copies, and
-Phase 8 cutover/retirement.
+Mirko parity acceptance, migration against real production/staging state (the
+local Hub legacy state had no `feed.sqlite`/`daily.json`, so Hub import was
+only exercised against missing data), live 3GPP/ETSI/BSI/portal/SMTP/archive
+network checks, real LibreOffice/document checks, browser/accessibility
+walkthroughs, NixOS staging deployment/systemd rollback rehearsal, per-role
+RSS benchmarks on production-sized copies, and production cutover/retirement.

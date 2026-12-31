@@ -4,7 +4,9 @@ This maps every Hub row in `PARITY.md` (`3gpp_hub → Hub (glue-web, role hub)`)
 and the Hub-relevant SPEC §4.2–4.5, §7, §9.8, §10 and §11 requirements to
 concrete automated tests, fixtures, Nix checks and recorded gate evidence.
 HUB-01..HUB-10 complete the pre-cutover Hub capabilities after Phase 7; Phase 8
-production migration/cutover/archival remains out of scope and pending.
+migration/cutover status is tracked in `docs/MIGRATION_NEXT_STEPS.md`. Parity
+was accepted for the seven non-Mirko tools on 2026-12-29; Mirko parity,
+production cutover and the remaining GitLab archival step remain pending.
 
 Acceptance ids follow `PARITY.md`: **P** parsing/property tests, **G-*** golden
 replays, **I-HUB**/**I-TASK**/**I-DIGEST**/**I-AUTH**/**I-EVENTS**/**I-ARTIFACT**/
@@ -390,7 +392,9 @@ network/systemctl/sudo/secrets were used and no background servers were left.
   RSS and representative SSR/API read latency on synthetic
   migrated-data-sized state (see above); those local single-machine numbers
   are a baseline, not a production load test.
-- **Phase 8 migration/cutover/rollback**: production migration, cutover
-  rehearsal, rollback and archival remain **pending Phase 8** and require
-  explicit approval. The Hub cuts over last, only after every role and its
-  migrated-state acceptance pass; old state directories remain untouched.
+- **Phase 8 migration/cutover/rollback**: local migration and rollback
+  rehearsal are recorded in `docs/MIGRATION_NEXT_STEPS.md`; parity was accepted
+  for the seven non-Mirko tools on 2026-12-29 and their GitHub mirrors were
+  archived. Production cutover, Mirko parity and GitLab remote archival remain
+  pending. The Hub cuts over last, only after every role and its migrated-state
+  acceptance pass; old state directories remain untouched.

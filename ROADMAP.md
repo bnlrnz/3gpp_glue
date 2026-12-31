@@ -163,6 +163,12 @@ then Hub as the final integrated entry point. Keep old services disabled but
 rollback-ready until acceptance on real state; archive old repositories only
 afterward.
 
+Status note (2026-12-31): parity was accepted for the seven non-Mirko tools on
+2026-12-29 and their GitHub mirrors were archived (the downloader mirror
+intentionally remains unarchived); GitLab remotes and Mirko archival/parity
+remain pending. See `docs/MIGRATION_NEXT_STEPS.md` for evidence and cutover
+status.
+
 Exit gate: all PARITY rows pass against migrated state copies; benchmark report
 shows baseline/peak RSS per role; rollback procedure is recorded and tested at
 least once on staging; no legacy directory is mutated by migration.

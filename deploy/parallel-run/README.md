@@ -22,7 +22,6 @@ one OS user/group per role.
 Build the release binary first, then run the steps against a new target root:
 
 ```sh
-source /tmp/opencode/rust-env.sh
 cargo build --release --locked -p glue-cli
 
 ROOT=/tmp/opencode/glue-parallel-run
@@ -43,11 +42,11 @@ refuses a target root that overlaps any legacy source and `verify-legacy`
 compares SHA-256/size/mtime snapshots of legacy state files before/after.
 
 Before any migration, back up the legacy repositories/state under temp with
-`rsync -a` and record their git commits. For example, the executed local
-migration used `--root /home/ben/glue-parallel-run` with a full pre-migration
-backup at `/tmp/opencode/pre-migration-backup-20261226-103147/`; see
-`docs/MIGRATION_NEXT_STEPS.md` section 0 for the concrete results and the
-rollback procedure.
+`rsync -a` and record their git commits (prefer a durable backup location; the
+local rehearsal used `/tmp/opencode/pre-migration-backup-20261226-103147/`).
+The 2026-12-26 local migration used `--root /home/ben/glue-parallel-run`; that
+temporary target root is no longer present, and the concrete recorded results
+and rollback procedure are in `docs/MIGRATION_NEXT_STEPS.md` section 0.
 
 To return to the old setup, stop the migrated roles (`parallel_run.py --root
 <target-root> stop`) and check out the specific pre-migration Glue commit

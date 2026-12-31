@@ -1936,3 +1936,18 @@ specific git commit.
 - Local legacy checkouts and state were left untouched; no legacy service was
   stopped or disabled. Updated `docs/MIGRATION_NEXT_STEPS.md` and `README.md`
   status accordingly.
+
+### User-facing README and migration-doc cleanup (2026-12-31)
+
+- Rewrote `README.md` as a practical user guide (roles, requirements, build,
+  configuration examples, NixOS module usage, auth, CLI/migration overview,
+  documentation links and concise status).
+- Cleaned stale migration/status wording across `SPEC.md`, `ROADMAP.md`,
+  `docs/MIGRATION.md`, `docs/MIGRATION_NEXT_STEPS.md`, `docs/parity/HUB.md` and
+  `deploy/parallel-run/README.md`: corrected the SPEC status, marked the
+  historical local target `/home/ben/glue-parallel-run` as no longer present,
+  noted the `/tmp` backup is ephemeral, recorded the 2026-12-29 parity
+  acceptance and GitHub mirror archival, and removed machine-specific build
+  instructions (`source /tmp/opencode/rust-env.sh`).
+- `nix-vps` cutover state documented as tracked in the separate `nixos-config`
+  repository.

@@ -8,14 +8,18 @@ side by side. Cutover/retirement is still **not** part of these steps.
 ## 0. Migration executed locally (2026-12-26)
 
 The local next steps were unlocked and executed on 2026-12-26. The migration
-was applied into the persistent parallel-run target root
-`/home/ben/glue-parallel-run` against the untouched legacy workspace sources.
+was applied into the parallel-run target root `/home/ben/glue-parallel-run`
+against the untouched legacy workspace sources. That target root is no longer
+present on this workstation (removed after the recorded run); the results
+below are the recorded evidence from that execution.
 
 - **Backup before migration:** full copy of the legacy repositories under
   `/tmp/opencode/pre-migration-backup-20261226-103147/` (963 MB), with the
   legacy commit manifest in `legacy-commits.txt`. The backup contains
   `3gpp_hub`, `3gpp_stats`, `3gpp_spec_butler`, `3gpp_spec_downloader`,
   `scas_browser`, `scas_doc_processor`, `sa3_document_manager` and `mirko`.
+  This backup is under `/tmp` and therefore ephemeral; copy it somewhere
+  durable before removing local legacy checkouts.
 - **Target state:** `/home/ben/glue-parallel-run/state` (551 MB), configs per
   role, reports under `/home/ben/glue-parallel-run/reports`, and Mirko
   credentials only in `/home/ben/glue-parallel-run/secrets/mirko-credentials.json`
@@ -31,18 +35,21 @@ was applied into the persistent parallel-run target root
   `18101..18105` (internal sockets under `/home/ben/glue-parallel-run/runtime`),
   all 22 smoke checks passed, all four target SQLite databases returned
   `integrity_check = ok`, and the 2127-file legacy manifest was unchanged.
-  Current PIDs/ports are in `/home/ben/glue-parallel-run/reports/started.json`;
-  idle/peak RSS is in `/home/ben/glue-parallel-run/reports/rss.json`.
+  The run wrote PIDs/ports and RSS reports under the target root's `reports/`
+  directory (not retained with the target root).
 - **Still not performed:** production/NixOS deployment, stopping legacy
   services, full production-sized PARITY matrix, staging rollback rehearsal and
-  production cutover/retirement. Legacy repositories remain read-only and no
-  legacy service was stopped or disabled.
+  production cutover/retirement. Parity for the seven non-Mirko tools was
+  accepted by the user on 2026-12-29; Mirko parity remains open. Legacy state
+  directories remain read-only and no legacy service was stopped or disabled.
 
 ### Return to the old setup (rollback)
 
 The old setup's Git baseline is the pre-migration Glue commit
 `d18b682b36d94f0595bf644944dab3fc1e037c83` (tag
-`old-setup-pre-migration-d18b682`). To return explicitly to the old setup:
+`old-setup-pre-migration-d18b682`). The historical target root
+`/home/ben/glue-parallel-run` is no longer present; if you recreate a target
+root, stop its roles first. To return explicitly to the old setup:
 
 ```bash
 # 1. Stop the migrated Glue roles (leaves legacy services untouched).
@@ -294,19 +301,19 @@ Only after parallel comparison is clean:
    Mirko, Hub last), keeping old services disabled/rollback-ready until final
    acceptance, then archive legacy repositories.
 
-### Cutover execution status (2026-12-26, archival updated 2026-12-29)
+### Cutover execution status (2026-12-26, archival updated 2026-12-31)
 
-The local migration is complete and the migrated Glue roles are running, but
-production cutover/retirement is **not completed** on this workstation:
+The local migration run is recorded as complete, but production
+cutover/retirement is **not completed** on this workstation:
 
 | Gate/action | Status |
 | --- | --- |
-| Local migration + 22 smoke checks + DB integrity + 2127-file legacy manifest unchanged | done (`/home/ben/glue-parallel-run`) |
+| Local migration + 22 smoke checks + DB integrity + 2127-file legacy manifest unchanged | done 2026-12-26 (historical target `/home/ben/glue-parallel-run`, no longer present) |
 | Local rollback rehearsal (stop, move target state/runtime aside, legacy unchanged) | done 2026-12-23 |
 | Automated verification (`fmt`, 2087 tests, `clippy -D warnings`, 43 web TS tests/build, offline Nix flake/module-eval) | done 2026-12-26 |
 | Legacy local services present to stop/disable | none running; NFS legacy mounts `/mnt/svc-specbutler` and `/mnt/svc-scasbrowser` unavailable (`No such device`) |
 | Production-sized copies / full PARITY matrix / `M-network`, `M-doc`, `M-web`, `M-nix` manual gates / `GAP-STATS-DEVIATIONS` acceptance | user accepted parity for the seven non-Mirko tools on 2026-12-29; Mirko parity still open |
-| NixOS staging deployment, systemd cutover in role order, Caddy/TLS, service users/secrets | not run (no production/staging host config or privileged deployment access on this workstation) |
+| NixOS staging deployment, systemd cutover in role order, Caddy/TLS, service users/secrets | not run in this repo's recorded evidence; `nix-vps` cutover is tracked in the `nixos-config` repository (`GLUE_MIGRATION.md`) |
 | Archive legacy repositories | partial (2026-12-29, GitHub mirrors updated 2026-12-31): user accepted parity for `3gpp_spec_butler`, `scas_browser`, `sa3_document_manager`, `3gpp_spec_downloader`, `3gpp_hub`, `scas_doc_processor` and `3gpp_stats`. GitHub remotes `bnlrnz/3gpp_hub`, `bnlrnz/3gpp_stats`, `bnlrnz/3gpp_spec_butler`, `bnlrnz/scas_browser`, `bnlrnz/sa3_document_manager` and `bnlrnz/scas_doc_processor` archived via `gh repo archive`; `bnlrnz/3GPP_Spec_Downloader` intentionally left unarchived per instruction. GitLab remotes under `gitlab.temislab.de:sz31/` remain unarchived pending a GitLab token/`glab` login. Local checkouts were left untouched. `mirko` is intentionally not archived yet. |
 
 The old-setup rollback commit `d18b682b36d94f0595bf644944dab3fc1e037c83`
@@ -314,4 +321,4 @@ The old-setup rollback commit `d18b682b36d94f0595bf644944dab3fc1e037c83`
 The seven accepted legacy repositories are read-only references and local
 checkouts remain in place; do not archive `mirko` until its parity is accepted.
 Phase 8 production cutover/retirement on the deployment host therefore remains
-pending.
+pending, including the remaining GitLab remote archival step.
