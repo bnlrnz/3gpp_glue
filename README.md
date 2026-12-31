@@ -29,10 +29,12 @@ deployment/rollback rehearsal and remaining manual/staging gates remain pending.
 Legacy parity acceptance (2026-12-29): the seven non-Mirko tools
 (`3gpp_spec_butler`, `scas_browser`, `sa3_document_manager`,
 `3gpp_spec_downloader`, `3gpp_hub`, `scas_doc_processor`, `3gpp_stats`) are
-accepted and cleared for archival; GitHub remotes `bnlrnz/3gpp_hub` and
-`bnlrnz/3gpp_stats` are archived, the five GitLab remotes remain pending a
-GitLab token, and `mirko` is intentionally left unarchived until its parity is
-accepted.
+accepted and cleared for archival; GitHub remotes `bnlrnz/3gpp_hub`,
+`bnlrnz/3gpp_stats`, `bnlrnz/3gpp_spec_butler`, `bnlrnz/scas_browser`,
+`bnlrnz/sa3_document_manager` and `bnlrnz/scas_doc_processor` are archived
+(`bnlrnz/3GPP_Spec_Downloader` intentionally not archived), the five GitLab
+remotes remain pending a GitLab token, and `mirko` is intentionally left
+unarchived until its parity is accepted.
 
 Scope: `3gpp_hub`, `3gpp_stats`, `3gpp_spec_butler`, `scas_browser`,
 `scas_doc_processor`, `sa3_document_manager`, `mirko`, plus the downloader

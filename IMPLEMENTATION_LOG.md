@@ -1811,7 +1811,7 @@ writes configured Glue target state.
 | MIG-NEXT-03 | Apply migrations into parallel target state; save reports and Mirko credentials separately | Phase 8 / MIG-NEXT-02 | operator runbook | all roles Copied; counts match legacy; target DBs validate/health | done locally (commit 389c2ce; all six Copied; target counts match legacy; SCAS/Stats/Mirko/registry integrity_check ok; Mirko password only in secrets file 0600, stripped from reports) |
 | MIG-NEXT-04 | Start legacy and Glue variants side by side; compare per-role reads/operations and log defects | Phase 8 / MIG-NEXT-03 | operator + parity docs | smoke/parity checks in next-steps doc pass; defects triaged/fixed | done locally (commit 389c2ce; defects fixed in 3ab999e; all six migrated Glue roles started and 22 smoke checks passed against read-only legacy oracles; legacy local services were not running; DEF-1 Mirko degraded health process liveness, DEF-2 SQLite temp sidecars, DEF-3 Hub /meetings route doc) |
 | MIG-NEXT-05 | Real-state copy parity matrix, per-role RSS benchmarks, staging rollback rehearsal and remaining M gates | Phase 8 / MIG-NEXT-04 | staging + manual gates | PARITY rows on real copies pass; RSS recorded; rollback tested once on staging | partial/blocked (local scope done in 389c2ce: real-copy read/operation checks passed, release RSS recorded Specs 20.98 / SCAS 21.91 / Stats 18.45 / SA3 21.73 / supervisor 18.95 + session 17.24 / Hub 17.34 MiB, local stop/move-aside rollback verified 2127 legacy files unchanged; remaining NixOS staging/systemd rollback, full production-copy PARITY matrix and M-network/M-doc/M-nix/M-web gates require staging/approval) |
-| MIG-NEXT-06 | Ordered cutover (Specs → SCAS → Stats → SA3 → Mirko → Hub), disable old services, archive legacy repos | Phase 8 / MIG-NEXT-05 | production cutover | explicit approval; old services rollback-ready; no legacy mutation by migration | partial (2026-12-29: user accepted parity and cleared seven non-Mirko legacy repos for archival; GitHub `bnlrnz/3gpp_hub` and `bnlrnz/3gpp_stats` archived, five GitLab remotes pending GitLab token, `mirko` left for now; production cutover/disable old services still pending) |
+| MIG-NEXT-06 | Ordered cutover (Specs → SCAS → Stats → SA3 → Mirko → Hub), disable old services, archive legacy repos | Phase 8 / MIG-NEXT-05 | production cutover | explicit approval; old services rollback-ready; no legacy mutation by migration | partial (2026-12-29/31: user accepted parity and cleared seven non-Mirko legacy repos for archival; GitHub `3gpp_hub`, `3gpp_stats`, `3gpp_spec_butler`, `scas_browser`, `sa3_document_manager`, `scas_doc_processor` archived, `3GPP_Spec_Downloader` intentionally left, five GitLab remotes pending GitLab token, `mirko` left for now; production cutover/disable old services still pending) |
 
 ### Parallel-run rehearsal results (2026-12-23)
 
@@ -1923,6 +1923,11 @@ specific git commit.
   `mirko` parity remains open and was intentionally left unarchived.
 - Archived GitHub remotes `bnlrnz/3gpp_hub` and `bnlrnz/3gpp_stats` with
   `gh repo archive --yes`; verified `isArchived = true`.
+- 2026-12-31: archived the GitHub mirrors `bnlrnz/3gpp_spec_butler`,
+  `bnlrnz/scas_browser`, `bnlrnz/sa3_document_manager` and
+  `bnlrnz/scas_doc_processor` (all verified `isArchived = true`).
+  `bnlrnz/3GPP_Spec_Downloader` was intentionally left unarchived, as was
+  `bnlrnz/mirko`.
 - GitLab remotes under `gitlab.temislab.de:sz31/` (`3gpp_spec_butler`,
   `scas_browser`, `sa3_document_manager`, `3gpp_spec_downloader`,
   `scas_doc_processor`) could not be archived from this workstation:
