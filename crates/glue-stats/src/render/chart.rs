@@ -562,11 +562,10 @@ pub(crate) fn render_bar_rgb(render: &BarRender<'_>) -> Result<Vec<u8>, RenderEr
         }
         if let Some(subtitle) = render.subtitle {
             y = y.saturating_add((title_px * 0.10).round().max(1.0) as u32);
-            let subtitle_lines =
-                wrap_text_to_width(subtitle, max_title_width, |text| {
-                    root.estimate_text_size(text, &subtitle_style)
-                        .map_err(|error| RenderError::Drawing(error.to_string()))
-                })?;
+            let subtitle_lines = wrap_text_to_width(subtitle, max_title_width, |text| {
+                root.estimate_text_size(text, &subtitle_style)
+                    .map_err(|error| RenderError::Drawing(error.to_string()))
+            })?;
             let subtitle_gap = ((subtitle_px * 0.10).round() as u32).max(1);
             for (index, line) in subtitle_lines.iter().enumerate() {
                 if line.is_empty() {
@@ -583,7 +582,9 @@ pub(crate) fn render_bar_rgb(render: &BarRender<'_>) -> Result<Vec<u8>, RenderEr
                 }
             }
         }
-        let content_top = y.saturating_add(label_px.round() as u32).min(height.saturating_sub(1));
+        let content_top = y
+            .saturating_add(label_px.round() as u32)
+            .min(height.saturating_sub(1));
 
         let plot_bounds: Option<(i32, i32, i32)>;
         {
@@ -722,11 +723,7 @@ pub(crate) fn render_bar_rgb(render: &BarRender<'_>) -> Result<Vec<u8>, RenderEr
             }
 
             let pixel_range = chart.plotting_area().get_pixel_range();
-            plot_bounds = Some((
-                pixel_range.0.start,
-                pixel_range.0.end,
-                pixel_range.1.end,
-            ));
+            plot_bounds = Some((pixel_range.0.start, pixel_range.0.end, pixel_range.1.end));
         }
 
         if let Some((plot_left, plot_right, plot_bottom)) = plot_bounds {
@@ -742,12 +739,8 @@ pub(crate) fn render_bar_rgb(render: &BarRender<'_>) -> Result<Vec<u8>, RenderEr
                 }
                 let fraction = (index as f64 + 0.5) / count as f64;
                 let x = plot_left + (fraction * plot_width).round() as i32;
-                root.draw_text(
-                    label,
-                    &rotated_style,
-                    (x, plot_bottom + label_gap as i32),
-                )
-                .map_err(|error| RenderError::Drawing(error.to_string()))?;
+                root.draw_text(label, &rotated_style, (x, plot_bottom + label_gap as i32))
+                    .map_err(|error| RenderError::Drawing(error.to_string()))?;
             }
         }
 

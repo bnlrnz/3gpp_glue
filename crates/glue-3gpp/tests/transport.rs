@@ -311,16 +311,18 @@ fn ftp_credentials_defaults_explicit_config_and_multiline_greeting() {
 #[test]
 fn ftp_list_marks_directories_from_list_output() {
     let mut config = basic_ftp_config("20260102030405");
-    config.dirs.get_mut("/Specs/archive/33_series").unwrap().push("Archive".to_string());
+    config
+        .dirs
+        .get_mut("/Specs/archive/33_series")
+        .unwrap()
+        .push("Archive".to_string());
     config.dirs.insert(
         "/Specs/archive/33_series/Archive".to_string(),
         vec!["old.zip".to_string()],
     );
     let server = FakeFtpServer::start(config).unwrap();
     let transport = NativeTransport::new(ftp_config(server.port())).unwrap();
-    let entries = transport
-        .list_dir("/Specs/archive/33_series")
-        .unwrap();
+    let entries = transport.list_dir("/Specs/archive/33_series").unwrap();
     let archive = entries
         .iter()
         .find(|entry| entry.name == "Archive")
@@ -340,9 +342,7 @@ fn ftp_list_falls_back_to_nlst_when_list_is_unsupported() {
     config.list_unsupported = true;
     let server = FakeFtpServer::start(config).unwrap();
     let transport = NativeTransport::new(ftp_config(server.port())).unwrap();
-    let entries = transport
-        .list_dir("/Specs/archive/33_series")
-        .unwrap();
+    let entries = transport.list_dir("/Specs/archive/33_series").unwrap();
     let names: Vec<&str> = entries.iter().map(|entry| entry.name.as_str()).collect();
     assert_eq!(names, vec!["33117-k20.zip", "README.txt"]);
     assert_eq!(server.stats().list, 1);

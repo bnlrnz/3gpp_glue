@@ -794,12 +794,10 @@ impl<'a> Surface<'a> {
             }
         }
         if !title_lines.is_empty() {
-            y = y
-                .saturating_add((fonts.title * 0.08).round().max(1.0) as u32);
+            y = y.saturating_add((fonts.title * 0.08).round().max(1.0) as u32);
         }
         if let Some(subtitle) = &options.subtitle {
-            let subtitle_lines =
-                self.wrap_text(subtitle, max_width, fonts.subtitle, false)?;
+            let subtitle_lines = self.wrap_text(subtitle, max_width, fonts.subtitle, false)?;
             let subtitle_line_gap = (fonts.subtitle * 0.10).round().max(1.0) as u32;
             for (index, line) in subtitle_lines.iter().enumerate() {
                 if line.is_empty() {

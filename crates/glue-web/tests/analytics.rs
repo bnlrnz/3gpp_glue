@@ -631,8 +631,14 @@ async fn analytics_gallery_renders_stats_status_recipes_runs_and_selected_manife
     let actions_pos = body
         .find("class=\"card analytics-actions")
         .expect("actions card");
-    assert!(status_pos < gallery_pos, "status card should be above gallery");
-    assert!(status_pos < actions_pos, "status card should be above actions");
+    assert!(
+        status_pos < gallery_pos,
+        "status card should be above gallery"
+    );
+    assert!(
+        status_pos < actions_pos,
+        "status card should be above actions"
+    );
     assert!(body.contains("legacy.import"));
     assert!(body.contains("sa3.plot"));
     assert!(body.contains("contributions.chart"));
@@ -644,15 +650,18 @@ async fn analytics_gallery_renders_stats_status_recipes_runs_and_selected_manife
     assert!(body.contains("Recipes and the outputs they produce"));
     assert!(body.contains("analytics-output-list"));
     assert!(body.contains("outputs and chart catalog"));
-    let plot_start = body.find("<code>sa3.plot</code>").expect("sa3.plot recipe row");
-    let plot_row = &body[plot_start..plot_start + body[plot_start..].find("</tr>").expect("row end")];
+    let plot_start = body
+        .find("<code>sa3.plot</code>")
+        .expect("sa3.plot recipe row");
+    let plot_row =
+        &body[plot_start..plot_start + body[plot_start..].find("</tr>").expect("row end")];
     assert!(plot_row.contains("<code>contributions_per_meeting.png</code>"));
     assert!(plot_row.contains("unclean_ prefixed variants"));
     let animate_start = body
         .find("<code>sa3.animate</code>")
         .expect("sa3.animate recipe row");
-    let animate_row = &body
-        [animate_start..animate_start + body[animate_start..].find("</tr>").expect("row end")];
+    let animate_row =
+        &body[animate_start..animate_start + body[animate_start..].find("</tr>").expect("row end")];
     assert!(animate_row.contains("<code>&lt;graph&gt;_timeline.gif</code>"));
     assert!(animate_row.contains("<code>&lt;graph&gt;_frames.csv</code>"));
     assert!(body.contains("Choose one of the 22 contribution chart keys"));
@@ -671,8 +680,11 @@ async fn analytics_gallery_renders_stats_status_recipes_runs_and_selected_manife
     let meetings_start = static_table
         .find("<td><code>meetings</code></td>")
         .expect("static meetings row");
-    let meetings_row = &static_table
-        [meetings_start..meetings_start + static_table[meetings_start..].find("</tr>").expect("row end")];
+    let meetings_row = &static_table[meetings_start
+        ..meetings_start
+            + static_table[meetings_start..]
+                .find("</tr>")
+                .expect("row end")];
     assert!(meetings_row.contains("<code>sa3.plot</code>"));
     assert!(meetings_row.contains("<code>sa3.all</code>"));
     assert!(!meetings_row.contains("<code>sa3.animate</code>"));
@@ -719,9 +731,7 @@ async fn analytics_gallery_renders_stats_status_recipes_runs_and_selected_manife
     assert!(body.contains(&format!(
         "src=\"/analytics/runs/{run_id}/artifacts/chart.png\""
     )));
-    assert!(!body.contains(&format!(
-        "/analytics/runs/{run_id}/artifacts/data.json"
-    )));
+    assert!(!body.contains(&format!("/analytics/runs/{run_id}/artifacts/data.json")));
 
     // Runs list (newest first summary) and links.
     assert!(body.contains(&run_id));

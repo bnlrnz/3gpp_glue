@@ -659,7 +659,8 @@ health_url = "/healthz"
     assert_eq!(no_probe.status_label.as_deref(), Some("no URL"));
     assert_eq!(no_probe.status_class, "pill-muted");
 
-    let health_view = build_health_view(&config, Some(runtime.as_ref()), at("2026-12-23T12:00:00Z"));
+    let health_view =
+        build_health_view(&config, Some(runtime.as_ref()), at("2026-12-23T12:00:00Z"));
     assert_eq!(health_view.services_ok, 3);
     assert_eq!(health_view.services_failed, 2);
     assert_eq!(health_view.services_no_url, 1);

@@ -899,8 +899,7 @@ pub(crate) async fn stats_recipe_run(State(state): State<AppState>, body: Bytes)
         Err(error) => return recipe_error_response(error),
     };
     let result = tokio::task::spawn_blocking(move || {
-        let context =
-            RecipeExecutionContext::new(crate::hub::now_utc()).with_force(force);
+        let context = RecipeExecutionContext::new(crate::hub::now_utc()).with_force(force);
         boxed_stats(runtime.run_recipe(&recipe, &context, Some(REQUESTED_BY)))
     })
     .await;

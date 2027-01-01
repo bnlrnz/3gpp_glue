@@ -554,7 +554,9 @@ fn draw_heatmap(
     } else {
         axis_line_height
             .saturating_mul(x_caption_lines.len() as u32)
-            .saturating_add(axis_line_gap.saturating_mul(x_caption_lines.len().saturating_sub(1) as u32))
+            .saturating_add(
+                axis_line_gap.saturating_mul(x_caption_lines.len().saturating_sub(1) as u32),
+            )
     };
     let max_x_label_width = spec
         .column_labels
@@ -623,8 +625,8 @@ fn draw_heatmap(
             let x0 = grid_left + column as u32 * square_size;
             (x0 as i32, (x0 + square_size) as i32)
         } else {
-            let x0 =
-                grid_left as f64 + (column as f64 * f64::from(grid_right - grid_left) / cols as f64).round();
+            let x0 = grid_left as f64
+                + (column as f64 * f64::from(grid_right - grid_left) / cols as f64).round();
             let x1 = grid_left as f64
                 + ((column + 1) as f64 * f64::from(grid_right - grid_left) / cols as f64).round();
             (
@@ -638,8 +640,8 @@ fn draw_heatmap(
             let y0 = grid_top + row as u32 * square_size;
             (y0 as i32, (y0 + square_size) as i32)
         } else {
-            let y0 =
-                grid_top as f64 + (row as f64 * f64::from(grid_bottom - grid_top) / rows as f64).round();
+            let y0 = grid_top as f64
+                + (row as f64 * f64::from(grid_bottom - grid_top) / rows as f64).round();
             let y1 = grid_top as f64
                 + ((row + 1) as f64 * f64::from(grid_bottom - grid_top) / rows as f64).round();
             (
@@ -790,9 +792,7 @@ fn draw_heatmap(
                 )?;
                 y = y.saturating_add(line_height).saturating_add(line_gap);
             }
-            strip_top = y
-                .saturating_sub(line_gap)
-                .saturating_add(small_gap / 2);
+            strip_top = y.saturating_sub(line_gap).saturating_add(small_gap / 2);
         }
         let strip_bottom = grid_bottom;
         let strip_height = strip_bottom.saturating_sub(strip_top);

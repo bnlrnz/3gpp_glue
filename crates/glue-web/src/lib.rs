@@ -72,8 +72,8 @@ pub use hub_health::{
 };
 pub use hub_pages::{
     build_daily_summary, build_health_view, build_home_view, safe_href, DailyJobSummary,
-    DailySummaryView, HealthJobRow, HealthServiceRow, HubHealthView, HubHomeView,
-    HubToolCard, PeerCountRow, HEALTH_AUTO_REFRESH_SECONDS,
+    DailySummaryView, HealthJobRow, HealthServiceRow, HubHealthView, HubHomeView, HubToolCard,
+    PeerCountRow, HEALTH_AUTO_REFRESH_SECONDS,
 };
 pub use listener::{
     bind_config_listeners, bind_listener, serve_bound_listeners, serve_public_and_internal,

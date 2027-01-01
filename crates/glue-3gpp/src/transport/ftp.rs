@@ -889,8 +889,8 @@ fn parse_list_line(line: &str) -> Option<(&str, bool)> {
     // contain spaces).
     let fields: Vec<&str> = trimmed.split_whitespace().collect();
     if fields.len() >= 4 {
-        let date_like = fields[0].matches('-').count() == 2
-            && fields[0].chars().any(|ch| ch.is_ascii_digit());
+        let date_like =
+            fields[0].matches('-').count() == 2 && fields[0].chars().any(|ch| ch.is_ascii_digit());
         let time_like = fields[1].contains(':');
         if date_like && time_like {
             let name = skip_whitespace_fields(trimmed, 3)?;

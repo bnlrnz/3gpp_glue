@@ -557,8 +557,7 @@ fn draw_scatter(
                 if fitted.is_empty() {
                     continue;
                 }
-                let (text_width, text_height) =
-                    surface.measure_text(&fitted, label_size, false)?;
+                let (text_width, text_height) = surface.measure_text(&fitted, label_size, false)?;
                 let tw = text_width as i32;
                 let th = text_height as i32;
                 let left = match hpos {
@@ -583,14 +582,7 @@ fn draw_scatter(
                         && rect.3 + 2 > other.1
                 });
                 if fallback.is_none() {
-                    fallback = Some((
-                        fitted.clone(),
-                        hpos,
-                        vpos,
-                        text_x,
-                        text_y,
-                        rect,
-                    ));
+                    fallback = Some((fitted.clone(), hpos, vpos, text_x, text_y, rect));
                 }
                 if inside && !collides {
                     chosen = Some((fitted, hpos, vpos, text_x, text_y, rect));
@@ -600,14 +592,7 @@ fn draw_scatter(
             if let Some((fitted, hpos, vpos, text_x, text_y, rect)) = chosen.or(fallback) {
                 placed_labels.push(rect);
                 surface.draw_text(
-                    &fitted,
-                    text_x,
-                    text_y,
-                    label_size,
-                    false,
-                    TEXT_COLOR,
-                    hpos,
-                    vpos,
+                    &fitted, text_x, text_y, label_size, false, TEXT_COLOR, hpos, vpos,
                 )?;
             }
         }

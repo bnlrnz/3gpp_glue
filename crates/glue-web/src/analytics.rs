@@ -21,8 +21,8 @@ use chrono::{DateTime, SecondsFormat, Utc};
 use glue_core::ops::Operation;
 use glue_core::task::SubmitOutcome;
 use glue_stats::{
-    validate_artifact_name, validate_run_id, ArtifactKind, ArtifactRecord, RunManifest, StatsStatus,
-    ATTENDANCE_ANIMATED_PIE_RECIPE, ATTENDANCE_COUNTRIES_RECIPE,
+    validate_artifact_name, validate_run_id, ArtifactKind, ArtifactRecord, RunManifest,
+    StatsStatus, ATTENDANCE_ANIMATED_PIE_RECIPE, ATTENDANCE_COUNTRIES_RECIPE,
     ATTENDANCE_COUNTRY_PIE_RECIPE, ATTENDANCE_COUNTRY_TIMELINE_RECIPE,
     ATTENDANCE_GROUP_BRIDGES_RECIPE, ATTENDANCE_ORG_LIFT_RECIPE, ATTENDANCE_ROLES_PIE_RECIPE,
     ATTENDANCE_RUN_RECIPE, CONTRIBUTIONS_CHART_RECIPE, CONTRIBUTIONS_RENDER_ALL_RECIPE,
@@ -857,23 +857,23 @@ fn recipe_catalog_rows(recipe_names: &[String]) -> Vec<AnalyticsRecipeRow> {
 }
 
 fn recipe_chart_groups(recipes: &RecipeCatalogResponse) -> Vec<AnalyticsChartGroup> {
-    let build = |label: &str,
-                 charts: &[crate::stats_api::ChartInfo],
-                 produced_by: &[&str]| AnalyticsChartGroup {
-        label: label.to_owned(),
-        charts: charts
-            .iter()
-            .map(|chart| AnalyticsChartRow {
-                key: chart.key.clone(),
-                description: chart.description.clone().unwrap_or_default(),
-                has_description: chart
-                    .description
-                    .as_deref()
-                    .is_some_and(|description| !description.is_empty()),
-                produced_by: produced_by.iter().map(|name| (*name).to_owned()).collect(),
-            })
-            .collect(),
-        has_charts: !charts.is_empty(),
+    let build = |label: &str, charts: &[crate::stats_api::ChartInfo], produced_by: &[&str]| {
+        AnalyticsChartGroup {
+            label: label.to_owned(),
+            charts: charts
+                .iter()
+                .map(|chart| AnalyticsChartRow {
+                    key: chart.key.clone(),
+                    description: chart.description.clone().unwrap_or_default(),
+                    has_description: chart
+                        .description
+                        .as_deref()
+                        .is_some_and(|description| !description.is_empty()),
+                    produced_by: produced_by.iter().map(|name| (*name).to_owned()).collect(),
+                })
+                .collect(),
+            has_charts: !charts.is_empty(),
+        }
     };
     vec![
         build(
@@ -1092,7 +1092,10 @@ fn artifact_class_id(name: &str) -> String {
 
 fn artifact_variant(name: &str) -> &'static str {
     let stem = artifact_stem_lower(name);
-    if artifact_tokens(&stem).iter().any(|token| token == "unclean") {
+    if artifact_tokens(&stem)
+        .iter()
+        .any(|token| token == "unclean")
+    {
         "unclean"
     } else {
         "clean"
@@ -1123,18 +1126,39 @@ fn artifact_categories_for_class(class_id: &str) -> Option<&'static [&'static st
         "coop" => &["cooperation"],
         "single-wi" => &["work-items"],
         "single-agenda" => &["agenda", "meetings"],
-        "pies" | "roles" | "countries" | "timeline" | "country" | "country-series" | "hhi"
-        | "newcomers" | "f2f-ratio" | "org-churn" | "table" | "country-pie"
-        | "country-shares" | "roles-pie" | "role-shares" | "country-timeline"
-        | "country-attendance-f2f" | "country-attendance-f2f-remote" | "animated-pie"
-        | "country-shares-f2f" | "country-shares-f2f-remote" | "negative-host-effect"
-        | "negative-host-effect-all" | "negative-host-effect-all-by-year" => &["attendance"],
+        "pies"
+        | "roles"
+        | "countries"
+        | "timeline"
+        | "country"
+        | "country-series"
+        | "hhi"
+        | "newcomers"
+        | "f2f-ratio"
+        | "org-churn"
+        | "table"
+        | "country-pie"
+        | "country-shares"
+        | "roles-pie"
+        | "role-shares"
+        | "country-timeline"
+        | "country-attendance-f2f"
+        | "country-attendance-f2f-remote"
+        | "animated-pie"
+        | "country-shares-f2f"
+        | "country-shares-f2f-remote"
+        | "negative-host-effect"
+        | "negative-host-effect-all"
+        | "negative-host-effect-all-by-year" => &["attendance"],
         "network" | "brokerage" | "graph" | "edges" => &["network"],
         "group-bridges-heatmap" | "group-bridges" | "org-lift-heatmap" | "org-lift" => {
             &["network", "attendance"]
         }
-        "country-contributions" | "country-leverage" | "country-outcomes"
-        | "company-outcomes" | "company-efficiency" => &["contributions"],
+        "country-contributions"
+        | "country-leverage"
+        | "country-outcomes"
+        | "company-outcomes"
+        | "company-efficiency" => &["contributions"],
         "contribution-concentration" | "host-effect" => &["contributions", "meetings"],
         "country-spec-heatmap" | "company-spec-heatmap" => &["contributions", "specs"],
         "country-wi-heatmap" | "company-wi-heatmap" => &["contributions", "work-items"],
@@ -1267,7 +1291,9 @@ fn build_gallery(manifests: &[RunManifest]) -> AnalyticsGalleryView {
             if !artifact.visible || !artifact.kind.is_image() {
                 continue;
             }
-            let group = image_groups.entry(counterpart_key(&artifact.name)).or_default();
+            let group = image_groups
+                .entry(counterpart_key(&artifact.name))
+                .or_default();
             let slot = if artifact_variant(&artifact.name) == "unclean" {
                 1
             } else {
