@@ -726,6 +726,8 @@ pub struct SessionTemplate {
     pub views: Vec<ViewLinkView>,
     pub active_view_id: String,
     pub active_view_label: String,
+    pub suggested_view_id: String,
+    pub suggested_view_label: String,
     pub filters: FilterFormView,
     pub tracked_tdocs: Vec<TrackedRowView>,
     pub has_tracked_tdocs: bool,
@@ -2001,6 +2003,28 @@ fn effective_views(config: &MeetingConfig, requested: &str) -> (Vec<EffectiveVie
     (views, active_id)
 }
 
+fn suggested_view_identity(views: &[EffectiveView]) -> (String, String) {
+    let mut number = 1usize;
+    while views
+        .iter()
+        .any(|view| view.id == format!("lineage-{number}"))
+    {
+        number += 1;
+    }
+    let id = format!("lineage-{number}");
+    let mut suffix = number;
+    let mut label = if number == 1 {
+        "Lineage".to_owned()
+    } else {
+        format!("Lineage {number}")
+    };
+    while views.iter().any(|view| view.label == label) {
+        suffix += 1;
+        label = format!("Lineage {suffix}");
+    }
+    (id, label)
+}
+
 fn resolve_filters(query: &UiQuery, base: &LineageFilters) -> LineageFilters {
     if query.filter_form {
         LineageFilters {
@@ -3010,6 +3034,7 @@ fn build_session_page(
 
     let now = runtime.now();
     let status = runtime.status();
+    let (suggested_view_id, suggested_view_label) = suggested_view_identity(&effective);
     let template = SessionTemplate {
         shell,
         server_time_raw: now.format("%Y-%m-%dT%H:%M:%SZ").to_string(),
@@ -3040,6 +3065,8 @@ fn build_session_page(
         views,
         active_view_id: active_view_id.clone(),
         active_view_label: active_view.label.clone(),
+        suggested_view_id,
+        suggested_view_label,
         filters: filter_form,
         has_tracked_tdocs: !tracked_tdocs.is_empty(),
         tracked_tdocs,

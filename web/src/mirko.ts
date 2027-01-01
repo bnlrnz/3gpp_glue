@@ -1806,16 +1806,10 @@ function createMirkoRenderer(
         "marker-end": "url(#mirko-edge-arrow)",
       }),
     );
-    if (edge.label) {
-      edgeGroup.appendChild(
-        svgElement(doc, "text", {
-          class: "edge-label",
-          x: formatSvgNumber(edge.midpoint.x),
-          y: formatSvgNumber(edge.midpoint.y - 16),
-          "text-anchor": "middle",
-        }, edge.label),
-      );
-    }
+    // Edges intentionally have no inline text labels: old Mirko shows the
+    // edge semantics through the path style, the hover title and mail markers.
+    // Drawing source_ref at the midpoint overlaps nodes/other edges on dense
+    // graphs (and is already available in the edge table fallback).
     edgesLayer.appendChild(edgeGroup);
   }
   svg.appendChild(edgesLayer);
@@ -2022,6 +2016,26 @@ function createMirkoRenderer(
   renderMailMarkers();
 
   // -- Camera / viewport refresh -------------------------------------------
+  const win = windowOf(doc);
+  const nowMs = (): number =>
+    typeof win?.performance?.now === "function" ? win.performance.now() : Date.now();
+  const requestFrame = (callback: (time: number) => void): number => {
+    if (typeof win?.requestAnimationFrame === "function") {
+      return win.requestAnimationFrame(callback);
+    }
+    return setTimeout(() => callback(nowMs()), 16) as unknown as number;
+  };
+  const cancelFrame = (handle: number): void => {
+    if (typeof win?.cancelAnimationFrame === "function") {
+      win.cancelAnimationFrame(handle);
+    } else {
+      clearTimeout(handle as unknown as ReturnType<typeof setTimeout>);
+    }
+  };
+
+  let refreshFrame: number | null = null;
+  let stopped = false;
+
   const refresh = (): void => {
     const size = elementSize(viewport, layout.width, layout.height);
     const viewBox = cameraViewBox(camera, layout.width, layout.height, size.width, size.height);
@@ -2045,6 +2059,24 @@ function createMirkoRenderer(
       );
     }
   };
+
+  // Coalesce pointer/wheel updates into one SVG viewBox write per frame. This
+  // keeps zoom and panning responsive on large graphs (matching old Mirko's
+  // scroll-based feel) instead of mutating the DOM on every raw event.
+  const scheduleRefresh = (): void => {
+    if (stopped || refreshFrame !== null) return;
+    refreshFrame = requestFrame(() => {
+      refreshFrame = null;
+      if (!stopped) refresh();
+    });
+  };
+  disposers.push(() => {
+    stopped = true;
+    if (refreshFrame !== null) {
+      cancelFrame(refreshFrame);
+      refreshFrame = null;
+    }
+  });
 
   // -- Mail preview / dialog -----------------------------------------------
   const hidePreview = (): void => {
@@ -2350,6 +2382,7 @@ function createMirkoRenderer(
 
   // -- Zoom / pan ----------------------------------------------------------
   const runZoomStep = (direction: number): void => {
+    stopFling();
     const size = elementSize(viewport, layout.width, layout.height);
     camera = zoomCameraByStep(
       camera,
@@ -2367,6 +2400,7 @@ function createMirkoRenderer(
     zoomReset,
     "click",
     () => {
+      stopFling();
       camera = { zoom: 1, x: 0, y: 0 };
       refresh();
     },
@@ -2377,6 +2411,7 @@ function createMirkoRenderer(
     const wheel = event as WheelEvent;
     if (!wheel.ctrlKey && !wheel.metaKey) return;
     wheel.preventDefault();
+    stopFling();
     const size = elementSize(viewport, layout.width, layout.height);
     camera = zoomCameraByWheel(
       camera,
@@ -2389,18 +2424,86 @@ function createMirkoRenderer(
       size.width,
       size.height,
     );
-    refresh();
+    scheduleRefresh();
   };
   listen(viewport, "wheel", onWheel, disposers, { passive: false });
 
+  interface DragSample {
+    time: number;
+    x: number;
+    y: number;
+  }
   interface DragState {
     pointerId: number;
     startX: number;
     startY: number;
     camera: MirkoCamera;
     moved: boolean;
+    samples: DragSample[];
   }
   let drag: DragState | null = null;
+  interface FlingState {
+    frame: number;
+    vx: number;
+    vy: number;
+    last: number;
+  }
+  let fling: FlingState | null = null;
+
+  const stopFling = (): void => {
+    if (fling) {
+      cancelFrame(fling.frame);
+      fling = null;
+    }
+  };
+  disposers.push(stopFling);
+
+  const startFling = (samples: DragSample[]): void => {
+    const now = nowMs();
+    const recent = samples.filter((sample) => now - sample.time <= 120);
+    if (recent.length < 2) return;
+    const first = recent[0];
+    const last = recent[recent.length - 1];
+    if (!first || !last) return;
+    const elapsed = last.time - first.time;
+    if (elapsed <= 0) return;
+    const vx = (-(last.x - first.x) / elapsed) * 0.9;
+    const vy = (-(last.y - first.y) / elapsed) * 0.9;
+    if (Math.hypot(vx, vy) < 0.15) return;
+    const state: FlingState = { frame: 0, vx, vy, last: now };
+    fling = state;
+    const step = (time: number): void => {
+      if (fling !== state || stopped) return;
+      const dt = Math.min(Math.max(time - state.last, 0), 50);
+      state.last = time;
+      const size = elementSize(viewport, layout.width, layout.height);
+      const previous = camera;
+      camera = panCameraByPixels(
+        camera,
+        state.vx * dt,
+        state.vy * dt,
+        layout.width,
+        layout.height,
+        size.width,
+        size.height,
+      );
+      if (previous.x === camera.x && previous.y === camera.y) {
+        stopFling();
+        refresh();
+        return;
+      }
+      refresh();
+      const decay = Math.pow(0.94, dt / 16.67);
+      state.vx *= decay;
+      state.vy *= decay;
+      if (Math.hypot(state.vx, state.vy) < 0.02) {
+        fling = null;
+        return;
+      }
+      state.frame = requestFrame(step);
+    };
+    state.frame = requestFrame(step);
+  };
 
   const onPointerDown = (event: Event): void => {
     const pointer = event as PointerEvent;
@@ -2409,12 +2512,14 @@ function createMirkoRenderer(
     if (closestElement(target, "[data-mirko-node], [data-mirko-mail], button, a")) {
       return;
     }
+    stopFling();
     drag = {
       pointerId: pointer.pointerId,
       startX: pointer.clientX,
       startY: pointer.clientY,
       camera,
       moved: false,
+      samples: [{ time: nowMs(), x: pointer.clientX, y: pointer.clientY }],
     };
     if (typeof viewport.setPointerCapture === "function") {
       try {
@@ -2443,13 +2548,17 @@ function createMirkoRenderer(
       size.width,
       size.height,
     );
-    refresh();
+    const now = nowMs();
+    drag.samples.push({ time: now, x: pointer.clientX, y: pointer.clientY });
+    drag.samples = drag.samples.filter((sample) => now - sample.time <= 120);
+    scheduleRefresh();
   };
   const endPan = (event: Event): void => {
     if (!drag) return;
     const pointer = event as PointerEvent;
     if (pointer.pointerId !== drag.pointerId) return;
     const moved = drag.moved;
+    const samples = drag.samples;
     drag = null;
     viewport.classList.remove("panning");
     if (typeof viewport.releasePointerCapture === "function") {
@@ -2460,6 +2569,7 @@ function createMirkoRenderer(
       }
     }
     if (moved) {
+      startFling(samples);
       // A drag that started on background should not select text or follow links.
       event.preventDefault();
     }
@@ -2474,5 +2584,103 @@ function createMirkoRenderer(
     refresh,
     hidePreview,
     closeDialog,
+  };
+}
+
+/**
+ * Progressive enhancement for compact lineage filter dropdowns
+ * (`details[data-filter-menu]`): searchable option lists and selected counts.
+ * Without JavaScript the native `<details>` menus and form still work.
+ */
+export function initMirkoFilterMenus(
+  doc: Document | undefined = typeof document === "undefined" ? undefined : document,
+): () => void {
+  if (!doc) return () => {};
+  const menus = Array.from(doc.querySelectorAll<HTMLElement>("[data-filter-menu]"));
+  if (menus.length === 0) return () => {};
+
+  const cleanups: Array<() => void> = [];
+  const listenMenu = (
+    target: EventTarget,
+    type: string,
+    listener: EventListener,
+  ): void => {
+    target.addEventListener(type, listener);
+    cleanups.push(() => target.removeEventListener(type, listener));
+  };
+
+  const updateCount = (menu: HTMLElement): void => {
+    const label = menu.getAttribute("data-filter-label") ?? "";
+    const summary = menu.querySelector<HTMLElement>("[data-filter-summary]");
+    const countBadge = menu.querySelector<HTMLElement>("[data-filter-count]");
+    const checked = menu.querySelectorAll<HTMLInputElement>(
+      'input[type="checkbox"]:checked',
+    ).length;
+    if (summary && label) {
+      summary.textContent = checked > 0 ? `${label} (${checked})` : label;
+    }
+    if (countBadge) {
+      countBadge.textContent = checked > 0 ? String(checked) : "";
+      countBadge.hidden = checked === 0;
+    }
+  };
+
+  for (const menu of menus) {
+    updateCount(menu);
+    const search = menu.querySelector<HTMLInputElement>("[data-filter-search]");
+    if (search) {
+      listenMenu(search, "input", () => {
+        const query = search.value.trim().toLowerCase();
+        const options = menu.querySelectorAll<HTMLElement>("[data-filter-option]");
+        let visible = 0;
+        for (let index = 0; index < options.length; index += 1) {
+          const option = options.item(index);
+          if (!option) continue;
+          const text = (option.getAttribute("data-filter-text") ?? option.textContent ?? "")
+            .toLowerCase();
+          const show = query === "" || text.includes(query);
+          option.hidden = !show;
+          if (show) visible += 1;
+        }
+        const empty = menu.querySelector<HTMLElement>("[data-filter-empty]");
+        if (empty) empty.hidden = visible > 0 || options.length === 0;
+      });
+      listenMenu(search, "keydown", (event) => {
+        if ((event as KeyboardEvent).key === "Enter") {
+          event.preventDefault();
+        }
+      });
+    }
+    listenMenu(menu, "change", () => updateCount(menu));
+    listenMenu(menu, "toggle", () => {
+      if ((menu as HTMLDetailsElement).open !== true) return;
+      for (const other of menus) {
+        if (other !== menu && (other as HTMLDetailsElement).open) {
+          (other as HTMLDetailsElement).open = false;
+        }
+      }
+    });
+  }
+
+  const onPointerDown = (event: Event): void => {
+    const target = event.target as Element | null;
+    if (target?.closest?.("[data-filter-menu]")) return;
+    for (const menu of menus) {
+      if ((menu as HTMLDetailsElement).open) {
+        (menu as HTMLDetailsElement).open = false;
+      }
+    }
+  };
+  listenMenu(doc, "pointerdown", onPointerDown);
+
+  return () => {
+    while (cleanups.length > 0) {
+      const cleanup = cleanups.pop();
+      try {
+        cleanup?.();
+      } catch {
+        // Ignore detached-node cleanup failures.
+      }
+    }
   };
 }

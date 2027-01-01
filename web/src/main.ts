@@ -8,7 +8,7 @@ import {
   initLivePolling,
   initSse,
 } from "./helpers.js";
-import { initMirko } from "./mirko.js";
+import { initMirko, initMirkoFilterMenus } from "./mirko.js";
 import { initSa3 } from "./sa3.js";
 import { initScasCompareNav } from "./scas.js";
 import { initAnalyticsGallery } from "./analytics.js";
@@ -40,6 +40,7 @@ function boot(doc: Document = document): () => void {
   const stopSse = initSse(doc);
   const stopSa3 = initSa3(doc);
   const stopMirko = initMirko(doc);
+  const stopMirkoFilters = initMirkoFilterMenus(doc);
   const stopScasCompareNav = initScasCompareNav(doc);
   const stopAnalyticsGallery = initAnalyticsGallery(doc);
   const stopSpecsSearch = initSpecsSearch(doc);
@@ -47,6 +48,7 @@ function boot(doc: Document = document): () => void {
     stopSpecsSearch();
     stopAnalyticsGallery();
     stopScasCompareNav();
+    stopMirkoFilters();
     stopMirko();
     stopSse();
     stopPolling();

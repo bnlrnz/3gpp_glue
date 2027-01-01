@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 {% block title %}{{ meeting_title }} · Mirko Session · Glue{% endblock %}
 {% block content %}
+<div class="mirko-session" style="--mirko-bar-color: {{ settings.bar_color }};">
   <div class="page-header">
     <div class="page-title-row">
       <img class="page-title-icon" src="{{ shell.icon_href }}" alt="" width="32" height="32">
@@ -45,91 +46,141 @@
     {% endfor %}
   </nav>
 
+  <div class="mirko-workspace{% if has_selection %} has-detail{% endif %}">
+    <div class="mirko-main-column">
   {% if show_lineage %}
-    <section class="card stack" aria-labelledby="lineage-heading">
-      <div class="row">
-        <h2 id="lineage-heading">{{ active_view_label }}</h2>
-        <span class="muted">{{ node_count }} node(s) · {{ edge_count }} edge(s)</span>
+    <section class="card stack mirko-lineage-card" aria-labelledby="lineage-heading">
+      <div class="mirko-view-bar">
+        <div class="mirko-view-bar-title">
+          <h2 id="lineage-heading">{{ active_view_label }}</h2>
+          <span class="muted mirko-counts">{{ node_count }} node(s) · {{ edge_count }} edge(s)</span>
+        </div>
+        <nav class="mirko-view-tabs" aria-label="Lineage views">
+          {% for view in views %}
+            <a href="{{ view.href }}"{% if view.active %} aria-current="page"{% endif %}>{{ view.label }}</a>
+          {% endfor %}
+          <details class="mirko-new-view" data-filter-menu>
+            <summary title="New lineage view">+ New view</summary>
+            <form method="post" action="{{ shell.prefix }}/ui/lineage-views" class="mirko-new-view-form">
+              <input type="hidden" name="_csrf" value="{{ shell.csrf_token }}">
+              <input type="hidden" name="return_tab" value="lineage">
+              <input type="hidden" name="return_tdoc" value="{{ return_tdoc }}">
+              <input type="hidden" name="return_draft" value="{{ return_draft }}">
+              <input type="hidden" name="return_mail" value="{{ return_mail }}">
+              <input type="hidden" name="return_view" value="{{ return_view }}">
+              <input type="hidden" name="action" value="create">
+              <label for="new-tab-label">Label</label>
+              <input id="new-tab-label" name="label" type="text" value="{{ suggested_view_label }}" required maxlength="80">
+              <label for="new-tab-view-id">View id</label>
+              <input id="new-tab-view-id" name="view_id" type="text" value="{{ suggested_view_id }}" required maxlength="64" pattern="[A-Za-z0-9_-]+">
+              <label class="check"><input type="checkbox" name="include_ephemeral" value="1" checked> Include Drafts</label>
+              <button type="submit" class="btn btn-sm">Create view</button>
+            </form>
+          </details>
+        </nav>
       </div>
-      <nav class="row" aria-label="Lineage views">
-        {% for view in views %}
-          <a class="btn btn-secondary" href="{{ view.href }}"{% if view.active %} aria-current="page"{% endif %}>{{ view.label }}</a>
-        {% endfor %}
-      </nav>
 
-      <form method="get" action="{{ shell.prefix }}/" class="stack" aria-label="Lineage filters">
+      <form method="get" action="{{ shell.prefix }}/" class="mirko-filters" aria-label="Lineage filters">
         <input type="hidden" name="tab" value="lineage">
         <input type="hidden" name="view" value="{{ active_view_id }}">
         <input type="hidden" name="filter" value="1">
-        <fieldset>
-          <legend>Agenda</legend>
-          {% if filters.agenda.is_empty() %}
-            <span class="muted">None</span>
-          {% else %}
-            {% for option in filters.agenda %}
-              <label>
-                <input type="checkbox" name="agenda" value="{{ option.value }}"{% if option.checked %} checked{% endif %}>
-                {{ option.label }}
-              </label>
-            {% endfor %}
-          {% endif %}
-        </fieldset>
-        <fieldset>
-          <legend>Type</legend>
-          {% if filters.types.is_empty() %}
-            <span class="muted">None</span>
-          {% else %}
-            {% for option in filters.types %}
-              <label>
-                <input type="checkbox" name="type" value="{{ option.value }}"{% if option.checked %} checked{% endif %}>
-                {{ option.label }}
-              </label>
-            {% endfor %}
-          {% endif %}
-        </fieldset>
-        <fieldset>
-          <legend>State</legend>
-          {% if filters.states.is_empty() %}
-            <span class="muted">None</span>
-          {% else %}
-            {% for option in filters.states %}
-              <label>
-                <input type="checkbox" name="state" value="{{ option.value }}"{% if option.checked %} checked{% endif %}>
-                {{ option.label }}
-              </label>
-            {% endfor %}
-          {% endif %}
-        </fieldset>
-        <fieldset>
-          <legend>Source</legend>
-          {% if filters.sources.is_empty() %}
-            <span class="muted">None</span>
-          {% else %}
-            {% for option in filters.sources %}
-              <label>
-                <input type="checkbox" name="source" value="{{ option.value }}"{% if option.checked %} checked{% endif %}>
-                {{ option.label }}
-              </label>
-            {% endfor %}
-          {% endif %}
-        </fieldset>
-        <fieldset>
-          <legend>Display</legend>
-          <label><input type="checkbox" name="tracked" value="1"{% if filters.tracked %} checked{% endif %}> Tracked only</label>
-          <label><input type="checkbox" name="include_ephemeral" value="1"{% if filters.include_ephemeral %} checked{% endif %}> Include Drafts</label>
-          <label><input type="checkbox" name="hide_withdrawn" value="1"{% if filters.hide_withdrawn %} checked{% endif %}> Hide withdrawn</label>
-          <label><input type="checkbox" name="hide_not_treated" value="1"{% if filters.hide_not_treated %} checked{% endif %}> Hide not treated</label>
-          <label><input type="checkbox" name="hide_unknown" value="1"{% if filters.hide_unknown %} checked{% endif %}> Hide unknown</label>
-          <label><input type="checkbox" name="show_hidden" value="1"{% if filters.show_hidden %} checked{% endif %}> Show hidden</label>
-        </fieldset>
-        <div class="row">
-          <button type="submit">Apply filters</button>
-          <a href="{{ filters.clear_href }}">Clear</a>
+        <div class="mirko-filter-grid">
+          <details class="mirko-filter-menu" data-filter-menu data-filter-label="Agenda">
+            <summary><span data-filter-summary>Agenda</span><span class="mirko-filter-count" data-filter-count hidden></span></summary>
+            <div class="mirko-filter-menu-body">
+              <input type="search" class="mirko-filter-search" placeholder="Search agenda…" aria-label="Search agenda filter" data-filter-search>
+              {% if filters.agenda.is_empty() %}
+                <span class="muted">None</span>
+              {% else %}
+                <div class="mirko-filter-options">
+                  {% for option in filters.agenda %}
+                    <label data-filter-option data-filter-text="{{ option.label }}">
+                      <input type="checkbox" name="agenda" value="{{ option.value }}"{% if option.checked %} checked{% endif %}>
+                      <span>{{ option.label }}</span>
+                    </label>
+                  {% endfor %}
+                </div>
+                <span class="muted" data-filter-empty hidden>No matches</span>
+              {% endif %}
+            </div>
+          </details>
+          <details class="mirko-filter-menu" data-filter-menu data-filter-label="Type">
+            <summary><span data-filter-summary>Type</span><span class="mirko-filter-count" data-filter-count hidden></span></summary>
+            <div class="mirko-filter-menu-body">
+              <input type="search" class="mirko-filter-search" placeholder="Search type…" aria-label="Search type filter" data-filter-search>
+              {% if filters.types.is_empty() %}
+                <span class="muted">None</span>
+              {% else %}
+                <div class="mirko-filter-options">
+                  {% for option in filters.types %}
+                    <label data-filter-option data-filter-text="{{ option.label }}">
+                      <input type="checkbox" name="type" value="{{ option.value }}"{% if option.checked %} checked{% endif %}>
+                      <span>{{ option.label }}</span>
+                    </label>
+                  {% endfor %}
+                </div>
+                <span class="muted" data-filter-empty hidden>No matches</span>
+              {% endif %}
+            </div>
+          </details>
+          <details class="mirko-filter-menu" data-filter-menu data-filter-label="State">
+            <summary><span data-filter-summary>State</span><span class="mirko-filter-count" data-filter-count hidden></span></summary>
+            <div class="mirko-filter-menu-body">
+              <input type="search" class="mirko-filter-search" placeholder="Search state…" aria-label="Search state filter" data-filter-search>
+              {% if filters.states.is_empty() %}
+                <span class="muted">None</span>
+              {% else %}
+                <div class="mirko-filter-options">
+                  {% for option in filters.states %}
+                    <label data-filter-option data-filter-text="{{ option.label }}">
+                      <input type="checkbox" name="state" value="{{ option.value }}"{% if option.checked %} checked{% endif %}>
+                      <span>{{ option.label }}</span>
+                    </label>
+                  {% endfor %}
+                </div>
+                <span class="muted" data-filter-empty hidden>No matches</span>
+              {% endif %}
+            </div>
+          </details>
+          <details class="mirko-filter-menu" data-filter-menu data-filter-label="Source">
+            <summary><span data-filter-summary>Source</span><span class="mirko-filter-count" data-filter-count hidden></span></summary>
+            <div class="mirko-filter-menu-body">
+              <input type="search" class="mirko-filter-search" placeholder="Search source…" aria-label="Search source filter" data-filter-search>
+              {% if filters.sources.is_empty() %}
+                <span class="muted">None</span>
+              {% else %}
+                <div class="mirko-filter-options">
+                  {% for option in filters.sources %}
+                    <label data-filter-option data-filter-text="{{ option.label }}">
+                      <input type="checkbox" name="source" value="{{ option.value }}"{% if option.checked %} checked{% endif %}>
+                      <span>{{ option.label }}</span>
+                    </label>
+                  {% endfor %}
+                </div>
+                <span class="muted" data-filter-empty hidden>No matches</span>
+              {% endif %}
+            </div>
+          </details>
+          <details class="mirko-filter-menu mirko-filter-display" data-filter-menu data-filter-label="Display">
+            <summary><span data-filter-summary>Display</span><span class="mirko-filter-count" data-filter-count hidden></span></summary>
+            <div class="mirko-filter-menu-body mirko-display-options">
+              <label><input type="checkbox" name="tracked" value="1"{% if filters.tracked %} checked{% endif %}> Tracked only</label>
+              <label><input type="checkbox" name="include_ephemeral" value="1"{% if filters.include_ephemeral %} checked{% endif %}> Include Drafts</label>
+              <label><input type="checkbox" name="hide_withdrawn" value="1"{% if filters.hide_withdrawn %} checked{% endif %}> Hide withdrawn</label>
+              <label><input type="checkbox" name="hide_not_treated" value="1"{% if filters.hide_not_treated %} checked{% endif %}> Hide not treated</label>
+              <label><input type="checkbox" name="hide_unknown" value="1"{% if filters.hide_unknown %} checked{% endif %}> Hide unknown</label>
+              <label><input type="checkbox" name="show_hidden" value="1"{% if filters.show_hidden %} checked{% endif %}> Show hidden</label>
+            </div>
+          </details>
+        </div>
+        <div class="mirko-filter-actions">
+          <button type="submit" class="btn btn-sm">Apply filters</button>
+          <a class="btn btn-secondary btn-sm" href="{{ filters.clear_href }}">Clear</a>
         </div>
       </form>
 
       <div id="lineageGraph"
-           class="card"
+           class="mirko-graph"
            data-mirko-lineage
            data-layout="{{ layout_json }}"
            data-tabs="{{ tabs_json }}"
@@ -142,8 +193,8 @@
         <p class="muted">The interactive SVG lineage graph requires JavaScript. The node and edge tables below contain the same filtered, chained and laid-out graph data.</p>
       </div>
 
-      <aside class="card" aria-label="Tracked TDoc favourites">
-        <h3>Favourites</h3>
+      <details class="card mirko-favourites" aria-label="Tracked TDoc favourites">
+        <summary>Favourites ({{ tracked_tdocs.len() }})</summary>
         {% if has_tracked_tdocs %}
           <ul>
             {% for row in tracked_tdocs %}
@@ -169,7 +220,7 @@
         {% else %}
           <p class="muted">Track a TDoc to keep it in this list.</p>
         {% endif %}
-      </aside>
+      </details>
 
       <section id="lineageFallback" data-mirko-lineage-fallback aria-label="Lineage nodes and edges">
         <h3>Lineage nodes ({{ node_count }})</h3>
@@ -728,104 +779,168 @@
         <input type="hidden" name="return_view" value="{{ return_view }}">
         <input type="hidden" name="full_form" value="1">
 
-        <fieldset>
-          <legend>Meeting</legend>
-          <p class="muted">Meeting id <code>{{ settings.meeting_id }}</code> and accepted tags <code>{{ settings.tdoc_series_prefix }}</code> are immutable policy fields.</p>
-          <label for="meeting-title">Title</label>
-          <input id="meeting-title" name="meeting_title" type="text" value="{{ settings.title }}" required>
-          <label for="meeting-timezone">Timezone</label>
-          <input id="meeting-timezone" name="meeting_timezone" type="text" value="{{ settings.timezone }}" required>
-          <label for="meeting-days">Meeting days (comma-separated ISO dates)</label>
-          <input id="meeting-days" name="meeting_days" type="text" value="{{ settings.days }}">
-          <label for="meeting-hours-start">Hours start</label>
-          <input id="meeting-hours-start" name="meeting_hours_start" type="time" value="{{ settings.hours_start }}">
-          <label for="meeting-hours-end">Hours end</label>
-          <input id="meeting-hours-end" name="meeting_hours_end" type="time" value="{{ settings.hours_end }}">
-        </fieldset>
+        <div class="settings-sections">
+          <fieldset class="settings-section">
+            <legend>Meeting</legend>
+            <p class="hint">Meeting id <code>{{ settings.meeting_id }}</code> and accepted tags <code>{{ settings.tdoc_series_prefix }}</code> are immutable policy fields.</p>
+            <div class="settings-grid">
+              <div class="setting-field">
+                <label for="meeting-title">Title <span class="help-icon" title="Display name shown in the session header and exports." role="img" aria-label="Display name shown in the session header and exports.">?</span></label>
+                <input id="meeting-title" name="meeting_title" type="text" value="{{ settings.title }}" required>
+              </div>
+              <div class="setting-field">
+                <label for="meeting-timezone">Timezone <span class="help-icon" title="IANA timezone used to decide meeting days and hours and to render times." role="img" aria-label="IANA timezone used to decide meeting days and hours.">?</span></label>
+                <input id="meeting-timezone" name="meeting_timezone" type="text" value="{{ settings.timezone }}" required>
+              </div>
+              <div class="setting-field setting-field-wide">
+                <label for="meeting-days">Meeting days <span class="help-icon" title="Comma-separated ISO dates (for example 2026-10-16). Polling uses the meeting interval on these days." role="img" aria-label="Comma-separated ISO dates for meeting days.">?</span></label>
+                <input id="meeting-days" name="meeting_days" type="text" value="{{ settings.days }}">
+              </div>
+              <div class="setting-field">
+                <label for="meeting-hours-start">Hours start <span class="help-icon" title="Local start time of the meeting-day window. Outside the window the idle interval applies." role="img" aria-label="Local start time of the meeting-day window.">?</span></label>
+                <input id="meeting-hours-start" name="meeting_hours_start" type="time" value="{{ settings.hours_start }}">
+              </div>
+              <div class="setting-field">
+                <label for="meeting-hours-end">Hours end <span class="help-icon" title="Local end time of the meeting-day window." role="img" aria-label="Local end time of the meeting-day window.">?</span></label>
+                <input id="meeting-hours-end" name="meeting_hours_end" type="time" value="{{ settings.hours_end }}">
+              </div>
+            </div>
+          </fieldset>
 
-        <fieldset>
-          <legend>Source</legend>
-          <p class="muted">
-            {% if settings.password_configured %}<span class="pill pill-ok">literal password configured</span>{% endif %}
-            {% if settings.password_env_configured %}<span class="pill pill-ok">password_env configured</span>{% endif %}
-            {% if !settings.credential_configured %}<span class="pill pill-muted">no credential configured</span>{% endif %}
-          </p>
-          <label for="source-kind">Kind</label>
-          <select id="source-kind" name="source_kind">
-            <option value="local"{% if settings.source_kind == "local" %} selected{% endif %}>local</option>
-            <option value="public"{% if settings.source_kind == "public" %} selected{% endif %}>public</option>
-            <option value="remote"{% if settings.source_kind == "remote" %} selected{% endif %}>remote</option>
-          </select>
-          <label for="source-protocol">Protocol</label>
-          <select id="source-protocol" name="source_protocol">
-            <option value="ftp"{% if settings.source_protocol == "ftp" %} selected{% endif %}>ftp</option>
-            <option value="ftps"{% if settings.source_protocol == "ftps" %} selected{% endif %}>ftps</option>
-            <option value="https"{% if settings.source_protocol == "https" %} selected{% endif %}>https</option>
-          </select>
-          <label for="source-host">Host</label>
-          <input id="source-host" name="source_host" type="text" value="{{ settings.source_host }}" required>
-          <label for="source-port">Port</label>
-          <input id="source-port" name="source_port" type="number" min="0" max="65535" value="{{ settings.source_port }}" placeholder="default">
-          <label for="source-base-path">Base path</label>
-          <input id="source-base-path" name="source_base_path" type="text" value="{{ settings.source_base_path }}" required>
-          <label for="source-username">Username</label>
-          <input id="source-username" name="source_username" type="text" value="{{ settings.source_username }}">
-          <label for="source-tls">TLS</label>
-          <select id="source-tls" name="source_tls">
-            <option value="none"{% if settings.source_tls == "none" %} selected{% endif %}>none</option>
-            <option value="explicit"{% if settings.source_tls == "explicit" %} selected{% endif %}>explicit</option>
-            <option value="implicit"{% if settings.source_tls == "implicit" %} selected{% endif %}>implicit</option>
-          </select>
-          <label for="password-mode">Password action</label>
-          <select id="password-mode" name="password_mode">
-            <option value="keep" selected>Keep current password</option>
-            <option value="set">Set literal password</option>
-            <option value="set_env">Use environment variable name</option>
-            <option value="clear">Clear password</option>
-          </select>
-          <label for="source-password">New password</label>
-          <input id="source-password" name="password" type="password" autocomplete="new-password" placeholder="leave blank to keep current">
-          <label for="source-password-env">Password environment variable name</label>
-          <input id="source-password-env" name="password_env" type="text" placeholder="ENV_VAR_NAME">
-        </fieldset>
+          <fieldset class="settings-section">
+            <legend>Source</legend>
+            <p class="hint">
+              {% if settings.password_configured %}<span class="pill pill-ok">literal password configured</span>{% endif %}
+              {% if settings.password_env_configured %}<span class="pill pill-ok">password_env configured</span>{% endif %}
+              {% if !settings.credential_configured %}<span class="pill pill-muted">no credential configured</span>{% endif %}
+            </p>
+            <div class="settings-grid">
+              <div class="setting-field">
+                <label for="source-kind">Kind <span class="help-icon" title="local reads a folder on disk, public reads the public mirror, remote connects to the configured server." role="img" aria-label="Source kind: local, public or remote.">?</span></label>
+                <select id="source-kind" name="source_kind">
+                  <option value="local"{% if settings.source_kind == "local" %} selected{% endif %}>local</option>
+                  <option value="public"{% if settings.source_kind == "public" %} selected{% endif %}>public</option>
+                  <option value="remote"{% if settings.source_kind == "remote" %} selected{% endif %}>remote</option>
+                </select>
+              </div>
+              <div class="setting-field">
+                <label for="source-protocol">Protocol <span class="help-icon" title="Transport used to connect to the source: FTP, FTPS or HTTPS." role="img" aria-label="Source protocol: FTP, FTPS or HTTPS.">?</span></label>
+                <select id="source-protocol" name="source_protocol">
+                  <option value="ftp"{% if settings.source_protocol == "ftp" %} selected{% endif %}>ftp</option>
+                  <option value="ftps"{% if settings.source_protocol == "ftps" %} selected{% endif %}>ftps</option>
+                  <option value="https"{% if settings.source_protocol == "https" %} selected{% endif %}>https</option>
+                </select>
+              </div>
+              <div class="setting-field">
+                <label for="source-host">Host <span class="help-icon" title="Hostname or IP address of the meeting source server." role="img" aria-label="Hostname or IP address of the source server.">?</span></label>
+                <input id="source-host" name="source_host" type="text" value="{{ settings.source_host }}" required>
+              </div>
+              <div class="setting-field">
+                <label for="source-port">Port <span class="help-icon" title="Optional server port; leave blank to use the protocol default." role="img" aria-label="Optional server port; blank uses the protocol default.">?</span></label>
+                <input id="source-port" name="source_port" type="number" min="0" max="65535" value="{{ settings.source_port }}" placeholder="default">
+              </div>
+              <div class="setting-field setting-field-wide">
+                <label for="source-base-path">Base path <span class="help-icon" title="Root path on the source that contains the meeting folder." role="img" aria-label="Root path on the source that contains the meeting folder.">?</span></label>
+                <input id="source-base-path" name="source_base_path" type="text" value="{{ settings.source_base_path }}" required>
+              </div>
+              <div class="setting-field">
+                <label for="source-username">Username <span class="help-icon" title="Login name for the source server, if the server requires one." role="img" aria-label="Login name for the source server.">?</span></label>
+                <input id="source-username" name="source_username" type="text" value="{{ settings.source_username }}">
+              </div>
+              <div class="setting-field">
+                <label for="source-tls">TLS <span class="help-icon" title="TLS mode for the source connection. none disables encryption." role="img" aria-label="TLS mode for the source connection.">?</span></label>
+                <select id="source-tls" name="source_tls">
+                  <option value="none"{% if settings.source_tls == "none" %} selected{% endif %}>none</option>
+                  <option value="explicit"{% if settings.source_tls == "explicit" %} selected{% endif %}>explicit</option>
+                  <option value="implicit"{% if settings.source_tls == "implicit" %} selected{% endif %}>implicit</option>
+                </select>
+              </div>
+              <div class="setting-field">
+                <label for="password-mode">Password action <span class="help-icon" title="Choose whether to keep the current password, set a new literal password, store an environment variable name, or clear it." role="img" aria-label="Choose whether to keep, set, use an environment variable, or clear the password.">?</span></label>
+                <select id="password-mode" name="password_mode">
+                  <option value="keep" selected>Keep current password</option>
+                  <option value="set">Set literal password</option>
+                  <option value="set_env">Use environment variable name</option>
+                  <option value="clear">Clear password</option>
+                </select>
+              </div>
+              <div class="setting-field">
+                <label for="source-password">New password <span class="help-icon" title="Only used when Password action is Set literal password. Leave blank to keep the current password." role="img" aria-label="New password used with the set password action.">?</span></label>
+                <input id="source-password" name="password" type="password" autocomplete="new-password" placeholder="leave blank to keep current">
+              </div>
+              <div class="setting-field setting-field-wide">
+                <label for="source-password-env">Password environment variable name <span class="help-icon" title="Only used when Password action is Use environment variable name. Name of this process environment variable holding the password." role="img" aria-label="Environment variable name holding the password.">?</span></label>
+                <input id="source-password-env" name="password_env" type="text" placeholder="ENV_VAR_NAME">
+              </div>
+            </div>
+          </fieldset>
 
-        <fieldset>
-          <legend>Mail analysis</legend>
-          <label for="mail-kind">Mail source kind</label>
-          <select id="mail-kind" name="mail_kind">
-            <option value=""{% if settings.mail_kind == "" %} selected{% endif %}>Disabled</option>
-            <option value="mbox"{% if settings.mail_kind == "mbox" %} selected{% endif %}>mbox file or folder</option>
-            <option value="eml"{% if settings.mail_kind == "eml" %} selected{% endif %}>EML file or folder</option>
-          </select>
-          <label for="mail-path">mbox path</label>
-          <input id="mail-path" name="mail_path" type="text" value="{{ settings.mail_path }}">
-          <label for="mail-eml-dir">EML path</label>
-          <input id="mail-eml-dir" name="mail_eml_dir" type="text" value="{{ settings.mail_eml_dir }}">
-        </fieldset>
+          <fieldset class="settings-section">
+            <legend>Mail analysis</legend>
+            <p class="hint">Local path read by the Mirko process; new mail is ingested on the next sync. Thunderbird mbox folders also include sibling <code>.sbd</code> subfolders.</p>
+            <div class="settings-grid">
+              <div class="setting-field setting-field-wide">
+                <label for="mail-kind">Mail source kind <span class="help-icon" title="Disabled skips local mail analysis. Choose a Thunderbird mbox file or folder, or an EML file or folder." role="img" aria-label="Mail source kind: disabled, mbox or EML.">?</span></label>
+                <select id="mail-kind" name="mail_kind">
+                  <option value=""{% if settings.mail_kind == "" %} selected{% endif %}>Disabled</option>
+                  <option value="mbox"{% if settings.mail_kind == "mbox" %} selected{% endif %}>mbox file or folder</option>
+                  <option value="eml"{% if settings.mail_kind == "eml" %} selected{% endif %}>EML file or folder</option>
+                </select>
+              </div>
+              <div class="setting-field setting-field-wide">
+                <label for="mail-path">mbox path <span class="help-icon" title="Path to an mbox file or Thunderbird mail folder. Directories are scanned recursively." role="img" aria-label="Path to an mbox file or folder.">?</span></label>
+                <input id="mail-path" name="mail_path" type="text" value="{{ settings.mail_path }}">
+              </div>
+              <div class="setting-field setting-field-wide">
+                <label for="mail-eml-dir">EML path <span class="help-icon" title="Path to an EML file or folder containing individual mail files." role="img" aria-label="Path to an EML file or folder.">?</span></label>
+                <input id="mail-eml-dir" name="mail_eml_dir" type="text" value="{{ settings.mail_eml_dir }}">
+              </div>
+            </div>
+          </fieldset>
 
-        <fieldset>
-          <legend>Poll and sync</legend>
-          <label><input type="checkbox" name="auto_sync" value="1"{% if settings.auto_sync %} checked{% endif %}> Check for FTP updates automatically</label>
-          <label for="meeting-interval">Meeting update interval (seconds)</label>
-          <input id="meeting-interval" name="meeting_interval_s" type="number" min="1" value="{{ settings.meeting_interval_s }}" required>
-          <label for="idle-interval">Idle update interval (seconds)</label>
-          <input id="idle-interval" name="idle_interval_s" type="number" min="1" value="{{ settings.idle_interval_s }}" required>
-          <label for="mail-interval">Mail interval (seconds)</label>
-          <input id="mail-interval" name="mail_interval_s" type="number" min="1" value="{{ settings.mail_interval_s }}" required>
-          <label for="backoff-max">Backoff max (seconds)</label>
-          <input id="backoff-max" name="backoff_max_s" type="number" min="1" value="{{ settings.backoff_max_s }}" required>
-          <label for="jitter">Jitter</label>
-          <input id="jitter" name="jitter" type="text" value="{{ settings.jitter }}" required>
-          <label><input type="checkbox" name="lazy_drafts" value="1"{% if settings.lazy_drafts %} checked{% endif %}> Fetch working drafts only when opened or tracked</label>
-        </fieldset>
+          <fieldset class="settings-section">
+            <legend>Poll and sync</legend>
+            <div class="settings-grid">
+              <label class="check setting-check setting-field-wide"><input type="checkbox" name="auto_sync" value="1"{% if settings.auto_sync %} checked{% endif %}> Check for FTP updates automatically <span class="help-icon" title="When enabled the session polls the source on the schedule below." role="img" aria-label="Automatically poll the FTP source.">?</span></label>
+              <div class="setting-field">
+                <label for="meeting-interval">Meeting update interval (seconds) <span class="help-icon" title="Seconds between source checks during meeting days and hours." role="img" aria-label="Seconds between checks during meeting days and hours.">?</span></label>
+                <input id="meeting-interval" name="meeting_interval_s" type="number" min="1" value="{{ settings.meeting_interval_s }}" required>
+              </div>
+              <div class="setting-field">
+                <label for="idle-interval">Idle update interval (seconds) <span class="help-icon" title="Seconds between source checks outside meeting days and hours." role="img" aria-label="Seconds between checks outside meeting days and hours.">?</span></label>
+                <input id="idle-interval" name="idle_interval_s" type="number" min="1" value="{{ settings.idle_interval_s }}" required>
+              </div>
+              <div class="setting-field">
+                <label for="mail-interval">Mail interval (seconds) <span class="help-icon" title="Seconds between mail source scans and shared mail sync checks." role="img" aria-label="Seconds between mail checks.">?</span></label>
+                <input id="mail-interval" name="mail_interval_s" type="number" min="1" value="{{ settings.mail_interval_s }}" required>
+              </div>
+              <div class="setting-field">
+                <label for="backoff-max">Backoff max (seconds) <span class="help-icon" title="Maximum wait between retries after a sync error." role="img" aria-label="Maximum retry delay after an error.">?</span></label>
+                <input id="backoff-max" name="backoff_max_s" type="number" min="1" value="{{ settings.backoff_max_s }}" required>
+              </div>
+              <div class="setting-field">
+                <label for="jitter">Jitter <span class="help-icon" title="Random fraction applied to poll intervals to avoid synchronized requests." role="img" aria-label="Random fraction applied to poll intervals.">?</span></label>
+                <input id="jitter" name="jitter" type="text" value="{{ settings.jitter }}" required>
+              </div>
+              <label class="check setting-check setting-field-wide"><input type="checkbox" name="lazy_drafts" value="1"{% if settings.lazy_drafts %} checked{% endif %}> Fetch working drafts only when opened or tracked <span class="help-icon" title="Agenda HTML and Inbox mail stay eager. Deferred working drafts appear as remote artifacts until opened or tracked." role="img" aria-label="Fetch working drafts lazily when opened or tracked.">?</span></label>
+            </div>
+          </fieldset>
 
-        <fieldset>
-          <legend>Appearance</legend>
-          <label for="default-mode">Default mode</label>
-          <input id="default-mode" name="default_mode" type="text" value="{{ settings.default_mode }}">
-          <label for="bar-color">Bar color</label>
-          <input id="bar-color" name="bar_color" type="color" value="{{ settings.bar_color }}">
-        </fieldset>
+          <fieldset class="settings-section settings-section-appearance">
+            <legend>Appearance</legend>
+            <div class="settings-grid">
+              <div class="setting-field">
+                <label for="bar-color">Bar color <span class="help-icon" title="Tints the meeting header bar for this session folder. Choose a colour that matches the meeting." role="img" aria-label="Tints the meeting header bar for this session.">?</span></label>
+                <input id="bar-color" name="bar_color" type="color" value="{{ settings.bar_color }}">
+              </div>
+              <div class="setting-field">
+                <label>Legacy default mode <span class="help-icon" title="Kept in meeting.json for compatibility with older Mirko configs. The current session UI always opens on the Lineage view." role="img" aria-label="Legacy default mode kept for configuration compatibility.">?</span></label>
+                <input type="hidden" name="default_mode" value="{{ settings.default_mode }}">
+                <p class="hint">Preserved for older configs; the session always opens on Lineage.</p>
+              </div>
+            </div>
+          </fieldset>
+        </div>
 
         <div class="row">
           <button type="submit">Save settings</button>
@@ -1188,7 +1303,7 @@
       </form>
     </section>
   {% endif %}
-
+    </div>
   {% if has_selection %}
     {% match selected_tdoc %}
     {% when Some with (detail) %}
@@ -1697,4 +1812,6 @@
       {% endmatch %}
     {% endmatch %}
   {% endif %}
+  </div>
+</div>
 {% endblock %}
