@@ -9,10 +9,9 @@ import {
   initSse,
 } from "./helpers.js";
 import {
-  initMirko,
-  initMirkoFilterMenus,
   initMirkoNotifications,
   initMirkoTabBadges,
+  initMirkoWorkspace,
 } from "./mirko.js";
 import { initSa3 } from "./sa3.js";
 import { initScasCompareNav } from "./scas.js";
@@ -44,8 +43,7 @@ function boot(doc: Document = document): () => void {
   const stopPolling = initLivePolling(doc);
   const stopSse = initSse(doc);
   const stopSa3 = initSa3(doc);
-  const stopMirko = initMirko(doc);
-  const stopMirkoFilters = initMirkoFilterMenus(doc);
+  const stopMirko = initMirkoWorkspace(doc);
   const stopMirkoTabBadges = initMirkoTabBadges(doc);
   const stopMirkoNotifications = initMirkoNotifications(doc);
   const stopScasCompareNav = initScasCompareNav(doc);
@@ -57,7 +55,6 @@ function boot(doc: Document = document): () => void {
     stopScasCompareNav();
     stopMirkoNotifications();
     stopMirkoTabBadges();
-    stopMirkoFilters();
     stopMirko();
     stopSse();
     stopPolling();

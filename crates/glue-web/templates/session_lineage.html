@@ -1,0 +1,272 @@
+  {% if show_lineage %}
+    <section class="card stack mirko-lineage-card" aria-label="Lineage view">
+      <template id="mirkoNewViewTemplate">
+        <details class="mirko-new-view">
+          <summary title="New lineage view">+ New view</summary>
+          <form method="post" action="{{ shell.prefix }}/ui/lineage-views" class="mirko-new-view-form">
+            <input type="hidden" name="_csrf" value="{{ shell.csrf_token }}">
+            <input type="hidden" name="return_tab" value="lineage">
+            <input type="hidden" name="return_tdoc" value="{{ return_tdoc }}">
+            <input type="hidden" name="return_draft" value="{{ return_draft }}">
+            <input type="hidden" name="return_mail" value="{{ return_mail }}">
+            <input type="hidden" name="return_view" value="{{ return_view }}">
+            <input type="hidden" name="action" value="create">
+            <label for="new-tab-label">Label</label>
+            <input id="new-tab-label" name="label" type="text" value="{{ suggested_view_label }}" required maxlength="80">
+            <label for="new-tab-view-id">View id</label>
+            <input id="new-tab-view-id" name="view_id" type="text" value="{{ suggested_view_id }}" required maxlength="64" pattern="[A-Za-z0-9_-]+">
+            <label class="check"><input type="checkbox" name="include_ephemeral" value="1" checked> Include Drafts</label>
+            <button type="submit" class="btn btn-sm">Create view</button>
+          </form>
+        </details>
+      </template>
+
+      <form method="get" action="{{ shell.prefix }}/" class="mirko-filters" aria-label="Lineage filters">
+        <input type="hidden" name="tab" value="lineage">
+        <input type="hidden" name="view" value="{{ active_view_id }}">
+        <input type="hidden" name="filter" value="1">
+        <div class="mirko-filter-grid">
+          <details class="mirko-filter-menu" data-filter-menu data-filter-label="Agenda">
+            <summary><span data-filter-summary>Agenda</span><span class="mirko-filter-count" data-filter-count hidden></span></summary>
+            <div class="mirko-filter-menu-body">
+              <input type="search" class="mirko-filter-search" placeholder="Search agenda…" aria-label="Search agenda filter" data-filter-search>
+              {% if filters.agenda.is_empty() %}
+                <span class="muted">None</span>
+              {% else %}
+                <div class="mirko-filter-options">
+                  {% for option in filters.agenda %}
+                    <label data-filter-option data-filter-text="{{ option.label }}">
+                      <input type="checkbox" name="agenda" value="{{ option.value }}"{% if option.checked %} checked{% endif %}>
+                      <span>{{ option.label }}</span>
+                    </label>
+                  {% endfor %}
+                </div>
+                <span class="muted" data-filter-empty hidden>No matches</span>
+              {% endif %}
+            </div>
+          </details>
+          <details class="mirko-filter-menu" data-filter-menu data-filter-label="Type">
+            <summary><span data-filter-summary>Type</span><span class="mirko-filter-count" data-filter-count hidden></span></summary>
+            <div class="mirko-filter-menu-body">
+              <input type="search" class="mirko-filter-search" placeholder="Search type…" aria-label="Search type filter" data-filter-search>
+              {% if filters.types.is_empty() %}
+                <span class="muted">None</span>
+              {% else %}
+                <div class="mirko-filter-options">
+                  {% for option in filters.types %}
+                    <label data-filter-option data-filter-text="{{ option.label }}">
+                      <input type="checkbox" name="type" value="{{ option.value }}"{% if option.checked %} checked{% endif %}>
+                      <span>{{ option.label }}</span>
+                    </label>
+                  {% endfor %}
+                </div>
+                <span class="muted" data-filter-empty hidden>No matches</span>
+              {% endif %}
+            </div>
+          </details>
+          <details class="mirko-filter-menu" data-filter-menu data-filter-label="State">
+            <summary><span data-filter-summary>State</span><span class="mirko-filter-count" data-filter-count hidden></span></summary>
+            <div class="mirko-filter-menu-body">
+              <input type="search" class="mirko-filter-search" placeholder="Search state…" aria-label="Search state filter" data-filter-search>
+              {% if filters.states.is_empty() %}
+                <span class="muted">None</span>
+              {% else %}
+                <div class="mirko-filter-options">
+                  {% for option in filters.states %}
+                    <label data-filter-option data-filter-text="{{ option.label }}">
+                      <input type="checkbox" name="state" value="{{ option.value }}"{% if option.checked %} checked{% endif %}>
+                      <span>{{ option.label }}</span>
+                    </label>
+                  {% endfor %}
+                </div>
+                <span class="muted" data-filter-empty hidden>No matches</span>
+              {% endif %}
+            </div>
+          </details>
+          <details class="mirko-filter-menu" data-filter-menu data-filter-label="Source">
+            <summary><span data-filter-summary>Source</span><span class="mirko-filter-count" data-filter-count hidden></span></summary>
+            <div class="mirko-filter-menu-body">
+              <input type="search" class="mirko-filter-search" placeholder="Search source…" aria-label="Search source filter" data-filter-search>
+              {% if filters.sources.is_empty() %}
+                <span class="muted">None</span>
+              {% else %}
+                <div class="mirko-filter-options">
+                  {% for option in filters.sources %}
+                    <label data-filter-option data-filter-text="{{ option.label }}">
+                      <input type="checkbox" name="source" value="{{ option.value }}"{% if option.checked %} checked{% endif %}>
+                      <span>{{ option.label }}</span>
+                    </label>
+                  {% endfor %}
+                </div>
+                <span class="muted" data-filter-empty hidden>No matches</span>
+              {% endif %}
+            </div>
+          </details>
+          <details class="mirko-filter-menu mirko-filter-display" data-filter-menu data-filter-label="Display">
+            <summary><span data-filter-summary>Display</span><span class="mirko-filter-count" data-filter-count hidden></span></summary>
+            <div class="mirko-filter-menu-body mirko-display-options">
+              <label><input type="checkbox" name="tracked" value="1"{% if filters.tracked %} checked{% endif %}> Tracked only</label>
+              <label><input type="checkbox" name="include_ephemeral" value="1"{% if filters.include_ephemeral %} checked{% endif %}> Include Drafts</label>
+              <label><input type="checkbox" name="hide_withdrawn" value="1"{% if filters.hide_withdrawn %} checked{% endif %}> Hide withdrawn</label>
+              <label><input type="checkbox" name="hide_not_treated" value="1"{% if filters.hide_not_treated %} checked{% endif %}> Hide not treated</label>
+              <label><input type="checkbox" name="hide_unknown" value="1"{% if filters.hide_unknown %} checked{% endif %}> Hide unknown</label>
+              <label><input type="checkbox" name="show_hidden" value="1"{% if filters.show_hidden %} checked{% endif %}> Show hidden</label>
+            </div>
+          </details>
+        </div>
+        <div class="mirko-filter-actions">
+          <button type="submit" class="btn btn-sm">Apply filters</button>
+          <a class="btn btn-secondary btn-sm" href="{{ filters.clear_href }}">Clear</a>
+        </div>
+      </form>
+
+      <div id="lineageGraph"
+           class="mirko-graph"
+           data-mirko-lineage
+           data-layout="{{ layout_json }}"
+           data-tabs="{{ tabs_json }}"
+           data-view-id="{{ active_view_id }}"
+           data-selected-tdoc="{{ return_tdoc }}"
+           data-selected-draft="{{ return_draft }}"
+           data-layout-api="{{ shell.prefix }}/api/v1/lineage/layout"
+           data-tabs-api="{{ shell.prefix }}/api/v1/lineage-views"
+           aria-label="Interactive lineage graph">
+        <p class="muted">The interactive SVG lineage graph requires JavaScript. The node and edge tables below contain the same filtered, chained and laid-out graph data.</p>
+      </div>
+
+      <details class="card mirko-favourites" aria-label="Tracked TDoc favourites">
+        <summary>Favourites ({{ tracked_tdocs.len() }})</summary>
+        {% if has_tracked_tdocs %}
+          <ul>
+            {% for row in tracked_tdocs %}
+              <li>
+                <a href="{{ row.href }}"><strong>{{ row.tdoc_number }}</strong> {{ row.title }}</a>
+                {% if row.is_provisional %}<span class="pill pill-warn">new</span>{% endif %}
+                {% if row.has_conflict %}<span class="pill pill-danger">conflict</span>{% endif %}
+                <form method="post" action="{{ shell.prefix }}/ui/track" class="inline-form">
+                  <input type="hidden" name="_csrf" value="{{ shell.csrf_token }}">
+                  <input type="hidden" name="return_tab" value="lineage">
+                  <input type="hidden" name="return_tdoc" value="{{ return_tdoc }}">
+                  <input type="hidden" name="return_draft" value="{{ return_draft }}">
+                  <input type="hidden" name="return_mail" value="{{ return_mail }}">
+                  <input type="hidden" name="return_view" value="{{ return_view }}">
+                  <input type="hidden" name="target_kind" value="tdoc">
+                  <input type="hidden" name="target_ref" value="{{ row.tdoc_number }}">
+                  <input type="hidden" name="tracked" value="0">
+                  <button type="submit" class="btn btn-secondary btn-sm" aria-label="Untrack {{ row.tdoc_number }}">Untrack</button>
+                </form>
+              </li>
+            {% endfor %}
+          </ul>
+        {% else %}
+          <p class="muted">Track a TDoc to keep it in this list.</p>
+        {% endif %}
+      </details>
+
+      <section id="lineageFallback" data-mirko-lineage-fallback aria-label="Lineage nodes and edges">
+        <h3>Lineage nodes ({{ node_count }})</h3>
+        {% if has_nodes %}
+          <div class="table-wrap">
+            <table>
+              <caption>Visible lineage nodes (filtered and chained)</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Node</th>
+                  <th scope="col">Kind</th>
+                  <th scope="col">Title</th>
+                  <th scope="col">Agenda</th>
+                  <th scope="col">Type</th>
+                  <th scope="col">State</th>
+                  <th scope="col">Source</th>
+                  <th scope="col">Tracked</th>
+                  <th scope="col">Flags</th>
+                  <th scope="col">Notes</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for node in nodes %}
+                  <tr>
+                    <th scope="row">
+                      {% if node.has_href %}<a href="{{ node.href }}">{{ node.id }}</a>{% else %}{{ node.id }}{% endif %}
+                    </th>
+                    <td><span class="pill">{{ node.kind }}</span></td>
+                    <td>{{ node.title }}{% if node.topic != "" %}<div class="muted">{{ node.topic }}</div>{% endif %}</td>
+                    <td>{% if node.agenda_item != "" %}<span class="pill">{{ node.agenda_item }}</span>{% endif %}</td>
+                    <td>{% if node.tdoc_type != "" %}<span class="pill">{{ node.tdoc_type }}</span>{% endif %}</td>
+                    <td>{% if node.state != "" %}<span class="pill">{{ node.state }}</span>{% endif %}</td>
+                    <td>{% if node.source != "" %}<span class="pill">{{ node.source }}</span>{% endif %}</td>
+                    <td>{% if node.tracked %}<span class="pill pill-info">tracked</span>{% endif %}</td>
+                    <td>
+                      {% if node.provisional %}<span class="pill pill-warn">provisional</span>{% endif %}
+                      {% if node.hidden %}<span class="pill pill-muted">hidden</span>{% endif %}
+                      {% if node.has_status %}<span class="pill">{{ node.node_status }}</span>{% endif %}
+                      {% if node.is_draft %}<span class="pill">draft</span>{% endif %}
+                    </td>
+                    <td>{{ node.notes_count }}</td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        {% else %}
+          <p class="muted">No nodes match the current filters.</p>
+        {% endif %}
+
+        <h3>Lineage edges ({{ edge_count }})</h3>
+        {% if has_edges %}
+          <div class="table-wrap">
+            <table>
+              <caption>Visible lineage edges with mail envelopes</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Source</th>
+                  <th scope="col">Target</th>
+                  <th scope="col">Kind</th>
+                  <th scope="col">Confidence</th>
+                  <th scope="col">Verified</th>
+                  <th scope="col">Status</th>
+                  <th scope="col">Source ref</th>
+                  <th scope="col">Mail envelopes</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for edge in edges %}
+                  <tr>
+                    <th scope="row"><a href="{{ edge.source_href }}">{{ edge.source }}</a></th>
+                    <td><a href="{{ edge.target_href }}">{{ edge.target }}</a></td>
+                    <td><span class="pill">{{ edge.kind }}</span></td>
+                    <td>{{ edge.confidence }}</td>
+                    <td>{% if edge.verified %}verified{% else %}unverified{% endif %}</td>
+                    <td>
+                      {% if edge.is_inactive_muted %}<span class="pill pill-warn">inactive/muted</span>{% else %}<span class="pill pill-ok">active</span>{% endif %}
+                      {% if !edge.active %}<span class="muted">inactive</span>{% endif %}
+                      {% if edge.muted %}<span class="muted">muted</span>{% endif %}
+                    </td>
+                    <td>{% if edge.has_source_ref %}{{ edge.source_ref }}{% else %}—{% endif %}</td>
+                    <td>
+                      {% if edge.has_mail %}
+                        <span class="pill">{{ edge.mail_count }} mail</span>
+                        <span class="muted">{{ edge.mail_envelope_label }}</span>
+                        <ul>
+                          {% for mail in edge.mail_links %}
+                            <li>
+                              <a href="{{ mail.href }}">{{ mail.label }}</a>
+                              <small>{{ mail.from_addr }} · {{ mail.date_display }}</small>
+                            </li>
+                          {% endfor %}
+                        </ul>
+                      {% else %}
+                        —
+                      {% endif %}
+                    </td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        {% else %}
+          <p class="muted">No edges match.</p>
+        {% endif %}
+      </section>
+    </section>
+  {% endif %}

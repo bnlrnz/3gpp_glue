@@ -850,6 +850,13 @@ async fn lineage_filters_detail_draft_and_artifact_links() {
     assert!(detail_fragment.contains("TDoc detail for S3-269001"));
     assert!(!detail_fragment.contains("<!doctype html>"));
 
+    let response = get(router, "/ui/lineage?view=lineage-1", Some(&auth)).await;
+    assert_ok(&response, "lineage fragment");
+    let lineage_fragment = body_text(&response.2);
+    assert!(lineage_fragment.contains("id=\"lineageGraph\""));
+    assert!(lineage_fragment.contains("id=\"mirkoNewViewTemplate\""));
+    assert!(!lineage_fragment.contains("<!doctype html>"));
+
     // Track via the UI detail panel form.
     let response = post_form_csrf(
         router,
@@ -946,7 +953,7 @@ async fn lineage_filters_detail_draft_and_artifact_links() {
     let response = get(router, "/?tab=lineage&view=lineage-1", Some(&auth)).await;
     assert_ok(&response, "named view");
     let view_html = body_text(&response.2);
-    assert!(view_html.contains("aria-current=\"page\">Lineage</a>"));
+    assert!(view_html.contains("data-view-id=\"lineage-1\""));
     // Applying filters persists them on the lineage view even when the next
     // request comes from a plain view/node link without filter query params.
     assert!(view_html.contains("name=\"agenda\" value=\"5.1\" checked"));
@@ -2065,5 +2072,8 @@ async fn hostile_content_escaping_and_legacy_api_still_work() {
     assert_ok(&response, "empty filter");
     let empty_html = body_text(&response.2);
     assert!(empty_html.contains("No nodes match"));
-    assert!(empty_html.contains("0 node(s)"));
+    let empty_layout: Value =
+        serde_json::from_str(&extract_attr(&empty_html, "id=\"lineageGraph\"", "data-layout"))
+            .expect("empty filter layout");
+    assert_eq!(empty_layout["nodes"].as_array().map(Vec::len), Some(0));
 }

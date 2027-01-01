@@ -2276,7 +2276,13 @@ main.container:has(.mirko-session) {
   gap: 0.25rem;
 }
 
-.mirko-view-tabs > a,
+.mirko-view-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.1rem;
+}
+
+.mirko-view-tab > a,
 .mirko-new-view > summary {
   display: inline-flex;
   align-items: center;
@@ -2293,7 +2299,7 @@ main.container:has(.mirko-session) {
   cursor: pointer;
 }
 
-.mirko-view-tabs > a:hover,
+.mirko-view-tab > a:hover,
 .mirko-new-view > summary:hover {
   border-color: var(--glue-border-strong);
   background: var(--glue-surface-3);
@@ -2301,7 +2307,7 @@ main.container:has(.mirko-session) {
   text-decoration: none;
 }
 
-.mirko-view-tabs > a[aria-current="page"] {
+.mirko-view-tab > a[aria-current="page"] {
   border-color: var(--mirko-bar-color, var(--glue-accent));
   background: color-mix(in srgb, var(--mirko-bar-color, #2457c5) 18%, var(--glue-surface-2));
   color: var(--glue-text);
@@ -2330,10 +2336,32 @@ main.container:has(.mirko-session) {
   font-size: 0.66rem;
 }
 
+.mirko-view-edit {
+  padding: 0.1rem 0.28rem;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: var(--glue-text-muted);
+  font-size: 0.72rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.mirko-view-edit:hover {
+  background: var(--glue-surface-3);
+  color: var(--glue-text);
+}
+
+.mirko-view-rename {
+  width: 8rem;
+  padding: 0.18rem 0.35rem;
+  font-size: 0.8rem;
+}
+
 .mirko-new-view-form {
   position: absolute;
   top: calc(100% + 4px);
-  right: 0;
+  left: 0;
   z-index: 45;
   display: flex;
   flex-direction: column;

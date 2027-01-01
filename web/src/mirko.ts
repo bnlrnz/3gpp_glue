@@ -1631,6 +1631,101 @@ function createMirkoRenderer(
   let detailAbort: AbortController | null = null;
   let detailRequest = 0;
   const viewId = host.getAttribute("data-view-id") ?? "";
+  const csrfToken =
+    host.getAttribute("data-csrf-token") ??
+    doc.querySelector<HTMLElement>(".mirko-session")?.getAttribute("data-csrf-token") ??
+    "";
+  let tabsState = tabs;
+
+  const saveViewLabel = async (targetId: string, label: string): Promise<void> => {
+    if (!tabsState) return;
+    const trimmed = label.trim().slice(0, 80);
+    if (!trimmed) return;
+    const views = tabsState.views.map((view) => ({
+      id: view.id,
+      label: view.id === targetId ? trimmed : view.label,
+      filters: view.filters,
+    }));
+    const fetchImpl =
+      typeof globalThis.fetch === "function" ? globalThis.fetch : null;
+    if (!fetchImpl) throw new Error("fetch unavailable");
+    const url = `${basePath}/api/v1/lineage-views?_csrf=${encodeURIComponent(csrfToken)}`;
+    const response = await fetchImpl(url, {
+      method: "PUT",
+      headers: {
+        "Content-Type": "application/json",
+        Accept: "application/json",
+        "X-CSRF-Token": csrfToken,
+      },
+      body: JSON.stringify({
+        views,
+        active_id: tabsState.activeId || targetId,
+      }),
+    });
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    const updated = tabsState.views.find((view) => view.id === targetId);
+    if (updated) updated.label = trimmed;
+  };
+
+  const beginViewRename = (
+    wrapper: HTMLElement,
+    anchor: HTMLElement,
+    viewIdToRename: string,
+    currentLabel: string,
+    editButton: HTMLElement | null,
+  ): void => {
+    if (wrapper.querySelector(".mirko-view-rename")) return;
+    const input = htmlElement(doc, "input", "mirko-view-rename") as HTMLInputElement;
+    input.type = "text";
+    input.value = currentLabel;
+    input.maxLength = 80;
+    input.setAttribute("aria-label", `Rename ${currentLabel}`);
+    anchor.hidden = true;
+    if (editButton) editButton.hidden = true;
+    wrapper.insertBefore(input, anchor);
+    input.focus();
+    input.select();
+    let finished = false;
+    const cleanup = (): void => {
+      input.remove();
+      anchor.hidden = false;
+      if (editButton) editButton.hidden = false;
+    };
+    const finish = (save: boolean): void => {
+      if (finished) return;
+      finished = true;
+      const nextLabel = input.value.trim();
+      if (!save || !nextLabel || nextLabel === currentLabel) {
+        cleanup();
+        return;
+      }
+      void saveViewLabel(viewIdToRename, nextLabel)
+        .then(() => {
+          anchor.textContent = nextLabel;
+          if (editButton) {
+            editButton.setAttribute("aria-label", `Rename ${nextLabel}`);
+            editButton.setAttribute("title", `Rename ${nextLabel}`);
+          }
+          cleanup();
+        })
+        .catch(() => {
+          cleanup();
+          if (typeof win?.alert === "function") {
+            win.alert(`Could not rename lineage view ${currentLabel}.`);
+          }
+        });
+    };
+    input.addEventListener("keydown", (event) => {
+      if (event.key === "Enter") {
+        event.preventDefault();
+        finish(true);
+      } else if (event.key === "Escape") {
+        event.preventDefault();
+        finish(false);
+      }
+    });
+    input.addEventListener("blur", () => finish(true));
+  };
 
   const wrapper = htmlElement(doc, "div", "mirko-lineage");
   const toolbar = htmlElement(doc, "div", "mirko-toolbar");
@@ -1642,17 +1737,39 @@ function createMirkoRenderer(
   );
   toolbar.appendChild(counts);
 
-  const tabLinks = buildViewLinkModels(tabs, basePath);
+  const tabLinks = buildViewLinkModels(tabsState, basePath);
   if (tabLinks.length > 0) {
     const nav = htmlElement(doc, "nav", "mirko-view-tabs");
     nav.setAttribute("aria-label", "Lineage views");
     for (const link of tabLinks) {
+      const tabWrapper = htmlElement(doc, "span", "mirko-view-tab");
       const anchor = htmlElement(doc, "a", undefined, link.label);
       anchor.setAttribute("href", link.href);
+      anchor.setAttribute("data-view-id", link.id);
       if (link.active) anchor.setAttribute("aria-current", "page");
-      nav.appendChild(anchor);
+      let editButton: HTMLElement | null = null;
+      if (link.active) {
+        editButton = htmlElement(doc, "button", "mirko-view-edit", "✎");
+        editButton.setAttribute("type", "button");
+        editButton.setAttribute("aria-label", `Rename ${link.label}`);
+        editButton.setAttribute("title", `Rename ${link.label}`);
+        editButton.addEventListener("click", (event) => {
+          event.preventDefault();
+          event.stopPropagation();
+          const currentLabel = anchor.textContent?.trim() || link.label;
+          beginViewRename(tabWrapper, anchor, link.id, currentLabel, editButton);
+        });
+      }
+      tabWrapper.append(anchor);
+      if (editButton) tabWrapper.append(editButton);
+      nav.appendChild(tabWrapper);
     }
     toolbar.appendChild(nav);
+  }
+  const newViewTemplate = doc.querySelector<HTMLTemplateElement>("#mirkoNewViewTemplate");
+  const newViewControls = newViewTemplate?.content.querySelector(".mirko-new-view");
+  if (newViewControls) {
+    toolbar.appendChild(newViewControls.cloneNode(true));
   }
 
   const zoomControls = htmlElement(doc, "span", "mirko-zoom-controls");
@@ -3219,5 +3336,181 @@ export function initMirkoNotifications(
     pollAbort?.abort();
     pollAbort = null;
     while (cleanups.length > 0) cleanups.pop()?.();
+  };
+}
+
+/**
+ * Intercept lineage view-tab clicks and swap only the lineage card fragment
+ * (filters + graph) instead of reloading the whole page. Also handles browser
+ * back/forward between views.
+ */
+export function initMirkoViewSwitcher(
+  doc: Document | undefined = typeof document === "undefined" ? undefined : document,
+  remount: () => void = () => {},
+): () => void {
+  if (!doc) return () => {};
+  const win = windowOf(doc);
+  let requestSeq = 0;
+  let abortController: AbortController | null = null;
+
+  const navigateTo = (href: string): void => {
+    const location = locationOf(doc);
+    if (!location) return;
+    if (typeof location.assign === "function") location.assign(href);
+    else location.href = href;
+  };
+
+  const basePathFor = (): string => {
+    const session = doc.querySelector<HTMLElement>(".mirko-session");
+    return (
+      normalizeBasePath(session?.getAttribute("data-base-path") ?? "") ||
+      basePathFromLocation(locationOf(doc)?.pathname ?? "")
+    );
+  };
+
+  const loadView = (
+    viewId: string,
+    href: string,
+    selection: MirkoSelection,
+    pushHistory: boolean,
+  ): void => {
+    const fetchImpl =
+      typeof globalThis.fetch === "function" ? globalThis.fetch : null;
+    if (!fetchImpl) {
+      navigateTo(href);
+      return;
+    }
+    abortController?.abort();
+    const abort =
+      typeof AbortController !== "undefined" ? new AbortController() : null;
+    abortController = abort;
+    const requestId = ++requestSeq;
+    let url = `${basePathFor()}/ui/lineage?view=${encodeURIComponent(viewId)}`;
+    if (selection.tdoc) {
+      url += `&tdoc=${encodeURIComponent(selection.tdoc)}`;
+    } else if (selection.draft) {
+      url += `&draft=${encodeURIComponent(selection.draft)}`;
+    }
+    void fetchImpl(url, {
+      headers: { Accept: "text/html" },
+      signal: abort?.signal,
+    })
+      .then(async (response) => {
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        const html = await response.text();
+        if (requestId !== requestSeq) return;
+        const holder = doc.createElement("template");
+        holder.innerHTML = html;
+        const fresh = holder.content.querySelector<HTMLElement>(".mirko-lineage-card");
+        const current = doc.querySelector<HTMLElement>(".mirko-lineage-card");
+        if (!fresh || !current) throw new Error("lineage fragment missing card");
+        current.replaceWith(fresh);
+        remount();
+        if (pushHistory) {
+          const history = win?.history;
+          if (history && typeof history.pushState === "function") {
+            try {
+              history.pushState({ mirkoView: viewId }, "", href);
+            } catch {
+              // Keep the updated view even if history rejects the URL.
+            }
+          }
+        }
+      })
+      .catch(() => {
+        if (requestId !== requestSeq) return;
+        navigateTo(href);
+      });
+  };
+
+  const parseLocation = (): { view: string; selection: MirkoSelection; href: string } => {
+    const location = locationOf(doc);
+    const search = location?.search ?? "";
+    const raw = search.startsWith("?") ? search.slice(1) : search;
+    const params = new Map<string, string>();
+    for (const pair of raw.split("&")) {
+      if (!pair) continue;
+      const parts = pair.split("=");
+      const key = parts[0] ?? "";
+      const value = parts[1] ?? "";
+      try {
+        params.set(decodeURIComponent(key), decodeURIComponent(value.replace(/\+/g, " ")));
+      } catch {
+        // Ignore malformed query pairs.
+      }
+    }
+    return {
+      view: params.get("view") ?? "",
+      selection: parseSelection(params.get("tdoc") ?? "", params.get("draft") ?? ""),
+      href: `${location?.pathname ?? "/"}${search}`,
+    };
+  };
+
+  const onClick = (event: Event): void => {
+    const link = closestElement(
+      eventTarget(event),
+      ".mirko-view-tabs a[data-view-id]",
+    );
+    if (!link) return;
+    event.preventDefault();
+    if (link.getAttribute("aria-current") === "page") return;
+    const viewId = link.getAttribute("data-view-id") ?? "";
+    if (!viewId) return;
+    const host = doc.querySelector<HTMLElement>("#lineageGraph[data-mirko-lineage]");
+    const selection = parseSelection(
+      host?.getAttribute("data-selected-tdoc") ?? "",
+      host?.getAttribute("data-selected-draft") ?? "",
+    );
+    let href = link.getAttribute("href") ?? "";
+    if (selection.tdoc) {
+      href += `${href.includes("?") ? "&" : "?"}tdoc=${encodeURIComponent(selection.tdoc)}`;
+    } else if (selection.draft) {
+      href += `${href.includes("?") ? "&" : "?"}draft=${encodeURIComponent(selection.draft)}`;
+    }
+    loadView(viewId, href, selection, true);
+  };
+
+  const onPopState = (): void => {
+    const current = doc
+      .querySelector<HTMLElement>("#lineageGraph[data-mirko-lineage]")
+      ?.getAttribute("data-view-id") ?? "";
+    const parsed = parseLocation();
+    if (!parsed.view || parsed.view === current) return;
+    loadView(parsed.view, parsed.href, parsed.selection, false);
+  };
+
+  doc.addEventListener("click", onClick);
+  if (win) win.addEventListener("popstate", onPopState);
+  return () => {
+    doc.removeEventListener("click", onClick);
+    if (win) win.removeEventListener("popstate", onPopState);
+    abortController?.abort();
+    abortController = null;
+  };
+}
+
+/**
+ * Owns the Mirko lineage island and its filter/view helpers so a partial view
+ * switch can dispose and remount the graph without touching the rest of the
+ * page.
+ */
+export function initMirkoWorkspace(
+  doc: Document | undefined = typeof document === "undefined" ? undefined : document,
+): () => void {
+  if (!doc) return () => {};
+  let stopGraph: () => void = () => {};
+  let stopFilters: () => void = () => {};
+  const mount = (): void => {
+    stopGraph();
+    stopFilters();
+    stopGraph = initMirko(doc);
+    stopFilters = initMirkoFilterMenus(doc);
+  };
+  mount();
+  const stopSwitcher = initMirkoViewSwitcher(doc, mount);
+  return () => {
+    stopSwitcher();
+    stopGraph();
+    stopFilters();
   };
 }

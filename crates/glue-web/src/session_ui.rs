@@ -74,6 +74,7 @@ use chrono::{DateTime, Utc};
 use glue_meetings::artifacts::DEFAULT_MAX_UPLOAD_BYTES;
 use glue_meetings::config::{LineageView, MeetingConfig};
 use glue_meetings::export::{render_markdown, ExportOptions, FinalizeOptions};
+use glue_meetings::folder::MeetingFolder;
 use glue_meetings::lineage::filter::{filter_options_for_lineage, FilterOption, LineageFilters};
 use glue_meetings::lineage::layout::{layout_visible_lineage, LineageLayout, PositionedNode};
 use glue_meetings::mail::consumer::load_central_mail_state;
@@ -132,6 +133,7 @@ pub(crate) fn session_ui_routes() -> Router<AppState> {
     Router::new()
         .route("/", get(session_page))
         .route("/ui/detail", get(detail_fragment_page))
+        .route("/ui/lineage", get(lineage_fragment_page))
         .route(
             "/ui/export",
             get(export_preview_get).post(export_preview_post),
@@ -819,6 +821,31 @@ pub struct SessionDetailTemplate {
     pub return_mail: String,
     pub return_view: String,
     pub series_prefix: String,
+}
+
+#[derive(Template)]
+#[template(path = "session_lineage.html")]
+pub struct SessionLineageTemplate {
+    pub shell: PageShell,
+    pub show_lineage: bool,
+    pub active_view_id: String,
+    pub filters: FilterFormView,
+    pub tracked_tdocs: Vec<TrackedRowView>,
+    pub has_tracked_tdocs: bool,
+    pub nodes: Vec<NodeRowView>,
+    pub edges: Vec<EdgeRowView>,
+    pub has_nodes: bool,
+    pub has_edges: bool,
+    pub node_count: usize,
+    pub edge_count: usize,
+    pub layout_json: String,
+    pub tabs_json: String,
+    pub return_tdoc: String,
+    pub return_draft: String,
+    pub return_mail: String,
+    pub return_view: String,
+    pub suggested_view_id: String,
+    pub suggested_view_label: String,
 }
 
 #[derive(Template)]
@@ -2746,6 +2773,218 @@ async fn detail_fragment_page(
     blocking_ui(move || build_detail_fragment(shell, runtime, query)).await
 }
 
+async fn lineage_fragment_page(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    OriginalUri(uri): OriginalUri,
+    RawQuery(raw_query): RawQuery,
+) -> Response {
+    let next_path = original_next_path(&uri);
+    if let Err(response) = auth::require_operator_page(&state, &headers, &next_path) {
+        return response;
+    }
+    let runtime = match state.session_runtime().cloned() {
+        Some(runtime) => runtime,
+        None => {
+            return plain_response(
+                StatusCode::INTERNAL_SERVER_ERROR,
+                "session runtime is not available",
+            )
+        }
+    };
+    let session = auth::session_for_request(&state, &headers);
+    let shell = PageShell::new(&state, session.as_ref(), "home", &next_path);
+    let query = UiQuery::parse(raw_query.as_deref());
+    blocking_ui(move || build_lineage_fragment(shell, runtime, query)).await
+}
+
+#[derive(Default)]
+struct LineageViewData {
+    filters: FilterFormView,
+    nodes: Vec<NodeRowView>,
+    edges: Vec<EdgeRowView>,
+    layout_json: String,
+    tabs_json: String,
+    tracked_tdocs: Vec<TrackedRowView>,
+}
+
+fn build_lineage_view_data(
+    prefix: &str,
+    connection: &rusqlite::Connection,
+    effective: &[EffectiveView],
+    active_view_id: &str,
+    filters: &LineageFilters,
+    error_messages: &mut Vec<String>,
+) -> LineageViewData {
+    let mut filter_form = FilterFormView {
+        tracked: filters.tracked,
+        include_ephemeral: filters.include_ephemeral,
+        hide_withdrawn: filters.hide_withdrawn,
+        hide_not_treated: filters.hide_not_treated,
+        hide_unknown: filters.hide_unknown,
+        show_hidden: filters.show_hidden,
+        has_active_filters: filters.has_filters(),
+        clear_href: prefix_path(
+            prefix,
+            &format!(
+                "/?tab=lineage&view={}&filter=1&include_ephemeral=1",
+                encode_component(active_view_id)
+            ),
+        ),
+        view_id: active_view_id.to_owned(),
+        ..FilterFormView::default()
+    };
+    let mut nodes: Vec<NodeRowView> = Vec::new();
+    let mut edges: Vec<EdgeRowView> = Vec::new();
+    let mut layout_json = String::from("{}");
+    let lineage_query = LineageQuery {
+        tracked_only: false,
+        include_inactive: false,
+        include_drafts: true,
+    };
+    match lineage(connection, &lineage_query) {
+        Ok(full_lineage) => {
+            let options = filter_options_for_lineage(&full_lineage);
+            filter_form.agenda = filter_choices(&options.agendas, &filters.agenda);
+            filter_form.types = filter_choices(&options.types, &filters.r#type);
+            filter_form.states = filter_choices(&options.states, &filters.state);
+            filter_form.sources = filter_choices(&options.sources, &filters.source);
+            let layout: LineageLayout = layout_visible_lineage(&full_lineage, filters);
+            layout_json = serde_json::to_string(&layout).unwrap_or_else(|_| "{}".to_owned());
+            let mut hrefs: HashMap<&str, String> = HashMap::new();
+            for node in &layout.nodes {
+                let node_model = &node.node;
+                let href = if node_model.node_kind == "draft" {
+                    node_model
+                        .artifact_id
+                        .map(|id| draft_href(prefix, id))
+                        .unwrap_or_default()
+                } else {
+                    tdoc_href(prefix, &node_model.tdoc_number)
+                };
+                hrefs.insert(node.id.as_str(), href);
+                nodes.push(node_row_view(prefix, node));
+            }
+            for edge in &layout.edges {
+                edges.push(edge_row_view(prefix, edge, &hrefs));
+            }
+        }
+        Err(error) => error_messages.push(format!(
+            "Lineage graph unavailable: {}",
+            bounded_error(error)
+        )),
+    }
+    let tabs_value = json!({
+        "views": effective
+            .iter()
+            .map(|view| json!({
+                "id": view.id,
+                "label": view.label,
+                "filters": view.filters.to_json_value(),
+            }))
+            .collect::<Vec<_>>(),
+        "active_id": active_view_id,
+    });
+    let tabs_json =
+        serde_json::to_string(&tabs_value).unwrap_or_else(|_| "{}".to_owned());
+    let tracked_rows = list_tdocs(
+        connection,
+        &TdocListQuery {
+            tracked: Some(true),
+            ..TdocListQuery::default()
+        },
+    )
+    .unwrap_or_default();
+    let tracked_tdocs: Vec<TrackedRowView> = tracked_rows
+        .iter()
+        .map(|row| TrackedRowView {
+            tdoc_number: row.tdoc_number.clone(),
+            title: row
+                .title
+                .clone()
+                .or_else(|| row.topic.clone())
+                .unwrap_or_else(|| "(untitled)".to_owned()),
+            href: tdoc_href(prefix, &row.tdoc_number),
+            is_provisional: row.is_provisional,
+            has_conflict: row.has_conflict,
+        })
+        .collect();
+    LineageViewData {
+        filters: filter_form,
+        nodes,
+        edges,
+        layout_json,
+        tabs_json,
+        tracked_tdocs,
+    }
+}
+
+fn persist_lineage_selection(
+    folder: &MeetingFolder,
+    config: &MeetingConfig,
+    query: &UiQuery,
+    effective: &mut [EffectiveView],
+    active_view_id: &str,
+    active_view_label: &str,
+    filters: &LineageFilters,
+    error_messages: &mut Vec<String>,
+) {
+    if query.tab != Tab::Lineage {
+        return;
+    }
+    let configured_view = config
+        .ui
+        .lineage_views
+        .iter()
+        .any(|view| view.id == active_view_id);
+    if !query.view.is_empty() && configured_view {
+        if config.ui.active_lineage_view.as_deref() != Some(active_view_id) {
+            if let Err(error) = select_lineage_view(folder, Some(active_view_id)) {
+                error_messages.push(format!(
+                    "Could not select lineage view: {}",
+                    bounded_error(error)
+                ));
+            }
+        }
+    }
+    if query.filter_form || query.filter_key_present {
+        let input = lineage_filters_input(filters);
+        let saved = if configured_view {
+            update_lineage_view(
+                folder,
+                active_view_id,
+                &LineageViewUpdate {
+                    label: None,
+                    filters: Some(input),
+                },
+            )
+            .map(|_| ())
+        } else {
+            create_lineage_view(
+                folder,
+                &LineageViewInput::with_filters(
+                    active_view_id.to_owned(),
+                    active_view_label.to_owned(),
+                    input,
+                ),
+            )
+            .map(|_| ())
+        };
+        if let Err(error) = saved {
+            error_messages.push(format!(
+                "Could not save lineage filters: {}",
+                bounded_error(error)
+            ));
+        }
+        if let Some(view) = effective
+            .iter_mut()
+            .find(|view| view.id == active_view_id)
+        {
+            view.filters = filters.clone();
+        }
+    }
+}
+
 fn build_session_page(
     shell: PageShell,
     runtime: Arc<SessionRuntime>,
@@ -2780,162 +3019,43 @@ fn build_session_page(
     // Lineage view state (active tab + filters) is persisted just like old
     // Mirko: applying filters or selecting a view tab must survive clicking a
     // node, the Lineage nav link or reloading the page without query params.
-    if query.tab == Tab::Lineage {
-        let configured_view = config
-            .ui
-            .lineage_views
-            .iter()
-            .any(|view| view.id == active_view_id);
-        if !query.view.is_empty() && configured_view {
-            if config.ui.active_lineage_view.as_deref() != Some(active_view_id.as_str()) {
-                if let Err(error) = select_lineage_view(&folder, Some(&active_view_id)) {
-                    error_messages.push(format!(
-                        "Could not select lineage view: {}",
-                        bounded_error(error)
-                    ));
-                }
-            }
-        }
-        if query.filter_form || query.filter_key_present {
-            let input = lineage_filters_input(&filters);
-            let saved = if configured_view {
-                update_lineage_view(
-                    &folder,
-                    &active_view_id,
-                    &LineageViewUpdate {
-                        label: None,
-                        filters: Some(input),
-                    },
-                )
-                .map(|_| ())
-            } else {
-                create_lineage_view(
-                    &folder,
-                    &LineageViewInput::with_filters(
-                        active_view_id.clone(),
-                        active_view.label.clone(),
-                        input,
-                    ),
-                )
-                .map(|_| ())
-            };
-            if let Err(error) = saved {
-                error_messages.push(format!(
-                    "Could not save lineage filters: {}",
-                    bounded_error(error)
-                ));
-            }
-            if let Some(view) = effective
-                .iter_mut()
-                .find(|view| view.id == active_view_id)
-            {
-                view.filters = filters.clone();
-            }
-        }
-    }
+    persist_lineage_selection(
+        &folder,
+        &config,
+        &query,
+        &mut effective,
+        &active_view_id,
+        &active_view.label,
+        &filters,
+        &mut error_messages,
+    );
 
     let connection = folder.open_db_read_only().map_err(|error| {
         plain_response(StatusCode::INTERNAL_SERVER_ERROR, &bounded_error(error))
     })?;
 
-    let mut nodes: Vec<NodeRowView> = Vec::new();
-    let mut edges: Vec<EdgeRowView> = Vec::new();
-    let mut layout_json = String::from("{}");
-    let mut tabs_json = String::from("{}");
-    let mut filter_form = FilterFormView {
-        tracked: filters.tracked,
-        include_ephemeral: filters.include_ephemeral,
-        hide_withdrawn: filters.hide_withdrawn,
-        hide_not_treated: filters.hide_not_treated,
-        hide_unknown: filters.hide_unknown,
-        show_hidden: filters.show_hidden,
-        has_active_filters: filters.has_filters(),
-        clear_href: prefix_path(
+    let lineage_data = if query.tab == Tab::Lineage {
+        build_lineage_view_data(
             &prefix,
-            &format!(
-                "/?tab=lineage&view={}&filter=1&include_ephemeral=1",
-                encode_component(&active_view_id)
-            ),
-        ),
-        view_id: active_view_id.clone(),
-        ..FilterFormView::default()
+            &connection,
+            &effective,
+            &active_view_id,
+            &filters,
+            &mut error_messages,
+        )
+    } else {
+        LineageViewData::default()
     };
-    if query.tab == Tab::Lineage {
-        let lineage_query = LineageQuery {
-            tracked_only: false,
-            include_inactive: false,
-            include_drafts: true,
-        };
-        match lineage(&connection, &lineage_query) {
-            Ok(full_lineage) => {
-                let options = filter_options_for_lineage(&full_lineage);
-                filter_form.agenda = filter_choices(&options.agendas, &filters.agenda);
-                filter_form.types = filter_choices(&options.types, &filters.r#type);
-                filter_form.states = filter_choices(&options.states, &filters.state);
-                filter_form.sources = filter_choices(&options.sources, &filters.source);
-                let layout: LineageLayout = layout_visible_lineage(&full_lineage, &filters);
-                layout_json = serde_json::to_string(&layout).unwrap_or_else(|_| "{}".to_owned());
-                let mut hrefs: HashMap<&str, String> = HashMap::new();
-                for node in &layout.nodes {
-                    let node_model = &node.node;
-                    let href = if node_model.node_kind == "draft" {
-                        node_model
-                            .artifact_id
-                            .map(|id| draft_href(&prefix, id))
-                            .unwrap_or_default()
-                    } else {
-                        tdoc_href(&prefix, &node_model.tdoc_number)
-                    };
-                    hrefs.insert(node.id.as_str(), href);
-                    nodes.push(node_row_view(&prefix, node));
-                }
-                for edge in &layout.edges {
-                    edges.push(edge_row_view(&prefix, edge, &hrefs));
-                }
-            }
-            Err(error) => error_messages.push(format!(
-                "Lineage graph unavailable: {}",
-                bounded_error(error)
-            )),
-        }
-        let tabs_value = json!({
-            "views": effective
-                .iter()
-                .map(|view| json!({
-                    "id": view.id,
-                    "label": view.label,
-                    "filters": view.filters.to_json_value(),
-                }))
-                .collect::<Vec<_>>(),
-            "active_id": active_view_id,
-        });
-        tabs_json = serde_json::to_string(&tabs_value).unwrap_or_else(|_| "{}".to_owned());
-    }
+    let LineageViewData {
+        filters: filter_form,
+        nodes,
+        edges,
+        layout_json,
+        tabs_json,
+        tracked_tdocs,
+    } = lineage_data;
 
     // Tracked favourites and agenda item list.
-    let tracked_rows = list_tdocs(
-        &connection,
-        &TdocListQuery {
-            tracked: Some(true),
-            ..TdocListQuery::default()
-        },
-    )
-    .unwrap_or_default();
-    let tracked_tdocs: Vec<TrackedRowView> = tracked_rows
-        .iter()
-        .map(|row| TrackedRowView {
-            tdoc_number: row.tdoc_number.clone(),
-            title: row
-                .title
-                .clone()
-                .or_else(|| row.topic.clone())
-                .unwrap_or_else(|| "(untitled)".to_owned()),
-            href: tdoc_href(&prefix, &row.tdoc_number),
-            is_provisional: row.is_provisional,
-            has_conflict: row.has_conflict,
-        })
-        .collect();
-
     let lineage_for_agenda = lineage(
         &connection,
         &LineageQuery {
@@ -3400,6 +3520,81 @@ fn build_detail_fragment(
         return_mail: String::new(),
         return_view: active_view_id,
         series_prefix: config.meeting.tdoc_series_prefix.clone(),
+    };
+    Ok(render_response(&template, StatusCode::OK))
+}
+
+fn build_lineage_fragment(
+    shell: PageShell,
+    runtime: Arc<SessionRuntime>,
+    query: UiQuery,
+) -> Result<Response, Response> {
+    let prefix = shell.prefix.clone();
+    let folder = runtime.folder();
+    let loaded = folder.load_config().map_err(|error| {
+        plain_response(StatusCode::INTERNAL_SERVER_ERROR, &bounded_error(error))
+    })?;
+    let config = loaded.config.clone();
+    let (mut effective, active_view_id) = effective_views(&config, &query.view);
+    let active_view = effective
+        .iter()
+        .find(|view| view.id == active_view_id)
+        .cloned()
+        .unwrap_or_else(|| EffectiveView {
+            id: "lineage-1".to_owned(),
+            label: "Lineage".to_owned(),
+            filters: LineageFilters::default(),
+        });
+    let filters = resolve_filters(&query, &active_view.filters);
+    let mut error_messages: Vec<String> = Vec::new();
+    persist_lineage_selection(
+        &folder,
+        &config,
+        &query,
+        &mut effective,
+        &active_view_id,
+        &active_view.label,
+        &filters,
+        &mut error_messages,
+    );
+    let connection = folder.open_db_read_only().map_err(|error| {
+        plain_response(StatusCode::INTERNAL_SERVER_ERROR, &bounded_error(error))
+    })?;
+    let data = build_lineage_view_data(
+        &prefix,
+        &connection,
+        &effective,
+        &active_view_id,
+        &filters,
+        &mut error_messages,
+    );
+    let (suggested_view_id, suggested_view_label) = suggested_view_identity(&effective);
+    let return_tdoc = query.tdoc.clone();
+    let return_draft = query
+        .draft
+        .map(|id| id.to_string())
+        .unwrap_or_default();
+    let template = SessionLineageTemplate {
+        shell,
+        show_lineage: true,
+        active_view_id: active_view_id.clone(),
+        filters: data.filters,
+        has_tracked_tdocs: !data.tracked_tdocs.is_empty(),
+        tracked_tdocs: data.tracked_tdocs,
+        has_nodes: !data.nodes.is_empty(),
+        node_count: data.nodes.len(),
+        nodes: data.nodes,
+        has_edges: !data.edges.is_empty(),
+        edge_count: data.edges.len(),
+        edges: data.edges,
+        layout_json: data.layout_json,
+        tabs_json: data.tabs_json,
+        return_tdoc,
+        return_draft,
+        return_mail: String::new(),
+        return_view: active_view_id,
+        suggested_view_id,
+        suggested_view_label,
     };
     Ok(render_response(&template, StatusCode::OK))
 }
