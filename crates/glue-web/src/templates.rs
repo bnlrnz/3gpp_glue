@@ -185,6 +185,7 @@ fn nav_for_role(state: &AppState, active: &str) -> Vec<NavItem> {
             nav_item(state, "Updates", "/updates", active == "updates"),
         ],
         Role::Sa3 => vec![nav_item(state, "Web UI", "/", active == "home")],
+        Role::Session => vec![nav_item(state, "Lineage", "/", active == "home")],
         _ => vec![nav_item(state, "Overview", "/", active == "home")],
     }
 }

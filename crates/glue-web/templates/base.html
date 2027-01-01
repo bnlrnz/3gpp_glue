@@ -14,11 +14,13 @@
   <a class="skip-link" href="#main">Skip to content</a>
   <header class="topbar">
     <a class="brand" href="{{ shell.prefix }}/"><img class="brand-icon" src="{{ shell.icon_href }}" alt="" width="24" height="24">{{ shell.role_name }} · Glue</a>
+    {% block topbar_nav %}
     <nav aria-label="Main">
       {% for item in shell.nav %}
         <a href="{{ item.href }}"{% if item.active %} aria-current="page"{% endif %}>{{ item.label }}</a>
       {% endfor %}
     </nav>
+    {% endblock %}
     <div class="topbar-meta operator-nav">
       {% if shell.operator %}
         <span class="pill pill-ok">operator</span>

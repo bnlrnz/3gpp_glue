@@ -2099,6 +2099,28 @@ function createMirkoRenderer(
       refreshFrame = null;
     }
   });
+  interface ResizeObserverLike {
+    observe(target: Element): void;
+    disconnect(): void;
+  }
+  type ResizeObserverLikeCtor = new (callback: () => void) => ResizeObserverLike;
+  const winApis = win as unknown as {
+    ResizeObserver?: ResizeObserverLikeCtor;
+  } | null;
+  const globalApi = globalThis as unknown as {
+    ResizeObserver?: ResizeObserverLikeCtor;
+  };
+  const ResizeObserverCtor =
+    typeof winApis?.ResizeObserver === "function"
+      ? winApis.ResizeObserver
+      : typeof globalApi.ResizeObserver === "function"
+        ? globalApi.ResizeObserver
+        : null;
+  if (ResizeObserverCtor) {
+    const observer = new ResizeObserverCtor(() => scheduleRefresh());
+    observer.observe(viewport);
+    disposers.push(() => observer.disconnect());
+  }
 
   // -- Mail preview / dialog -----------------------------------------------
   const hidePreview = (): void => {
@@ -2289,6 +2311,7 @@ function createMirkoRenderer(
     const existing = workspace.querySelector<HTMLElement>(".detail-panel");
     if (existing) existing.remove();
     workspace.classList.remove("has-detail");
+    scheduleRefresh();
   };
 
   const navigateTo = (href: string): void => {
@@ -2337,6 +2360,10 @@ function createMirkoRenderer(
           workspace.appendChild(panel);
           workspace.classList.add("has-detail");
         }
+        // Adding/removing the detail column changes the viewport width. Refresh
+        // the viewBox after layout so the apparent zoom stays unchanged.
+        scheduleRefresh();
+        requestFrame(() => refresh());
         const location = locationOf(doc);
         if (options.pushHistory && location) {
           const history = win?.history;
@@ -2587,16 +2614,45 @@ function createMirkoRenderer(
 
   const onWheel = (event: Event): void => {
     const wheel = event as WheelEvent;
-    if (!wheel.ctrlKey && !wheel.metaKey) return;
+    const size = elementSize(viewport, layout.width, layout.height);
+    if (wheel.ctrlKey || wheel.metaKey) {
+      // Ctrl/Cmd+wheel zooms around the pointer.
+      wheel.preventDefault();
+      stopFling();
+      camera = zoomCameraByWheel(
+        camera,
+        wheel.deltaY,
+        wheel.deltaMode ?? 0,
+        wheel.clientX - size.left,
+        wheel.clientY - size.top,
+        layout.width,
+        layout.height,
+        size.width,
+        size.height,
+      );
+      scheduleRefresh();
+      return;
+    }
+    // Plain wheel scrolls the graph (vertical, horizontal or Shift+wheel).
     wheel.preventDefault();
     stopFling();
-    const size = elementSize(viewport, layout.width, layout.height);
-    camera = zoomCameraByWheel(
+    const unit =
+      wheel.deltaMode === 1
+        ? 16
+        : wheel.deltaMode === 2
+          ? size.height
+          : 1;
+    let dx = (wheel.deltaX ?? 0) * unit;
+    let dy = (wheel.deltaY ?? 0) * unit;
+    if (wheel.shiftKey && dx === 0) {
+      dx = dy;
+      dy = 0;
+    }
+    if (dx === 0 && dy === 0) return;
+    camera = panCameraByPixels(
       camera,
-      wheel.deltaY,
-      wheel.deltaMode ?? 0,
-      wheel.clientX - size.left,
-      wheel.clientY - size.top,
+      -dx,
+      -dy,
       layout.width,
       layout.height,
       size.width,
@@ -2863,5 +2919,305 @@ export function initMirkoFilterMenus(
         // Ignore detached-node cleanup failures.
       }
     }
+  };
+}
+
+function readBrowserStorage(win: Window | null, key: string): string | null {
+  try {
+    return win?.localStorage?.getItem(key) ?? null;
+  } catch {
+    return null;
+  }
+}
+
+function writeBrowserStorage(win: Window | null, key: string, value: string): void {
+  try {
+    win?.localStorage?.setItem(key, value);
+  } catch {
+    // Storage can be unavailable in private/sandboxed contexts.
+  }
+}
+
+/**
+ * Clear the Log tab badge once the user visits the Log tab. The last viewed
+ * action count is remembered per meeting in localStorage so the badge only
+ * reappears when new log actions are written.
+ */
+export function initMirkoTabBadges(
+  doc: Document | undefined = typeof document === "undefined" ? undefined : document,
+): () => void {
+  if (!doc) return () => {};
+  const logLink = doc.querySelector<HTMLElement>('[data-tab="log"]');
+  if (!logLink) return () => {};
+  const win = windowOf(doc);
+  const session = doc.querySelector<HTMLElement>(".mirko-session");
+  const meetingKey =
+    session?.getAttribute("data-meeting-id") ||
+    locationOf(doc)?.pathname ||
+    "session";
+  const key = `mirko.log.seen.${meetingKey}`;
+  const count = Number.parseInt(logLink.getAttribute("data-count") ?? "", 10);
+  if (!Number.isFinite(count)) return () => {};
+  const badge = logLink.querySelector<HTMLElement>('[data-tab-count="log"]');
+  if (logLink.getAttribute("aria-current") === "page") {
+    writeBrowserStorage(win, key, String(count));
+    if (badge) badge.remove();
+    return () => {};
+  }
+  const seen = Number.parseInt(readBrowserStorage(win, key) ?? "", 10);
+  if (badge && Number.isFinite(seen) && seen >= count) {
+    badge.remove();
+  }
+  return () => {};
+}
+
+/**
+ * Browser desktop notifications: settings toggle + test button on the settings
+ * tab, plus background polling of unseen notifications on every page. The
+ * preference lives in localStorage and requires browser Notification
+ * permission; server-side notification records are still generated as before.
+ */
+export function initMirkoNotifications(
+  doc: Document | undefined = typeof document === "undefined" ? undefined : document,
+): () => void {
+  if (!doc) return () => {};
+  const win = windowOf(doc);
+  if (!win) return () => {};
+  const session = doc.querySelector<HTMLElement>(".mirko-session");
+  const settings = doc.querySelector<HTMLElement>("[data-mirko-notifications-settings]");
+  const toggle = settings?.querySelector<HTMLInputElement>("[data-mirko-notifications-toggle]") ?? null;
+  const testButton =
+    settings?.querySelector<HTMLButtonElement>("[data-mirko-notifications-test]") ?? null;
+  const status =
+    settings?.querySelector<HTMLElement>("[data-mirko-notifications-status]") ?? null;
+  interface BrowserNotificationLike {
+    onclick: (() => void) | null;
+    close(): void;
+  }
+  type BrowserNotificationCtor = {
+    new (
+      title: string,
+      options?: { body?: string; tag?: string },
+    ): BrowserNotificationLike;
+    permission: "default" | "granted" | "denied";
+    requestPermission(): Promise<"default" | "granted" | "denied">;
+  };
+  const winNotificationApi = win as unknown as {
+    Notification?: BrowserNotificationCtor;
+  };
+  const globalNotificationApi = globalThis as unknown as {
+    Notification?: BrowserNotificationCtor;
+  };
+  const NotificationCtor =
+    typeof winNotificationApi.Notification === "function"
+      ? winNotificationApi.Notification
+      : typeof globalNotificationApi.Notification === "function"
+        ? globalNotificationApi.Notification
+        : null;
+  const supported = NotificationCtor !== null;
+  const enabledKey = "mirko.notifications.enabled";
+  const meetingKey =
+    session?.getAttribute("data-meeting-id") ||
+    locationOf(doc)?.pathname ||
+    "session";
+  const announcedKey = `mirko.notifications.seen.${meetingKey}`;
+  const meetingTitle = session?.getAttribute("data-meeting-title") || "Mirko";
+  const basePath =
+    normalizeBasePath(session?.getAttribute("data-base-path") ?? "") ||
+    basePathFromLocation(locationOf(doc)?.pathname ?? "");
+
+  const isEnabled = (): boolean => readBrowserStorage(win, enabledKey) === "1";
+  const setEnabled = (value: boolean): void =>
+    writeBrowserStorage(win, enabledKey, value ? "1" : "0");
+  const permission = ():
+    | "default"
+    | "granted"
+    | "denied"
+    | "unsupported" =>
+    supported && NotificationCtor ? NotificationCtor.permission : "unsupported";
+
+  const updateSettingsUi = (message?: string): void => {
+    const perm = permission();
+    if (toggle) {
+      toggle.disabled = !supported;
+      toggle.checked = supported && isEnabled() && perm === "granted";
+    }
+    if (!status) return;
+    if (message) {
+      status.textContent = message;
+      return;
+    }
+    if (!supported) {
+      status.textContent =
+        "Desktop notifications are not supported in this browser (a secure context is required).";
+    } else if (perm === "denied") {
+      status.textContent = "Desktop notifications are blocked by browser settings for this site.";
+    } else if (perm === "default") {
+      status.textContent =
+        "Browser notification permission has not been requested yet. Enable notifications or send a test.";
+    } else if (isEnabled()) {
+      status.textContent = "Desktop notifications are enabled for this browser.";
+    } else {
+      status.textContent = "Browser permission is granted, but desktop notifications are turned off.";
+    }
+  };
+
+  const readAnnounced = (): Set<string> => {
+    const raw = readBrowserStorage(win, announcedKey);
+    if (!raw) return new Set();
+    try {
+      const parsed: unknown = JSON.parse(raw);
+      if (!Array.isArray(parsed)) return new Set();
+      return new Set(parsed.filter((item): item is string => typeof item === "string"));
+    } catch {
+      return new Set();
+    }
+  };
+
+  const writeAnnounced = (refs: Set<string>): void => {
+    writeBrowserStorage(win, announcedKey, JSON.stringify([...refs].slice(-200)));
+  };
+
+  let stopped = false;
+  let pollAbort: AbortController | null = null;
+  let pollInterval: number | null = null;
+
+  const pollNotifications = async (): Promise<void> => {
+    if (stopped || !supported || !NotificationCtor) return;
+    if (!isEnabled() || NotificationCtor.permission !== "granted") return;
+    const fetchImpl =
+      typeof globalThis.fetch === "function" ? globalThis.fetch : null;
+    if (!fetchImpl) return;
+    pollAbort?.abort();
+    const abort =
+      typeof AbortController !== "undefined" ? new AbortController() : null;
+    pollAbort = abort;
+    try {
+      const response = await fetchImpl(
+        `${basePath}/api/v1/notifications?only_unseen=true&limit=50`,
+        {
+          headers: { Accept: "application/json" },
+          signal: abort?.signal,
+        },
+      );
+      if (!response.ok || stopped) return;
+      const data: unknown = await response.json();
+      if (!Array.isArray(data) || stopped) return;
+      const hadBaseline = readBrowserStorage(win, announcedKey) !== null;
+      const announced = readAnnounced();
+      let changed = !hadBaseline;
+      for (const item of data) {
+        if (!isRecord(item)) continue;
+        const ref =
+          typeof item.ref === "string"
+            ? item.ref
+            : typeof item.reference === "string"
+              ? item.reference
+              : "";
+        if (!ref || announced.has(ref)) continue;
+        announced.add(ref);
+        changed = true;
+        if (!hadBaseline || item.seen === true) continue;
+        const title =
+          typeof item.title === "string" && item.title.trim()
+            ? item.title.trim()
+            : "Mirko notification";
+        const detail =
+          typeof item.detail === "string"
+            ? item.detail
+            : Array.isArray(item.tdocs)
+              ? item.tdocs.filter((tdoc): tdoc is string => typeof tdoc === "string").join(", ")
+              : "";
+        try {
+          const notification = new NotificationCtor(title, {
+            body: detail,
+            tag: `mirko-${ref}`,
+          });
+          notification.onclick = () => {
+            win.focus();
+            notification.close();
+          };
+        } catch {
+          // Ignore notification construction errors (permissions/platform quirks).
+        }
+      }
+      if (changed) writeAnnounced(announced);
+    } catch {
+      // Ignore background poll network failures.
+    }
+  };
+
+  const requestPermission = async (): Promise<
+    "default" | "granted" | "denied" | "unsupported"
+  > => {
+    if (!supported || !NotificationCtor) return "unsupported";
+    if (NotificationCtor.permission !== "default") {
+      return NotificationCtor.permission;
+    }
+    try {
+      return await NotificationCtor.requestPermission();
+    } catch {
+      return NotificationCtor.permission;
+    }
+  };
+
+  const cleanups: Array<() => void> = [];
+  if (toggle) {
+    const listener = (): void => {
+      if (!toggle.checked) {
+        setEnabled(false);
+        updateSettingsUi();
+        return;
+      }
+      void requestPermission().then((result) => {
+        if (result === "granted") {
+          setEnabled(true);
+          updateSettingsUi();
+          void pollNotifications();
+        } else {
+          setEnabled(false);
+          updateSettingsUi();
+        }
+      });
+    };
+    toggle.addEventListener("change", listener);
+    cleanups.push(() => toggle.removeEventListener("change", listener));
+  }
+  if (testButton) {
+    const listener = (): void => {
+      void requestPermission().then((result) => {
+        if (result !== "granted" || !NotificationCtor) {
+          updateSettingsUi();
+          return;
+        }
+        try {
+          new NotificationCtor("Mirko test notification", {
+            body: `Desktop notifications are working for ${meetingTitle}.`,
+            tag: "mirko-test",
+          });
+          updateSettingsUi("Test notification sent.");
+        } catch {
+          updateSettingsUi("Could not create a desktop notification.");
+        }
+      });
+    };
+    testButton.addEventListener("click", listener);
+    cleanups.push(() => testButton.removeEventListener("click", listener));
+  }
+  if (settings) updateSettingsUi();
+
+  if (supported && typeof win.setInterval === "function") {
+    pollInterval = win.setInterval(() => void pollNotifications(), 30_000);
+    void pollNotifications();
+  }
+
+  return () => {
+    stopped = true;
+    if (pollInterval !== null && typeof win.clearInterval === "function") {
+      win.clearInterval(pollInterval);
+    }
+    pollAbort?.abort();
+    pollAbort = null;
+    while (cleanups.length > 0) cleanups.pop()?.();
   };
 }

@@ -638,6 +638,7 @@ async fn auth_shell_security_accessibility_and_graph_hooks() {
         "log",
         "mail",
         "discovery",
+        "health",
         "settings",
     ] {
         let path = format!("/?tab={tab}");
@@ -655,6 +656,7 @@ async fn auth_shell_security_accessibility_and_graph_hooks() {
             "log",
             "mail",
             "discovery",
+            "health",
             "settings",
         ] {
             assert!(
@@ -1571,6 +1573,10 @@ async fn settings_lineage_views_export_finalize_and_excel_upload() {
     assert!(!html.contains(OPERATOR_TOKEN));
     assert!(!html.contains("value=\"s3cret"));
     assert!(html.contains("Upload and parse workbook"));
+    assert!(html.contains("data-mirko-notifications-settings"));
+    assert!(html.contains("data-mirko-notifications-toggle"));
+    assert!(html.contains("data-mirko-notifications-test"));
+    assert!(html.contains("Send test notification"));
     assert!(html.contains("action=\"/ui/import/excel\""));
     assert!(html.contains("enctype=\"multipart/form-data\""));
     assert!(html.contains("action=\"/ui/export\""));

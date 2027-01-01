@@ -167,11 +167,44 @@ pub(crate) fn session_ui_routes() -> Router<AppState> {
 
 #[derive(Clone, Debug)]
 pub struct NavTabView {
+    pub id: String,
     pub label: String,
     pub href: String,
     pub active: bool,
     pub has_count: bool,
     pub count: String,
+}
+
+#[derive(Clone, Debug, Default)]
+pub struct HealthCountView {
+    pub label: String,
+    pub value: String,
+}
+
+#[derive(Clone, Debug, Default)]
+pub struct HealthTabView {
+    pub status: String,
+    pub ok: bool,
+    pub detail: String,
+    pub degraded_reasons: Vec<String>,
+    pub sync_health: String,
+    pub source_kind: String,
+    pub endpoint: String,
+    pub last_attempt_raw: String,
+    pub last_attempt_display: String,
+    pub has_last_attempt: bool,
+    pub last_success_raw: String,
+    pub last_success_display: String,
+    pub has_last_success: bool,
+    pub next_due_raw: String,
+    pub next_due_display: String,
+    pub has_next_due: bool,
+    pub last_error: String,
+    pub has_last_error: bool,
+    pub counts: Vec<HealthCountView>,
+    pub version: String,
+    pub server_time_raw: String,
+    pub server_time_display: String,
 }
 
 #[derive(Clone, Debug)]
@@ -710,6 +743,7 @@ pub struct SessionTemplate {
     pub meeting_health: String,
     pub has_health_degraded: bool,
     pub health_detail: String,
+    pub health_tab: HealthTabView,
     pub server_time_raw: String,
     pub server_time_display: String,
     pub nav_tabs: Vec<NavTabView>,
@@ -719,6 +753,7 @@ pub struct SessionTemplate {
     pub show_log: bool,
     pub show_mail: bool,
     pub show_discovery: bool,
+    pub show_health: bool,
     pub show_settings: bool,
     pub return_tab: String,
     pub return_tdoc: String,
@@ -945,6 +980,7 @@ enum Tab {
     Log,
     Mail,
     Discovery,
+    Health,
     Settings,
 }
 
@@ -957,6 +993,7 @@ impl Tab {
             "log" => Some(Self::Log),
             "mail" => Some(Self::Mail),
             "discovery" => Some(Self::Discovery),
+            "health" => Some(Self::Health),
             "settings" => Some(Self::Settings),
             _ => None,
         }
@@ -970,6 +1007,7 @@ impl Tab {
             Self::Log => "log",
             Self::Mail => "mail",
             Self::Discovery => "discovery",
+            Self::Health => "health",
             Self::Settings => "settings",
         }
     }
@@ -987,6 +1025,7 @@ fn tab_href(prefix: &str, tab: Tab) -> String {
         Tab::Log => "/?tab=log",
         Tab::Mail => "/?tab=mail",
         Tab::Discovery => "/?tab=discovery",
+        Tab::Health => "/?tab=health",
         Tab::Settings => "/?tab=settings",
     };
     prefix_path(prefix, path)
@@ -3108,6 +3147,7 @@ fn build_session_page(
     let lineage_views = lineage_view_form_views(&view_state.views, view_state.active_id.as_deref());
 
     // Navigation tabs with badges.
+    // Navigation tabs with badges.
     let mut nav_tabs = Vec::new();
     for (tab, label, hit) in [
         (Tab::Lineage, "Lineage", None),
@@ -3128,13 +3168,13 @@ fn build_session_page(
         ),
         (Tab::Mail, "Mail", None),
         (Tab::Discovery, "Discovery", None),
+        (Tab::Health, "Health", None),
         (Tab::Settings, "Settings", None),
     ] {
-        let (has_count, count) = match hit {
-            Some(value) => (true, value),
-            None => (false, String::new()),
-        };
+        let count = hit.unwrap_or_default();
+        let has_count = !count.is_empty() && !(tab == Tab::Log && query.tab == Tab::Log);
         nav_tabs.push(NavTabView {
+            id: tab.as_str().to_owned(),
             label: label.to_owned(),
             href: tab_href(&prefix, tab),
             active: query.tab == tab,
@@ -3172,11 +3212,80 @@ fn build_session_page(
 
     let now = runtime.now();
     let status = runtime.status();
+    let server_time_raw = now.format("%Y-%m-%dT%H:%M:%SZ").to_string();
+    let server_time_display = now.format("%Y-%m-%d %H:%M").to_string();
+    let (last_attempt_raw, last_attempt_display, has_last_attempt) =
+        timestamp_fields(status.sync.last_attempt_at.as_deref());
+    let (last_success_raw, last_success_display, has_last_success) =
+        timestamp_fields(status.sync.last_success_at.as_deref());
+    let (next_due_raw, next_due_display, has_next_due) =
+        timestamp_fields(status.sync.next_due_at.as_deref());
+    let health_tab = HealthTabView {
+        status: status.status.clone(),
+        ok: status.health.ok,
+        detail: status.health.detail.clone(),
+        degraded_reasons: status.health.degraded_reasons.clone(),
+        sync_health: status.sync.health.clone(),
+        source_kind: status.sync.source_kind.clone().unwrap_or_default(),
+        endpoint: status.sync.endpoint_id.clone(),
+        last_attempt_raw,
+        last_attempt_display,
+        has_last_attempt,
+        last_success_raw,
+        last_success_display,
+        has_last_success,
+        next_due_raw,
+        next_due_display,
+        has_next_due,
+        last_error: status.sync.last_error.clone().unwrap_or_default(),
+        has_last_error: status
+            .sync
+            .last_error
+            .as_deref()
+            .is_some_and(|value| !value.is_empty()),
+        counts: vec![
+            HealthCountView {
+                label: "TDocs".to_owned(),
+                value: status.counts.tdocs.to_string(),
+            },
+            HealthCountView {
+                label: "Tracked".to_owned(),
+                value: status.counts.tracked.to_string(),
+            },
+            HealthCountView {
+                label: "Artifacts".to_owned(),
+                value: status.counts.artifacts.to_string(),
+            },
+            HealthCountView {
+                label: "Emails".to_owned(),
+                value: status.counts.emails.to_string(),
+            },
+            HealthCountView {
+                label: "Open conflicts".to_owned(),
+                value: status.counts.open_conflicts.to_string(),
+            },
+            HealthCountView {
+                label: "Notes".to_owned(),
+                value: status.counts.notes.to_string(),
+            },
+            HealthCountView {
+                label: "Operations".to_owned(),
+                value: status.counts.operations.to_string(),
+            },
+            HealthCountView {
+                label: "Events".to_owned(),
+                value: status.counts.events.to_string(),
+            },
+        ],
+        version: status.version.clone(),
+        server_time_raw: server_time_raw.clone(),
+        server_time_display: server_time_display.clone(),
+    };
     let (suggested_view_id, suggested_view_label) = suggested_view_identity(&effective);
     let template = SessionTemplate {
         shell,
-        server_time_raw: now.format("%Y-%m-%dT%H:%M:%SZ").to_string(),
-        server_time_display: now.format("%Y-%m-%d %H:%M").to_string(),
+        server_time_raw,
+        server_time_display,
         has_notice: !notice.is_empty(),
         notice,
         has_error: !error.is_empty(),
@@ -3187,6 +3296,7 @@ fn build_session_page(
         has_health_degraded: !status.health.ok,
         health_detail: status.health.detail.clone(),
         meeting_health: status.status,
+        health_tab,
         nav_tabs,
         show_lineage: query.tab == Tab::Lineage,
         show_conflicts: query.tab == Tab::Conflicts,
@@ -3194,6 +3304,7 @@ fn build_session_page(
         show_log: query.tab == Tab::Log,
         show_mail: query.tab == Tab::Mail,
         show_discovery: query.tab == Tab::Discovery,
+        show_health: query.tab == Tab::Health,
         show_settings: query.tab == Tab::Settings,
         return_tab,
         return_tdoc,

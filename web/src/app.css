@@ -2476,15 +2476,11 @@ main.container:has(.mirko-session) {
   margin: 0;
 }
 
-.mirko-filter-display {
-  grid-column: 1 / -1;
-}
-
 .mirko-display-options {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.15rem 0.65rem;
-  width: min(440px, calc(100vw - 2rem));
+  gap: 0.15rem 0.55rem;
+  width: min(280px, calc(100vw - 2rem));
   max-height: none;
 }
 
@@ -2609,8 +2605,8 @@ main.container:has(.mirko-session) {
   background: var(--glue-bg);
 }
 
-.mirko-session .settings-section-appearance {
-  grid-column: 1 / -1;
+.mirko-session .settings-section-notifications {
+  grid-column: auto;
 }
 
 .settings-section legend {
@@ -2738,4 +2734,29 @@ main.container:has(.mirko-session) {
   .apps.tool-grid {
     grid-template-columns: 1fr;
   }
+}
+
+
+/* Mirko topbar tabs and notification settings */
+
+.topbar nav.mirko-topbar-tabs {
+  gap: 0.15rem;
+}
+
+.topbar nav.mirko-topbar-tabs a {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.25rem 0.55rem;
+  font-size: 0.86rem;
+}
+
+.topbar nav.mirko-topbar-tabs .pill {
+  padding: 0 0.4rem;
+  font-size: 0.7rem;
+  line-height: 1.45;
+}
+
+.notification-actions .row {
+  margin-top: 0.25rem;
 }

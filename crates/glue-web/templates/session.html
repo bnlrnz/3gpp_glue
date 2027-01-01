@@ -1,14 +1,23 @@
 {% extends "base.html" %}
 {% block title %}{{ meeting_title }} · Mirko Session · Glue{% endblock %}
+{% block topbar_nav %}
+  <nav class="mirko-topbar-tabs" aria-label="Session views">
+    {% for tab in nav_tabs %}
+      <a href="{{ tab.href }}"{% if tab.active %} aria-current="page"{% endif %} data-tab="{{ tab.id }}" data-count="{{ tab.count }}">
+        {{ tab.label }}
+        {% if tab.has_count %}<span class="pill" data-tab-count="{{ tab.id }}">{{ tab.count }}</span>{% endif %}
+      </a>
+    {% endfor %}
+  </nav>
+{% endblock %}
 {% block content %}
-<div class="mirko-session" style="--mirko-bar-color: {{ settings.bar_color }};">
+<div class="mirko-session" style="--mirko-bar-color: {{ settings.bar_color }};" data-meeting-id="{{ meeting_id }}" data-meeting-title="{{ meeting_title }}" data-base-path="{{ shell.prefix }}">
   <div class="page-header">
     <div class="page-title-row">
       <img class="page-title-icon" src="{{ shell.icon_href }}" alt="" width="32" height="32">
       <h1>{{ meeting_title }}</h1>
       <p class="muted">
         <code>{{ meeting_id }}</code> · {{ meeting_endpoint }} ·
-        <span class="pill">health {{ meeting_health }}</span> ·
         <span class="muted">server time <time datetime="{{ server_time_raw }}" data-timestamp="{{ server_time_raw }}">{{ server_time_display }}</time></span>
       </p>
     </div>
@@ -27,9 +36,6 @@
     </div>
   </div>
 
-  {% if has_health_degraded %}
-    <p class="notice notice-warn" role="status">Health detail: {{ health_detail }}</p>
-  {% endif %}
   {% if has_notice %}
     <p class="notice notice-ok" role="status">{{ notice }}</p>
   {% endif %}
@@ -37,22 +43,13 @@
     <p class="notice notice-danger" role="alert">{{ error }}</p>
   {% endif %}
 
-  <nav class="row" aria-label="Session views">
-    {% for tab in nav_tabs %}
-      <a class="btn btn-secondary" href="{{ tab.href }}"{% if tab.active %} aria-current="page"{% endif %}>
-        {{ tab.label }}
-        {% if tab.has_count %}<span class="pill">{{ tab.count }}</span>{% endif %}
-      </a>
-    {% endfor %}
-  </nav>
-
   <div class="mirko-workspace{% if has_selection %} has-detail{% endif %}">
     <div class="mirko-main-column">
   {% if show_lineage %}
-    <section class="card stack mirko-lineage-card" aria-labelledby="lineage-heading">
+    <section class="card stack mirko-lineage-card" aria-label="Lineage view">
       <div class="mirko-view-bar">
         <div class="mirko-view-bar-title">
-          <h2 id="lineage-heading">{{ active_view_label }}</h2>
+          <h2 id="lineage-heading" class="sr-only">{{ active_view_label }}</h2>
           <span class="muted mirko-counts">{{ node_count }} node(s) · {{ edge_count }} edge(s)</span>
         </div>
         <nav class="mirko-view-tabs" aria-label="Lineage views">
@@ -765,6 +762,48 @@
     </section>
   {% endif %}
 
+  {% if show_health %}
+    <section class="card stack" aria-labelledby="health-heading">
+      <h2 id="health-heading">Health</h2>
+      <div class="row">
+        <span class="pill{% if health_tab.ok %} pill-ok{% else %} pill-warn{% endif %}">status {{ health_tab.status }}</span>
+        {% if health_tab.ok %}<span class="pill pill-ok">health ok</span>{% else %}<span class="pill pill-warn">health degraded</span>{% endif %}
+        <span class="muted">version {{ health_tab.version }}</span>
+      </div>
+      <p>{{ health_tab.detail }}</p>
+      {% if !health_tab.degraded_reasons.is_empty() %}
+        <ul>
+          {% for reason in health_tab.degraded_reasons %}
+            <li>{{ reason }}</li>
+          {% endfor %}
+        </ul>
+      {% endif %}
+      <div class="stat-grid">
+        {% for count in health_tab.counts %}
+          <div class="stat">
+            <span class="value">{{ count.value }}</span>
+            <span class="label">{{ count.label }}</span>
+          </div>
+        {% endfor %}
+      </div>
+      <h3>Sync</h3>
+      <dl class="metadata">
+        <dt>Source</dt><dd>{{ health_tab.source_kind }}{% if health_tab.source_kind != "" %} · {% endif %}{{ health_tab.endpoint }}</dd>
+        <dt>Sync health</dt><dd>{{ health_tab.sync_health }}</dd>
+        <dt>Last attempt</dt>
+        <dd>{% if health_tab.has_last_attempt %}<time datetime="{{ health_tab.last_attempt_raw }}" data-timestamp="{{ health_tab.last_attempt_raw }}">{{ health_tab.last_attempt_display }}</time>{% else %}—{% endif %}</dd>
+        <dt>Last success</dt>
+        <dd>{% if health_tab.has_last_success %}<time datetime="{{ health_tab.last_success_raw }}" data-timestamp="{{ health_tab.last_success_raw }}">{{ health_tab.last_success_display }}</time>{% else %}—{% endif %}</dd>
+        <dt>Next due</dt>
+        <dd>{% if health_tab.has_next_due %}<time datetime="{{ health_tab.next_due_raw }}" data-timestamp="{{ health_tab.next_due_raw }}">{{ health_tab.next_due_display }}</time>{% else %}—{% endif %}</dd>
+        <dt>Last error</dt>
+        <dd>{% if health_tab.has_last_error %}{{ health_tab.last_error }}{% else %}—{% endif %}</dd>
+        <dt>Server time</dt>
+        <dd><time datetime="{{ health_tab.server_time_raw }}" data-timestamp="{{ health_tab.server_time_raw }}">{{ health_tab.server_time_display }}</time></dd>
+      </dl>
+    </section>
+  {% endif %}
+
   {% if show_settings %}
     <section class="card stack" aria-labelledby="settings-heading">
       <h2 id="settings-heading">Settings</h2>
@@ -937,6 +976,23 @@
                 <label>Legacy default mode <span class="help-icon" title="Kept in meeting.json for compatibility with older Mirko configs. The current session UI always opens on the Lineage view." role="img" aria-label="Legacy default mode kept for configuration compatibility.">?</span></label>
                 <input type="hidden" name="default_mode" value="{{ settings.default_mode }}">
                 <p class="hint">Preserved for older configs; the session always opens on Lineage.</p>
+              </div>
+            </div>
+          </fieldset>
+
+          <fieldset class="settings-section settings-section-notifications" data-mirko-notifications-settings>
+            <legend>Notifications</legend>
+            <div class="settings-grid">
+              <label class="check setting-check setting-field-wide">
+                <input id="desktop-notifications" type="checkbox" data-mirko-notifications-toggle>
+                Desktop notifications
+                <span class="help-icon" title="Show a browser desktop notification when Mirko adds a new notification while this site is open or polled. The preference is stored in this browser after permission is granted." role="img" aria-label="Enable browser desktop notifications.">?</span>
+              </label>
+              <div class="setting-field setting-field-wide">
+                <p class="hint" data-mirko-notifications-status role="status">Checking browser notification support…</p>
+                <div class="row">
+                  <button type="button" class="btn btn-secondary btn-sm" data-mirko-notifications-test>Send test notification</button>
+                </div>
               </div>
             </div>
           </fieldset>

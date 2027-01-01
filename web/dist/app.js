@@ -60,6 +60,8 @@ var Glue = (() => {
     initLivePolling: () => initLivePolling,
     initMirko: () => initMirko,
     initMirkoFilterMenus: () => initMirkoFilterMenus,
+    initMirkoNotifications: () => initMirkoNotifications,
+    initMirkoTabBadges: () => initMirkoTabBadges,
     initSa3: () => initSa3,
     initScasCompareNav: () => initScasCompareNav,
     initSpecsSearch: () => initSpecsSearch,
@@ -1863,6 +1865,14 @@ var Glue = (() => {
         refreshFrame = null;
       }
     });
+    const winApis = win;
+    const globalApi = globalThis;
+    const ResizeObserverCtor = typeof winApis?.ResizeObserver === "function" ? winApis.ResizeObserver : typeof globalApi.ResizeObserver === "function" ? globalApi.ResizeObserver : null;
+    if (ResizeObserverCtor) {
+      const observer = new ResizeObserverCtor(() => scheduleRefresh());
+      observer.observe(viewport);
+      disposers.push(() => observer.disconnect());
+    }
     const hidePreview = () => {
       previewCard.hidden = true;
       previewCard.setAttribute("hidden", "");
@@ -2028,6 +2038,7 @@ var Glue = (() => {
       const existing = workspace.querySelector(".detail-panel");
       if (existing) existing.remove();
       workspace.classList.remove("has-detail");
+      scheduleRefresh();
     };
     const navigateTo = (href) => {
       const location = locationOf(doc);
@@ -2067,6 +2078,8 @@ var Glue = (() => {
           workspace.appendChild(panel);
           workspace.classList.add("has-detail");
         }
+        scheduleRefresh();
+        requestFrame(() => refresh());
         const location = locationOf(doc);
         if (options.pushHistory && location) {
           const history = win?.history;
@@ -2298,16 +2311,38 @@ var Glue = (() => {
     );
     const onWheel = (event) => {
       const wheel = event;
-      if (!wheel.ctrlKey && !wheel.metaKey) return;
+      const size = elementSize(viewport, layout.width, layout.height);
+      if (wheel.ctrlKey || wheel.metaKey) {
+        wheel.preventDefault();
+        stopFling();
+        camera = zoomCameraByWheel(
+          camera,
+          wheel.deltaY,
+          wheel.deltaMode ?? 0,
+          wheel.clientX - size.left,
+          wheel.clientY - size.top,
+          layout.width,
+          layout.height,
+          size.width,
+          size.height
+        );
+        scheduleRefresh();
+        return;
+      }
       wheel.preventDefault();
       stopFling();
-      const size = elementSize(viewport, layout.width, layout.height);
-      camera = zoomCameraByWheel(
+      const unit = wheel.deltaMode === 1 ? 16 : wheel.deltaMode === 2 ? size.height : 1;
+      let dx = (wheel.deltaX ?? 0) * unit;
+      let dy = (wheel.deltaY ?? 0) * unit;
+      if (wheel.shiftKey && dx === 0) {
+        dx = dy;
+        dy = 0;
+      }
+      if (dx === 0 && dy === 0) return;
+      camera = panCameraByPixels(
         camera,
-        wheel.deltaY,
-        wheel.deltaMode ?? 0,
-        wheel.clientX - size.left,
-        wheel.clientY - size.top,
+        -dx,
+        -dy,
         layout.width,
         layout.height,
         size.width,
@@ -2527,6 +2562,225 @@ var Glue = (() => {
         } catch {
         }
       }
+    };
+  }
+  function readBrowserStorage(win, key) {
+    try {
+      return win?.localStorage?.getItem(key) ?? null;
+    } catch {
+      return null;
+    }
+  }
+  function writeBrowserStorage(win, key, value) {
+    try {
+      win?.localStorage?.setItem(key, value);
+    } catch {
+    }
+  }
+  function initMirkoTabBadges(doc = typeof document === "undefined" ? void 0 : document) {
+    if (!doc) return () => {
+    };
+    const logLink = doc.querySelector('[data-tab="log"]');
+    if (!logLink) return () => {
+    };
+    const win = windowOf(doc);
+    const session = doc.querySelector(".mirko-session");
+    const meetingKey = session?.getAttribute("data-meeting-id") || locationOf(doc)?.pathname || "session";
+    const key = `mirko.log.seen.${meetingKey}`;
+    const count = Number.parseInt(logLink.getAttribute("data-count") ?? "", 10);
+    if (!Number.isFinite(count)) return () => {
+    };
+    const badge = logLink.querySelector('[data-tab-count="log"]');
+    if (logLink.getAttribute("aria-current") === "page") {
+      writeBrowserStorage(win, key, String(count));
+      if (badge) badge.remove();
+      return () => {
+      };
+    }
+    const seen = Number.parseInt(readBrowserStorage(win, key) ?? "", 10);
+    if (badge && Number.isFinite(seen) && seen >= count) {
+      badge.remove();
+    }
+    return () => {
+    };
+  }
+  function initMirkoNotifications(doc = typeof document === "undefined" ? void 0 : document) {
+    if (!doc) return () => {
+    };
+    const win = windowOf(doc);
+    if (!win) return () => {
+    };
+    const session = doc.querySelector(".mirko-session");
+    const settings = doc.querySelector("[data-mirko-notifications-settings]");
+    const toggle = settings?.querySelector("[data-mirko-notifications-toggle]") ?? null;
+    const testButton = settings?.querySelector("[data-mirko-notifications-test]") ?? null;
+    const status = settings?.querySelector("[data-mirko-notifications-status]") ?? null;
+    const winNotificationApi = win;
+    const globalNotificationApi = globalThis;
+    const NotificationCtor = typeof winNotificationApi.Notification === "function" ? winNotificationApi.Notification : typeof globalNotificationApi.Notification === "function" ? globalNotificationApi.Notification : null;
+    const supported = NotificationCtor !== null;
+    const enabledKey = "mirko.notifications.enabled";
+    const meetingKey = session?.getAttribute("data-meeting-id") || locationOf(doc)?.pathname || "session";
+    const announcedKey = `mirko.notifications.seen.${meetingKey}`;
+    const meetingTitle = session?.getAttribute("data-meeting-title") || "Mirko";
+    const basePath = normalizeBasePath(session?.getAttribute("data-base-path") ?? "") || basePathFromLocation(locationOf(doc)?.pathname ?? "");
+    const isEnabled = () => readBrowserStorage(win, enabledKey) === "1";
+    const setEnabled = (value) => writeBrowserStorage(win, enabledKey, value ? "1" : "0");
+    const permission = () => supported && NotificationCtor ? NotificationCtor.permission : "unsupported";
+    const updateSettingsUi = (message) => {
+      const perm = permission();
+      if (toggle) {
+        toggle.disabled = !supported;
+        toggle.checked = supported && isEnabled() && perm === "granted";
+      }
+      if (!status) return;
+      if (message) {
+        status.textContent = message;
+        return;
+      }
+      if (!supported) {
+        status.textContent = "Desktop notifications are not supported in this browser (a secure context is required).";
+      } else if (perm === "denied") {
+        status.textContent = "Desktop notifications are blocked by browser settings for this site.";
+      } else if (perm === "default") {
+        status.textContent = "Browser notification permission has not been requested yet. Enable notifications or send a test.";
+      } else if (isEnabled()) {
+        status.textContent = "Desktop notifications are enabled for this browser.";
+      } else {
+        status.textContent = "Browser permission is granted, but desktop notifications are turned off.";
+      }
+    };
+    const readAnnounced = () => {
+      const raw = readBrowserStorage(win, announcedKey);
+      if (!raw) return /* @__PURE__ */ new Set();
+      try {
+        const parsed = JSON.parse(raw);
+        if (!Array.isArray(parsed)) return /* @__PURE__ */ new Set();
+        return new Set(parsed.filter((item) => typeof item === "string"));
+      } catch {
+        return /* @__PURE__ */ new Set();
+      }
+    };
+    const writeAnnounced = (refs) => {
+      writeBrowserStorage(win, announcedKey, JSON.stringify([...refs].slice(-200)));
+    };
+    let stopped = false;
+    let pollAbort = null;
+    let pollInterval = null;
+    const pollNotifications = async () => {
+      if (stopped || !supported || !NotificationCtor) return;
+      if (!isEnabled() || NotificationCtor.permission !== "granted") return;
+      const fetchImpl = typeof globalThis.fetch === "function" ? globalThis.fetch : null;
+      if (!fetchImpl) return;
+      pollAbort?.abort();
+      const abort = typeof AbortController !== "undefined" ? new AbortController() : null;
+      pollAbort = abort;
+      try {
+        const response = await fetchImpl(
+          `${basePath}/api/v1/notifications?only_unseen=true&limit=50`,
+          {
+            headers: { Accept: "application/json" },
+            signal: abort?.signal
+          }
+        );
+        if (!response.ok || stopped) return;
+        const data = await response.json();
+        if (!Array.isArray(data) || stopped) return;
+        const hadBaseline = readBrowserStorage(win, announcedKey) !== null;
+        const announced = readAnnounced();
+        let changed = !hadBaseline;
+        for (const item of data) {
+          if (!isRecord(item)) continue;
+          const ref = typeof item.ref === "string" ? item.ref : typeof item.reference === "string" ? item.reference : "";
+          if (!ref || announced.has(ref)) continue;
+          announced.add(ref);
+          changed = true;
+          if (!hadBaseline || item.seen === true) continue;
+          const title = typeof item.title === "string" && item.title.trim() ? item.title.trim() : "Mirko notification";
+          const detail = typeof item.detail === "string" ? item.detail : Array.isArray(item.tdocs) ? item.tdocs.filter((tdoc) => typeof tdoc === "string").join(", ") : "";
+          try {
+            const notification = new NotificationCtor(title, {
+              body: detail,
+              tag: `mirko-${ref}`
+            });
+            notification.onclick = () => {
+              win.focus();
+              notification.close();
+            };
+          } catch {
+          }
+        }
+        if (changed) writeAnnounced(announced);
+      } catch {
+      }
+    };
+    const requestPermission = async () => {
+      if (!supported || !NotificationCtor) return "unsupported";
+      if (NotificationCtor.permission !== "default") {
+        return NotificationCtor.permission;
+      }
+      try {
+        return await NotificationCtor.requestPermission();
+      } catch {
+        return NotificationCtor.permission;
+      }
+    };
+    const cleanups = [];
+    if (toggle) {
+      const listener = () => {
+        if (!toggle.checked) {
+          setEnabled(false);
+          updateSettingsUi();
+          return;
+        }
+        void requestPermission().then((result) => {
+          if (result === "granted") {
+            setEnabled(true);
+            updateSettingsUi();
+            void pollNotifications();
+          } else {
+            setEnabled(false);
+            updateSettingsUi();
+          }
+        });
+      };
+      toggle.addEventListener("change", listener);
+      cleanups.push(() => toggle.removeEventListener("change", listener));
+    }
+    if (testButton) {
+      const listener = () => {
+        void requestPermission().then((result) => {
+          if (result !== "granted" || !NotificationCtor) {
+            updateSettingsUi();
+            return;
+          }
+          try {
+            new NotificationCtor("Mirko test notification", {
+              body: `Desktop notifications are working for ${meetingTitle}.`,
+              tag: "mirko-test"
+            });
+            updateSettingsUi("Test notification sent.");
+          } catch {
+            updateSettingsUi("Could not create a desktop notification.");
+          }
+        });
+      };
+      testButton.addEventListener("click", listener);
+      cleanups.push(() => testButton.removeEventListener("click", listener));
+    }
+    if (settings) updateSettingsUi();
+    if (supported && typeof win.setInterval === "function") {
+      pollInterval = win.setInterval(() => void pollNotifications(), 3e4);
+      void pollNotifications();
+    }
+    return () => {
+      stopped = true;
+      if (pollInterval !== null && typeof win.clearInterval === "function") {
+        win.clearInterval(pollInterval);
+      }
+      pollAbort?.abort();
+      pollAbort = null;
+      while (cleanups.length > 0) cleanups.pop()?.();
     };
   }
 
@@ -3574,6 +3828,8 @@ var Glue = (() => {
     const stopSa3 = initSa3(doc);
     const stopMirko = initMirko(doc);
     const stopMirkoFilters = initMirkoFilterMenus(doc);
+    const stopMirkoTabBadges = initMirkoTabBadges(doc);
+    const stopMirkoNotifications = initMirkoNotifications(doc);
     const stopScasCompareNav = initScasCompareNav(doc);
     const stopAnalyticsGallery = initAnalyticsGallery(doc);
     const stopSpecsSearch = initSpecsSearch(doc);
@@ -3581,6 +3837,8 @@ var Glue = (() => {
       stopSpecsSearch();
       stopAnalyticsGallery();
       stopScasCompareNav();
+      stopMirkoNotifications();
+      stopMirkoTabBadges();
       stopMirkoFilters();
       stopMirko();
       stopSse();
