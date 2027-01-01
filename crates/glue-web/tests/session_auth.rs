@@ -447,7 +447,7 @@ async fn generated_session_hash_auth_prefix_cookies_and_ui() {
         "href=\"/sa3-900/static/app.css\"",
         "src=\"/sa3-900/static/app.js\"",
         "class=\"brand\" href=\"/sa3-900/\"",
-        "href=\"/sa3-900/\" aria-current=\"page\"",
+        "aria-label=\"Session views\"",
         "action=\"/sa3-900/logout\"",
         "action=\"/sa3-900/ui/sync\"",
         "href=\"/sa3-900/?tab=settings\"",
