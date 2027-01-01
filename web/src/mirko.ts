@@ -1840,38 +1840,8 @@ function createMirkoRenderer(
     basePath,
   });
 
-  const bandsLayer = svgElement(doc, "g", {
-    class: "agenda-bands",
-    "aria-hidden": "true",
-  });
-  const bandWidth = Math.max(0, layout.base_width - 32);
-  for (const band of graphModel.bands) {
-    const bandGroup = svgElement(doc, "g", {
-      class: band.classes.join(" "),
-      "data-band": String(band.band),
-    });
-    bandGroup.appendChild(
-      svgElement(doc, "rect", {
-        class: "agenda-band-bg",
-        x: "16",
-        y: formatSvgNumber(band.y),
-        width: formatSvgNumber(bandWidth),
-        height: formatSvgNumber(band.height),
-        rx: "8",
-      }),
-    );
-    if (band.unnamed) {
-      bandGroup.appendChild(
-        svgElement(doc, "text", {
-          class: "agenda-band-label",
-          x: "18",
-          y: formatSvgNumber(band.y - 6),
-        }, band.label),
-      );
-    }
-    bandsLayer.appendChild(bandGroup);
-  }
-  svg.appendChild(bandsLayer);
+  // Layout bands stay in the model for vertical structure/lane ownership, but
+  // are not drawn: their backgrounds overlap the agenda-group boxes.
 
   const groupsLayer = svgElement(doc, "g", {
     class: "agenda-groups",

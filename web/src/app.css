@@ -1025,22 +1025,9 @@ body:has(.compare_picker) .container {
   -webkit-user-select: none;
 }
 
-.mirko-svg .agenda-bands,
 .mirko-svg .agenda-groups,
 .mirko-svg .edges {
   pointer-events: none;
-}
-
-.mirko-svg .agenda-band-bg {
-  fill: color-mix(in srgb, var(--glue-surface) 45%, transparent);
-  stroke: var(--glue-border);
-  stroke-width: 0.75;
-}
-
-.mirko-svg .agenda-band-label {
-  fill: var(--glue-text-muted);
-  font-size: 11px;
-  font-weight: 600;
 }
 
 .mirko-svg .agenda-group rect {
