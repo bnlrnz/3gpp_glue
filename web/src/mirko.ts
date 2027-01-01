@@ -897,6 +897,25 @@ export function mailApiUrl(mailId: number, basePath = ""): string {
   return `${normalizeBasePath(basePath)}/api/v1/mail/${mailId}`;
 }
 
+/** Partial SSR URL that renders only the selected node detail panel. */
+export function detailFragmentUrl(
+  selection: MirkoSelection,
+  viewId = "",
+  basePath = "",
+): string {
+  const params: string[] = [];
+  if (selection.tdoc) {
+    params.push(`tdoc=${encodeURIComponent(selection.tdoc)}`);
+  } else if (selection.draft) {
+    params.push(`draft=${encodeURIComponent(selection.draft)}`);
+  }
+  if (viewId) {
+    params.push(`view=${encodeURIComponent(viewId)}`);
+  }
+  const query = params.length > 0 ? `?${params.join("&")}` : "";
+  return `${normalizeBasePath(basePath)}/ui/detail${query}`;
+}
+
 export function lineageViewHref(viewId: string, basePath = ""): string {
   return `${normalizeBasePath(basePath)}/?tab=lineage&view=${encodeURIComponent(viewId)}`;
 }
@@ -1609,6 +1628,9 @@ function createMirkoRenderer(
   let hoveredNodeId: string | null = null;
   let activeDialogMarker: Element | null = null;
   let activeDialogAbort: AbortController | null = null;
+  let detailAbort: AbortController | null = null;
+  let detailRequest = 0;
+  const viewId = host.getAttribute("data-view-id") ?? "";
 
   const wrapper = htmlElement(doc, "div", "mirko-lineage");
   const toolbar = htmlElement(doc, "div", "mirko-toolbar");
@@ -2225,14 +2247,7 @@ function createMirkoRenderer(
   };
 
   // -- Events --------------------------------------------------------------
-  const activateNode = (nodeElement: Element): void => {
-    const id = nodeElement.getAttribute("data-mirko-node");
-    if (!id) return;
-    const model = nodeById.get(id);
-    if (!model) return;
-    selection = model.selection;
-    host.setAttribute("data-selected-tdoc", selection.tdoc);
-    host.setAttribute("data-selected-draft", selection.draft);
+  const setNodeSelectionVisual = (nodeElement: Element | null): void => {
     const previous = svg.querySelectorAll(".node.selected");
     for (let index = 0; index < previous.length; index += 1) {
       const element = previous.item(index);
@@ -2241,15 +2256,178 @@ function createMirkoRenderer(
         element.removeAttribute("aria-current");
       }
     }
-    if ((nodeElement as SVGElement).classList) {
+    if (nodeElement && (nodeElement as SVGElement).classList) {
       nodeElement.classList.add("selected");
       nodeElement.setAttribute("aria-current", "true");
     }
+  };
+
+  const bindDetailConfirmForms = (panel: Element): void => {
+    const forms = panel.querySelectorAll("form[data-confirm]");
+    for (let index = 0; index < forms.length; index += 1) {
+      const form = forms.item(index) as HTMLFormElement;
+      if (form.dataset.mirkoConfirmBound === "1") continue;
+      form.dataset.mirkoConfirmBound = "1";
+      form.addEventListener("submit", (event) => {
+        const raw = (form.getAttribute("data-confirm") ?? "").trim();
+        const message =
+          raw === "" || raw === "true"
+            ? "Are you sure you want to continue?"
+            : raw;
+        const confirmFn = win?.confirm;
+        if (typeof confirmFn === "function" && !confirmFn.call(win, message)) {
+          event.preventDefault();
+          event.stopPropagation();
+        }
+      });
+    }
+  };
+
+  const removeDetailPanel = (): void => {
+    const workspace = doc.querySelector<HTMLElement>(".mirko-workspace");
+    if (!workspace) return;
+    const existing = workspace.querySelector<HTMLElement>(".detail-panel");
+    if (existing) existing.remove();
+    workspace.classList.remove("has-detail");
+  };
+
+  const navigateTo = (href: string): void => {
     const location = locationOf(doc);
     if (!location) return;
-    if (typeof location.assign === "function") location.assign(model.href);
-    else location.href = model.href;
+    if (typeof location.assign === "function") location.assign(href);
+    else location.href = href;
   };
+
+  const loadDetailPanel = (
+    nextSelection: MirkoSelection,
+    href: string,
+    options: { pushHistory: boolean },
+  ): void => {
+    const fetchImpl =
+      typeof globalThis.fetch === "function" ? globalThis.fetch : null;
+    if (!fetchImpl) {
+      navigateTo(href);
+      return;
+    }
+    detailAbort?.abort();
+    const abort =
+      typeof AbortController !== "undefined" ? new AbortController() : null;
+    detailAbort = abort;
+    const requestId = ++detailRequest;
+    const url = detailFragmentUrl(nextSelection, viewId, basePath);
+    void fetchImpl(url, {
+      headers: { Accept: "text/html" },
+      signal: abort?.signal,
+    })
+      .then(async (response) => {
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        const html = await response.text();
+        if (requestId !== detailRequest) return;
+        const holder = doc.createElement("template");
+        holder.innerHTML = html;
+        const panel = holder.content.querySelector<HTMLElement>(".detail-panel");
+        const workspace = doc.querySelector<HTMLElement>(".mirko-workspace");
+        if (!panel) throw new Error("detail fragment missing panel");
+        if (!workspace) throw new Error("workspace missing");
+        bindDetailConfirmForms(panel);
+        const existing = workspace.querySelector<HTMLElement>(".detail-panel");
+        if (existing) {
+          existing.replaceWith(panel);
+        } else {
+          workspace.appendChild(panel);
+          workspace.classList.add("has-detail");
+        }
+        const location = locationOf(doc);
+        if (options.pushHistory && location) {
+          const history = win?.history;
+          if (history && typeof history.pushState === "function") {
+            try {
+              history.pushState({ mirkoDetail: true }, "", href);
+            } catch {
+              // History can reject cross-origin or sandboxed URLs; keep page state.
+            }
+          } else if (typeof location.assign === "function") {
+            location.assign(href);
+          }
+        }
+      })
+      .catch(() => {
+        if (requestId !== detailRequest) return;
+        navigateTo(href);
+      });
+  };
+
+  const activateNode = (nodeElement: Element): void => {
+    const id = nodeElement.getAttribute("data-mirko-node");
+    if (!id) return;
+    const model = nodeById.get(id);
+    if (!model) return;
+    selection = model.selection;
+    host.setAttribute("data-selected-tdoc", selection.tdoc);
+    host.setAttribute("data-selected-draft", selection.draft);
+    setNodeSelectionVisual(nodeElement);
+    loadDetailPanel(selection, model.href, { pushHistory: true });
+  };
+
+  const onPopState = (): void => {
+    const location = locationOf(doc);
+    if (!location) return;
+    const rawSearch = location.search.startsWith("?")
+      ? location.search.slice(1)
+      : location.search;
+    const params = new Map<string, string>();
+    for (const pair of rawSearch.split("&")) {
+      if (!pair) continue;
+      const parts = pair.split("=");
+      const key = parts[0] ?? "";
+      const value = parts[1] ?? "";
+      try {
+        params.set(decodeURIComponent(key), decodeURIComponent(value.replace(/\+/g, " ")));
+      } catch {
+        // Ignore malformed query pairs.
+      }
+    }
+    const tab = params.get("tab") ?? "";
+    if (tab !== "" && tab !== "lineage") {
+      win?.location?.reload();
+      return;
+    }
+    const nextSelection = parseSelection(params.get("tdoc") ?? "", params.get("draft") ?? "");
+    selection = nextSelection;
+    host.setAttribute("data-selected-tdoc", selection.tdoc);
+    host.setAttribute("data-selected-draft", selection.draft);
+    if (!selection.tdoc && !selection.draft) {
+      detailRequest += 1;
+      detailAbort?.abort();
+      detailAbort = null;
+      removeDetailPanel();
+      setNodeSelectionVisual(null);
+      return;
+    }
+    let matchedElement: Element | null = null;
+    for (const node of Array.from(svg.querySelectorAll("[data-mirko-node]"))) {
+      const model = nodeById.get(node.getAttribute("data-mirko-node") ?? "");
+      if (
+        model &&
+        model.selection.tdoc === selection.tdoc &&
+        model.selection.draft === selection.draft
+      ) {
+        matchedElement = node;
+        break;
+      }
+    }
+    setNodeSelectionVisual(matchedElement);
+    const href = `${location.pathname}${location.search}`;
+    loadDetailPanel(selection, href, { pushHistory: false });
+  };
+  if (win) {
+    listen(win, "popstate", onPopState, disposers);
+  }
+  disposers.push(() => {
+    detailRequest += 1;
+    detailAbort?.abort();
+    detailAbort = null;
+  });
 
   const activateMail = (markerElement: Element): void => {
     const id = markerElement.getAttribute("data-mirko-mail") ?? "";

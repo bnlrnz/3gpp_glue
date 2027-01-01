@@ -131,6 +131,7 @@ const MAX_FILTER_LIST_VALUES: usize = 200;
 pub(crate) fn session_ui_routes() -> Router<AppState> {
     Router::new()
         .route("/", get(session_page))
+        .route("/ui/detail", get(detail_fragment_page))
         .route(
             "/ui/export",
             get(export_preview_get).post(export_preview_post),
@@ -768,6 +769,21 @@ pub struct SessionTemplate {
     pub selected_tdoc: Option<TdocDetailView>,
     pub selected_draft: Option<DraftDetailView>,
     pub has_selection: bool,
+}
+
+#[derive(Template)]
+#[template(path = "session_detail.html")]
+pub struct SessionDetailTemplate {
+    pub shell: PageShell,
+    pub has_selection: bool,
+    pub selected_tdoc: Option<TdocDetailView>,
+    pub selected_draft: Option<DraftDetailView>,
+    pub return_tab: String,
+    pub return_tdoc: String,
+    pub return_draft: String,
+    pub return_mail: String,
+    pub return_view: String,
+    pub series_prefix: String,
 }
 
 #[derive(Template)]
@@ -2004,6 +2020,63 @@ fn effective_views(config: &MeetingConfig, requested: &str) -> (Vec<EffectiveVie
     (views, active_id)
 }
 
+struct SelectionViews {
+    selected_tdoc: Option<TdocDetailView>,
+    selected_draft: Option<DraftDetailView>,
+    selected_tdoc_number: String,
+    selected_draft_id: String,
+}
+
+fn build_selection_views(
+    prefix: &str,
+    connection: &rusqlite::Connection,
+    query: &UiQuery,
+    error_messages: &mut Vec<String>,
+) -> SelectionViews {
+    let mut views = SelectionViews {
+        selected_tdoc: None,
+        selected_draft: None,
+        selected_tdoc_number: String::new(),
+        selected_draft_id: String::new(),
+    };
+    if !query.tdoc.is_empty() {
+        match find_tdoc(connection, &query.tdoc) {
+            Ok(Some(detail)) => {
+                let timeline_events =
+                    timeline(connection, &detail.summary.tdoc_number).unwrap_or_default();
+                let related_conflicts = list_conflicts(connection, None)
+                    .unwrap_or_default()
+                    .iter()
+                    .filter(|conflict| conflict.subject_ref == detail.summary.tdoc_number)
+                    .map(|conflict| conflict_view(prefix, conflict))
+                    .collect();
+                views.selected_tdoc_number = detail.summary.tdoc_number.clone();
+                views.selected_tdoc = Some(tdoc_detail_view(
+                    prefix,
+                    &detail,
+                    related_conflicts,
+                    timeline_events,
+                ));
+            }
+            Ok(None) => error_messages.push(format!("TDoc not found: {}", query.tdoc)),
+            Err(error) => error_messages.push(bounded_error(error)),
+        }
+    } else if !query.draft_raw.is_empty() {
+        match query.draft {
+            Some(draft_id) => match find_draft(connection, draft_id) {
+                Ok(Some(draft)) => {
+                    views.selected_draft_id = draft_id.to_string();
+                    views.selected_draft = Some(draft_detail_view(prefix, &draft));
+                }
+                Ok(None) => error_messages.push(format!("Draft not found: {draft_id}")),
+                Err(error) => error_messages.push(bounded_error(error)),
+            },
+            None => error_messages.push("Invalid draft id".to_owned()),
+        }
+    }
+    views
+}
+
 fn suggested_view_identity(views: &[EffectiveView]) -> (String, String) {
     let mut number = 1usize;
     while views
@@ -2609,6 +2682,31 @@ async fn session_page(
     blocking_ui(move || build_session_page(shell, runtime, query)).await
 }
 
+async fn detail_fragment_page(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    OriginalUri(uri): OriginalUri,
+    RawQuery(raw_query): RawQuery,
+) -> Response {
+    let next_path = original_next_path(&uri);
+    if let Err(response) = auth::require_operator_page(&state, &headers, &next_path) {
+        return response;
+    }
+    let runtime = match state.session_runtime().cloned() {
+        Some(runtime) => runtime,
+        None => {
+            return plain_response(
+                StatusCode::INTERNAL_SERVER_ERROR,
+                "session runtime is not available",
+            )
+        }
+    };
+    let session = auth::session_for_request(&state, &headers);
+    let shell = PageShell::new(&state, session.as_ref(), "home", &next_path);
+    let query = UiQuery::parse(raw_query.as_deref());
+    blocking_ui(move || build_detail_fragment(shell, runtime, query)).await
+}
+
 fn build_session_page(
     shell: PageShell,
     runtime: Arc<SessionRuntime>,
@@ -2822,45 +2920,12 @@ fn build_session_page(
     let agenda_items: Vec<String> = agenda_set.into_keys().collect();
 
     // Detail panel selection.
-    let mut selected_tdoc: Option<TdocDetailView> = None;
-    let mut selected_draft: Option<DraftDetailView> = None;
-    let mut selected_tdoc_number = String::new();
-    let mut selected_draft_id = String::new();
-    if !query.tdoc.is_empty() {
-        match find_tdoc(&connection, &query.tdoc) {
-            Ok(Some(detail)) => {
-                let timeline_events =
-                    timeline(&connection, &detail.summary.tdoc_number).unwrap_or_default();
-                let related_conflicts = list_conflicts(&connection, None)
-                    .unwrap_or_default()
-                    .iter()
-                    .filter(|conflict| conflict.subject_ref == detail.summary.tdoc_number)
-                    .map(|conflict| conflict_view(&prefix, conflict))
-                    .collect();
-                selected_tdoc_number = detail.summary.tdoc_number.clone();
-                selected_tdoc = Some(tdoc_detail_view(
-                    &prefix,
-                    &detail,
-                    related_conflicts,
-                    timeline_events,
-                ));
-            }
-            Ok(None) => error_messages.push(format!("TDoc not found: {}", query.tdoc)),
-            Err(error) => error_messages.push(bounded_error(error)),
-        }
-    } else if !query.draft_raw.is_empty() {
-        match query.draft {
-            Some(draft_id) => match find_draft(&connection, draft_id) {
-                Ok(Some(draft)) => {
-                    selected_draft_id = draft_id.to_string();
-                    selected_draft = Some(draft_detail_view(&prefix, &draft));
-                }
-                Ok(None) => error_messages.push(format!("Draft not found: {draft_id}")),
-                Err(error) => error_messages.push(bounded_error(error)),
-            },
-            None => error_messages.push("Invalid draft id".to_owned()),
-        }
-    }
+    let SelectionViews {
+        selected_tdoc,
+        selected_draft,
+        selected_tdoc_number,
+        selected_draft_id,
+    } = build_selection_views(&prefix, &connection, &query, &mut error_messages);
 
     // Notifications and log (also badges for every tab).
     let notifications_data = notifications(
@@ -3179,6 +3244,51 @@ fn build_session_page(
         has_selection: selected_tdoc.is_some() || selected_draft.is_some(),
         selected_tdoc,
         selected_draft,
+    };
+    Ok(render_response(&template, StatusCode::OK))
+}
+
+fn build_detail_fragment(
+    shell: PageShell,
+    runtime: Arc<SessionRuntime>,
+    query: UiQuery,
+) -> Result<Response, Response> {
+    let prefix = shell.prefix.clone();
+    let folder = runtime.folder();
+    let loaded = folder.load_config().map_err(|error| {
+        plain_response(StatusCode::INTERNAL_SERVER_ERROR, &bounded_error(error))
+    })?;
+    let config = loaded.config.clone();
+    let (_effective, active_view_id) = effective_views(&config, &query.view);
+    let connection = folder.open_db_read_only().map_err(|error| {
+        plain_response(StatusCode::INTERNAL_SERVER_ERROR, &bounded_error(error))
+    })?;
+    let mut error_messages: Vec<String> = Vec::new();
+    let SelectionViews {
+        selected_tdoc,
+        selected_draft,
+        selected_tdoc_number,
+        selected_draft_id,
+    } = build_selection_views(&prefix, &connection, &query, &mut error_messages);
+    if selected_tdoc.is_none() && selected_draft.is_none() {
+        let message = if error_messages.is_empty() {
+            "Selection not found".to_owned()
+        } else {
+            error_messages.join("; ")
+        };
+        return Ok(plain_response(StatusCode::NOT_FOUND, &message));
+    }
+    let template = SessionDetailTemplate {
+        shell,
+        has_selection: true,
+        selected_tdoc,
+        selected_draft,
+        return_tab: "lineage".to_owned(),
+        return_tdoc: selected_tdoc_number,
+        return_draft: selected_draft_id,
+        return_mail: String::new(),
+        return_view: active_view_id,
+        series_prefix: config.meeting.tdoc_series_prefix.clone(),
     };
     Ok(render_response(&template, StatusCode::OK))
 }

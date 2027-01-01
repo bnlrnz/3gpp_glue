@@ -840,6 +840,14 @@ async fn lineage_filters_detail_draft_and_artifact_links() {
     assert!(full_node_ids.contains(&"S3-269001"));
     assert!(full_node_ids.contains(&format!("draft:{draft_id}").as_str()));
 
+    // Client-side node click enhancement fetches only the detail panel.
+    let response = get(router, "/ui/detail?tdoc=S3-269001", Some(&auth)).await;
+    assert_ok(&response, "detail fragment");
+    let detail_fragment = body_text(&response.2);
+    assert!(detail_fragment.contains("class=\"card stack detail-panel\""));
+    assert!(detail_fragment.contains("TDoc detail for S3-269001"));
+    assert!(!detail_fragment.contains("<!doctype html>"));
+
     // Track via the UI detail panel form.
     let response = post_form_csrf(
         router,
