@@ -2186,8 +2186,8 @@ var Glue = (() => {
       if (!first || !last) return;
       const elapsed = last.time - first.time;
       if (elapsed <= 0) return;
-      const vx = -(last.x - first.x) / elapsed * 0.9;
-      const vy = -(last.y - first.y) / elapsed * 0.9;
+      const vx = (last.x - first.x) / elapsed * 0.9;
+      const vy = (last.y - first.y) / elapsed * 0.9;
       if (Math.hypot(vx, vy) < 0.15) return;
       const state = { frame: 0, vx, vy, last: now };
       fling = state;

@@ -2513,6 +2513,7 @@ main.container:has(.mirko-session) {
 }
 
 .mirko-lineage {
+  position: relative;
   gap: 0.35rem;
 }
 
@@ -2530,8 +2531,30 @@ main.container:has(.mirko-session) {
   padding: 0.1rem 0.5rem;
 }
 
+/* Hover detail floats over the graph instead of participating in the toolbar
+   layout, so moving between nodes never changes the viewport height. */
 .mirko-hover-status {
-  min-height: 1em;
+  position: absolute;
+  left: 0.5rem;
+  bottom: 0.5rem;
+  z-index: 6;
+  flex-basis: auto;
+  min-height: 0;
+  max-width: min(44rem, calc(100% - 1rem));
+  margin: 0;
+  padding: 0.3rem 0.55rem;
+  border: 1px solid var(--glue-border-strong);
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--glue-surface) 94%, transparent);
+  box-shadow: 0 4px 16px rgb(0 0 0 / 35%);
+  color: var(--glue-text);
+  white-space: normal;
+  overflow-wrap: anywhere;
+  pointer-events: none;
+}
+
+.mirko-hover-status:empty {
+  display: none;
 }
 
 .mirko-graph {

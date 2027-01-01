@@ -99,8 +99,9 @@ use glue_meetings::repository::tdocs::{
 };
 use glue_meetings::runtime::{bounded_message, SessionRuntime};
 use glue_meetings::settings::{
-    update_mail_sources, FilterValues, LineageFiltersInput, LineageViewInput, LineageViewUpdate,
-    LineageViewsState, SettingsPatch, SettingsView,
+    create_lineage_view, select_lineage_view, update_lineage_view, update_mail_sources,
+    FilterValues, LineageFiltersInput, LineageViewInput, LineageViewUpdate, LineageViewsState,
+    SettingsPatch, SettingsView,
 };
 use glue_meetings::sync::FetchOptions;
 use serde_json::{json, Map, Value};
@@ -2077,6 +2078,21 @@ fn resolve_filters(query: &UiQuery, base: &LineageFilters) -> LineageFilters {
     }
 }
 
+fn lineage_filters_input(filters: &LineageFilters) -> LineageFiltersInput {
+    LineageFiltersInput {
+        agenda: Some(FilterValues::Many(filters.agenda.clone())),
+        r#type: Some(FilterValues::Many(filters.r#type.clone())),
+        state: Some(FilterValues::Many(filters.state.clone())),
+        source: Some(FilterValues::Many(filters.source.clone())),
+        tracked: Some(filters.tracked),
+        include_ephemeral: Some(filters.include_ephemeral),
+        hide_withdrawn: Some(filters.hide_withdrawn),
+        hide_not_treated: Some(filters.hide_not_treated),
+        hide_unknown: Some(filters.hide_unknown),
+        show_hidden: Some(filters.show_hidden),
+    }
+}
+
 fn filter_choices(options: &[FilterOption], selected: &[String]) -> Vec<FilterChoiceView> {
     let mut choices: Vec<FilterChoiceView> = options
         .iter()
@@ -2612,7 +2628,7 @@ fn build_session_page(
         error_messages.push(query.error.clone());
     }
 
-    let (effective, active_view_id) = effective_views(&config, &query.view);
+    let (mut effective, active_view_id) = effective_views(&config, &query.view);
     let active_view = effective
         .iter()
         .find(|view| view.id == active_view_id)
@@ -2623,6 +2639,63 @@ fn build_session_page(
             filters: LineageFilters::default(),
         });
     let filters = resolve_filters(&query, &active_view.filters);
+
+    // Lineage view state (active tab + filters) is persisted just like old
+    // Mirko: applying filters or selecting a view tab must survive clicking a
+    // node, the Lineage nav link or reloading the page without query params.
+    if query.tab == Tab::Lineage {
+        let configured_view = config
+            .ui
+            .lineage_views
+            .iter()
+            .any(|view| view.id == active_view_id);
+        if !query.view.is_empty() && configured_view {
+            if config.ui.active_lineage_view.as_deref() != Some(active_view_id.as_str()) {
+                if let Err(error) = select_lineage_view(&folder, Some(&active_view_id)) {
+                    error_messages.push(format!(
+                        "Could not select lineage view: {}",
+                        bounded_error(error)
+                    ));
+                }
+            }
+        }
+        if query.filter_form || query.filter_key_present {
+            let input = lineage_filters_input(&filters);
+            let saved = if configured_view {
+                update_lineage_view(
+                    &folder,
+                    &active_view_id,
+                    &LineageViewUpdate {
+                        label: None,
+                        filters: Some(input),
+                    },
+                )
+                .map(|_| ())
+            } else {
+                create_lineage_view(
+                    &folder,
+                    &LineageViewInput::with_filters(
+                        active_view_id.clone(),
+                        active_view.label.clone(),
+                        input,
+                    ),
+                )
+                .map(|_| ())
+            };
+            if let Err(error) = saved {
+                error_messages.push(format!(
+                    "Could not save lineage filters: {}",
+                    bounded_error(error)
+                ));
+            }
+            if let Some(view) = effective
+                .iter_mut()
+                .find(|view| view.id == active_view_id)
+            {
+                view.filters = filters.clone();
+            }
+        }
+    }
 
     let connection = folder.open_db_read_only().map_err(|error| {
         plain_response(StatusCode::INTERNAL_SERVER_ERROR, &bounded_error(error))

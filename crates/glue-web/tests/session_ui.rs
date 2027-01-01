@@ -937,6 +937,10 @@ async fn lineage_filters_detail_draft_and_artifact_links() {
     assert_ok(&response, "named view");
     let view_html = body_text(&response.2);
     assert!(view_html.contains("aria-current=\"page\">Lineage</a>"));
+    // Applying filters persists them on the lineage view even when the next
+    // request comes from a plain view/node link without filter query params.
+    assert!(view_html.contains("name=\"agenda\" value=\"5.1\" checked"));
+    assert!(view_html.contains("name=\"type\" value=\"CR\" checked"));
 
     // TDoc status, note add/update/delete, hidden, assertions and fetch.
     let response = post_form_csrf(
