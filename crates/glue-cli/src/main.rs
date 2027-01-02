@@ -645,6 +645,10 @@ async fn serve_config(config: Config, session_id: Option<&str>) -> Result<(), Cl
         eprintln!("glue role={role} listening public={public} internal={internal}");
     }
     let (shutdown_tx, shutdown_rx) = tokio::sync::watch::channel(false);
+    let session_sync_task = session_runtime.as_ref().map(|runtime| {
+        let runtime = Arc::clone(runtime);
+        tokio::spawn(session_sync_loop(runtime, shutdown_rx.clone()))
+    });
     let session_mail_task = session_runtime.as_ref().and_then(|runtime| {
         if runtime.central_mail_client().is_none() {
             return None;
@@ -667,6 +671,9 @@ async fn serve_config(config: Config, session_id: Option<&str>) -> Result<(), Cl
     })
     .await;
     let _ = shutdown_tx.send(true);
+    if let Some(task) = session_sync_task {
+        let _ = task.await;
+    }
     if let Some(task) = session_mail_task {
         let _ = task.await;
     }
@@ -725,6 +732,71 @@ async fn supervisor_supervision_loop(
                 }
             }
         }
+    }
+}
+
+fn session_sync_interval_s(runtime: &glue_meetings::runtime::SessionRuntime) -> u64 {
+    match runtime.folder().load_config() {
+        Ok(loaded) if loaded.config.poll.auto_sync => {
+            let active = glue_meetings::scheduler::meeting_is_active(
+                &loaded.config.meeting,
+                supervisor_now(),
+            )
+            .unwrap_or(false);
+            let interval = if active {
+                loaded.config.poll.meeting_interval_s
+            } else {
+                loaded.config.poll.idle_interval_s
+            };
+            interval.max(1) as u64
+        }
+        _ => 5,
+    }
+}
+
+/// Periodically runs the configured FTP/sync cycle for a running session when
+/// `poll.auto_sync` is enabled and a sync is due.
+async fn session_sync_loop(
+    runtime: Arc<glue_meetings::runtime::SessionRuntime>,
+    mut shutdown: tokio::sync::watch::Receiver<bool>,
+) {
+    let mut interval_s = session_sync_interval_s(&runtime);
+    loop {
+        tokio::select! {
+            changed = shutdown.changed() => {
+                if changed.is_err() || *shutdown.borrow() {
+                    break;
+                }
+            }
+            _ = tokio::time::sleep(Duration::from_secs(interval_s)) => {}
+        }
+        if *shutdown.borrow() {
+            break;
+        }
+        let loaded = match runtime.folder().load_config() {
+            Ok(loaded) => loaded,
+            Err(_) => {
+                interval_s = 5;
+                continue;
+            }
+        };
+        if loaded.config.poll.auto_sync {
+            let now = supervisor_now();
+            if runtime.due(now).unwrap_or(false) {
+                let sync_runtime = Arc::clone(&runtime);
+                let result =
+                    tokio::task::spawn_blocking(move || sync_runtime.tick(now)).await;
+                match result {
+                    Ok(Ok(_)) => {}
+                    Ok(Err(error)) => eprintln!(
+                        "glue session sync error: {}",
+                        bounded_error_text(&error.to_string())
+                    ),
+                    Err(error) => eprintln!("glue session sync task failed: {error}"),
+                }
+            }
+        }
+        interval_s = session_sync_interval_s(&runtime);
     }
 }
 
