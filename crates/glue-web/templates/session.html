@@ -541,7 +541,7 @@
         <div class="settings-sections">
           <fieldset class="settings-section">
             <legend>Meeting</legend>
-            <p class="hint">Meeting id <code>{{ settings.meeting_id }}</code> and accepted tags <code>{{ settings.tdoc_series_prefix }}</code> are immutable policy fields.</p>
+            <p class="hint">Meeting id <code>{{ settings.meeting_id }}</code> is immutable. Configure mail-filter tags in the <a href="{{ shell.prefix }}/?tab=settings#shared-mail-heading">Mail section</a>.</p>
             <div class="settings-grid">
               <div class="setting-field">
                 <label for="meeting-title">Title <span class="help-icon" title="Display name shown in the session header and exports." role="img" aria-label="Display name shown in the session header and exports.">?</span></label>
@@ -635,29 +635,6 @@
           </fieldset>
 
           <fieldset class="settings-section">
-            <legend>Mail analysis</legend>
-            <p class="hint">Local path read by the Mirko process; new mail is ingested on the next sync. Thunderbird mbox folders also include sibling <code>.sbd</code> subfolders.</p>
-            <div class="settings-grid">
-              <div class="setting-field setting-field-wide">
-                <label for="mail-kind">Mail source kind <span class="help-icon" title="Disabled skips local mail analysis. Choose a Thunderbird mbox file or folder, or an EML file or folder." role="img" aria-label="Mail source kind: disabled, mbox or EML.">?</span></label>
-                <select id="mail-kind" name="mail_kind">
-                  <option value=""{% if settings.mail_kind == "" %} selected{% endif %}>Disabled</option>
-                  <option value="mbox"{% if settings.mail_kind == "mbox" %} selected{% endif %}>mbox file or folder</option>
-                  <option value="eml"{% if settings.mail_kind == "eml" %} selected{% endif %}>EML file or folder</option>
-                </select>
-              </div>
-              <div class="setting-field setting-field-wide">
-                <label for="mail-path">mbox path <span class="help-icon" title="Path to an mbox file or Thunderbird mail folder. Directories are scanned recursively." role="img" aria-label="Path to an mbox file or folder.">?</span></label>
-                <input id="mail-path" name="mail_path" type="text" value="{{ settings.mail_path }}">
-              </div>
-              <div class="setting-field setting-field-wide">
-                <label for="mail-eml-dir">EML path <span class="help-icon" title="Path to an EML file or folder containing individual mail files." role="img" aria-label="Path to an EML file or folder.">?</span></label>
-                <input id="mail-eml-dir" name="mail_eml_dir" type="text" value="{{ settings.mail_eml_dir }}">
-              </div>
-            </div>
-          </fieldset>
-
-          <fieldset class="settings-section">
             <legend>Poll and sync</legend>
             <div class="settings-grid">
               <label class="check setting-check setting-field-wide"><input type="checkbox" name="auto_sync" value="1"{% if settings.auto_sync %} checked{% endif %}> Check for FTP updates automatically <span class="help-icon" title="When enabled the session polls the source on the schedule below." role="img" aria-label="Automatically poll the FTP source.">?</span></label>
@@ -668,10 +645,6 @@
               <div class="setting-field">
                 <label for="idle-interval">Idle update interval (seconds) <span class="help-icon" title="Seconds between source checks outside meeting days and hours." role="img" aria-label="Seconds between checks outside meeting days and hours.">?</span></label>
                 <input id="idle-interval" name="idle_interval_s" type="number" min="1" value="{{ settings.idle_interval_s }}" required>
-              </div>
-              <div class="setting-field">
-                <label for="mail-interval">Mail interval (seconds) <span class="help-icon" title="Seconds between mail source scans and shared mail sync checks." role="img" aria-label="Seconds between mail checks.">?</span></label>
-                <input id="mail-interval" name="mail_interval_s" type="number" min="1" value="{{ settings.mail_interval_s }}" required>
               </div>
               <div class="setting-field">
                 <label for="backoff-max">Backoff max (seconds) <span class="help-icon" title="Maximum wait between retries after a sync error." role="img" aria-label="Maximum retry delay after an error.">?</span></label>
@@ -725,12 +698,42 @@
     </section>
 
     <section class="card stack" aria-labelledby="shared-mail-heading">
-      <h2 id="shared-mail-heading">Shared mail</h2>
+      <h2 id="shared-mail-heading">Mail</h2>
       <p class="muted">
-        Central shared mail is owned by the Mirko supervisor. Global sources are read-only for this
-        session: the operator manages them in Hub <code>/mail</code> or through the CLI. Colleagues
-        cannot edit or delete global sources, and deleting a session never deletes central mail.
+        Mail is collected once by the Mirko supervisor from the global sources configured in
+        Hub <code>/mail</code> (Mail sources). This session only filters the central store by
+        its mail-filter tags and optional source selection. Global sources are read-only here;
+        deleting a session never deletes central mail.
       </p>
+
+      <h3>Mail filter tags</h3>
+      <p class="muted">
+        Messages whose first detected subject meeting tag matches one of these tags are imported
+        into this session. Leave empty to default to the meeting id
+        <code>{{ settings.meeting_id }}</code>. Changing tags resets affected cursors and syncs
+        central mail immediately.
+      </p>
+      <form method="post" action="{{ shell.prefix }}/ui/settings" class="stack" aria-label="Mail filter settings">
+        <input type="hidden" name="_csrf" value="{{ shell.csrf_token }}">
+        <input type="hidden" name="return_tab" value="{{ return_tab }}">
+        <input type="hidden" name="return_tdoc" value="{{ return_tdoc }}">
+        <input type="hidden" name="return_draft" value="{{ return_draft }}">
+        <input type="hidden" name="return_mail" value="{{ return_mail }}">
+        <input type="hidden" name="return_view" value="{{ return_view }}">
+        <div class="settings-grid">
+          <div class="setting-field setting-field-wide">
+            <label for="meeting-tags">Mail filter tags (comma or whitespace separated) <span class="help-icon" title="Accepted subject meeting tags such as SA3#130. An empty value falls back to the meeting id." role="img" aria-label="Accepted subject meeting tags.">?</span></label>
+            <input id="meeting-tags" name="meeting_tags" type="text" value="{{ settings.mail_tags }}" autocomplete="off" placeholder="SA3#130">
+          </div>
+          <div class="setting-field">
+            <label for="mail-interval">Mail check interval (seconds) <span class="help-icon" title="Seconds between central shared mail sync checks for this session." role="img" aria-label="Seconds between mail checks.">?</span></label>
+            <input id="mail-interval" name="mail_interval_s" type="number" min="1" value="{{ settings.mail_interval_s }}" required>
+          </div>
+        </div>
+        <div class="row">
+          <button type="submit">Save mail settings</button>
+        </div>
+      </form>
 
       {% if shared_mail.has_selection_warnings %}
         <div class="notice notice-warn" role="status">
@@ -743,12 +746,12 @@
         </div>
       {% endif %}
 
-      <h3>Global sources (read-only)</h3>
+      <h3>Global mail sources (read-only)</h3>
       {% if shared_mail.client_available %}
         {% if shared_mail.has_sources %}
           <div class="table-wrap">
             <table class="data-table">
-              <caption>Read-only global shared mail sources managed by the supervisor</caption>
+              <caption>Global mail sources managed by the supervisor</caption>
               <thead>
                 <tr>
                   <th scope="col">Name</th>
@@ -786,13 +789,13 @@
             </table>
           </div>
         {% else %}
-          <p class="muted">No global shared mail sources are configured. The default selection consumes all enabled sources once the operator adds them.</p>
+          <p class="muted">No global mail sources are configured yet. Once the operator adds one in Hub, the default selection consumes all enabled sources automatically.</p>
         {% endif %}
       {% else %}
         <p class="notice notice-warn" role="status">{{ shared_mail.client_error }}</p>
       {% endif %}
 
-      <h3>Session source selection</h3>
+      <h3>Source selection (optional)</h3>
       <p class="muted">
         Empty selection means all currently enabled global sources (default), including sources
         added later. Choosing only selected sources backfills from the central store for the new
@@ -828,14 +831,14 @@
             <p class="muted">No global sources are available to select; saving the default selection keeps all currently enabled sources.</p>
           {% endif %}
           <div class="row">
-            <button type="submit">Save shared mail selection</button>
+            <button type="submit">Save source selection</button>
           </div>
         </form>
       {% else %}
         <p class="muted">Source selection cannot be changed while central shared mail is unavailable.</p>
       {% endif %}
 
-      <h3>Backfill and cursor status</h3>
+      <h3>Mail sync and cursor status</h3>
       {% if shared_mail.has_cursor_error %}
         <p class="notice notice-warn" role="status">{{ shared_mail.cursor_error }}</p>
       {% endif %}
@@ -879,7 +882,7 @@
         </p>
       {% endif %}
       {% if shared_mail.client_available %}
-        <form method="post" action="{{ shell.prefix }}/ui/mail-backfill" class="stack" data-confirm="Trigger central shared mail backfill for this session?">
+        <form method="post" action="{{ shell.prefix }}/ui/mail-backfill" class="stack" data-confirm="Check for new central mail for this session?">
           <input type="hidden" name="_csrf" value="{{ shell.csrf_token }}">
           <input type="hidden" name="return_tab" value="{{ return_tab }}">
           <input type="hidden" name="return_tdoc" value="{{ return_tdoc }}">
@@ -887,17 +890,17 @@
           <input type="hidden" name="return_mail" value="{{ return_mail }}">
           <input type="hidden" name="return_view" value="{{ return_view }}">
           <p class="muted">
-            Backfills historical central mail matching this session's accepted meeting tags.
-            Existing session emails are skipped, cursors are durable, and central mail is never modified.
+            Syncs central mail matching this session's mail-filter tags now. Existing session
+            emails are skipped, cursors are durable, and central mail is never modified.
           </p>
           <div class="row">
-            <button type="submit">Run central mail backfill</button>
+            <button type="submit">Check for new mail now</button>
           </div>
         </form>
       {% else %}
-        <p class="muted">Central mail backfill is unavailable while the supervisor mail API is not reachable.</p>
+        <p class="muted">Central mail sync is unavailable while the supervisor mail API is not reachable.</p>
         <div class="row">
-          <button type="submit" disabled>Run central mail backfill</button>
+          <button type="submit" disabled>Check for new mail now</button>
         </div>
       {% endif %}
     </section>

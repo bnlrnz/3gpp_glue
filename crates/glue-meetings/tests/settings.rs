@@ -115,6 +115,7 @@ fn partial_settings_update_preserves_unknown_keys_and_validates() {
             "tls": "implicit",
             "password": {"set": "s3cret-literal"}
         },
+        "meeting_tags": ["sa3 # 131", "SA3#130", "SA3#132"],
         "mail": {"kind": "mbox", "path": "/tmp/sa3-130.mbox"},
         "poll": {
             "auto_sync": false,
@@ -138,7 +139,10 @@ fn partial_settings_update_preserves_unknown_keys_and_validates() {
     );
     assert_eq!(updated.config.meeting.hours.start, "08:30");
     assert_eq!(updated.config.meeting.hours.end, "17:30");
-    assert_eq!(updated.config.meeting_tags, vec!["SA3#130"]);
+    assert_eq!(
+        updated.config.meeting_tags,
+        vec!["SA3#131", "SA3#130", "SA3#132"]
+    );
     assert_eq!(updated.config.source.protocol, "https");
     assert_eq!(updated.config.source.host, "files.example.test");
     assert_eq!(updated.config.source.port, Some(443));
@@ -212,7 +216,10 @@ fn partial_settings_update_preserves_unknown_keys_and_validates() {
     assert_eq!(on_disk["poll"]["jitter"], json!(0.15));
     assert_eq!(on_disk["sync"]["lazy_drafts"], json!(false));
     assert_eq!(on_disk["ui"]["bar_color"], json!("#2457c5"));
-    assert_eq!(on_disk["meeting_tags"], json!(["SA3#130"]));
+    assert_eq!(
+        on_disk["meeting_tags"],
+        json!(["SA3#131", "SA3#130", "SA3#132"])
+    );
     assert_mode_0600(&folder);
 
     let reopened = MeetingFolder::open(folder.root()).expect("reopen");
@@ -272,7 +279,6 @@ fn settings_patch_rejects_unknown_and_immutable_fields() {
             json!({"meeting": {"tdoc_series_prefix": "S3-27"}}),
             "meeting.tdoc_series_prefix",
         ),
-        (json!({"meeting_tags": ["SA3#130"]}), "meeting_tags"),
         (json!({"policy": {"template": "sa3"}}), "policy"),
         (json!({"policy_template": "sa3"}), "policy_template"),
         (json!({"paths": {"excel": "x.xlsx"}}), "paths"),
@@ -331,6 +337,7 @@ fn invalid_settings_leave_old_file_unchanged() {
             "meeting.hours",
         ),
         (json!({"mail": {"kind": "mbox"}}), "mail.path"),
+        (json!({"meeting_tags": ["SA3#130", ""]}), "meeting_tags[1]"),
     ];
     for (value, expected_path) in cases {
         let patch = patch_from_json(value);

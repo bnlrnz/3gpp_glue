@@ -839,7 +839,9 @@ fn api_failure_response(failure: MailFailure, no_store: bool) -> Response {
 
 fn notice_message(token: Option<&str>) -> Option<&'static str> {
     Some(match token?.trim() {
-        "source_added" => "Mail source added. Reload or scan to apply the new configuration.",
+        "source_added" => {
+            "Mail source added. It is available to Mirko sessions using the default all-sources selection; reload or scan to ingest existing mail."
+        }
         "source_updated" => "Mail source updated.",
         "source_deleted" => {
             "Mail source deleted. Central messages, tags, occurrences, blobs and per-file cursors are retained."

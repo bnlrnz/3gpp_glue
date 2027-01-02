@@ -1,15 +1,17 @@
 {% extends "base.html" %}
-{% block title %}Mail · {{ shell.role_name }} · Glue{% endblock %}
+{% block title %}Mail sources · {{ shell.role_name }} · Glue{% endblock %}
 {% block content %}
   <div class="page-header">
     <div class="page-title-row">
       <img class="page-title-icon" src="{{ shell.icon_href }}" alt="" width="32" height="32">
-      <h1>Shared mail</h1>
+      <h1>Mail sources</h1>
       <p class="muted">
-        Central shared mail sources are owned by the Mirko supervisor. The Hub configures named
-        sources, triggers reloads/scans, verifies storage and runs explicit prunes only through the
-        supervisor internal API; it never reads or writes supervisor mail databases, blobs or
-        mailbox files directly.
+        Configure mailboxes once here; the Mirko supervisor collects all parsable messages into
+        the central store and indexes every detected subject meeting tag. Mirko sessions read the
+        central store and filter it by their own mail-filter tags, so you do not need to enter
+        mailbox paths again in a session. The Hub manages sources, reloads/scans, verifies storage
+        and runs explicit prunes only through the supervisor internal API; it never reads or writes
+        supervisor mail databases, blobs or mailbox files directly.
       </p>
     </div>
   </div>
@@ -19,7 +21,7 @@
   {% endif %}
 
   <section class="card stack" aria-labelledby="mail-health-heading">
-    <h2 id="mail-health-heading">Shared mail health</h2>
+    <h2 id="mail-health-heading">Mail source health</h2>
     <div class="row">
       {% if health.healthy %}
         <span class="pill pill-ok">{{ health.status_text }}</span>

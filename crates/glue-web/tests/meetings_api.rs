@@ -918,6 +918,36 @@ async fn edit_settings_immutable_fields_validation_and_lock_conflict() {
     assert_eq!(status, StatusCode::NOT_FOUND);
     assert_error(&body, "not_found");
 
+    // Session mail-filter tags can be synced without restarting or rewriting
+    // the portable config.
+    let (status, _, body) = send(
+        env.router(),
+        post_json(
+            "/internal/v1/meetings/sessions/edit-1/mail-tags",
+            r##"{"meeting_tags":["SA3#901"," SA3#902 "]}"##,
+        ),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{}", String::from_utf8_lossy(&body));
+    let updated = json_body(&body);
+    assert_eq!(updated["meeting_tags"], json!(["SA3#901", "SA3#902"]));
+    let (status, _, body) = send(env.router(), get("/internal/v1/meetings/sessions/edit-1")).await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(
+        json_body(&body)["meeting_tags"],
+        json!(["SA3#901", "SA3#902"])
+    );
+    let (status, _, body) = send(
+        env.router(),
+        post_json(
+            "/internal/v1/meetings/sessions/edit-1/mail-tags",
+            r##"{"meeting_tags":["SA3#901"],"extra":true}"##,
+        ),
+    )
+    .await;
+    assert_eq!(status, StatusCode::BAD_REQUEST);
+    assert_error(&body, "invalid_request");
+
     // A held per-session admin lock maps to 423 Locked.
     let admin_lock =
         ResourceLock::acquire(&env.paths.locks_dir, &admin_session_lock_resource("edit-1"))

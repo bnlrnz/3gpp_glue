@@ -598,6 +598,43 @@ pub(crate) async fn supervisor_edit_session(
     }
 }
 
+/// Body for `POST /internal/v1/meetings/sessions/{id_or_slug}/mail-tags`.
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct SessionMailTagsRequest {
+    meeting_tags: Vec<String>,
+}
+
+/// `POST /internal/v1/meetings/sessions/{id_or_slug}/mail-tags`: update the
+/// cached mail-filter tags after the session process saved them.
+pub(crate) async fn supervisor_update_mail_tags(
+    State(state): State<AppState>,
+    AxumPath(id_or_slug): AxumPath<String>,
+    body: Result<Bytes, BytesRejection>,
+) -> Response {
+    let runtime = match runtime_for(&state) {
+        Ok(runtime) => runtime,
+        Err(response) => return response,
+    };
+    let bytes = match read_body(body).await {
+        Ok(bytes) => bytes,
+        Err(response) => return response,
+    };
+    let request: SessionMailTagsRequest = match parse_required_json(&bytes) {
+        Ok(request) => request,
+        Err(response) => return response,
+    };
+    match tokio::task::spawn_blocking(move || {
+        runtime.update_session_mail_tags(&id_or_slug, &request.meeting_tags, now_utc())
+    })
+    .await
+    {
+        Ok(Ok(record)) => Json(record).into_response(),
+        Ok(Err(error)) => api_error(error),
+        Err(error) => task_error(error),
+    }
+}
+
 /// `POST /internal/v1/meetings/sessions/{id_or_slug}/reset-credential`.
 pub(crate) async fn supervisor_reset_credential(
     State(state): State<AppState>,
@@ -795,6 +832,10 @@ pub(crate) fn supervisor_internal_routes() -> Router<AppState> {
             get(supervisor_get_session)
                 .patch(supervisor_edit_session)
                 .delete(supervisor_delete_session),
+        )
+        .route(
+            "/internal/v1/meetings/sessions/{id_or_slug}/mail-tags",
+            post(supervisor_update_mail_tags),
         )
         .route(
             "/internal/v1/meetings/sessions/{id_or_slug}/status",

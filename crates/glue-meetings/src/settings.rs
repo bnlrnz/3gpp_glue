@@ -3,10 +3,12 @@
 //! This module provides typed, validated mutations over `meeting.json`:
 //!
 //! * [`SettingsPatch`] is a partial update model for the editable settings
-//!   (`meeting.title` / schedule, source, mail, polling, sync and UI).
-//!   Unknown fields and immutable fields (`meeting.id`, `meeting_tags`,
-//!   `meeting.tdoc_series_prefix`, `policy`, `policy_template`, `paths`,
-//!   `tracked_seed`, `schema_version`) are rejected with typed errors.
+//!   (`meeting.title` / schedule, `meeting_tags`, source, mail, polling, sync
+//!   and UI). `meeting_tags` is the session's editable mail-filter tag list;
+//!   an empty list falls back to `[meeting.id]`. Unknown fields and immutable
+//!   fields (`meeting.id`, `meeting.tdoc_series_prefix`, `policy`,
+//!   `policy_template`, `paths`, `tracked_seed`, `schema_version`) are rejected
+//!   with typed errors.
 //! * [`PasswordUpdate`] makes credentials write-only: [`Keep`](PasswordUpdate::Keep),
 //!   [`Set`](PasswordUpdate::Set), [`SetEnv`](PasswordUpdate::SetEnv) and
 //!   [`Clear`](PasswordUpdate::Clear). Setting a literal password clears
@@ -242,6 +244,9 @@ pub struct UiPatch {
 #[serde(deny_unknown_fields, default)]
 pub struct SettingsPatch {
     pub meeting: Option<MeetingPatch>,
+    /// Accepted meeting tags for session mail filtering. An empty list resets
+    /// to the default `[meeting.id]`.
+    pub meeting_tags: Option<Vec<String>>,
     pub source: Option<SourcePatch>,
     /// Absent keeps `mail`, `null` clears it, an object replaces it.
     #[serde(default, deserialize_with = "double_option")]
@@ -306,6 +311,10 @@ impl SettingsPatch {
                     config.meeting.hours.end = end.clone();
                 }
             }
+        }
+
+        if let Some(tags) = &self.meeting_tags {
+            config.meeting_tags = tags.clone();
         }
 
         if let Some(source) = &self.source {
@@ -467,6 +476,13 @@ fn reject_patch_keys(value: &Value) -> Result<(), SettingsError> {
                     }
                 }
             }
+            "meeting_tags" => {
+                if !(child.is_array() || child.is_null()) {
+                    return Err(SettingsError::InvalidPatch {
+                        message: "meeting_tags must be an array of strings".to_owned(),
+                    });
+                }
+            }
             "mail" => {
                 check_keys(child, "mail", &["kind", "path", "eml_dir"], &[])?;
             }
@@ -516,8 +532,7 @@ fn reject_patch_keys(value: &Value) -> Result<(), SettingsError> {
                     }
                 }
             }
-            "meeting_tags" | "policy" | "policy_template" | "paths" | "tracked_seed"
-            | "schema_version" => {
+            "policy" | "policy_template" | "paths" | "tracked_seed" | "schema_version" => {
                 return Err(SettingsError::ImmutableField { field: key.clone() });
             }
             _ => {

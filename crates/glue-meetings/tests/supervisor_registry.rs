@@ -425,25 +425,20 @@ fn create_get_list_summary_and_deterministic_order() {
         )
         .expect("sync metadata");
     assert_eq!(synced.display_name.as_deref(), Some("Beta 2"));
-    let immutable = registry
+    let retagged = registry
         .update_cached_metadata(
             "beta",
-            Some("Should Not Apply"),
+            Some("Beta 2"),
             Some(&["other-tag".to_owned()]),
             ts("2026-12-22T10:08:00Z"),
         )
-        .expect_err("tags are immutable");
-    assert!(matches!(
-        immutable,
-        RegistryError::ImmutableField {
-            field: "meeting_tags"
-        }
-    ));
-    let after_reject = registry.get_session("beta").unwrap().unwrap();
-    assert_eq!(after_reject.display_name.as_deref(), Some("Beta 2"));
+        .expect("update mail tags");
+    assert_eq!(retagged.display_name.as_deref(), Some("Beta 2"));
+    assert_eq!(retagged.meeting_tags, vec!["other-tag".to_owned()]);
     let cleared = registry
         .update_cached_metadata("beta", None, None, ts("2026-12-22T10:09:00Z"))
         .expect("clear display name");
+    assert_eq!(cleared.meeting_tags, vec!["other-tag".to_owned()]);
     assert_eq!(cleared.display_name, None);
 }
 

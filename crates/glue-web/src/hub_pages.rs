@@ -65,7 +65,7 @@ const BUILTIN_TOOLS: &[(&str, &str, &str, &str)] = &[
     (
         "Mail",
         "/mail",
-        "Shared mail sources, ingestion and storage.",
+        "Mail sources, ingestion and storage.",
         "logos/mail.svg",
     ),
 ];

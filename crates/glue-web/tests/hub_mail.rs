@@ -1513,10 +1513,10 @@ async fn hub_mail_requires_operator_and_renders_health_storage_sources_and_nav()
     assert!(!html.contains(" style="));
     assert!(!html.contains("onclick="));
     assert!(!html.contains("onload="));
-    assert!(html.contains("Shared mail"));
+    assert!(html.contains("Mail sources"));
 
     // Health/storage/worker status and warnings.
-    assert!(html.contains("Shared mail health"));
+    assert!(html.contains("Mail source health"));
     assert!(html.contains("<span class=\"pill pill-ok\">healthy</span>"));
     assert!(html.contains("worker stopped"));
     assert!(html.contains("Central mail store has unreferenced blobs."));

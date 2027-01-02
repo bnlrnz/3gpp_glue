@@ -496,6 +496,92 @@ fn parse_query_list(raw: Option<&str>) -> Vec<String> {
 // Shared central mail settings and backfill helpers
 // ---------------------------------------------------------------------------
 
+/// Best-effort sync of cached mail-filter tags to the supervisor after the
+/// session process persisted a new `meeting_tags` list. Legacy standalone
+/// sessions without a supervisor socket simply skip this.
+pub(crate) fn sync_supervisor_mail_tags(state: &AppState, tags: &[String]) -> Result<(), String> {
+    let Some(meetings) = state.config().meetings.as_ref() else {
+        return Ok(());
+    };
+    let Some(session_id) = meetings.session_id.as_deref() else {
+        return Ok(());
+    };
+    let Some(socket) = meetings
+        .supervisor_socket
+        .as_ref()
+        .or(meetings.supervisor_mail_socket.as_ref())
+    else {
+        return Ok(());
+    };
+    let body = serde_json::to_vec(&json!({ "meeting_tags": tags }))
+        .map_err(|error| format!("cannot encode mail tags update: {error}"))?;
+    let path = format!("/internal/v1/meetings/sessions/{session_id}/mail-tags");
+    let response = crate::internal_http::request_unix(
+        socket,
+        "POST",
+        &path,
+        Some(&body),
+        Some("application/json"),
+        Duration::from_secs(5),
+        1024 * 1024,
+    )?;
+    if response.status != 200 {
+        return Err(format!(
+            "supervisor mail-tags update returned HTTP {}",
+            response.status
+        ));
+    }
+    Ok(())
+}
+
+/// Outcome of applying a session settings patch, including any tag-change
+/// side effects.
+pub(crate) struct SettingsUpdateOutcome {
+    pub view: SettingsView,
+    pub mail_tags_changed: bool,
+    pub backfill_new_messages: Option<usize>,
+    pub mail_backfill_error: Option<String>,
+    pub supervisor_sync_error: Option<String>,
+}
+
+/// Applies a settings patch and, when `meeting_tags` changed, syncs the
+/// supervisor's cached metadata and immediately consumes central mail (which
+/// backfills newly accepted tags and prunes removed ones).
+pub(crate) fn apply_settings_update(
+    state: &AppState,
+    runtime: &SessionRuntime,
+    patch: &SettingsPatch,
+) -> Result<SettingsUpdateOutcome, SettingsError> {
+    let before = runtime
+        .folder()
+        .load_config()
+        .map(|loaded| loaded.config.meeting_tags)
+        .unwrap_or_default();
+    let view = update_settings_view(runtime.folder(), patch)?;
+    let mail_tags_changed = view.meeting_tags != before;
+    let mut backfill_new_messages = None;
+    let mut mail_backfill_error = None;
+    let mut supervisor_sync_error = None;
+    if mail_tags_changed {
+        if let Err(error) = sync_supervisor_mail_tags(state, &view.meeting_tags) {
+            supervisor_sync_error = Some(error);
+        }
+        if runtime.central_mail_client().is_some() {
+            match runtime.ingest_central_mail() {
+                Ok(outcome) => backfill_new_messages = Some(outcome.outcome.new_messages),
+                Err(error) => mail_backfill_error = Some(error.to_string()),
+            }
+        }
+    }
+    Ok(SettingsUpdateOutcome {
+        view,
+        mail_tags_changed,
+        backfill_new_messages,
+        mail_backfill_error,
+        supervisor_sync_error,
+    })
+}
+
 /// Validates a session mail-source selection against the supervisor's global
 /// source list: lexical source-name grammar, no duplicates, every name must
 /// exist and be enabled. Empty selection is valid ("all enabled sources") and
@@ -736,8 +822,8 @@ async fn api_settings_put(
         Err(error) => return settings_error(error),
     };
     blocking_response(move || {
-        let view = update_settings_view(runtime.folder(), &patch).map_err(settings_error)?;
-        Ok(Json(SettingsResponse::from(&view)).into_response())
+        let outcome = apply_settings_update(&state, &runtime, &patch).map_err(settings_error)?;
+        Ok(Json(SettingsResponse::from(&outcome.view)).into_response())
     })
     .await
 }

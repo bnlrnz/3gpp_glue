@@ -1082,18 +1082,21 @@ async fn ui_settings_renders_readonly_sources_selection_warnings_and_cursor_stat
     assert_eq!(response.status, StatusCode::OK, "{}", response.text());
     let html = response.text();
     for expected in [
-        "Shared mail",
-        "Global sources (read-only)",
+        "Mail filter tags",
+        "Mail check interval (seconds)",
+        "Global mail sources (read-only)",
         "Hub <code>/mail</code>",
         "action=\"/ui/mail-settings\"",
         "action=\"/ui/mail-backfill\"",
-        "data-confirm=\"Trigger central shared mail backfill for this session?\"",
+        "data-confirm=\"Check for new central mail for this session?\"",
         "Synthetic unreadable mailbox",
         "/synthetic/mail/alpha.mbox",
         "No stored central-mail cursor state yet",
+        "name=\"meeting_tags\"",
     ] {
         assert!(html.contains(expected), "missing {expected}\n{html}");
     }
+    assert!(!html.contains("Mail analysis"), "{html}");
     assert!(html.contains("value=\"alpha\" checked"), "{html}");
     assert!(html.contains("value=\"beta\" checked"), "{html}");
     assert!(!html.contains("value=\"gamma\" checked"), "{html}");
@@ -1178,10 +1181,7 @@ async fn ui_settings_renders_readonly_sources_selection_warnings_and_cursor_stat
         html.contains("Central shared mail is not configured for this session"),
         "{html}"
     );
-    assert!(
-        html.contains("disabled>Run central mail backfill"),
-        "{html}"
-    );
+    assert!(html.contains("disabled>Check for new mail now"), "{html}");
     assert!(!html.contains("action=\"/ui/mail-settings\""), "{html}");
     assert!(!html.contains("action=\"/ui/mail-backfill\""), "{html}");
     assert!(!html.contains(FOLDER_PASSWORD), "{html}");
@@ -1640,6 +1640,101 @@ async fn backfill_api_and_ui_trigger_ingest_update_cursor_and_are_idempotent() {
         response.location()
     );
     assert_eq!(session_email_count(&no_client.folder()), 0);
+}
+
+// ---------------------------------------------------------------------------
+// Tests: editable mail-filter tags
+// ---------------------------------------------------------------------------
+
+#[tokio::test]
+async fn settings_update_changes_mail_filter_tags_and_syncs_central_mail() {
+    let fixture = Fixture::new();
+    let router = fixture.router();
+    let auth = login(router, OPERATOR_TOKEN).await;
+    let folder = fixture.folder();
+
+    // Initial backfill imports the two SA3#900 messages.
+    let response = api_json(
+        router,
+        "POST",
+        "/api/v1/mail/backfill",
+        Some(&auth),
+        Some(&auth.csrf),
+        None,
+    )
+    .await;
+    assert_eq!(response.status, StatusCode::OK, "{}", response.text());
+    assert_eq!(session_email_count(&folder), 2);
+
+    // API settings update changes tags and immediately consumes central mail:
+    // removed tags are pruned and the new tag starts from occurrence 0.
+    let response = api_json(
+        router,
+        "PUT",
+        "/api/v1/settings",
+        Some(&auth),
+        Some(&auth.csrf),
+        Some(&json!({"meeting_tags": ["SA3#901"]})),
+    )
+    .await;
+    assert_eq!(response.status, StatusCode::OK, "{}", response.text());
+    assert_eq!(response.json()["meeting_tags"], json!(["SA3#901"]));
+    assert_eq!(meeting_json(&folder)["meeting_tags"], json!(["SA3#901"]));
+    assert_eq!(session_email_count(&folder), 0);
+    let state = load_central_mail_state(&folder)
+        .expect("load cursor state")
+        .expect("cursor state present");
+    assert_eq!(
+        state.cursors,
+        [("SA3#901".to_owned(), 0i64)].into_iter().collect()
+    );
+    assert!(fixture
+        .client
+        .occurrence_queries()
+        .iter()
+        .any(|query| query.tag == "SA3#901"));
+
+    // UI mail-settings form updates tags back to SA3#900 and triggers backfill.
+    let response = post_form_csrf(
+        router,
+        "/ui/settings",
+        &auth,
+        vec![
+            ("return_tab", "settings"),
+            ("meeting_tags", "SA3#900"),
+            ("mail_interval_s", "120"),
+        ],
+    )
+    .await;
+    assert_eq!(
+        response.status,
+        StatusCode::SEE_OTHER,
+        "{}",
+        response.text()
+    );
+    let location = response.location();
+    assert!(location.starts_with("/?tab=settings"), "{location}");
+    assert!(location.contains("notice=Settings%20saved"), "{location}");
+    assert!(location.contains("mail%20tags%20updated"), "{location}");
+    assert_eq!(meeting_json(&folder)["meeting_tags"], json!(["SA3#900"]));
+    assert_eq!(session_email_count(&folder), 2);
+    assert_eq!(
+        get(router, "/api/v1/settings", Some(&auth)).await.json()["meeting_tags"],
+        json!(["SA3#900"])
+    );
+
+    // Empty tags fall back to the meeting id default.
+    let response = api_json(
+        router,
+        "PUT",
+        "/api/v1/settings",
+        Some(&auth),
+        Some(&auth.csrf),
+        Some(&json!({"meeting_tags": []})),
+    )
+    .await;
+    assert_eq!(response.status, StatusCode::OK, "{}", response.text());
+    assert_eq!(response.json()["meeting_tags"], json!([MEETING_ID]));
 }
 
 // ---------------------------------------------------------------------------

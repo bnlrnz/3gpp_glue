@@ -483,12 +483,10 @@ impl SupervisorRegistry {
         self.update_cached_metadata(id, display_name, None, now)
     }
 
-    /// Synchronizes cached metadata from portable config while enforcing
-    /// immutable meeting tags.
+    /// Synchronizes cached metadata from portable config.
     ///
-    /// `display_name` is updated when it differs from the cached value.
-    /// `meeting_tags` is checked for equality; attempting to change tags after
-    /// creation returns [`RegistryError::ImmutableField`].
+    /// `display_name` and `meeting_tags` are updated when they differ from
+    /// the cached values; absent fields keep their current cached values.
     pub fn update_cached_metadata(
         &self,
         id: &str,
@@ -510,27 +508,22 @@ impl SupervisorRegistry {
                 id: record.id.clone(),
             });
         }
-        if let Some(tags) = &normalized_tags {
-            let current: Vec<String> = record.meeting_tags.clone();
-            if *tags != current {
-                return Err(RegistryError::ImmutableField {
-                    field: "meeting_tags",
-                });
-            }
-        }
-        if record.display_name == normalized_name {
+        let next_tags = normalized_tags.unwrap_or_else(|| record.meeting_tags.clone());
+        if record.display_name == normalized_name && record.meeting_tags == next_tags {
             return Ok(record);
         }
 
         let now_text = format_ts(now);
+        let tags_json = serde_json::to_string(&next_tags)?;
         tx.execute(
-            "UPDATE sessions SET display_name = ?1, updated_at = ?2 WHERE id = ?3",
-            params![normalized_name, now_text, id],
+            "UPDATE sessions SET display_name = ?1, meeting_tags_json = ?2, updated_at = ?3 WHERE id = ?4",
+            params![normalized_name, tags_json, now_text, id],
         )?;
         let payload = json!({
             "session_id": record.id,
             "slug": record.slug,
             "display_name": normalized_name,
+            "meeting_tags": next_tags,
         });
         let event = new_session_event(
             "session.metadata_updated",

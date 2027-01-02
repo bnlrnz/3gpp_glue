@@ -1051,23 +1051,16 @@ fn edit_rejects_immutable_fields_and_is_atomic_for_invalid_or_running_changes() 
             "{error:?}"
         );
     }
-    for value in [
-        json!({ "meeting": { "id": "other" } }),
-        json!({ "meeting_tags": ["other"] }),
-    ] {
-        let error = env
-            .runtime
-            .edit_session(
-                "immut",
-                &EditSessionRequest::default().with_settings(value),
-                env.now(),
-            )
-            .unwrap_err();
-        assert!(
-            matches!(error, SupervisorApiError::Conflict(_)),
-            "{error:?}"
-        );
-    }
+    let error = env
+        .runtime
+        .edit_session(
+            "immut",
+            &EditSessionRequest::default().with_settings(json!({ "meeting": { "id": "other" } })),
+            env.now(),
+        )
+        .unwrap_err();
+    assert!(matches!(error, SupervisorApiError::Conflict(_)));
+
     let unknown = env
         .runtime
         .edit_session(
@@ -1126,6 +1119,22 @@ fn edit_rejects_immutable_fields_and_is_atomic_for_invalid_or_running_changes() 
             .as_deref(),
         Some("immut")
     );
+
+    // Mail filter tags are editable through the session settings patch.
+    let tagged = env
+        .runtime
+        .edit_session(
+            "immut",
+            &EditSessionRequest::default().with_settings(json!({ "meeting_tags": ["other"] })),
+            env.now(),
+        )
+        .expect("update meeting tags");
+    assert_eq!(tagged.session.meeting_tags, vec!["other".to_owned()]);
+    assert_eq!(
+        env.runtime.get_session("immut").unwrap().meeting_tags,
+        vec!["other".to_owned()]
+    );
+    let original = fs::read(&config_path).unwrap();
 
     // Running session: an invalid edit leaves the process untouched; a valid
     // edit stops it, writes atomically and restarts it.

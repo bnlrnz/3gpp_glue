@@ -108,7 +108,9 @@ use glue_meetings::sync::FetchOptions;
 use serde_json::{json, Map, Value};
 
 use crate::auth;
-use crate::session_api::{effective_mail_source_names, validate_mail_source_selection};
+use crate::session_api::{
+    apply_settings_update, effective_mail_source_names, validate_mail_source_selection,
+};
 use crate::state::AppState;
 use crate::templates::{render_response, PageShell};
 
@@ -542,7 +544,7 @@ pub struct SharedMailSettingsView {
 #[derive(Clone, Debug)]
 pub struct SettingsFormView {
     pub meeting_id: String,
-    pub tdoc_series_prefix: String,
+    pub mail_tags: String,
     pub title: String,
     pub timezone: String,
     pub days: String,
@@ -558,9 +560,6 @@ pub struct SettingsFormView {
     pub password_configured: bool,
     pub password_env_configured: bool,
     pub credential_configured: bool,
-    pub mail_kind: String,
-    pub mail_path: String,
-    pub mail_eml_dir: String,
     pub auto_sync: bool,
     pub meeting_interval_s: i64,
     pub idle_interval_s: i64,
@@ -1754,10 +1753,9 @@ fn settings_form_view(
     let (finalized_at_raw, finalized_at_display, has_finalized_at) =
         timestamp_fields(status.finalized_at.as_deref());
     let source = &view.source;
-    let mail = view.mail.as_ref();
     SettingsFormView {
         meeting_id: view.meeting_id.clone(),
-        tdoc_series_prefix: view.meeting_tags.join(", "),
+        mail_tags: view.meeting_tags.join(", "),
         title: view.title.clone(),
         timezone: view.timezone.clone(),
         days: view.days.join(", "),
@@ -1773,11 +1771,6 @@ fn settings_form_view(
         password_configured: source.password_configured,
         password_env_configured: source.password_env_configured,
         credential_configured: source.credential_configured,
-        mail_kind: mail.map(|mail| mail.kind.clone()).unwrap_or_default(),
-        mail_path: mail.and_then(|mail| mail.path.clone()).unwrap_or_default(),
-        mail_eml_dir: mail
-            .and_then(|mail| mail.eml_dir.clone())
-            .unwrap_or_default(),
         auto_sync: view.poll.auto_sync,
         meeting_interval_s: view.poll.meeting_interval_s,
         idle_interval_s: view.poll.idle_interval_s,
@@ -4402,6 +4395,16 @@ fn build_settings_patch(form: &FormData) -> Result<SettingsPatch, String> {
         root.insert("meeting".to_owned(), Value::Object(meeting));
     }
 
+    if let Some(value) = form.get("meeting_tags") {
+        let tags: Vec<String> = value
+            .split(|character: char| character == ',' || character.is_whitespace())
+            .map(str::trim)
+            .filter(|tag| !tag.is_empty())
+            .map(str::to_owned)
+            .collect();
+        root.insert("meeting_tags".to_owned(), json!(tags));
+    }
+
     let mut source = Map::new();
     if let Some(value) = form.get("source_kind") {
         source.insert("kind".to_owned(), json!(value));
@@ -4451,39 +4454,6 @@ fn build_settings_patch(form: &FormData) -> Result<SettingsPatch, String> {
     }
     if !source.is_empty() {
         root.insert("source".to_owned(), Value::Object(source));
-    }
-
-    if let Some(kind) = form.get("mail_kind") {
-        match kind.trim() {
-            "" => {
-                root.insert("mail".to_owned(), Value::Null);
-            }
-            "mbox" => {
-                let path = form
-                    .get("mail_path")
-                    .map(|value| value.trim().to_owned())
-                    .filter(|value| !value.is_empty());
-                root.insert(
-                    "mail".to_owned(),
-                    json!({ "kind": "mbox", "path": path, "eml_dir": Value::Null }),
-                );
-            }
-            "eml" => {
-                let eml_dir = form
-                    .get("mail_eml_dir")
-                    .map(|value| value.trim().to_owned())
-                    .filter(|value| !value.is_empty());
-                root.insert(
-                    "mail".to_owned(),
-                    json!({ "kind": "eml", "path": Value::Null, "eml_dir": eml_dir }),
-                );
-            }
-            other => {
-                return Err(format!(
-                    "mail kind must be mbox, eml or empty (got {other})"
-                ))
-            }
-        }
     }
 
     let mut poll = Map::new();
@@ -4576,11 +4546,32 @@ async fn ui_settings(
             Ok(patch) => patch,
             Err(message) => return Ok(meta.redirect(None, Some(&message))),
         };
-        match glue_meetings::settings::update_settings_view(runtime.folder(), &patch) {
-            Ok(view) => Ok(meta.redirect(
-                Some(&format!("Settings saved for {}", view.meeting_id)),
-                None,
-            )),
+        match apply_settings_update(&state, &runtime, &patch) {
+            Ok(outcome) => {
+                let mut notice = format!("Settings saved for {}", outcome.view.meeting_id);
+                if outcome.mail_tags_changed {
+                    if let Some(count) = outcome.backfill_new_messages {
+                        notice.push_str(&format!(
+                            "; mail tags updated, central mail synced ({count} new message(s))"
+                        ));
+                    } else if outcome.mail_backfill_error.is_none() {
+                        notice.push_str("; mail tags updated");
+                    }
+                    if let Some(error) = outcome.mail_backfill_error {
+                        notice.push_str(&format!(
+                            "; mail tags updated but central mail sync failed: {}",
+                            bounded_error(&error)
+                        ));
+                    }
+                    if let Some(error) = outcome.supervisor_sync_error {
+                        notice.push_str(&format!(
+                            "; mail tags saved locally but supervisor metadata sync failed: {}",
+                            bounded_error(&error)
+                        ));
+                    }
+                }
+                Ok(meta.redirect(Some(&notice), None))
+            }
             Err(error) => Ok(meta.redirect(None, Some(&bounded_error(error)))),
         }
     })

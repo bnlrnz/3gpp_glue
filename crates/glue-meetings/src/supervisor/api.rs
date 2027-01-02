@@ -692,6 +692,35 @@ impl SupervisorRuntime {
         self.resolve_record(id_or_slug)
     }
 
+    /// Updates cached mail-filter tags after the session process persisted a
+    /// new `meeting_tags` list. Does not restart the session or rewrite its
+    /// portable config.
+    pub fn update_session_mail_tags(
+        &self,
+        id_or_slug: &str,
+        tags: &[String],
+        now: DateTime<Utc>,
+    ) -> Result<SessionRecord, SupervisorApiError> {
+        let record = self.resolve_session_for_mutation(id_or_slug)?;
+        let updated = self.registry().update_cached_metadata(
+            &record.id,
+            record.display_name.as_deref(),
+            Some(tags),
+            now,
+        )?;
+        self.append_audit_event(
+            "session.mail_tags_updated",
+            Severity::Info,
+            &record.id,
+            json!({
+                "session_id": record.id,
+                "slug": record.slug,
+                "meeting_tags": updated.meeting_tags,
+            }),
+        )?;
+        Ok(updated)
+    }
+
     /// Detailed status for one session (lifecycle, health, redacted settings,
     /// counts, finalized metadata, cached log tail, credential flag).
     pub fn session_status(
@@ -898,11 +927,6 @@ impl SupervisorRuntime {
         if candidate.config.meeting.id != current.config.meeting.id {
             return Err(SupervisorApiError::Conflict(
                 "session field meeting.id is immutable after creation".to_owned(),
-            ));
-        }
-        if candidate.config.meeting_tags != record.meeting_tags {
-            return Err(SupervisorApiError::Conflict(
-                "session field meeting_tags is immutable after creation".to_owned(),
             ));
         }
 

@@ -807,12 +807,13 @@ impl<'a> CentralMailConsumer<'a> {
     /// Runs one bounded central mail consume pass.
     pub fn consume(&self) -> Result<CentralMailConsumeReport, CentralMailConsumerError> {
         let started_at = (self.clock)();
-        // Reload meeting.json so source-selection changes saved by the session
-        // API/UI take effect without restarting the process.
-        let config = self.folder.load_config()?.config;
+        // Reload meeting.json so source-selection and mail-filter tag changes
+        // saved by the session API/UI take effect without restarting.
+        let loaded_config = self.folder.load_config()?;
+        let config = loaded_config.config.clone();
         let mut policy = match &self.policy_override {
             Some(policy) => policy.clone(),
-            None => self.folder.policy()?,
+            None => loaded_config.policy()?,
         };
         if let Some(mode) = self.mode_override {
             policy.identity.tag_match_mode = mode;

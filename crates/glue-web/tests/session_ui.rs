@@ -1605,8 +1605,7 @@ async fn settings_lineage_views_export_finalize_and_excel_upload() {
             ("source_tls", "explicit"),
             ("password_mode", "set_env"),
             ("password_env", "UI_SOURCE_ENV"),
-            ("mail_kind", "eml"),
-            ("mail_eml_dir", "mail/eml"),
+            ("meeting_tags", "SA3#900, SA3#901"),
             ("meeting_interval_s", "30"),
             ("idle_interval_s", "300"),
             ("auto_sync", "1"),
@@ -1632,7 +1631,8 @@ async fn settings_lineage_views_export_finalize_and_excel_upload() {
     assert!(!saved_html.contains("UI_SOURCE_ENV"));
     assert!(!saved_html.contains("UI_SOURCE_ENV\""));
     assert!(!saved_html.contains(FOLDER_PASSWORD));
-    assert!(saved_html.contains("value=\"mail/eml\""));
+    assert!(saved_html.contains("value=\"SA3#900, SA3#901\""));
+    assert!(!saved_html.contains("Mail analysis"));
     assert!(saved_html.contains("value=\"30\""));
     assert!(saved_html.contains("value=\"lineage\""));
     assert!(saved_html.contains("value=\"#2457c5\""));
@@ -1643,6 +1643,7 @@ async fn settings_lineage_views_export_finalize_and_excel_upload() {
     assert_eq!(settings["source"]["password_env_configured"], true);
     assert_eq!(settings["sync"]["lazy_drafts"], false);
     assert_eq!(settings["poll"]["meeting_interval_s"], 30);
+    assert_eq!(settings["meeting_tags"], json!(["SA3#900", "SA3#901"]));
     assert_eq!(settings["ui"]["default_mode"], "lineage");
 
     // Literal password set/clear never leaks into HTML or responses.
