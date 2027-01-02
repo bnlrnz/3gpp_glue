@@ -3216,6 +3216,16 @@ export function initMirkoNotifications(
               ? item.tdocs.filter((tdoc): tdoc is string => typeof tdoc === "string").join(", ")
               : "";
         try {
+          doc.dispatchEvent(
+            new CustomEvent("mirko:notification", {
+              detail: { ref, kind: item.kind },
+              bubbles: true,
+            }),
+          );
+        } catch {
+          // Ignore custom event failures on minimal test documents.
+        }
+        try {
           const notification = new NotificationCtor(title, {
             body: detail,
             tag: `mirko-${ref}`,
@@ -3478,6 +3488,7 @@ export function initMirkoWorkspace(
   doc: Document | undefined = typeof document === "undefined" ? undefined : document,
 ): () => void {
   if (!doc) return () => {};
+  const win = windowOf(doc);
   let stopGraph: () => void = () => {};
   let stopFilters: () => void = () => {};
   const mount = (): void => {
@@ -3488,7 +3499,88 @@ export function initMirkoWorkspace(
   };
   mount();
   const stopSwitcher = initMirkoViewSwitcher(doc, mount);
+
+  let stopped = false;
+  let refreshing = false;
+  const refreshLineage = async (): Promise<void> => {
+    if (stopped || refreshing) return;
+    if (doc.hidden) return;
+    if (doc.querySelector("[data-mirko-mail-dialog]")) return;
+    const fetchImpl =
+      typeof globalThis.fetch === "function" ? globalThis.fetch : null;
+    if (!fetchImpl) return;
+    const currentCard = doc.querySelector<HTMLElement>(".mirko-lineage-card");
+    const host = doc.querySelector<HTMLElement>("#lineageGraph[data-mirko-lineage]");
+    if (!currentCard || !host) return;
+    if (host.getAttribute("data-mirko-state") !== "ready") return;
+    const viewId = host.getAttribute("data-view-id") ?? "";
+    const tdoc = host.getAttribute("data-selected-tdoc") ?? "";
+    const draft = host.getAttribute("data-selected-draft") ?? "";
+    let prefix = normalizeBasePath(
+      doc.querySelector<HTMLElement>(".mirko-session")?.getAttribute("data-base-path") ?? "",
+    );
+    if (!prefix) {
+      prefix = basePathFromLocation(locationOf(doc)?.pathname ?? "");
+    }
+    let url = `${prefix}/ui/lineage?view=${encodeURIComponent(viewId)}`;
+    if (tdoc) url += `&tdoc=${encodeURIComponent(tdoc)}`;
+    else if (draft) url += `&draft=${encodeURIComponent(draft)}`;
+
+    refreshing = true;
+    try {
+      const response = await fetchImpl(url, { headers: { Accept: "text/html" } });
+      if (!response.ok || stopped) return;
+      const html = await response.text();
+      if (stopped) return;
+      // Skip if the card was replaced by a view switch while fetching.
+      if (
+        doc.querySelector<HTMLElement>(".mirko-lineage-card") !== currentCard ||
+        doc.querySelector<HTMLElement>("#lineageGraph[data-mirko-lineage]") !== host
+      ) {
+        return;
+      }
+      if (doc.querySelector("[data-mirko-mail-dialog]")) return;
+      const holder = doc.createElement("template");
+      holder.innerHTML = html;
+      const fresh = holder.content.querySelector<HTMLElement>(".mirko-lineage-card");
+      if (!fresh) return;
+      const freshHost = fresh.querySelector<HTMLElement>(
+        "#lineageGraph[data-mirko-lineage]",
+      );
+      const sameLayout =
+        freshHost?.getAttribute("data-layout") === host.getAttribute("data-layout");
+      const sameTabs =
+        freshHost?.getAttribute("data-tabs") === host.getAttribute("data-tabs");
+      if (sameLayout && sameTabs) return;
+      currentCard.replaceWith(fresh);
+      mount();
+    } catch {
+      // Ignore transient background refresh failures; the next tick retries.
+    } finally {
+      refreshing = false;
+    }
+  };
+
+  const onNotification = (): void => {
+    void refreshLineage();
+  };
+  doc.addEventListener("mirko:notification", onNotification);
+  const onVisibility = (): void => {
+    if (!doc.hidden) void refreshLineage();
+  };
+  doc.addEventListener("visibilitychange", onVisibility);
+  const refreshInterval =
+    win && typeof win.setInterval === "function"
+      ? win.setInterval(() => void refreshLineage(), 15_000)
+      : null;
+
   return () => {
+    stopped = true;
+    if (refreshInterval !== null && win && typeof win.clearInterval === "function") {
+      win.clearInterval(refreshInterval);
+    }
+    doc.removeEventListener("mirko:notification", onNotification);
+    doc.removeEventListener("visibilitychange", onVisibility);
     stopSwitcher();
     stopGraph();
     stopFilters();

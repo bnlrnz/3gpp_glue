@@ -2772,6 +2772,15 @@ var Glue = (() => {
           const title = typeof item.title === "string" && item.title.trim() ? item.title.trim() : "Mirko notification";
           const detail = typeof item.detail === "string" ? item.detail : Array.isArray(item.tdocs) ? item.tdocs.filter((tdoc) => typeof tdoc === "string").join(", ") : "";
           try {
+            doc.dispatchEvent(
+              new CustomEvent("mirko:notification", {
+                detail: { ref, kind: item.kind },
+                bubbles: true
+              })
+            );
+          } catch {
+          }
+          try {
             const notification = new NotificationCtor(title, {
               body: detail,
               tag: `mirko-${ref}`
@@ -2988,6 +2997,7 @@ var Glue = (() => {
   function initMirkoWorkspace(doc = typeof document === "undefined" ? void 0 : document) {
     if (!doc) return () => {
     };
+    const win = windowOf(doc);
     let stopGraph = () => {
     };
     let stopFilters = () => {
@@ -3000,7 +3010,73 @@ var Glue = (() => {
     };
     mount();
     const stopSwitcher = initMirkoViewSwitcher(doc, mount);
+    let stopped = false;
+    let refreshing = false;
+    const refreshLineage = async () => {
+      if (stopped || refreshing) return;
+      if (doc.hidden) return;
+      if (doc.querySelector("[data-mirko-mail-dialog]")) return;
+      const fetchImpl = typeof globalThis.fetch === "function" ? globalThis.fetch : null;
+      if (!fetchImpl) return;
+      const currentCard = doc.querySelector(".mirko-lineage-card");
+      const host = doc.querySelector("#lineageGraph[data-mirko-lineage]");
+      if (!currentCard || !host) return;
+      if (host.getAttribute("data-mirko-state") !== "ready") return;
+      const viewId = host.getAttribute("data-view-id") ?? "";
+      const tdoc = host.getAttribute("data-selected-tdoc") ?? "";
+      const draft = host.getAttribute("data-selected-draft") ?? "";
+      let prefix = normalizeBasePath(
+        doc.querySelector(".mirko-session")?.getAttribute("data-base-path") ?? ""
+      );
+      if (!prefix) {
+        prefix = basePathFromLocation(locationOf(doc)?.pathname ?? "");
+      }
+      let url = `${prefix}/ui/lineage?view=${encodeURIComponent(viewId)}`;
+      if (tdoc) url += `&tdoc=${encodeURIComponent(tdoc)}`;
+      else if (draft) url += `&draft=${encodeURIComponent(draft)}`;
+      refreshing = true;
+      try {
+        const response = await fetchImpl(url, { headers: { Accept: "text/html" } });
+        if (!response.ok || stopped) return;
+        const html = await response.text();
+        if (stopped) return;
+        if (doc.querySelector(".mirko-lineage-card") !== currentCard || doc.querySelector("#lineageGraph[data-mirko-lineage]") !== host) {
+          return;
+        }
+        if (doc.querySelector("[data-mirko-mail-dialog]")) return;
+        const holder = doc.createElement("template");
+        holder.innerHTML = html;
+        const fresh = holder.content.querySelector(".mirko-lineage-card");
+        if (!fresh) return;
+        const freshHost = fresh.querySelector(
+          "#lineageGraph[data-mirko-lineage]"
+        );
+        const sameLayout = freshHost?.getAttribute("data-layout") === host.getAttribute("data-layout");
+        const sameTabs = freshHost?.getAttribute("data-tabs") === host.getAttribute("data-tabs");
+        if (sameLayout && sameTabs) return;
+        currentCard.replaceWith(fresh);
+        mount();
+      } catch {
+      } finally {
+        refreshing = false;
+      }
+    };
+    const onNotification = () => {
+      void refreshLineage();
+    };
+    doc.addEventListener("mirko:notification", onNotification);
+    const onVisibility = () => {
+      if (!doc.hidden) void refreshLineage();
+    };
+    doc.addEventListener("visibilitychange", onVisibility);
+    const refreshInterval = win && typeof win.setInterval === "function" ? win.setInterval(() => void refreshLineage(), 15e3) : null;
     return () => {
+      stopped = true;
+      if (refreshInterval !== null && win && typeof win.clearInterval === "function") {
+        win.clearInterval(refreshInterval);
+      }
+      doc.removeEventListener("mirko:notification", onNotification);
+      doc.removeEventListener("visibilitychange", onVisibility);
       stopSwitcher();
       stopGraph();
       stopFilters();
