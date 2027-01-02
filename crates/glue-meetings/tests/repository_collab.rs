@@ -771,6 +771,74 @@ fn notifications_cover_lineage_artifacts_decisions_seen_and_filters() {
 }
 
 #[test]
+fn notifications_include_new_mail_after_baseline_without_tracked_tdocs() {
+    let meeting = SyntheticMeetingDb::empty();
+    {
+        let conn = meeting.connect_writable();
+        conn.execute_batch(
+            r#"
+            INSERT INTO email(
+                id, message_id, subject, from_addr, date_utc, agenda_item, ingested_at
+            ) VALUES
+                (1, 'old@test.invalid', '[SA3#900] old', 'old@example.invalid',
+                 '2026-10-16T11:00:00.000Z', '1.1', '2026-10-16T11:00:00.000Z'),
+                (2, 'new@test.invalid', '[SA3#900] New matching mail', 'Alice <alice@example.invalid>',
+                 '2026-10-16T12:00:00.000Z', '2.1', '2026-10-16T12:01:00.000Z');
+            INSERT INTO meeting_meta(key, value) VALUES ('mail.notification.baseline', '1');
+            "#,
+        )
+        .expect("seed new mail");
+    }
+    let db = meeting.db();
+    let items = notifications(&db, &NotificationQuery::legacy()).expect("notifications");
+    assert_eq!(items.len(), 1);
+    let item = &items[0];
+    assert_eq!(item.kind, NotificationKind::Mail);
+    assert_eq!(item.reference, "mail-2");
+    assert_eq!(item.title, "New mail: [SA3#900] New matching mail");
+    assert_eq!(
+        item.detail.as_deref(),
+        Some("Alice <alice@example.invalid> · 2026-10-16T12:00:00.000Z")
+    );
+    assert_eq!(item.agenda_item.as_deref(), Some("2.1"));
+    assert_eq!(item.created_at.as_deref(), Some("2026-10-16T12:01:00.000Z"));
+    assert!(!item.seen);
+    assert!(item.tdocs.is_empty());
+
+    // Marking the mail notification seen hides it from the unseen query.
+    {
+        let conn = meeting.connect_writable();
+        conn.execute(
+            "INSERT INTO notification_seen(ref, seen_at) VALUES ('mail-2', '2026-10-16T12:02:00.000Z')",
+            [],
+        )
+        .expect("mark seen");
+    }
+    let unseen = notifications(
+        &db,
+        &NotificationQuery {
+            limit: 100,
+            only_unseen: true,
+        },
+    )
+    .expect("unseen notifications");
+    assert!(unseen.is_empty());
+
+    // Without a baseline, historical/migrated mail is not surfaced.
+    {
+        let conn = meeting.connect_writable();
+        conn.execute(
+            "DELETE FROM meeting_meta WHERE key = 'mail.notification.baseline'",
+            [],
+        )
+        .expect("clear baseline");
+    }
+    assert!(notifications(&db, &NotificationQuery::legacy())
+        .expect("notifications")
+        .is_empty());
+}
+
+#[test]
 fn notifications_require_tracked_tdoc_and_default_limit() {
     let meeting = SyntheticMeetingDb::empty();
     {

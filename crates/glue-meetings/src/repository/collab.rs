@@ -49,6 +49,7 @@ use serde::{Deserialize, Serialize};
 use thiserror::Error;
 
 use crate::db::{MirkoDb, MirkoDbError};
+use crate::mail::ingest::load_mail_notification_baseline;
 
 /// Default limit for notification and user-action queries (legacy API default).
 pub const DEFAULT_COLLAB_LIMIT: usize = 100;
@@ -455,15 +456,17 @@ pub enum NotificationKind {
     Lineage,
     Artifact,
     Decision,
+    Mail,
 }
 
 impl NotificationKind {
-    /// Legacy string spelling.
+    /// Stable string spelling.
     pub const fn as_str(self) -> &'static str {
         match self {
             Self::Lineage => "lineage",
             Self::Artifact => "artifact",
             Self::Decision => "decision",
+            Self::Mail => "mail",
         }
     }
 }
@@ -554,10 +557,6 @@ fn notifications_on_connection(
             tracked.insert(tdoc_number, added_at);
         }
     }
-    if tracked.is_empty() {
-        return Ok(Vec::new());
-    }
-
     let mut items: Vec<NotificationItem> = Vec::new();
     let mut node_cache: BTreeMap<String, Option<TdocNode>> = BTreeMap::new();
 
@@ -738,6 +737,57 @@ fn notifications_on_connection(
                 tdoc_titles,
                 agenda_item,
                 created_at: Some(observed_at),
+                action: None,
+                action_ref: None,
+                seen: false,
+            });
+        }
+    }
+
+    if let Some(baseline) = load_mail_notification_baseline(connection)? {
+        let mut statement = connection.prepare(
+            "SELECT id, subject, from_addr, date_utc, ingested_at, agenda_item \
+             FROM email WHERE id > ?1 \
+             ORDER BY ingested_at DESC, id DESC",
+        )?;
+        let rows = statement.query_map([baseline], |row| {
+            Ok((
+                row.get::<_, i64>(0)?,
+                row.get::<_, Option<String>>(1)?,
+                row.get::<_, Option<String>>(2)?,
+                row.get::<_, Option<String>>(3)?,
+                row.get::<_, String>(4)?,
+                row.get::<_, Option<String>>(5)?,
+            ))
+        })?;
+        for row in rows {
+            let (id, subject, from_addr, date_utc, ingested_at, agenda_item) = row?;
+            let subject = subject.unwrap_or_default();
+            let subject = subject.trim();
+            let title = if subject.is_empty() {
+                "New mail".to_owned()
+            } else {
+                format!("New mail: {subject}")
+            };
+            let from = from_addr
+                .as_deref()
+                .map(str::trim)
+                .filter(|value| !value.is_empty())
+                .unwrap_or("unknown sender");
+            let when = date_utc
+                .as_deref()
+                .map(str::trim)
+                .filter(|value| !value.is_empty())
+                .unwrap_or(ingested_at.as_str());
+            items.push(NotificationItem {
+                kind: NotificationKind::Mail,
+                reference: format!("mail-{id}"),
+                title,
+                detail: Some(format!("{from} · {when}")),
+                tdocs: Vec::new(),
+                tdoc_titles: BTreeMap::new(),
+                agenda_item,
+                created_at: Some(ingested_at),
                 action: None,
                 action_ref: None,
                 seen: false,
@@ -1311,6 +1361,7 @@ mod tests {
         assert_eq!(NotificationKind::Lineage.as_str(), "lineage");
         assert_eq!(NotificationKind::Artifact.as_str(), "artifact");
         assert_eq!(NotificationKind::Decision.as_str(), "decision");
+        assert_eq!(NotificationKind::Mail.as_str(), "mail");
     }
 
     #[test]

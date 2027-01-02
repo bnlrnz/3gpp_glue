@@ -107,6 +107,10 @@ pub const MBOX_STATE_KEY: &str = "mail.mbox.state";
 pub const EML_STATE_KEY: &str = "mail.eml.state";
 /// `meeting_meta` key for the Thunderbird (mbox + `.sbd`) source cursor.
 pub const THUNDERBIRD_STATE_KEY: &str = "mail.thunderbird.state";
+/// `meeting_meta` key holding the highest `email.id` already known to the
+/// session before new-mail notifications start. Emails with an id greater
+/// than this baseline are reported as new mail notifications.
+pub const MAIL_NOTIFICATION_BASELINE_KEY: &str = "mail.notification.baseline";
 
 /// Legacy subject mention confidence.
 pub const SUBJECT_MENTION_CONFIDENCE: f64 = 0.9;
@@ -368,6 +372,7 @@ impl MailIngestor {
     ) -> Result<MailIngestResult, MailIngestError> {
         let state_key = source_state_key(kind);
         let mut connection = self.db.connect()?;
+        let had_source_state = meta_key_exists(&connection, state_key)?;
         let (state, mut warnings) = load_source_state(&connection, state_key, kind)?;
         let outcome = scan_source(kind, path, &state, options)?;
         warnings.extend(outcome.warnings.iter().cloned());
@@ -376,6 +381,10 @@ impl MailIngestor {
         let observed_at = (self.clock)();
         let tx = connection.transaction()?;
         let pruned = self.prune_foreign_conn(&tx)?;
+        let had_baseline = load_mail_notification_baseline(&tx)?.is_some();
+        if had_source_state && !had_baseline {
+            ensure_mail_notification_baseline(&tx)?;
+        }
         let processed = if outcome.messages.is_empty() {
             // Legacy behavior: when an incremental scan selects no messages,
             // `skipped` reports the current session email count.
@@ -387,6 +396,11 @@ impl MailIngestor {
         } else {
             self.process_messages_conn(&tx, &outcome.messages, &observed_at)?
         };
+        if !had_source_state && !had_baseline {
+            // Initial local scan/backfill: existing mailbox mail should not
+            // produce a notification storm.
+            advance_mail_notification_baseline(&tx)?;
+        }
         write_source_state(&tx, state_key, &outcome.new_state)?;
         tx.commit()?;
 
@@ -804,6 +818,65 @@ fn write_source_state(
     conn.execute(
         "INSERT INTO meeting_meta(key, value) VALUES (?1, ?2) ON CONFLICT(key) DO UPDATE SET value = excluded.value",
         params![key, encoded],
+    )?;
+    Ok(())
+}
+
+fn meta_key_exists(conn: &Connection, key: &str) -> Result<bool, rusqlite::Error> {
+    let found: Option<i64> = conn
+        .query_row("SELECT 1 FROM meeting_meta WHERE key = ?1", [key], |row| {
+            row.get(0)
+        })
+        .optional()?;
+    Ok(found.is_some())
+}
+
+/// Reads the new-mail notification baseline (`email.id` watermark) from
+/// `meeting_meta`. Returns `Ok(None)` when never initialized or malformed.
+pub fn load_mail_notification_baseline(conn: &Connection) -> Result<Option<i64>, rusqlite::Error> {
+    let raw: Option<String> = conn
+        .query_row(
+            "SELECT value FROM meeting_meta WHERE key = ?1",
+            [MAIL_NOTIFICATION_BASELINE_KEY],
+            |row| row.get(0),
+        )
+        .optional()?;
+    Ok(raw.and_then(|value| value.trim().parse::<i64>().ok()))
+}
+
+/// Ensures a baseline exists by recording the current highest email id. When
+/// a baseline already exists it is left unchanged.
+pub fn ensure_mail_notification_baseline(conn: &Connection) -> Result<i64, rusqlite::Error> {
+    if let Some(baseline) = load_mail_notification_baseline(conn)? {
+        return Ok(baseline);
+    }
+    let baseline = max_email_id(conn)?;
+    write_mail_notification_baseline(conn, baseline)?;
+    Ok(baseline)
+}
+
+/// Advances the baseline to the current highest email id (suppressing all
+/// emails seen so far from new-mail notifications).
+pub fn advance_mail_notification_baseline(conn: &Connection) -> Result<i64, rusqlite::Error> {
+    let baseline = max_email_id(conn)?;
+    write_mail_notification_baseline(conn, baseline)?;
+    Ok(baseline)
+}
+
+fn max_email_id(conn: &Connection) -> Result<i64, rusqlite::Error> {
+    conn.query_row("SELECT COALESCE(MAX(id), 0) FROM email", [], |row| {
+        row.get(0)
+    })
+}
+
+fn write_mail_notification_baseline(
+    conn: &Connection,
+    baseline: i64,
+) -> Result<(), rusqlite::Error> {
+    conn.execute(
+        "INSERT INTO meeting_meta(key, value) VALUES (?1, ?2) \
+         ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+        params![MAIL_NOTIFICATION_BASELINE_KEY, baseline.to_string()],
     )?;
     Ok(())
 }

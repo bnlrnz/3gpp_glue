@@ -2257,7 +2257,7 @@ function createMirkoRenderer(
     activeDialogAbort?.abort();
     activeDialogAbort = null;
     const existing = wrapper.querySelector("[data-mirko-mail-dialog]");
-    if (existing && existing.parentElement) existing.parentElement.remove();
+    if (existing) existing.remove();
     const focusBack = activeDialogMarker;
     activeDialogMarker = null;
     if (focusBack && typeof (focusBack as HTMLElement).focus === "function") {
@@ -3220,8 +3220,18 @@ export function initMirkoNotifications(
             body: detail,
             tag: `mirko-${ref}`,
           });
+          const mailMatch = /^mail-(\d+)$/.exec(ref);
+          const targetHref =
+            mailMatch && mailMatch[1] ? mailDetailHref(Number(mailMatch[1]), basePath) : "";
           notification.onclick = () => {
             win.focus();
+            if (targetHref) {
+              const location = locationOf(doc);
+              if (location) {
+                if (typeof location.assign === "function") location.assign(targetHref);
+                else location.href = targetHref;
+              }
+            }
             notification.close();
           };
         } catch {

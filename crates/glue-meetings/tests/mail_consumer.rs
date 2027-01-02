@@ -33,6 +33,7 @@ use glue_meetings::mail::store::{
     TaggedOccurrence,
 };
 use glue_meetings::policy::{find_meeting_tags, TagMatchMode};
+use glue_meetings::repository::collab::{notifications, NotificationKind, NotificationQuery};
 use glue_meetings::runtime::{SessionRuntime, OP_CENTRAL_MAIL_INGEST, OP_SYNC};
 use rusqlite::OptionalExtension;
 use serde_json::{json, Value};
@@ -403,6 +404,72 @@ impl CentralMailClient for StoreClient {
 // ---------------------------------------------------------------------------
 // Tag mode, untagged exclusion, all-tag compatibility
 // ---------------------------------------------------------------------------
+
+#[test]
+fn backfill_suppresses_mail_notifications_and_incremental_mail_notifies() {
+    let temp = tempdir().expect("tempdir");
+    let source_root = temp.path().join("source");
+    fs::create_dir_all(&source_root).expect("source root");
+    let central = open_central(temp.path());
+    add_central_source(&central, "alpha", MailSourceKind::Mbox, true);
+    insert_central_message(
+        &central,
+        "alpha",
+        "alpha.mbox",
+        "alpha.mbox@0",
+        Some("old@test.invalid"),
+        "[SA3#130] Historical message",
+        "Old body.",
+        &[],
+    );
+    let folder = make_folder(
+        &temp.path().join("session"),
+        &["SA3#130"],
+        &[],
+        &source_root,
+    );
+    let client = Arc::new(StoreClient::new(Arc::clone(&central)));
+    let first = CentralMailConsumer::new(&folder, client.clone())
+        .with_clock(fixed_clock())
+        .consume()
+        .expect("initial backfill");
+    assert!(first.backfill);
+    assert_eq!(first.new_messages, 1);
+    assert_eq!(
+        session_meta(&folder, "mail.notification.baseline").as_deref(),
+        Some("1")
+    );
+    assert!(notifications(&folder.open_db().expect("db"), &NotificationQuery::legacy())
+        .expect("notifications after backfill")
+        .is_empty());
+
+    insert_central_message(
+        &central,
+        "alpha",
+        "alpha.mbox",
+        "alpha.mbox@1",
+        Some("new@test.invalid"),
+        "[SA3#130] Fresh matching message",
+        "New body.",
+        &[],
+    );
+    let second = CentralMailConsumer::new(&folder, client)
+        .with_clock(fixed_clock())
+        .consume()
+        .expect("incremental consume");
+    assert!(!second.backfill);
+    assert_eq!(second.new_messages, 1);
+    assert_eq!(
+        session_meta(&folder, "mail.notification.baseline").as_deref(),
+        Some("1")
+    );
+    let items = notifications(&folder.open_db().expect("db"), &NotificationQuery::legacy())
+        .expect("notifications after incremental");
+    assert_eq!(items.len(), 1);
+    assert_eq!(items[0].kind, NotificationKind::Mail);
+    assert_eq!(items[0].reference, "mail-2");
+    assert_eq!(items[0].title, "New mail: [SA3#130] Fresh matching message");
+}
 
 #[test]
 fn first_tag_compatibility_any_detected_all_tags_and_untagged_exclusion() {

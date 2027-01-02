@@ -2638,7 +2638,18 @@ fn notification_view(prefix: &str, item: &NotificationItem) -> NotificationView 
         .iter()
         .map(|tdoc| tdoc_link(prefix, tdoc, item.tdoc_titles.get(tdoc).map(String::as_str)))
         .collect();
-    let title_href = if let Some(first) = item.tdocs.first() {
+    let mail_notification_id = if item.kind
+        == glue_meetings::repository::collab::NotificationKind::Mail
+    {
+        item.reference
+            .strip_prefix("mail-")
+            .and_then(|value| value.parse::<i64>().ok())
+    } else {
+        None
+    };
+    let title_href = if let Some(mail_id) = mail_notification_id {
+        mail_href(prefix, mail_id)
+    } else if let Some(first) = item.tdocs.first() {
         tdoc_href(prefix, first)
     } else if let Some(action_ref) = item.action_ref.as_deref() {
         tdoc_href(prefix, action_ref)

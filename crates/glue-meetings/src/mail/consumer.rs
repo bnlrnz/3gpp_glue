@@ -93,7 +93,10 @@ use crate::config::ConfigError;
 use crate::db::MirkoDbError;
 use crate::folder::{MeetingFolder, MeetingFolderError};
 use crate::mail::blobs::sha256_hex;
-use crate::mail::ingest::{MailIngestError, MailIngestor, PruneSummary};
+use crate::mail::ingest::{
+    advance_mail_notification_baseline, ensure_mail_notification_baseline, MailIngestError,
+    MailIngestor, PruneSummary,
+};
 use crate::mail::source::{MailSourceKind, ParseStatus, ParsedMailMessage};
 use crate::mail::sources::{validate_source_name, MailSource, MailSourceError};
 use crate::mail::store::{MailOccurrence, TaggedOccurrence};
@@ -956,6 +959,14 @@ impl<'a> CentralMailConsumer<'a> {
         add_prune(&mut pruned, &initial_prune.pruned);
         extend_diagnostics(&mut errors, &initial_prune.errors);
         extend_diagnostics(&mut warnings, &initial_prune.warnings);
+        if !backfill {
+            // Incremental sync: freeze the baseline before inserting new rows
+            // so exactly the messages pulled in this run become new-mail
+            // notifications.
+            let database = self.folder.open_db()?;
+            let connection = database.connect()?;
+            ensure_mail_notification_baseline(&connection)?;
+        }
 
         for tag in &accepted_tags {
             let mut after = state.cursors.get(tag).copied().unwrap_or(0).max(0);
@@ -1046,6 +1057,13 @@ impl<'a> CentralMailConsumer<'a> {
                     add_prune(&mut pruned, &result.pruned);
                     extend_diagnostics(&mut errors, &result.errors);
                     extend_diagnostics(&mut warnings, &result.warnings);
+                    if backfill {
+                        // Historical backfill must not surface as a batch of
+                        // new-mail notifications.
+                        let database = self.folder.open_db()?;
+                        let connection = database.connect()?;
+                        advance_mail_notification_baseline(&connection)?;
+                    }
                 }
 
                 let advance_to = if failed {
@@ -1074,6 +1092,11 @@ impl<'a> CentralMailConsumer<'a> {
         let finished_at = (self.clock)();
         state.last_run_at = Some(finished_at.clone());
         write_state(self.folder, &state)?;
+        if backfill {
+            let database = self.folder.open_db()?;
+            let connection = database.connect()?;
+            advance_mail_notification_baseline(&connection)?;
+        }
 
         let examined = occurrences_examined;
         let skipped = occurrences_examined.saturating_sub(new_messages);
